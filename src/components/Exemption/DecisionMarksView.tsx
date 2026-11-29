@@ -860,6 +860,24 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
         )}
       </div>
 
+      {/* Bulk automatic distribution preview */}
+      {bulkPreview && (
+        <div className="no-print fixed inset-0 z-50 flex items-center justify-center bg-[#111C2A]/75 p-3 backdrop-blur-xs">
+          <div className="flex max-h-[92vh] w-full max-w-4xl flex-col gap-4 overflow-y-auto rounded-2xl border border-[#DCE3ED] bg-white p-4 sm:p-5 shadow-2xl dark:border-[#2D3B4D] dark:bg-[#1C2939]">
+            <div className="flex items-center justify-between border-b border-[#DCE3ED] pb-3 dark:border-[#2D3B4D]"><div><h3 className="font-black text-[#1E293B] dark:text-[#E2E8F0]">معاينة التوزيع التلقائي للكل</h3><p className="mt-1 text-xs text-[#64748B] dark:text-[#A8B5C7]">راجع توزيع درجات القرار على الطلبة قبل اعتماد التنفيذ</p></div><button type="button" onClick={()=>setBulkPreview(null)} className="rounded-lg p-2 text-[#64748B] hover:bg-[#EDF1F7] dark:text-[#A8B5C7] dark:hover:bg-[#26364B]"><X className="h-5 w-5"/></button></div>
+            <div className="rounded-xl border border-[#DCE3ED] dark:border-[#2D3B4D] p-3"><p className="text-sm font-bold mb-2 text-[#1E293B] dark:text-[#E2E8F0]">طريقة المفاضلة عند تساوي المواد</p><div className="flex flex-wrap gap-2">
+              <button type="button" onClick={()=>handleBuildBulkPreview('manual')} className="rounded-xl px-3 py-2 text-xs font-bold border border-[#DCE3ED] dark:border-[#2D3B4D]">تحديد المادة يدوياً</button>
+              <button type="button" onClick={()=>handleBuildBulkPreview('higherYearly')} className="rounded-xl px-3 py-2 text-xs font-bold border border-[#DCE3ED] dark:border-[#2D3B4D]">حسب السعي السنوي الأعلى</button>
+              <button type="button" onClick={()=>handleBuildBulkPreview('lowerYearly')} className="rounded-xl px-3 py-2 text-xs font-bold border border-[#DCE3ED] dark:border-[#2D3B4D]">حسب السعي السنوي الأقل</button>
+            </div></div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2"><div className="rounded-xl bg-blue-50 dark:bg-blue-900/20 p-3"><p className="text-xs">الطلبة</p><p className="text-xl font-black text-blue-700 dark:text-blue-300">{bulkPreview.students.length}</p></div><div className="rounded-xl bg-violet-50 dark:bg-violet-900/20 p-3"><p className="text-xs">المواد</p><p className="text-xl font-black text-violet-700 dark:text-violet-300">{bulkPreview.students.reduce((s,x)=>s+x.items.length,0)}</p></div><div className="rounded-xl bg-emerald-50 dark:bg-emerald-900/20 p-3"><p className="text-xs">الدرجات الموزعة</p><p className="text-xl font-black text-emerald-700 dark:text-emerald-300">{bulkPreview.totalMarks}</p></div><div className="rounded-xl bg-amber-50 dark:bg-amber-900/20 p-3"><p className="text-xs">تعادل يحتاج مراجعة</p><p className="text-xl font-black text-amber-700 dark:text-amber-300">{bulkPreview.tieCases.length}</p></div></div>
+            <div className="overflow-x-auto rounded-xl border border-[#DCE3ED] dark:border-[#2D3B4D]"><table className="w-full text-right text-sm"><thead className="bg-[#EDF1F7] dark:bg-[#26364B] text-xs"><tr><th className="p-3">الطالب</th><th className="p-3">المواد التي ستمنح</th><th className="p-3 text-center">مجموع الدرجات</th></tr></thead><tbody className="divide-y divide-[#DCE3ED] dark:divide-[#2D3B4D]">{bulkPreview.students.map(({student,items})=><tr key={student.id}><td className="p-3 font-bold">{student.name}</td><td className="p-3">{items.map(x=>x.subject.name+' (+'+x.neededMarks+')').join('، ')}</td><td className="p-3 text-center font-bold text-emerald-600">{items.reduce((s,x)=>s+x.neededMarks,0)}</td></tr>)}</tbody></table></div>
+            {bulkPreview.tieCases.length>0&&<div className="rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-900/20 p-3 text-sm text-amber-800 dark:text-amber-300"><p className="font-black">حالات التعادل التي لم يتجاوزها التوزيع</p><ul className="mt-2 list-disc pr-5">{bulkPreview.tieCases.map(x=><li key={x.student.id}>{x.student.name}: {x.subjects.map(s=>s.name).join('، ')}</li>)}</ul><p className="mt-2 text-xs">هذه الحالات تُترك دون منح في التوزيع الجماعي، ويمكن مراجعتها واختيار المادة من التوزيع الفردي.</p></div>}
+            <div className="flex flex-wrap justify-end gap-2"><button type="button" onClick={()=>setBulkPreview(null)} className="rounded-xl border border-[#DCE3ED] px-4 py-2 text-xs font-bold text-[#475569] dark:border-[#2D3B4D] dark:text-[#A8B5C7]">إلغاء</button><button type="button" onClick={handleConfirmBulkGrant} disabled={!bulkPreview.students.some(x=>x.items.length)} className="rounded-xl bg-emerald-700 px-5 py-2 text-xs font-bold text-white disabled:opacity-40">اعتماد التوزيع للكل</button></div>
+          </div>
+        </div>
+      )}
+
       {/* Automatic distribution preview */}
       {autoGrantPreview && (
         <div className="no-print fixed inset-0 z-50 flex items-center justify-center bg-[#111C2A]/75 p-4 backdrop-blur-xs">
