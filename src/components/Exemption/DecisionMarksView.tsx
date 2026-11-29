@@ -257,8 +257,7 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
   const tieCaseStudents = qualifiedStudentsList.filter(({ eligibleSubjects, evaluation }) => {
     const candidates = eligibleSubjects.filter(item => !item.isGranted);
     return candidates.some(a => candidates.some(b => a.subject.id !== b.subject.id &&
-      a.originalScore === b.originalScore && a.neededMarks === b.neededMarks &&
-      (evaluation.subjects[a.subject.id]?.termYearlyScore ?? null) !== (evaluation.subjects[b.subject.id]?.termYearlyScore ?? null)));
+      a.originalScore === b.originalScore && a.neededMarks === b.neededMarks));
   });
   const displayedStudentsList = showTieCasesOnly
     ? tieCaseStudents
