@@ -108,6 +108,8 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
   // Action feedback message
   const [feedbackMessage, setFeedbackMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [studentDisplayFilter, setStudentDisplayFilter] = useState<'eligible' | 'all'>('eligible');
+  const [showTieCasesOnly, setShowTieCasesOnly] = useState(false);
+  const [autoTiePreference, setAutoTiePreference] = useState<'higherYearly' | 'lowerYearly'>('higherYearly');
   const [autoGrantPreview, setAutoGrantPreview] = useState<{
     student: Student;
     items: Array<{ subject: Subject; originalScore: number; neededMarks: number; yearlyScore: number | null }>;
@@ -252,10 +254,18 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
   const qualifiedStudentsList = eligibleStudentsList.filter((item) =>
     item.eligibleSubjects.length > 0 || db.getStudentDecisionGrants(item.student.id, selectedYearId, selectedRound).length > 0
   );
-  const displayedStudentsList = studentDisplayFilter === 'all' ? eligibleStudentsList : qualifiedStudentsList;
+  const tieCaseStudents = qualifiedStudentsList.filter(({ eligibleSubjects, evaluation }) => {
+    const candidates = eligibleSubjects.filter(item => !item.isGranted);
+    return candidates.some(a => candidates.some(b => a.subject.id !== b.subject.id &&
+      a.originalScore === b.originalScore && a.neededMarks === b.neededMarks &&
+      (evaluation.subjects[a.subject.id]?.termYearlyScore ?? null) !== (evaluation.subjects[b.subject.id]?.termYearlyScore ?? null)));
+  });
+  const displayedStudentsList = showTieCasesOnly
+    ? tieCaseStudents
+    : (studentDisplayFilter === 'all' ? eligibleStudentsList : qualifiedStudentsList);
 
   // Build a safe automatic distribution preview without granting anything yet.
-  const handleBuildAutoGrantPreview = (student: Student, eligibleSubjects: typeof eligibleStudentsList[number]['eligibleSubjects'], balanceRemaining: number) => {
+  const handleBuildAutoGrantPreview = (student: Student, eligibleSubjects: typeof eligibleStudentsList[number]['eligibleSubjects'], balanceRemaining: number, preference: 'higherYearly' | 'lowerYearly' = autoTiePreference) => {
     const candidates = eligibleSubjects.filter((item) => !item.isGranted);
     if (candidates.length === 0) {
       setFeedbackMessage({ type: 'error', text: 'لا توجد مواد جديدة قابلة لمنح القرار لهذا الطالب.' });
@@ -268,9 +278,8 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
       const yearlyA = eligibleStudentsList.find((x) => x.student.id === student.id)?.evaluation.subjects[a.subject.id]?.termYearlyScore ?? null;
       const yearlyB = eligibleStudentsList.find((x) => x.student.id === student.id)?.evaluation.subjects[b.subject.id]?.termYearlyScore ?? null;
       if (yearlyA === null || yearlyB === null || yearlyA === yearlyB) return 0;
-      if ((decisionSettings?.tieBreakPreference || 'higherYearly') === 'higherYearly') return yearlyB - yearlyA;
-      if (decisionSettings?.tieBreakPreference === 'lowerYearly') return yearlyA - yearlyB;
-      return 0;
+      if (preference === 'higherYearly') return yearlyB - yearlyA;
+      return yearlyA - yearlyB;
     });
 
     let remaining = balanceRemaining;
@@ -600,12 +609,13 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
       {/* Main Students List */}
       <div className="flex flex-col gap-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-1">
-          <div className="flex items-center gap-2">
-            <button type="button" onClick={() => setStudentDisplayFilter('eligible')} className={`rounded-xl px-3 py-2 text-xs font-bold border transition-colors ${studentDisplayFilter === 'eligible' ? 'bg-[#3156C9] text-white border-[#3156C9]' : 'bg-white dark:bg-[#202E40] text-[#475569] dark:text-[#A8B5C7] border-[#DCE3ED] dark:border-[#2D3B4D]'}`}>المستحقون فقط ({qualifiedStudentsList.length})</button>
-            <button type="button" onClick={() => setStudentDisplayFilter('all')} className={`rounded-xl px-3 py-2 text-xs font-bold border transition-colors ${studentDisplayFilter === 'all' ? 'bg-[#3156C9] text-white border-[#3156C9]' : 'bg-white dark:bg-[#202E40] text-[#475569] dark:text-[#A8B5C7] border-[#DCE3ED] dark:border-[#2D3B4D]'}`}>جميع الطلبة ({eligibleStudentsList.length})</button>
+          <div className="flex items-center gap-2 flex-wrap">
+            <button type="button" onClick={() => { setShowTieCasesOnly(v => !v); }} className={`rounded-xl px-3 py-2 text-xs font-bold border transition-colors ${showTieCasesOnly ? 'bg-amber-500 text-white border-amber-500' : 'bg-white dark:bg-[#202E40] text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-900/70'}`}>تحديد حالات التعادل ({tieCaseStudents.length})</button>
+            <button type="button" onClick={() => { setStudentDisplayFilter('eligible'); setShowTieCasesOnly(false); }} className={`rounded-xl px-3 py-2 text-xs font-bold border transition-colors ${studentDisplayFilter === 'eligible' ? 'bg-[#3156C9] text-white border-[#3156C9]' : 'bg-white dark:bg-[#202E40] text-[#475569] dark:text-[#A8B5C7] border-[#DCE3ED] dark:border-[#2D3B4D]'}`}>المستحقون فقط ({qualifiedStudentsList.length})</button>
+            <button type="button" onClick={() => { setStudentDisplayFilter('all'); setShowTieCasesOnly(false); }} className={`rounded-xl px-3 py-2 text-xs font-bold border transition-colors ${studentDisplayFilter === 'all' ? 'bg-[#3156C9] text-white border-[#3156C9]' : 'bg-white dark:bg-[#202E40] text-[#475569] dark:text-[#A8B5C7] border-[#DCE3ED] dark:border-[#2D3B4D]'}`}>جميع الطلبة ({eligibleStudentsList.length})</button>
           </div>
           <h2 className="text-base font-bold text-[#1E293B] dark:text-[#E2E8F0] flex items-center gap-2">
-            <span>{studentDisplayFilter === 'eligible' ? 'الطلبة المستحقون والمشمولون بالقرار' : 'جميع طلبة الصف والشعبة'}</span>
+            <span>{showTieCasesOnly ? 'الطلبة ذوو حالات التعادل' : (studentDisplayFilter === 'eligible' ? 'الطلبة المستحقون والمشمولون بالقرار' : 'جميع طلبة الصف والشعبة')}</span>
             <span className="px-2.5 py-0.5 rounded-full bg-[#3156C9]/10 dark:bg-[#2785F5]/15 text-[#3156C9] dark:text-[#60A5FA] border border-[#3156C9]/25 dark:border-[#2785F5]/30 font-mono tabular-nums text-xs">
               {displayedStudentsList.length} طالب
             </span>
@@ -793,6 +803,13 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
               </div>
               <button type="button" onClick={() => setAutoGrantPreview(null)} className="rounded-lg p-2 text-[#64748B] hover:bg-[#EDF1F7] dark:text-[#A8B5C7] dark:hover:bg-[#26364B]"><X className="h-5 w-5"/></button>
             </div>
+            <div className="rounded-xl border border-[#DCE3ED] dark:border-[#2D3B4D] p-3">
+              <p className="text-sm font-bold mb-2 text-[#1E293B] dark:text-[#E2E8F0]">طريقة المفاضلة عند تساوي المواد</p>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <button type="button" onClick={() => { setAutoTiePreference('higherYearly'); handleBuildAutoGrantPreview(autoGrantPreview.student, eligibleStudentsList.find(x=>x.student.id===autoGrantPreview.student.id)?.eligibleSubjects || [], autoGrantPreview.balanceBefore, 'higherYearly'); }} className={`rounded-xl px-3 py-2 text-xs font-bold border ${autoTiePreference==='higherYearly'?'bg-[#3156C9] text-white border-[#3156C9]':'border-[#DCE3ED] dark:border-[#2D3B4D] text-[#475569] dark:text-[#A8B5C7]'}`}>منح القرار حسب السعي السنوي الأعلى</button>
+                <button type="button" onClick={() => { setAutoTiePreference('lowerYearly'); handleBuildAutoGrantPreview(autoGrantPreview.student, eligibleStudentsList.find(x=>x.student.id===autoGrantPreview.student.id)?.eligibleSubjects || [], autoGrantPreview.balanceBefore, 'lowerYearly'); }} className={`rounded-xl px-3 py-2 text-xs font-bold border ${autoTiePreference==='lowerYearly'?'bg-[#3156C9] text-white border-[#3156C9]':'border-[#DCE3ED] dark:border-[#2D3B4D] text-[#475569] dark:text-[#A8B5C7]'}`}>منح القرار حسب السعي السنوي الأقل</button>
+              </div>
+            </div>
             {autoGrantPreview.items.length > 0 ? (
               <div className="overflow-x-auto rounded-xl border border-[#DCE3ED] dark:border-[#2D3B4D]">
                 <table className="w-full text-right text-sm">
@@ -817,7 +834,7 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
               <div className="rounded-xl border border-[#D69B42]/40 bg-[#D69B42]/10 p-3 text-xs text-[#9A6418] dark:text-[#E8B75D]">
                 <p className="font-black">توجد مواد متساوية تحتاج إلى مفاضلة يدوية:</p>
                 <p className="mt-1">{autoGrantPreview.manualTieSubjects.map((subject) => subject.name).join('، ')}</p>
-                <p className="mt-1">لم يتجاوز التوزيع هذه الحالة تلقائياً حفاظاً على اختيار المدير.</p>
+                <p className="mt-1">السعي السنوي متساوٍ أيضاً؛ يمكن للمدير تحديد هذه المواد يدوياً من زر «تحديد حالات التعادل» في الصفحة.</p>
               </div>
             )}
             <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#F8FAFC] p-3 text-xs dark:bg-[#202E40]">
