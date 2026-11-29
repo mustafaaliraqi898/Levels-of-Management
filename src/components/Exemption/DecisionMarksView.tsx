@@ -271,37 +271,32 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
       return;
     }
 
+    const yearlyScoreFor = (subjectId: string) =>
+      eligibleStudentsList.find((x) => x.student.id === student.id)?.evaluation.subjects[subjectId]?.termYearlyScore ?? null;
+
+    // ترتيب تلقائي: أقل عجز أولاً، ثم الدرجة الحالية الأعلى، ثم تفضيل المدير للسعي.
+    // عند تساوي السعي أيضاً نكمل التوزيع بصورة مستقرة دون إجبار المدير على الاختيار.
     const ordered = [...candidates].sort((a, b) => {
       if (a.neededMarks !== b.neededMarks) return a.neededMarks - b.neededMarks;
       if (a.originalScore !== b.originalScore) return b.originalScore - a.originalScore;
-      const yearlyA = eligibleStudentsList.find((x) => x.student.id === student.id)?.evaluation.subjects[a.subject.id]?.termYearlyScore ?? null;
-      const yearlyB = eligibleStudentsList.find((x) => x.student.id === student.id)?.evaluation.subjects[b.subject.id]?.termYearlyScore ?? null;
-      if (yearlyA === null || yearlyB === null || yearlyA === yearlyB) return 0;
-      if (preference === 'higherYearly') return yearlyB - yearlyA;
-      return yearlyA - yearlyB;
+      const yearlyA = yearlyScoreFor(a.subject.id);
+      const yearlyB = yearlyScoreFor(b.subject.id);
+      if (yearlyA !== null && yearlyB !== null && yearlyA !== yearlyB) {
+        return preference === 'higherYearly' ? yearlyB - yearlyA : yearlyA - yearlyB;
+      }
+      return a.subject.name.localeCompare(b.subject.name, 'ar');
     });
 
     let remaining = balanceRemaining;
     const items: Array<{ subject: Subject; originalScore: number; neededMarks: number; yearlyScore: number | null }> = [];
-    let manualTieSubjects: Subject[] = [];
+    // التعادل الحقيقي يُترك للتحديد اليدوي الاختياري في الصفحة الرئيسية، ولا يوقف التوزيع هنا.
+    const manualTieSubjects: Subject[] = [];
 
-    for (let index = 0; index < ordered.length;) {
-      const current = ordered[index];
-      const tieGroup = ordered.filter((item) => item.originalScore === current.originalScore && item.neededMarks === current.neededMarks);
-      if (tieGroup.length > 1) {
-        const yearlyValues = tieGroup.map((item) => eligibleStudentsList.find((x) => x.student.id === student.id)?.evaluation.subjects[item.subject.id]?.termYearlyScore ?? null);
-        const yearlyStillTied = yearlyValues.some((value) => value === null) || new Set(yearlyValues).size === 1;
-        if ((decisionSettings?.tieBreakPreference || 'higherYearly') === 'manual' || yearlyStillTied) {
-          manualTieSubjects = tieGroup.map((item) => item.subject);
-          break;
-        }
-      }
-
-      if (current.neededMarks > remaining) break;
-      const yearlyScore = eligibleStudentsList.find((x) => x.student.id === student.id)?.evaluation.subjects[current.subject.id]?.termYearlyScore ?? null;
+    for (const current of ordered) {
+      if (current.neededMarks > remaining) continue;
+      const yearlyScore = yearlyScoreFor(current.subject.id);
       items.push({ subject: current.subject, originalScore: current.originalScore, neededMarks: current.neededMarks, yearlyScore });
       remaining -= current.neededMarks;
-      index += 1;
       if (remaining <= 0) break;
     }
 
