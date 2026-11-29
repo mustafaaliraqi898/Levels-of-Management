@@ -120,25 +120,11 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
     >
       {/* Top Section: Reference Card Header */}
       <div className="flex flex-col">
-        {/* Top Centered Title: بطاقة الدرجات */}
-        <div className="text-center leading-none">
-          <h1
-            className={`font-black tracking-tight inline-block ${
-              isCompactPaper ? (isDense ? 'text-base' : 'text-xl') : 'text-[26px]'
-            }`}
-            style={{
-              color: '#0f3d46',
-              fontFamily: "'Amiri', 'Cairo', 'Tajawal', serif",
-            }}
-          >
-            بطاقة الدرجات
-          </h1>
-        </div>
-
+        {/* Compact official header: school | logo | student */}
         {/* 3-Column Official Header Row: Right (School + Year) | Center (Logo) | Left (Student Info) */}
         <div
-          className={`grid grid-cols-12 items-center border-t border-[#d7e2df] pt-2 ${
-            isCompactPaper ? 'gap-1.5 mt-1' : 'gap-3 mt-1.5'
+          className={`grid grid-cols-12 items-center border-b border-[#d7e2df] pb-1 ${
+            isCompactPaper ? 'gap-1 mt-0' : 'gap-3 mt-1.5'
           }`}
         >
           {/* Right Block: School Administration Pill + Academic Year Gold Pill */}
@@ -148,7 +134,7 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
                 isCompactPaper ? 'px-2 py-1' : 'px-3 py-1.5'
               }`}
               style={{
-                background: '#e8f0ee',
+                background: 'linear-gradient(135deg, #edf4ef, #f7f5eb)',
               }}
             >
               <span
@@ -172,7 +158,7 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
                 isCompactPaper ? 'px-2 py-0.5 text-[10px]' : 'px-3 py-1 text-xs'
               }`}
               style={{
-                backgroundColor: '#e4c681',
+                background: 'linear-gradient(135deg, #f5efd9, #e8dfb9)',
               }}
             >
               للعام الدراسي{' '}
@@ -207,7 +193,7 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
           {/* Left Block: Student Details (Name, Class & Section, Seat & Registration Number) */}
           <div
             className={`col-span-5 flex flex-col justify-center text-right font-bold text-slate-950 ${
-              isCompactPaper ? 'text-[11px] gap-0.5' : 'text-[13.5px] gap-1'
+              isCompactPaper ? 'text-[10.5px] gap-0.5 border border-[#b9c7bd] rounded-md px-1.5 py-1' : 'text-[13px] gap-1 border border-[#b9c7bd] rounded-md px-2 py-1'
             }`}
           >
             <div className="flex items-center gap-1 flex-wrap leading-snug">
@@ -251,7 +237,7 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
           <thead>
             <tr
               className="border-b-[1.25px] border-black font-black text-black"
-              style={{ backgroundColor: '#dbe8e4' }}
+              style={{ backgroundColor: '#eaf1eb' }}
             >
               {/* Col 1 (Rightmost): المادة الدراسية */}
               <th
@@ -494,8 +480,8 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
                               isCompactPaper ? 'py-1 text-[11.5px]' : 'py-1.5 text-sm'
                             }`}
                             style={{
-                              backgroundColor: '#0f3d46',
-                              color: '#ffffff',
+                              backgroundColor: '#dce9df',
+                              color: '#24463b',
                             }}
                           >
                             النتيجة
@@ -585,93 +571,29 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
         </table>
       </div>
 
-      {/* Bottom Section: Signatures Row + Dotted Red Line & Disclaimer Pill */}
-      <div
-        className={`print-signatures-block flex flex-col ${
-          isCompactPaper ? (isDense ? 'gap-1.5 mt-1' : 'gap-2.5 mt-2') : 'gap-4 mt-4'
-        }`}
-      >
-        {/* Signatures Row: Right (Parent) | Center-Right (Student) | Center-Left (Date) | Left (Principal Name & Title + Stamp Space) */}
-        <div
-          className={`grid grid-cols-12 items-end text-center font-bold text-black ${
-            isCompactPaper ? 'text-[10.5px] gap-1' : 'text-[13px] gap-2'
-          }`}
-        >
-          {/* Rightmost: توقيع ولي أمر الطالب */}
-          <div className="col-span-3 flex flex-col items-center">
-            <div className={isCompactPaper ? 'h-4' : 'h-7'} />
-            <p className="font-black text-black">توقيع ولي أمر الطالب</p>
-          </div>
-
-          {/* Center-Right: توقيع الطالب */}
-          <div className="col-span-3 flex flex-col items-center">
-            <div className={isCompactPaper ? 'h-4' : 'h-7'} />
-            <p className="font-black text-black">توقيع الطالب</p>
-          </div>
-
-          {/* Center-Left: التاريخ */}
-          <div className="col-span-3 flex flex-col items-center">
-            <div className={isCompactPaper ? 'h-4' : 'h-7'} />
-            <p className="font-bold text-slate-900">
-              التاريخ: &nbsp;/&nbsp;&nbsp;/&nbsp;202
-            </p>
-          </div>
-
-          {/* Leftmost: اسم مدير المدرسة + مدير المدرسة (+ مساحة الختم) */}
-          <div className="col-span-3 flex flex-col items-center leading-snug">
-            <p
-              className={`font-black text-black ${
-                isCompactPaper ? 'text-[11px]' : 'text-sm'
-              }`}
-            >
-              {settings.directorName || '................'}
-            </p>
-            <p
-              className={`font-black text-black mt-0.5 ${
-                isCompactPaper ? 'text-[11px]' : 'text-sm'
-              }`}
-            >
-              مدير المدرسة
-            </p>
-            <p
-              className={`text-slate-500 font-bold mt-0.5 ${
-                isCompactPaper ? 'text-[8.5px]' : 'text-[10.5px]'
-              }`}
-            >
-              (الختم)
-            </p>
-          </div>
+      {/* Bottom Section: three guardian signatures and school principal */}
+      <div className={`print-signatures-block grid grid-cols-12 items-end text-center font-bold text-black ${isCompactPaper ? 'text-[10px] mt-1 gap-1' : 'text-[13px] mt-3 gap-2'}`}>
+        <div className="col-span-3 flex flex-col items-center">
+          <div className={isCompactPaper ? 'h-5' : 'h-7'} />
+          <p className="font-black">توقيع ولي أمر الطالب</p>
+          <div className={isCompactPaper ? 'h-5' : 'h-7'} />
+          <div className="w-[85%] border-b border-dotted border-slate-500" />
         </div>
-
-        {/* Bottom Dotted Red Line + Official Disclaimer Pill (exact match to reference bottom) */}
-        <div className="relative flex items-center w-full mt-0.5">
-          {/* Right Dot */}
-          <span
-            className="w-2 h-2 rounded-full shrink-0"
-            style={{ backgroundColor: '#dc2626' }}
-          />
-          {/* Disclaimer Red Badge on Right */}
-          <span
-            className={`relative z-10 rounded-full text-white font-black shrink-0 ${
-              isCompactPaper ? 'px-2.5 py-0.5 text-[9.5px]' : 'px-3.5 py-0.5 text-[11px]'
-            }`}
-            style={{ backgroundColor: '#dc2626', color: '#ffffff' }}
-          >
-            * لا تعتبر هذه البطاقة وثيقة رسمية
-          </span>
-          {/* Dotted Red Line spanning the rest */}
-          <div
-            className="flex-1 mx-1"
-            style={{
-              borderBottom: '2px dotted #dc2626',
-              height: '2px',
-            }}
-          />
-          {/* Left Dot */}
-          <span
-            className="w-2 h-2 rounded-full shrink-0"
-            style={{ backgroundColor: '#dc2626' }}
-          />
+        <div className="col-span-3 flex flex-col items-center">
+          <div className={isCompactPaper ? 'h-5' : 'h-7'} />
+          <p className="font-black">توقيع ولي أمر الطالب</p>
+          <div className={isCompactPaper ? 'h-5' : 'h-7'} />
+          <div className="w-[85%] border-b border-dotted border-slate-500" />
+        </div>
+        <div className="col-span-3 flex flex-col items-center">
+          <div className={isCompactPaper ? 'h-5' : 'h-7'} />
+          <p className="font-black">توقيع ولي أمر الطالب</p>
+          <div className={isCompactPaper ? 'h-5' : 'h-7'} />
+          <div className="w-[85%] border-b border-dotted border-slate-500" />
+        </div>
+        <div className="col-span-3 flex flex-col items-center leading-snug">
+          <p className={`font-black ${isCompactPaper ? 'text-[11px]' : 'text-sm'}`}>{settings.directorName || '................'}</p>
+          <p className={`font-black mt-0.5 ${isCompactPaper ? 'text-[11px]' : 'text-sm'}`}>مدير المدرسة</p>
         </div>
       </div>
     </div>
