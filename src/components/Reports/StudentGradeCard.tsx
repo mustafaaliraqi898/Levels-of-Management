@@ -96,7 +96,7 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
               <h1
                 style={{
                   margin: 0,
-                  fontSize: '14pt',
+                  fontSize: '12pt',
                   lineHeight: 1.22,
                   fontWeight: 900,
                   color: '#0F172A',
@@ -117,7 +117,7 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
             <p
               style={{
                 margin: 0,
-                fontSize: '9.5pt',
+                fontSize: '9pt',
                 lineHeight: 1.32,
                 fontWeight: 700,
                 color: '#8C6B2A',
@@ -128,7 +128,7 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
             <p
               style={{
                 margin: 0,
-                fontSize: '10.5pt',
+                fontSize: '9.5pt',
                 lineHeight: 1.35,
                 fontWeight: 800,
                 color: '#1E293B',
@@ -155,8 +155,8 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
           <div
             className="flex items-center justify-center shrink-0"
             style={{
-              width: '20mm',
-              height: '20mm',
+              width: '25mm',
+              height: '25mm',
               margin: '0 auto',
             }}
           >
@@ -164,7 +164,7 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
               logoUrl={settings.schoolLogo}
               schoolName={settings.schoolName}
               size="custom"
-              className="w-[20mm] h-[20mm]"
+              className="w-[25mm] h-[25mm]"
               fallbackIcon={null}
             />
           </div>
@@ -189,7 +189,7 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
             <p
               style={{
                 margin: 0,
-                fontSize: '10pt',
+                fontSize: '9.5pt',
                 lineHeight: 1.38,
                 color: '#1E293B',
               }}
