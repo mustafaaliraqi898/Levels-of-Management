@@ -782,12 +782,11 @@ export const ClassesManagement: React.FC<ClassesManagementProps> = ({
                             [sec]: !prev[sec],
                           }));
                         }}
-                        className={`min-h-11 px-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                        className={`min-h-11 px-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer disabled:cursor-not-allowed ${
                           isChecked
                             ? 'bg-[#E8EFFF] dark:bg-[#263B63] border-[#8EAAEF] dark:border-[#5277C8] text-[#244DB5] dark:text-[#A9C3FF] shadow-sm'
                             : 'bg-white dark:bg-[#26364B] border-[#DCE5F1] dark:border-[#3B4D66] text-[#475569] dark:text-[#B8C6D8] hover:border-[#9CB5E8] dark:hover:border-[#5877A5]'
-                        }`}
-                       className="cursor-pointer disabled:cursor-not-allowed">
+                        }`}>
                         <span>شعبة {sec}</span>
                         {isChecked ? <CheckSquare className="w-4 h-4 shrink-0" /> : <Square className="w-4 h-4 shrink-0 text-[#94A3B8]" />}
                       </button>

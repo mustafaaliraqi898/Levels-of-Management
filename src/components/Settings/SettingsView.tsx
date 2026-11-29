@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { AppSettings, RoundingRule, UserRole } from '../../types';
 import { db } from '../../services/storage';
 import { ROUNDING_RULE_LABELS } from '../../services/calculations';
@@ -44,6 +44,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [activeSection, setActiveSection] = useState<'home' | 'school' | 'grades' | 'ministerial' | 'users' | 'security' | 'email'>('home');
   const [formData, setFormData] = useState<AppSettings>(settings);
   const [savedSuccess, setSavedSuccess] = useState(false);
+
+  useEffect(() => {
+    setFormData(settings);
+  }, [settings]);
   const [logoProcessing, setLogoProcessing] = useState(false);
   const [logoError, setLogoError] = useState<string | null>(null);
   const [logoSuccess, setLogoSuccess] = useState<string | null>(null);
@@ -618,6 +622,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
         </div>
 
+        </>}
         {/* Submit Button */}
         <div className="flex justify-end">
           <button
@@ -628,7 +633,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <span>حفظ جميع الإعدادات وتطبيقها فوراً</span>
           </button>
         </div>
-        </>}
       </form>
       )}
 

@@ -48,6 +48,9 @@ export const DEFAULT_CERTIFICATE_CONFIG: CertificateTemplateConfig = {
 
 export const DEFAULT_STUDENT_CARD_TEMPLATE: StudentCardTemplateConfig = {
   elements: [],
+  headerHeightPercent: 25,
+  footerHeightPercent: 20,
+  tableHeaderBgColor: '#F1F5F9',
   version: 1,
 };
 
@@ -1614,7 +1617,17 @@ export class LocalStorageEngine {
     if (!this.state.studentCardTemplate || !Array.isArray(this.state.studentCardTemplate.elements)) {
       this.state.studentCardTemplate = JSON.parse(JSON.stringify(DEFAULT_STUDENT_CARD_TEMPLATE));
     }
-    return JSON.parse(JSON.stringify(this.state.studentCardTemplate));
+    const copy: StudentCardTemplateConfig = JSON.parse(JSON.stringify(this.state.studentCardTemplate));
+    if (typeof copy.headerHeightPercent !== 'number' || !Number.isFinite(copy.headerHeightPercent)) {
+      copy.headerHeightPercent = 25;
+    }
+    if (typeof copy.footerHeightPercent !== 'number' || !Number.isFinite(copy.footerHeightPercent)) {
+      copy.footerHeightPercent = 20;
+    }
+    if (!copy.tableHeaderBgColor) {
+      copy.tableHeaderBgColor = '#F1F5F9';
+    }
+    return copy;
   }
 
   public async saveStudentCardTemplate(config: StudentCardTemplateConfig): Promise<{ success: boolean; error?: string }> {
@@ -1624,6 +1637,15 @@ export class LocalStorageEngine {
     }
     const cleanConfig: StudentCardTemplateConfig = {
       elements: JSON.parse(JSON.stringify(config.elements || [])),
+      headerHeightPercent:
+        typeof config.headerHeightPercent === 'number' && Number.isFinite(config.headerHeightPercent)
+          ? config.headerHeightPercent
+          : 25,
+      footerHeightPercent:
+        typeof config.footerHeightPercent === 'number' && Number.isFinite(config.footerHeightPercent)
+          ? config.footerHeightPercent
+          : 20,
+      tableHeaderBgColor: config.tableHeaderBgColor?.trim() || '#F1F5F9',
       lastUpdated: new Date().toISOString(),
       version: config.version || 1,
     };

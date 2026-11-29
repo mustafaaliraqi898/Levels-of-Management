@@ -5,6 +5,9 @@ import {
   Student,
   StudentCardDynamicField,
   StudentCardElement,
+  StudentCardFillMode,
+  StudentCardGradientConfig,
+  StudentCardGradientStop,
   StudentCardTemplateConfig,
   StudentCardZone,
 } from '../../types';
@@ -15,10 +18,19 @@ import {
   getAvailableDeviceFonts,
 } from '../../services/fontService';
 import {
+  DEFAULT_FOOTER_HEIGHT_PERCENT,
+  DEFAULT_HEADER_HEIGHT_PERCENT,
+  DEFAULT_RECT_GRADIENT,
   DYNAMIC_FIELD_METADATA,
+  MIN_FOOTER_HEIGHT_PERCENT,
+  MIN_HEADER_HEIGHT_PERCENT,
+  MIN_MIDDLE_HEIGHT_PERCENT,
   ResizeHandleDirection,
   StudentCardCanvas,
+  buildGradientCss,
+  resolveCardZoneHeights,
   resolveStudentCardDynamicValue,
+  resolveTextWithDynamicTokens,
 } from './StudentCardCanvas';
 import {
   Save,
@@ -80,8 +92,232 @@ const COLOR_SWATCHES = [
   '#991B1B',
 ];
 
+const GRADIENT_PRESETS: Array<{
+  id: string;
+  label: string;
+  gradient: StudentCardGradientConfig;
+}> = [
+  {
+    id: 'gold',
+    label: 'ذهبي',
+    gradient: {
+      type: 'linear',
+      angle: 135,
+      stops: [
+        { color: '#A67C2E', position: 0 },
+        { color: '#E8D08B', position: 50 },
+        { color: '#8C6420', position: 100 },
+      ],
+    },
+  },
+  {
+    id: 'gold-light',
+    label: 'ذهبي فاتح',
+    gradient: {
+      type: 'linear',
+      angle: 135,
+      stops: [
+        { color: '#FFFDF7', position: 0 },
+        { color: '#F8EBCB', position: 55 },
+        { color: '#EBD29B', position: 100 },
+      ],
+    },
+  },
+  {
+    id: 'blue',
+    label: 'أزرق',
+    gradient: {
+      type: 'linear',
+      angle: 135,
+      stops: [
+        { color: '#1E3A8A', position: 0 },
+        { color: '#2563EB', position: 50 },
+        { color: '#60A5FA', position: 100 },
+      ],
+    },
+  },
+  {
+    id: 'blue-light',
+    label: 'أزرق فاتح',
+    gradient: {
+      type: 'linear',
+      angle: 135,
+      stops: [
+        { color: '#F0F7FF', position: 0 },
+        { color: '#DBEAFE', position: 55 },
+        { color: '#BFDBFE', position: 100 },
+      ],
+    },
+  },
+  {
+    id: 'green',
+    label: 'أخضر',
+    gradient: {
+      type: 'linear',
+      angle: 135,
+      stops: [
+        { color: '#065F46', position: 0 },
+        { color: '#10B981', position: 55 },
+        { color: '#6EE7B7', position: 100 },
+      ],
+    },
+  },
+  {
+    id: 'green-light',
+    label: 'أخضر فاتح',
+    gradient: {
+      type: 'linear',
+      angle: 135,
+      stops: [
+        { color: '#F0FDF4', position: 0 },
+        { color: '#DCFCE7', position: 55 },
+        { color: '#BBF7D0', position: 100 },
+      ],
+    },
+  },
+  {
+    id: 'gray',
+    label: 'رمادي',
+    gradient: {
+      type: 'linear',
+      angle: 135,
+      stops: [
+        { color: '#475569', position: 0 },
+        { color: '#94A3B8', position: 55 },
+        { color: '#E2E8F0', position: 100 },
+      ],
+    },
+  },
+  {
+    id: 'black-gray',
+    label: 'أسود مع رمادي',
+    gradient: {
+      type: 'linear',
+      angle: 135,
+      stops: [
+        { color: '#0F172A', position: 0 },
+        { color: '#334155', position: 55 },
+        { color: '#64748B', position: 100 },
+      ],
+    },
+  },
+  {
+    id: 'ivory',
+    label: 'عاجي رسمي',
+    gradient: {
+      type: 'linear',
+      angle: 180,
+      stops: [
+        { color: '#FFFFFF', position: 0 },
+        { color: '#FAF7EF', position: 55 },
+        { color: '#EFE4C9', position: 100 },
+      ],
+    },
+  },
+  {
+    id: 'crimson',
+    label: 'عنابي رسمي',
+    gradient: {
+      type: 'linear',
+      angle: 135,
+      stops: [
+        { color: '#7F1D1D', position: 0 },
+        { color: '#B91C1C', position: 55 },
+        { color: '#EF4444', position: 100 },
+      ],
+    },
+  },
+  {
+    id: 'teal',
+    label: 'تركوازي',
+    gradient: {
+      type: 'linear',
+      angle: 135,
+      stops: [
+        { color: '#0F766E', position: 0 },
+        { color: '#14B8A6', position: 55 },
+        { color: '#99F6E4', position: 100 },
+      ],
+    },
+  },
+  {
+    id: 'silver',
+    label: 'فضي ناعم',
+    gradient: {
+      type: 'linear',
+      angle: 180,
+      stops: [
+        { color: '#F8FAFC', position: 0 },
+        { color: '#E2E8F0', position: 55 },
+        { color: '#CBD5E1', position: 100 },
+      ],
+    },
+  },
+];
+
 function generateElementId(prefix: string): string {
   return `sc-${prefix}-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
+}
+
+function adjustElementsForZoneHeights(
+  elements: StudentCardElement[],
+  oldHeader: number,
+  oldFooter: number,
+  newHeader: number,
+  newFooter: number
+): StudentCardElement[] {
+  const oldFooterTop = 100 - oldFooter;
+  const newFooterTop = 100 - newFooter;
+
+  return elements.map((el) => {
+    const inferredZone: StudentCardZone =
+      el.zone || (el.y >= oldFooterTop - 0.5 ? 'footer' : 'header');
+
+    // Keep full-sheet decorative rectangles/lines intact without squishing
+    const isFullSheetSpan = el.type === 'shape' && el.height > Math.max(oldHeader, oldFooter) + 15;
+    if (isFullSheetSpan) {
+      return el;
+    }
+
+    if (inferredZone === 'header') {
+      if (el.y + el.height <= newHeader) {
+        return el;
+      }
+      if (el.height <= newHeader) {
+        const nextY = Math.max(0, Math.round((newHeader - el.height) * 10) / 10);
+        return { ...el, zone: 'header', y: nextY };
+      }
+      return {
+        ...el,
+        zone: 'header',
+        y: 0,
+        height: Math.max(1.5, Math.round(newHeader * 10) / 10),
+      };
+    }
+
+    // Footer zone
+    let nextY = el.y;
+    let nextHeight = el.height;
+    if (nextHeight > newFooter) {
+      nextHeight = Math.max(1.5, Math.round(newFooter * 10) / 10);
+      nextY = Math.round(newFooterTop * 10) / 10;
+    } else {
+      if (nextY < newFooterTop) {
+        nextY = Math.round(newFooterTop * 10) / 10;
+      }
+      if (nextY + nextHeight > 100) {
+        nextY = Math.max(
+          Math.round(newFooterTop * 10) / 10,
+          Math.round((100 - nextHeight) * 10) / 10
+        );
+      }
+    }
+
+    if (nextY === el.y && nextHeight === el.height && el.zone === 'footer') {
+      return el;
+    }
+    return { ...el, zone: 'footer', y: nextY, height: nextHeight };
+  });
 }
 
 function getElementSummaryLabel(el: StudentCardElement): string {
@@ -119,9 +355,24 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
   onOpenPrintPreview,
   onExitEditor,
 }) => {
-  const [config, setConfig] = useState<StudentCardTemplateConfig>(() =>
-    JSON.parse(JSON.stringify(initialConfig || { elements: [], version: 1 }))
-  );
+  const [config, setConfig] = useState<StudentCardTemplateConfig>(() => {
+    const base = JSON.parse(
+      JSON.stringify(
+        initialConfig || {
+          elements: [],
+          headerHeightPercent: DEFAULT_HEADER_HEIGHT_PERCENT,
+          footerHeightPercent: DEFAULT_FOOTER_HEIGHT_PERCENT,
+          version: 1,
+        }
+      )
+    );
+    const resolved = resolveCardZoneHeights(base);
+    return {
+      ...base,
+      headerHeightPercent: resolved.headerHeightPercent,
+      footerHeightPercent: resolved.footerHeightPercent,
+    };
+  });
   const [selectedId, setSelectedId] = useState<string | null>(
     () => initialConfig?.elements?.[0]?.id || null
   );
@@ -149,6 +400,7 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
   const [fontDropdownOpen, setFontDropdownOpen] = useState<boolean>(false);
   const [fontSearchQuery, setFontSearchQuery] = useState<string>('');
   const fontPickerRef = useRef<HTMLDivElement>(null);
+  const textEditorRef = useRef<HTMLTextAreaElement>(null);
 
   const canvasRef = useRef<HTMLDivElement>(null);
 
@@ -202,6 +454,22 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
     () => (config.elements || []).find((el) => el.id === selectedId) || null,
     [config.elements, selectedId]
   );
+
+  const zoneHeights = useMemo(() => resolveCardZoneHeights(config), [config]);
+  const [headerHeightDraft, setHeaderHeightDraft] = useState<string>(() =>
+    String(zoneHeights.headerHeightPercent)
+  );
+  const [footerHeightDraft, setFooterHeightDraft] = useState<string>(() =>
+    String(zoneHeights.footerHeightPercent)
+  );
+
+  useEffect(() => {
+    setHeaderHeightDraft(String(zoneHeights.headerHeightPercent));
+  }, [zoneHeights.headerHeightPercent]);
+
+  useEffect(() => {
+    setFooterHeightDraft(String(zoneHeights.footerHeightPercent));
+  }, [zoneHeights.footerHeightPercent]);
 
   // Commit helper with Undo history
   const commitConfigChange = useCallback(
@@ -270,21 +538,66 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
     return Math.max(...list.map((e) => e.zIndex ?? 1)) + 1;
   }, [config.elements]);
 
+  const handleUpdateZoneHeights = useCallback(
+    (nextHeaderInput?: number, nextFooterInput?: number) => {
+      commitConfigChange((prev) => {
+        const current = resolveCardZoneHeights(prev);
+        let nextHeader = current.headerHeightPercent;
+        let nextFooter = current.footerHeightPercent;
+
+        if (typeof nextHeaderInput === 'number' && Number.isFinite(nextHeaderInput)) {
+          const maxH = 100 - MIN_MIDDLE_HEIGHT_PERCENT - current.footerHeightPercent;
+          nextHeader =
+            Math.round(Math.max(MIN_HEADER_HEIGHT_PERCENT, Math.min(maxH, nextHeaderInput)) * 10) /
+            10;
+        }
+        if (typeof nextFooterInput === 'number' && Number.isFinite(nextFooterInput)) {
+          const maxF = 100 - MIN_MIDDLE_HEIGHT_PERCENT - nextHeader;
+          nextFooter =
+            Math.round(Math.max(MIN_FOOTER_HEIGHT_PERCENT, Math.min(maxF, nextFooterInput)) * 10) /
+            10;
+        }
+
+        const nextElements = adjustElementsForZoneHeights(
+          prev.elements || [],
+          current.headerHeightPercent,
+          current.footerHeightPercent,
+          nextHeader,
+          nextFooter
+        );
+
+        return {
+          ...prev,
+          headerHeightPercent: nextHeader,
+          footerHeightPercent: nextFooter,
+          elements: nextElements,
+        };
+      });
+    },
+    [commitConfigChange]
+  );
+
   const computeDropCoordinates = useCallback(
     (zone: StudentCardZone, elWidth: number, elHeight: number) => {
       const sameZoneCount = (config.elements || []).filter((e) => (e.zone || 'header') === zone).length;
-      const offsetStep = (sameZoneCount % 5) * 2.5;
+      const offsetStep = (sameZoneCount % 5) * 2.2;
       const baseX = Math.max(3, Math.min(97 - elWidth, 50 - elWidth / 2));
       const baseY =
         zone === 'footer'
-          ? Math.min(96 - elHeight, 83 + offsetStep)
-          : Math.min(96 - elHeight, 4 + offsetStep);
+          ? Math.max(
+              zoneHeights.footerTopPercent + 1,
+              Math.min(98 - elHeight, zoneHeights.footerTopPercent + 2 + offsetStep)
+            )
+          : Math.max(
+              1,
+              Math.min(Math.max(1, zoneHeights.headerHeightPercent - elHeight - 1), 3 + offsetStep)
+            );
       return {
         x: Math.round(baseX * 10) / 10,
         y: Math.round(baseY * 10) / 10,
       };
     },
-    [config.elements]
+    [config.elements, zoneHeights.footerTopPercent, zoneHeights.headerHeightPercent]
   );
 
   const defaultFont = useMemo(() => {
@@ -293,10 +606,10 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
     return deviceFonts[0] || 'Cairo';
   }, [deviceFonts]);
 
-  // Add Free Text
+  // Add Free Text (supports multi-line + inline dynamic fields)
   const handleAddText = () => {
-    const width = 36;
-    const height = 6;
+    const width = 44;
+    const height = 10;
     const pos = computeDropCoordinates(insertionZone, width, height);
     const newEl: StudentCardElement = {
       id: generateElementId('txt'),
@@ -322,6 +635,30 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
     };
     commitConfigChange((prev) => ({ ...prev, elements: [...(prev.elements || []), newEl] }));
     setSelectedId(newEl.id);
+  };
+
+  // Insert a dynamic field token at the cursor inside the multi-line text editor
+  const handleInsertDynamicTokenIntoText = (field: StudentCardDynamicField) => {
+    if (!selectedElement || selectedElement.type !== 'text') return;
+    const token = `{{${field}}}`;
+    const currentText = selectedElement.text || '';
+    const textarea = textEditorRef.current;
+
+    if (textarea) {
+      const start = textarea.selectionStart ?? currentText.length;
+      const end = textarea.selectionEnd ?? currentText.length;
+      const nextText = currentText.slice(0, start) + token + currentText.slice(end);
+      updateSelectedElement({ text: nextText });
+      const nextCursor = start + token.length;
+      requestAnimationFrame(() => {
+        if (textEditorRef.current) {
+          textEditorRef.current.focus();
+          textEditorRef.current.setSelectionRange(nextCursor, nextCursor);
+        }
+      });
+    } else {
+      updateSelectedElement({ text: currentText + token });
+    }
   };
 
   // Add School Logo
@@ -403,6 +740,7 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
       strokeColor: '#C5A15A',
       strokeWidth: 1.5,
       strokeStyle: 'solid',
+      fillMode: 'transparent',
       fillColor: 'transparent',
       borderRadius: 0,
     };
@@ -474,9 +812,9 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
     }));
   };
 
-  // Dragging & Resizing Interaction State
+  // Dragging, Resizing & Zone-Divider Interaction State
   const interactionRef = useRef<{
-    mode: 'drag' | 'resize';
+    mode: 'drag' | 'resize' | 'zone-header' | 'zone-footer';
     elementId: string;
     handle?: ResizeHandleDirection;
     startClientX: number;
@@ -523,12 +861,91 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
     [config]
   );
 
+  const handleZoneDividerMouseDown = useCallback(
+    (e: React.MouseEvent, zone: 'header' | 'footer') => {
+      const placeholderEl = (config.elements || [])[0] || {
+        id: '__zone__',
+        type: 'shape',
+        x: 0,
+        y: 0,
+        width: 0,
+        height: 0,
+        zIndex: 0,
+      };
+      interactionRef.current = {
+        mode: zone === 'header' ? 'zone-header' : 'zone-footer',
+        elementId: '__zone__',
+        startClientX: e.clientX,
+        startClientY: e.clientY,
+        startEl: placeholderEl,
+        snapshotBeforeDrag: JSON.parse(JSON.stringify(config)),
+        moved: false,
+      };
+    },
+    [config]
+  );
+
   useEffect(() => {
     const onMouseMove = (e: MouseEvent) => {
       const active = interactionRef.current;
       if (!active || !canvasRef.current) return;
       const rect = canvasRef.current.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
+
+      if (active.mode === 'zone-header' || active.mode === 'zone-footer') {
+        const pointerYPct = ((e.clientY - rect.top) / rect.height) * 100;
+        const baseZones = resolveCardZoneHeights(active.snapshotBeforeDrag);
+        const snapHalf = (val: number) => Math.round(val * 2) / 2;
+
+        if (active.mode === 'zone-header') {
+          const maxH = 100 - MIN_MIDDLE_HEIGHT_PERCENT - baseZones.footerHeightPercent;
+          const nextHeader = Math.max(
+            MIN_HEADER_HEIGHT_PERCENT,
+            Math.min(maxH, snapHalf(pointerYPct))
+          );
+          if (Math.abs(nextHeader - baseZones.headerHeightPercent) >= 0.1) {
+            active.moved = true;
+          }
+          const adjustedElements = adjustElementsForZoneHeights(
+            active.snapshotBeforeDrag.elements || [],
+            baseZones.headerHeightPercent,
+            baseZones.footerHeightPercent,
+            nextHeader,
+            baseZones.footerHeightPercent
+          );
+          setConfig((prev) => ({
+            ...prev,
+            headerHeightPercent: nextHeader,
+            footerHeightPercent: baseZones.footerHeightPercent,
+            elements: adjustedElements,
+          }));
+          setHasUnsavedChanges(true);
+        } else {
+          const maxF = 100 - MIN_MIDDLE_HEIGHT_PERCENT - baseZones.headerHeightPercent;
+          const nextFooter = Math.max(
+            MIN_FOOTER_HEIGHT_PERCENT,
+            Math.min(maxF, snapHalf(100 - pointerYPct))
+          );
+          if (Math.abs(nextFooter - baseZones.footerHeightPercent) >= 0.1) {
+            active.moved = true;
+          }
+          const adjustedElements = adjustElementsForZoneHeights(
+            active.snapshotBeforeDrag.elements || [],
+            baseZones.headerHeightPercent,
+            baseZones.footerHeightPercent,
+            baseZones.headerHeightPercent,
+            nextFooter
+          );
+          setConfig((prev) => ({
+            ...prev,
+            headerHeightPercent: baseZones.headerHeightPercent,
+            footerHeightPercent: nextFooter,
+            elements: adjustedElements,
+          }));
+          setHasUnsavedChanges(true);
+        }
+        return;
+      }
 
       const dxPct = ((e.clientX - active.startClientX) / rect.width) * 100;
       const dyPct = ((e.clientY - active.startClientY) / rect.height) * 100;
@@ -556,12 +973,25 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
         const roundedX = Math.round(nextX * 10) / 10;
         const roundedY = Math.round(nextY * 10) / 10;
 
-        setConfig((prev) => ({
-          ...prev,
-          elements: (prev.elements || []).map((el) =>
-            el.id === active.elementId ? { ...el, x: roundedX, y: roundedY } : el
-          ),
-        }));
+        setConfig((prev) => {
+          const z = resolveCardZoneHeights(prev);
+          const centerY = roundedY + active.startEl.height / 2;
+          const nextZone: StudentCardZone =
+            centerY >= z.footerTopPercent
+              ? 'footer'
+              : centerY <= z.headerHeightPercent
+              ? 'header'
+              : active.startEl.zone || 'header';
+
+          return {
+            ...prev,
+            elements: (prev.elements || []).map((el) =>
+              el.id === active.elementId
+                ? { ...el, x: roundedX, y: roundedY, zone: nextZone }
+                : el
+            ),
+          };
+        });
         setHasUnsavedChanges(true);
       } else if (active.mode === 'resize' && active.handle) {
         const minW = 2;
@@ -644,11 +1074,15 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
         if (!isTyping) {
           e.preventDefault();
-          handleUndo();
+          if (e.shiftKey) {
+            handleRedo();
+          } else {
+            handleUndo();
+          }
         }
         return;
       }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+      if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
         if (!isTyping) {
           e.preventDefault();
           handleRedo();
@@ -1032,8 +1466,217 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
 
       {/* 3. Main Designer Workspace: Properties Sidebar + Live Paper Sheet */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-        {/* Sidebar: Element Properties & Layers (5 cols on xl) */}
+        {/* Sidebar: Zone Heights, Element Properties & Layers (5 cols on xl) */}
         <div className="xl:col-span-5 flex flex-col gap-4">
+          {/* Card Zone Heights Control Panel */}
+          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[14px] p-4 shadow-xs flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
+              <div>
+                <h3 className="text-xs font-black text-[#1E293B] dark:text-[#E2E8F0]">
+                  التحكم بارتفاع مناطق البطاقة (%)
+                </h3>
+                <p className="text-[10px] text-[#64748B] dark:text-[#A8B5C7] mt-0.5">
+                  اسحب الفواصل على الورقة أو اضبط النسب هنا — منطقة الوسط تأخذ المتبقي تلقائياً
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  handleUpdateZoneHeights(
+                    DEFAULT_HEADER_HEIGHT_PERCENT,
+                    DEFAULT_FOOTER_HEIGHT_PERCENT
+                  )
+                }
+                className="px-2 py-1 rounded-md bg-[#F8FAFC] hover:bg-[#EDF1F7] dark:bg-[#202E40] dark:hover:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] text-[10px] font-bold text-[#475569] dark:text-[#A8B5C7] cursor-pointer shrink-0"
+                title="إعادة نسب المناطق إلى الافتراضي (25% علوي / 55% وسط / 20% سفلي)"
+              >
+                افتراضي
+              </button>
+            </div>
+
+            {/* Visual Distribution Bar */}
+            <div className="w-full h-5 rounded-lg overflow-hidden border border-[#DCE3ED] dark:border-[#2D3B4D] flex text-[9px] font-black select-none">
+              <div
+                style={{ width: `${zoneHeights.headerHeightPercent}%` }}
+                className="bg-[#3156C9] text-white flex items-center justify-center truncate px-1 transition-all"
+                title={`الجزء العلوي: ${zoneHeights.headerHeightPercent}%`}
+              >
+                علوي {zoneHeights.headerHeightPercent}%
+              </div>
+              <div
+                style={{ width: `${zoneHeights.middleHeightPercent}%` }}
+                className="bg-[#EDF1F7] dark:bg-[#26364B] text-[#475569] dark:text-[#CBD5E1] flex items-center justify-center truncate px-1 transition-all border-x border-[#CBD5E1] dark:border-[#3A4D63]"
+                title={`منطقة الوسط (جدول الدرجات): ${zoneHeights.middleHeightPercent}%`}
+              >
+                وسط {zoneHeights.middleHeightPercent}%
+              </div>
+              <div
+                style={{ width: `${zoneHeights.footerHeightPercent}%` }}
+                className="bg-[#059669] text-white flex items-center justify-center truncate px-1 transition-all"
+                title={`الجزء السفلي: ${zoneHeights.footerHeightPercent}%`}
+              >
+                سفلي {zoneHeights.footerHeightPercent}%
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {/* Top Zone Height */}
+              <div className="p-2.5 rounded-xl bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] flex flex-col gap-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold text-[#3156C9] dark:text-[#60A5FA]">
+                    ارتفاع الجزء العلوي
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <input
+                      type="number"
+                      min={MIN_HEADER_HEIGHT_PERCENT}
+                      max={100 - MIN_MIDDLE_HEIGHT_PERCENT - zoneHeights.footerHeightPercent}
+                      step={1}
+                      value={headerHeightDraft}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        setHeaderHeightDraft(raw);
+                        const parsed = parseFloat(raw);
+                        const maxH = 100 - MIN_MIDDLE_HEIGHT_PERCENT - zoneHeights.footerHeightPercent;
+                        if (Number.isFinite(parsed) && parsed >= MIN_HEADER_HEIGHT_PERCENT && parsed <= maxH) {
+                          handleUpdateZoneHeights(parsed, undefined);
+                        }
+                      }}
+                      onBlur={() => {
+                        const parsed = parseFloat(headerHeightDraft);
+                        if (Number.isFinite(parsed)) {
+                          handleUpdateZoneHeights(parsed, undefined);
+                        } else {
+                          setHeaderHeightDraft(String(zoneHeights.headerHeightPercent));
+                        }
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          const parsed = parseFloat(headerHeightDraft);
+                          if (Number.isFinite(parsed)) {
+                            handleUpdateZoneHeights(parsed, undefined);
+                          }
+                        }
+                      }}
+                      className="w-14 h-7 px-1.5 text-xs bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-md font-mono font-bold text-center"
+                    />
+                    <span className="text-[11px] font-bold text-[#64748B]">%</span>
+                  </div>
+                </div>
+                <input
+                  type="range"
+                  min={MIN_HEADER_HEIGHT_PERCENT}
+                  max={100 - MIN_MIDDLE_HEIGHT_PERCENT - zoneHeights.footerHeightPercent}
+                  step={0.5}
+                  value={zoneHeights.headerHeightPercent}
+                  onChange={(e) =>
+                    handleUpdateZoneHeights(parseFloat(e.target.value), undefined)
+                  }
+                  className="w-full accent-[#3156C9] cursor-pointer"
+                />
+                <div className="flex items-center gap-1">
+                  {[25, 30, 35, 40].map((pct) => (
+                    <button
+                      key={pct}
+                      type="button"
+                      disabled={pct > 100 - MIN_MIDDLE_HEIGHT_PERCENT - zoneHeights.footerHeightPercent}
+                      onClick={() => handleUpdateZoneHeights(pct, undefined)}
+                      className={`flex-1 py-1 rounded text-[10px] font-bold border cursor-pointer disabled:opacity-35 ${
+                        zoneHeights.headerHeightPercent === pct
+                          ? 'bg-[#3156C9] text-white border-[#3156C9]'
+                          : 'bg-white dark:bg-[#1C2939] text-[#475569] dark:text-[#A8B5C7] border-[#DCE3ED] dark:border-[#2D3B4D]'
+                      }`}
+                    >
+                      {pct}%
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Bottom Zone Height */}
+              <div className="p-2.5 rounded-xl bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] flex flex-col gap-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold text-[#059669] dark:text-[#10B981]">
+                    ارتفاع الجزء السفلي
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <input
+                      type="number"
+                      min={MIN_FOOTER_HEIGHT_PERCENT}
+                      max={100 - MIN_MIDDLE_HEIGHT_PERCENT - zoneHeights.headerHeightPercent}
+                      step={1}
+                      value={footerHeightDraft}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        setFooterHeightDraft(raw);
+                        const parsed = parseFloat(raw);
+                        const maxF = 100 - MIN_MIDDLE_HEIGHT_PERCENT - zoneHeights.headerHeightPercent;
+                        if (Number.isFinite(parsed) && parsed >= MIN_FOOTER_HEIGHT_PERCENT && parsed <= maxF) {
+                          handleUpdateZoneHeights(undefined, parsed);
+                        }
+                      }}
+                      onBlur={() => {
+                        const parsed = parseFloat(footerHeightDraft);
+                        if (Number.isFinite(parsed)) {
+                          handleUpdateZoneHeights(undefined, parsed);
+                        } else {
+                          setFooterHeightDraft(String(zoneHeights.footerHeightPercent));
+                        }
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          const parsed = parseFloat(footerHeightDraft);
+                          if (Number.isFinite(parsed)) {
+                            handleUpdateZoneHeights(undefined, parsed);
+                          }
+                        }
+                      }}
+                      className="w-14 h-7 px-1.5 text-xs bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-md font-mono font-bold text-center"
+                    />
+                    <span className="text-[11px] font-bold text-[#64748B]">%</span>
+                  </div>
+                </div>
+                <input
+                  type="range"
+                  min={MIN_FOOTER_HEIGHT_PERCENT}
+                  max={100 - MIN_MIDDLE_HEIGHT_PERCENT - zoneHeights.headerHeightPercent}
+                  step={0.5}
+                  value={zoneHeights.footerHeightPercent}
+                  onChange={(e) =>
+                    handleUpdateZoneHeights(undefined, parseFloat(e.target.value))
+                  }
+                  className="w-full accent-[#059669] cursor-pointer"
+                />
+                <div className="flex items-center gap-1">
+                  {[15, 20, 25, 30].map((pct) => (
+                    <button
+                      key={pct}
+                      type="button"
+                      disabled={pct > 100 - MIN_MIDDLE_HEIGHT_PERCENT - zoneHeights.headerHeightPercent}
+                      onClick={() => handleUpdateZoneHeights(undefined, pct)}
+                      className={`flex-1 py-1 rounded text-[10px] font-bold border cursor-pointer disabled:opacity-35 ${
+                        zoneHeights.footerHeightPercent === pct
+                          ? 'bg-[#059669] text-white border-[#059669]'
+                          : 'bg-white dark:bg-[#1C2939] text-[#475569] dark:text-[#A8B5C7] border-[#DCE3ED] dark:border-[#2D3B4D]'
+                      }`}
+                    >
+                      {pct}%
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between text-[11px] px-2.5 py-1.5 rounded-lg bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]">
+              <span className="font-bold text-[#64748B] dark:text-[#A8B5C7]">
+                المساحة المتبقية لمنطقة الوسط (جدول الدرجات):
+              </span>
+              <span className="font-mono font-black text-[#1E293B] dark:text-[#E2E8F0]">
+                {zoneHeights.middleHeightPercent}%
+              </span>
+            </div>
+          </div>
+
           {selectedElement ? (
             <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[14px] p-4 shadow-xs flex flex-col gap-4">
               {/* Element Header & Quick Actions */}
@@ -1134,17 +1777,70 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
 
               {/* Content Section */}
               {selectedElement.type === 'text' && (
-                <div>
-                  <label className="block text-xs font-bold text-[#475569] dark:text-[#A8B5C7] mb-1">
-                    محتوى النص (يمكن النقر المزدوج على النص في الورقة للتحرير السريع)
-                  </label>
+                <div className="flex flex-col gap-2.5 p-3 rounded-[10px] bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="block text-xs font-bold text-[#1E293B] dark:text-[#E2E8F0]">
+                      محرر النص المركب (متعدد الأسطر)
+                    </label>
+                    <span className="text-[10px] text-[#64748B] dark:text-[#A8B5C7]">
+                      استخدم Enter لسطر جديد
+                    </span>
+                  </div>
+
                   <textarea
-                    rows={2}
+                    ref={textEditorRef}
+                    rows={4}
                     dir={selectedElement.direction || 'rtl'}
                     value={selectedElement.text || ''}
+                    placeholder="اكتب النص هنا، واضغط على أي متغير بالأسفل لإدراجه في موضع المؤشر..."
                     onChange={(e) => updateSelectedElement({ text: e.target.value })}
-                    className="w-full p-2.5 text-xs bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[10px] text-[#1E293B] dark:text-[#E2E8F0] focus:outline-hidden focus:border-[#2785F5]"
+                    className="w-full p-2.5 text-xs leading-relaxed bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[10px] text-[#1E293B] dark:text-[#E2E8F0] focus:outline-hidden focus:border-[#2785F5]"
                   />
+
+                  {/* Dynamic Inline Variable Insert Buttons */}
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-[11px] font-bold text-[#475569] dark:text-[#A8B5C7]">
+                      إدراج بيان ديناميكي داخل النص (عند موضع المؤشر):
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {DYNAMIC_FIELD_METADATA.map((item) => (
+                        <button
+                          key={item.field}
+                          type="button"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => handleInsertDynamicTokenIntoText(item.field)}
+                          className="px-2 py-1 rounded-md bg-white hover:bg-[#3156C9] dark:bg-[#1C2939] dark:hover:bg-[#3156C9] text-[#1E293B] hover:text-white dark:text-[#E2E8F0] border border-[#DCE3ED] dark:border-[#2D3B4D] hover:border-[#3156C9] text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
+                          title={`إدراج {{${item.field}}} داخل النص`}
+                        >
+                          <Plus className="w-2.5 h-2.5" />
+                          <span>{item.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Live Multi-line Resolved Preview */}
+                  <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg p-2.5">
+                    <span className="block text-[10px] font-bold text-[#64748B] dark:text-[#8493A8] mb-1">
+                      المعاينة الفعلية للنص بعد ربط البيانات:
+                    </span>
+                    <div
+                      dir={selectedElement.direction || 'rtl'}
+                      style={{
+                        whiteSpace: 'pre-wrap',
+                        textAlign: selectedElement.textAlign || 'right',
+                      }}
+                      className="text-xs font-bold text-[#3156C9] dark:text-[#60A5FA] leading-relaxed"
+                    >
+                      {resolveTextWithDynamicTokens(selectedElement.text || '', {
+                        student,
+                        academicYearName,
+                        className,
+                        sectionName,
+                        settings,
+                      }) || '—'}
+                    </div>
+                  </div>
                 </div>
               )}
 
@@ -1179,7 +1875,7 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
                       <input
                         type="text"
                         value={selectedElement.prefixLabel ?? ''}
-                        placeholder="مثلاً: اسم الطالب: "
+                        placeholder="اختياري..."
                         onChange={(e) => updateSelectedElement({ prefixLabel: e.target.value })}
                         className="w-full h-8 px-2 text-xs bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg text-[#1E293B] dark:text-[#E2E8F0]"
                       />
@@ -1191,6 +1887,7 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
                       <input
                         type="text"
                         value={selectedElement.suffixLabel ?? ''}
+                        placeholder="اختياري..."
                         onChange={(e) => updateSelectedElement({ suffixLabel: e.target.value })}
                         className="w-full h-8 px-2 text-xs bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg text-[#1E293B] dark:text-[#E2E8F0]"
                       />
@@ -1275,80 +1972,485 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
                       </select>
                     </div>
                     {selectedElement.shapeKind === 'rect' && (
-                      <div>
-                        <label className="block text-[11px] font-bold text-[#64748B] dark:text-[#A8B5C7] mb-1">
-                          تدوير الحواف
-                        </label>
+                      <div className="flex flex-col gap-1.5 pt-2 border-t border-[#DCE3ED] dark:border-[#2D3B4D] col-span-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <label className="text-[11px] font-bold text-[#1E293B] dark:text-[#E2E8F0]">
+                            استدارة الزوايا (Corner Radius): {selectedElement.borderRadius ?? 0}px
+                          </label>
+                          <input
+                            type="number"
+                            min={0}
+                            max={60}
+                            value={selectedElement.borderRadius ?? 0}
+                            onChange={(e) =>
+                              updateSelectedElement({
+                                borderRadius: Math.max(0, Math.min(60, parseInt(e.target.value, 10) || 0)),
+                              })
+                            }
+                            className="w-14 h-6 px-1 text-[11px] bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded font-mono text-center font-bold"
+                          />
+                        </div>
                         <input
-                          type="number"
+                          type="range"
                           min={0}
-                          max={30}
+                          max={60}
+                          step={1}
                           value={selectedElement.borderRadius ?? 0}
                           onChange={(e) =>
-                            updateSelectedElement({ borderRadius: parseInt(e.target.value, 10) || 0 })
+                            updateSelectedElement({
+                              borderRadius: parseInt(e.target.value, 10) || 0,
+                            })
                           }
-                          className="w-full h-8 px-2 text-xs bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg"
+                          className="w-full accent-[#3156C9] cursor-pointer"
                         />
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <label className="block text-[11px] font-bold text-[#64748B] dark:text-[#A8B5C7] mb-1">
-                        لون الخط / الإطار
-                      </label>
-                      <div className="flex items-center gap-1.5">
-                        <input
-                          type="color"
-                          value={selectedElement.strokeColor || '#C5A15A'}
-                          onChange={(e) => updateSelectedElement({ strokeColor: e.target.value })}
-                          className="w-7 h-7 rounded cursor-pointer border border-[#DCE3ED]"
-                        />
-                        {['#C5A15A', '#000000', '#334155', '#1E3A8A'].map((c) => (
-                          <button
-                            key={c}
-                            type="button"
-                            onClick={() => updateSelectedElement({ strokeColor: c })}
-                            className="w-5 h-5 rounded border border-[#DCE3ED] cursor-pointer"
-                            style={{ backgroundColor: c }}
-                          />
-                        ))}
-                      </div>
-                    </div>
-
-                    {selectedElement.shapeKind === 'rect' && (
-                      <div>
-                        <label className="block text-[11px] font-bold text-[#64748B] dark:text-[#A8B5C7] mb-1">
-                          تعبئة الخلفية
-                        </label>
                         <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => updateSelectedElement({ fillColor: 'transparent' })}
-                            className={`px-2 py-1 rounded text-[10px] font-bold border cursor-pointer ${
-                              !selectedElement.fillColor ||
-                              selectedElement.fillColor === 'transparent'
-                                ? 'bg-[#3156C9] text-white border-[#3156C9]'
-                                : 'bg-white dark:bg-[#1C2939] border-[#DCE3ED] dark:border-[#2D3B4D]'
-                            }`}
-                          >
-                            شفاف
-                          </button>
-                          <input
-                            type="color"
-                            value={
-                              selectedElement.fillColor && selectedElement.fillColor !== 'transparent'
-                                ? selectedElement.fillColor
-                                : '#FFFFFF'
-                            }
-                            onChange={(e) => updateSelectedElement({ fillColor: e.target.value })}
-                            className="w-7 h-7 rounded cursor-pointer border border-[#DCE3ED]"
-                          />
+                          {[0, 4, 8, 12, 18, 25, 40].map((rad) => (
+                            <button
+                              key={rad}
+                              type="button"
+                              onClick={() => updateSelectedElement({ borderRadius: rad })}
+                              className={`flex-1 py-1 rounded text-[10px] font-bold border cursor-pointer ${
+                                (selectedElement.borderRadius ?? 0) === rad
+                                  ? 'bg-[#3156C9] text-white border-[#3156C9]'
+                                  : 'bg-white dark:bg-[#1C2939] text-[#475569] dark:text-[#A8B5C7] border-[#DCE3ED] dark:border-[#2D3B4D]'
+                              }`}
+                            >
+                              {rad === 0 ? 'حادة (0)' : `${rad}px`}
+                            </button>
+                          ))}
                         </div>
                       </div>
                     )}
                   </div>
+
+                  {/* Independent Border / Stroke Settings */}
+                  <div className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="text-[11px] font-bold text-[#64748B] dark:text-[#A8B5C7]">
+                        لون الخط / الإطار وشفافيته (مستقل عن الخلفية)
+                      </label>
+                      <div className="flex items-center gap-1">
+                        <span className="text-[10px] font-bold text-[#64748B]">شفافية الإطار:</span>
+                        <input
+                          type="number"
+                          min={0}
+                          max={100}
+                          step={5}
+                          value={Math.round((selectedElement.strokeOpacity ?? 1) * 100)}
+                          onChange={(e) => {
+                            const val = parseInt(e.target.value, 10);
+                            const opacity = Number.isFinite(val) ? Math.max(0, Math.min(100, val)) / 100 : 1;
+                            updateSelectedElement({ strokeOpacity: opacity });
+                          }}
+                          className="w-12 h-6 px-1 text-[10px] bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded font-mono text-center"
+                        />
+                        <span className="text-[10px] text-[#64748B]">%</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="color"
+                        value={selectedElement.strokeColor || '#C5A15A'}
+                        onChange={(e) => updateSelectedElement({ strokeColor: e.target.value })}
+                        className="w-7 h-7 rounded cursor-pointer border border-[#DCE3ED]"
+                      />
+                      {['#C5A15A', '#000000', '#334155', '#1E3A8A', '#065F46', '#991B1B'].map((c) => (
+                        <button
+                          key={c}
+                          type="button"
+                          onClick={() => updateSelectedElement({ strokeColor: c })}
+                          className={`w-5 h-5 rounded border cursor-pointer ${
+                            selectedElement.strokeColor === c
+                              ? 'ring-2 ring-[#2785F5] border-white'
+                              : 'border-[#DCE3ED] dark:border-[#2D3B4D]'
+                          }`}
+                          style={{ backgroundColor: c }}
+                        />
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() => updateSelectedElement({ strokeOpacity: 0 })}
+                        className={`px-2 py-1 rounded text-[10px] font-bold border cursor-pointer ${
+                          (selectedElement.strokeOpacity ?? 1) === 0
+                            ? 'bg-[#3156C9] text-white border-[#3156C9]'
+                            : 'bg-white dark:bg-[#1C2939] text-[#64748B] dark:text-[#A8B5C7] border-[#DCE3ED] dark:border-[#2D3B4D]'
+                        }`}
+                        title="جعل الإطار شفاف بالكامل (اخفاء الإطار)"
+                      >
+                        إطار شفاف
+                      </button>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      step={5}
+                      value={Math.round((selectedElement.strokeOpacity ?? 1) * 100)}
+                      onChange={(e) => {
+                        const val = parseInt(e.target.value, 10);
+                        const opacity = Number.isFinite(val) ? Math.max(0, Math.min(100, val)) / 100 : 1;
+                        updateSelectedElement({ strokeOpacity: opacity });
+                      }}
+                      className="w-full accent-[#C5A15A] cursor-pointer mt-1"
+                      title="تحكم بنسبة شفافة الإطار (0% ظاهر بالكامل - 100% شفاف مخفي)"
+                    />
+                  </div>
+
+                  {/* Background Fill Settings for Rectangles (Transparent / Solid / Gradient) */}
+                  {selectedElement.shapeKind === 'rect' && (() => {
+                    const effectiveFillMode: StudentCardFillMode =
+                      selectedElement.fillMode ??
+                      (selectedElement.fillColor && selectedElement.fillColor !== 'transparent'
+                        ? 'solid'
+                        : 'transparent');
+
+                    const activeGradient: StudentCardGradientConfig =
+                      selectedElement.fillGradient &&
+                      Array.isArray(selectedElement.fillGradient.stops) &&
+                      selectedElement.fillGradient.stops.length >= 2
+                        ? selectedElement.fillGradient
+                        : DEFAULT_RECT_GRADIENT;
+
+                    const updateGradient = (updates: Partial<StudentCardGradientConfig>) => {
+                      updateSelectedElement({
+                        fillMode: 'gradient',
+                        fillGradient: {
+                          ...activeGradient,
+                          ...updates,
+                        },
+                      });
+                    };
+
+                    const updateStop = (index: number, patch: Partial<StudentCardGradientStop>) => {
+                      const nextStops = activeGradient.stops.map((s, idx) =>
+                        idx === index ? { ...s, ...patch } : s
+                      );
+                      updateGradient({ stops: nextStops });
+                    };
+
+                    const addGradientStop = () => {
+                      if (activeGradient.stops.length >= 6) return;
+                      const sorted = activeGradient.stops
+                        .slice()
+                        .sort((a, b) => a.position - b.position);
+                      const lastColor = sorted[sorted.length - 1]?.color || '#C5A15A';
+                      const nextStops = [
+                        ...activeGradient.stops,
+                        { color: lastColor, position: 50 },
+                      ];
+                      updateGradient({ stops: nextStops });
+                    };
+
+                    const removeGradientStop = (index: number) => {
+                      if (activeGradient.stops.length <= 2) return;
+                      const nextStops = activeGradient.stops.filter((_, idx) => idx !== index);
+                      updateGradient({ stops: nextStops });
+                    };
+
+                    return (
+                      <div className="flex flex-col gap-3 pt-2.5 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
+                        <div className="flex items-center justify-between gap-2">
+                          <label className="text-[11px] font-bold text-[#1E293B] dark:text-[#E2E8F0]">
+                            خلفية المستطيل / الإطار
+                          </label>
+                          <div className="flex items-center gap-1 bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg p-0.5">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateSelectedElement({
+                                  fillMode: 'transparent',
+                                  fillColor: 'transparent',
+                                })
+                              }
+                              className={`px-2 py-1 rounded text-[10px] font-bold cursor-pointer ${
+                                effectiveFillMode === 'transparent'
+                                  ? 'bg-[#3156C9] text-white'
+                                  : 'text-[#64748B] dark:text-[#A8B5C7]'
+                              }`}
+                            >
+                              شفاف
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateSelectedElement({
+                                  fillMode: 'solid',
+                                  fillColor:
+                                    selectedElement.fillColor &&
+                                    selectedElement.fillColor !== 'transparent'
+                                      ? selectedElement.fillColor
+                                      : '#FAF7EF',
+                                })
+                              }
+                              className={`px-2 py-1 rounded text-[10px] font-bold cursor-pointer ${
+                                effectiveFillMode === 'solid'
+                                  ? 'bg-[#3156C9] text-white'
+                                  : 'text-[#64748B] dark:text-[#A8B5C7]'
+                              }`}
+                            >
+                              لون واحد
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateSelectedElement({
+                                  fillMode: 'gradient',
+                                  fillGradient: activeGradient,
+                                })
+                              }
+                              className={`px-2 py-1 rounded text-[10px] font-bold cursor-pointer ${
+                                effectiveFillMode === 'gradient'
+                                  ? 'bg-[#C5A15A] text-white'
+                                  : 'text-[#64748B] dark:text-[#A8B5C7]'
+                              }`}
+                            >
+                              تدرج لوني
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Solid Color Picker */}
+                        {effectiveFillMode === 'solid' && (
+                          <div className="flex items-center gap-2 bg-white dark:bg-[#1C2939] p-2 rounded-lg border border-[#DCE3ED] dark:border-[#2D3B4D]">
+                            <input
+                              type="color"
+                              value={
+                                selectedElement.fillColor &&
+                                selectedElement.fillColor !== 'transparent'
+                                  ? selectedElement.fillColor
+                                  : '#FFFFFF'
+                              }
+                              onChange={(e) =>
+                                updateSelectedElement({
+                                  fillMode: 'solid',
+                                  fillColor: e.target.value,
+                                })
+                              }
+                              className="w-7 h-7 rounded cursor-pointer border border-[#DCE3ED]"
+                            />
+                            <div className="flex items-center gap-1 flex-wrap">
+                              {[
+                                '#FFFFFF',
+                                '#FAF7EF',
+                                '#F1F5F9',
+                                '#EFF6FF',
+                                '#ECFDF5',
+                                '#FEF2F2',
+                                '#C5A15A',
+                                '#1E3A8A',
+                              ].map((c) => (
+                                <button
+                                  key={c}
+                                  type="button"
+                                  onClick={() =>
+                                    updateSelectedElement({
+                                      fillMode: 'solid',
+                                      fillColor: c,
+                                    })
+                                  }
+                                  className={`w-5 h-5 rounded border cursor-pointer ${
+                                    selectedElement.fillColor === c
+                                      ? 'ring-2 ring-[#2785F5] border-white'
+                                      : 'border-[#DCE3ED] dark:border-[#2D3B4D]'
+                                  }`}
+                                  style={{ backgroundColor: c }}
+                                  title={c}
+                                />
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Linear Gradient Editor & Presets */}
+                        {effectiveFillMode === 'gradient' && (
+                          <div className="flex flex-col gap-3 bg-white dark:bg-[#1C2939] p-2.5 rounded-lg border border-[#DCE3ED] dark:border-[#2D3B4D]">
+                            {/* Live Gradient Preview */}
+                            <div>
+                              <div className="flex items-center justify-between text-[10px] font-bold text-[#64748B] dark:text-[#A8B5C7] mb-1">
+                                <span>معاينة التدرج الخطي</span>
+                                <span className="font-mono">{activeGradient.angle}°</span>
+                              </div>
+                              <div
+                                style={{
+                                  height: '28px',
+                                  width: '100%',
+                                  borderRadius: `${Math.min(12, selectedElement.borderRadius ?? 4)}px`,
+                                  backgroundImage: buildGradientCss(activeGradient),
+                                  border: '1px solid rgba(148,163,184,0.4)',
+                                }}
+                              />
+                            </div>
+
+                            {/* Preset Gradients */}
+                            <div>
+                              <span className="block text-[10px] font-bold text-[#64748B] dark:text-[#A8B5C7] mb-1.5">
+                                تدرجات لونية جاهزة (اختياري):
+                              </span>
+                              <div className="grid grid-cols-4 gap-1.5">
+                                {GRADIENT_PRESETS.map((preset) => (
+                                  <button
+                                    key={preset.id}
+                                    type="button"
+                                    onClick={() =>
+                                      updateSelectedElement({
+                                        fillMode: 'gradient',
+                                        fillGradient: JSON.parse(JSON.stringify(preset.gradient)),
+                                      })
+                                    }
+                                    className="flex flex-col items-center gap-1 p-1 rounded-md border border-[#DCE3ED] dark:border-[#2D3B4D] hover:border-[#2785F5] bg-[#F8FAFC] dark:bg-[#202E40] cursor-pointer transition-colors"
+                                    title={preset.label}
+                                  >
+                                    <span
+                                      className="w-full h-3.5 rounded-xs border border-black/10"
+                                      style={{ backgroundImage: buildGradientCss(preset.gradient) }}
+                                    />
+                                    <span className="text-[9px] font-bold text-[#334155] dark:text-[#CBD5E1] truncate w-full text-center">
+                                      {preset.label}
+                                    </span>
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+
+                            {/* Gradient Angle / Direction */}
+                            <div className="flex flex-col gap-1.5 pt-2 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[10px] font-bold text-[#64748B] dark:text-[#A8B5C7]">
+                                  اتجاه التدرج الخطي (الزاوية):
+                                </span>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  max={360}
+                                  value={activeGradient.angle}
+                                  onChange={(e) =>
+                                    updateGradient({
+                                      angle: Math.max(
+                                        0,
+                                        Math.min(360, parseInt(e.target.value, 10) || 0)
+                                      ),
+                                    })
+                                  }
+                                  className="w-16 h-6 px-1.5 text-[11px] bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded font-mono text-center"
+                                />
+                              </div>
+                              <input
+                                type="range"
+                                min={0}
+                                max={360}
+                                step={5}
+                                value={activeGradient.angle}
+                                onChange={(e) =>
+                                  updateGradient({ angle: parseInt(e.target.value, 10) || 0 })
+                                }
+                                className="w-full accent-[#C5A15A] cursor-pointer"
+                              />
+                              <div className="grid grid-cols-6 gap-1">
+                                {[
+                                  { deg: 90, label: 'يمين →' },
+                                  { deg: 270, label: '← يسار' },
+                                  { deg: 180, label: 'أسفل ↓' },
+                                  { deg: 0, label: 'أعلى ↑' },
+                                  { deg: 135, label: 'قطري ↘' },
+                                  { deg: 45, label: 'قطري ↗' },
+                                ].map((dir) => (
+                                  <button
+                                    key={dir.deg}
+                                    type="button"
+                                    onClick={() => updateGradient({ angle: dir.deg })}
+                                    className={`py-1 rounded text-[9px] font-bold border cursor-pointer ${
+                                      activeGradient.angle === dir.deg
+                                        ? 'bg-[#3156C9] text-white border-[#3156C9]'
+                                        : 'bg-[#F8FAFC] dark:bg-[#202E40] text-[#475569] dark:text-[#A8B5C7] border-[#DCE3ED] dark:border-[#2D3B4D]'
+                                    }`}
+                                  >
+                                    {dir.label}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+
+                            {/* Custom Color Stops + Positions */}
+                            <div className="flex flex-col gap-2 pt-2 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
+                              <div className="flex items-center justify-between">
+                                <span className="text-[10px] font-bold text-[#64748B] dark:text-[#A8B5C7]">
+                                  ألوان التدرج ومواقعها ({activeGradient.stops.length}/6):
+                                </span>
+                                {activeGradient.stops.length < 6 && (
+                                  <button
+                                    type="button"
+                                    onClick={addGradientStop}
+                                    className="px-2 py-0.5 rounded bg-[#3156C9]/10 hover:bg-[#3156C9] text-[#3156C9] hover:text-white dark:text-[#60A5FA] text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
+                                  >
+                                    <Plus className="w-3 h-3" />
+                                    <span>إضافة لون</span>
+                                  </button>
+                                )}
+                              </div>
+
+                              <div className="flex flex-col gap-1.5">
+                                {activeGradient.stops.map((stop, idx) => (
+                                  <div
+                                    key={idx}
+                                    className="flex items-center gap-2 bg-[#F8FAFC] dark:bg-[#202E40] p-1.5 rounded-lg border border-[#DCE3ED] dark:border-[#2D3B4D]"
+                                  >
+                                    <span className="text-[10px] font-mono font-bold text-[#64748B] w-4 text-center">
+                                      {idx + 1}
+                                    </span>
+                                    <input
+                                      type="color"
+                                      value={stop.color || '#FFFFFF'}
+                                      onChange={(e) => updateStop(idx, { color: e.target.value })}
+                                      className="w-6 h-6 rounded cursor-pointer border border-[#DCE3ED] shrink-0"
+                                      title={`لون النقطة ${idx + 1}`}
+                                    />
+                                    <input
+                                      type="range"
+                                      min={0}
+                                      max={100}
+                                      step={1}
+                                      value={stop.position}
+                                      onChange={(e) =>
+                                        updateStop(idx, {
+                                          position: parseInt(e.target.value, 10) || 0,
+                                        })
+                                      }
+                                      className="flex-1 accent-[#3156C9] cursor-pointer"
+                                    />
+                                    <input
+                                      type="number"
+                                      min={0}
+                                      max={100}
+                                      value={stop.position}
+                                      onChange={(e) =>
+                                        updateStop(idx, {
+                                          position: Math.max(
+                                            0,
+                                            Math.min(100, parseInt(e.target.value, 10) || 0)
+                                          ),
+                                        })
+                                      }
+                                      className="w-12 h-6 px-1 text-[10px] bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded font-mono text-center"
+                                    />
+                                    <span className="text-[10px] text-[#64748B]">%</span>
+                                    <button
+                                      type="button"
+                                      disabled={activeGradient.stops.length <= 2}
+                                      onClick={() => removeGradientStop(idx)}
+                                      className="p-1 rounded text-[#C83D4B] disabled:opacity-30 cursor-pointer hover:bg-[#E35D6A]/10"
+                                      title="حذف هذا اللون"
+                                    >
+                                      <Trash2 className="w-3 h-3" />
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </div>
               )}
 
@@ -1574,6 +2676,45 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
                         title="محاذاة لليسار"
                       >
                         <AlignLeft className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-1 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg p-1">
+                      <button
+                        type="button"
+                        onClick={() => updateSelectedElement({ verticalAlign: 'top' })}
+                        className={`px-2 py-1 rounded text-[10px] font-bold cursor-pointer ${
+                          selectedElement.verticalAlign === 'top'
+                            ? 'bg-[#3156C9] text-white'
+                            : 'text-[#64748B] dark:text-[#A8B5C7]'
+                        }`}
+                        title="محاذاة عمودية للأعلى"
+                      >
+                        أعلى
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => updateSelectedElement({ verticalAlign: 'middle' })}
+                        className={`px-2 py-1 rounded text-[10px] font-bold cursor-pointer ${
+                          (selectedElement.verticalAlign || 'middle') === 'middle'
+                            ? 'bg-[#3156C9] text-white'
+                            : 'text-[#64748B] dark:text-[#A8B5C7]'
+                        }`}
+                        title="توسيط عمودي"
+                      >
+                        وسط
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => updateSelectedElement({ verticalAlign: 'bottom' })}
+                        className={`px-2 py-1 rounded text-[10px] font-bold cursor-pointer ${
+                          selectedElement.verticalAlign === 'bottom'
+                            ? 'bg-[#3156C9] text-white'
+                            : 'text-[#64748B] dark:text-[#A8B5C7]'
+                        }`}
+                        title="محاذاة عمودية للأسفل"
+                      >
+                        أسفل
                       </button>
                     </div>
 
@@ -1886,6 +3027,7 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
                 onCanvasBackgroundClick={() => setSelectedId(null)}
                 onElementMouseDown={handleElementMouseDown}
                 onResizeMouseDown={handleResizeMouseDown}
+                onZoneDividerMouseDown={handleZoneDividerMouseDown}
                 onInlineTextChange={(elId, newText) => {
                   setConfig((prev) => ({
                     ...prev,

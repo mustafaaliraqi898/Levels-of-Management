@@ -309,6 +309,19 @@ export type StudentCardZone = 'header' | 'footer';
 
 export type StudentCardShapeKind = 'line' | 'rect';
 
+export type StudentCardFillMode = 'transparent' | 'solid' | 'gradient';
+
+export interface StudentCardGradientStop {
+  color: string;
+  position: number; // 0 to 100
+}
+
+export interface StudentCardGradientConfig {
+  type: 'linear';
+  angle: number; // degrees 0 to 360
+  stops: StudentCardGradientStop[];
+}
+
 export interface StudentCardElement {
   id: string;
   type: StudentCardElementType;
@@ -346,13 +359,19 @@ export interface StudentCardElement {
   lineOrientation?: 'horizontal' | 'vertical';
   strokeColor?: string;
   strokeWidth?: number; // px
+  strokeOpacity?: number; // 0 to 1 (default 1)
   strokeStyle?: 'solid' | 'dashed' | 'dotted';
+  fillMode?: StudentCardFillMode;
   fillColor?: string;
+  fillGradient?: StudentCardGradientConfig;
   borderRadius?: number; // px
 }
 
 export interface StudentCardTemplateConfig {
   elements: StudentCardElement[];
+  headerHeightPercent?: number; // % of sheet height reserved for top design zone (default 25)
+  footerHeightPercent?: number; // % of sheet height reserved for bottom design zone (default 20)
+  tableHeaderBgColor?: string; // background color for fixed grades table header
   lastUpdated?: string;
   version?: number;
 }
