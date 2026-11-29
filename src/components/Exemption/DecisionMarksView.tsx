@@ -109,7 +109,7 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
   const [feedbackMessage, setFeedbackMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [studentDisplayFilter, setStudentDisplayFilter] = useState<'eligible' | 'all'>('eligible');
   const [showTieCasesOnly, setShowTieCasesOnly] = useState(false);
-  const [autoTiePreference, setAutoTiePreference] = useState<'higherYearly' | 'lowerYearly'>('higherYearly');
+  const [autoTiePreference, setAutoTiePreference] = useState<'manual' | 'higherYearly' | 'lowerYearly'>('manual');
   const [autoGrantPreview, setAutoGrantPreview] = useState<{
     student: Student;
     items: Array<{ subject: Subject; originalScore: number; neededMarks: number; yearlyScore: number | null }>;
@@ -264,7 +264,7 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
     : (studentDisplayFilter === 'all' ? eligibleStudentsList : qualifiedStudentsList);
 
   // Build a safe automatic distribution preview without granting anything yet.
-  const handleBuildAutoGrantPreview = (student: Student, eligibleSubjects: typeof eligibleStudentsList[number]['eligibleSubjects'], balanceRemaining: number, preference: 'higherYearly' | 'lowerYearly' = autoTiePreference) => {
+  const handleBuildAutoGrantPreview = (student: Student, eligibleSubjects: typeof eligibleStudentsList[number]['eligibleSubjects'], balanceRemaining: number, preference: 'manual' | 'higherYearly' | 'lowerYearly' = autoTiePreference) => {
     const candidates = eligibleSubjects.filter((item) => !item.isGranted);
     if (candidates.length === 0) {
       setFeedbackMessage({ type: 'error', text: 'لا توجد مواد جديدة قابلة لمنح القرار لهذا الطالب.' });
@@ -281,6 +281,7 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
       if (a.originalScore !== b.originalScore) return b.originalScore - a.originalScore;
       const yearlyA = yearlyScoreFor(a.subject.id);
       const yearlyB = yearlyScoreFor(b.subject.id);
+      if (preference === 'manual') return 0;
       if (yearlyA !== null && yearlyB !== null && yearlyA !== yearlyB) {
         return preference === 'higherYearly' ? yearlyB - yearlyA : yearlyA - yearlyB;
       }
@@ -292,7 +293,13 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
     // التعادل الحقيقي يُترك للتحديد اليدوي الاختياري في الصفحة الرئيسية، ولا يوقف التوزيع هنا.
     const manualTieSubjects: Subject[] = [];
 
-    for (const current of ordered) {
+    for (let index = 0; index < ordered.length; index++) {
+      const current = ordered[index];
+      const tied = ordered.filter(x => x.neededMarks === current.neededMarks && x.originalScore === current.originalScore);
+      if (preference === 'manual' && tied.length > 1) {
+        manualTieSubjects = tied.map(x => x.subject);
+        break;
+      }
       if (current.neededMarks > remaining) continue;
       const yearlyScore = yearlyScoreFor(current.subject.id);
       items.push({ subject: current.subject, originalScore: current.originalScore, neededMarks: current.neededMarks, yearlyScore });
@@ -799,9 +806,10 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
             </div>
             <div className="rounded-xl border border-[#DCE3ED] dark:border-[#2D3B4D] p-3">
               <p className="text-sm font-bold mb-2 text-[#1E293B] dark:text-[#E2E8F0]">طريقة المفاضلة عند تساوي المواد</p>
-              <div className="flex flex-col sm:flex-row gap-2">
-                <button type="button" onClick={() => { setAutoTiePreference('higherYearly'); handleBuildAutoGrantPreview(autoGrantPreview.student, eligibleStudentsList.find(x=>x.student.id===autoGrantPreview.student.id)?.eligibleSubjects || [], autoGrantPreview.balanceBefore, 'higherYearly'); }} className={`rounded-xl px-3 py-2 text-xs font-bold border ${autoTiePreference==='higherYearly'?'bg-[#3156C9] text-white border-[#3156C9]':'border-[#DCE3ED] dark:border-[#2D3B4D] text-[#475569] dark:text-[#A8B5C7]'}`}>منح القرار حسب السعي السنوي الأعلى</button>
-                <button type="button" onClick={() => { setAutoTiePreference('lowerYearly'); handleBuildAutoGrantPreview(autoGrantPreview.student, eligibleStudentsList.find(x=>x.student.id===autoGrantPreview.student.id)?.eligibleSubjects || [], autoGrantPreview.balanceBefore, 'lowerYearly'); }} className={`rounded-xl px-3 py-2 text-xs font-bold border ${autoTiePreference==='lowerYearly'?'bg-[#3156C9] text-white border-[#3156C9]':'border-[#DCE3ED] dark:border-[#2D3B4D] text-[#475569] dark:text-[#A8B5C7]'}`}>منح القرار حسب السعي السنوي الأقل</button>
+              <div className="flex flex-col sm:flex-row flex-wrap gap-2">
+                <button type="button" onClick={() => { setAutoTiePreference('manual'); handleBuildAutoGrantPreview(autoGrantPreview.student, eligibleStudentsList.find(x=>x.student.id===autoGrantPreview.student.id)?.eligibleSubjects || [], autoGrantPreview.balanceBefore, 'manual'); }} className={`rounded-xl px-3 py-2 text-xs font-bold border ${autoTiePreference==='manual'?'bg-[#3156C9] text-white border-[#3156C9]':'border-[#DCE3ED] dark:border-[#2D3B4D] text-[#475569] dark:text-[#A8B5C7]'}`}>تحديد المادة يدوياً</button>
+                <button type="button" onClick={() => { setAutoTiePreference('higherYearly'); handleBuildAutoGrantPreview(autoGrantPreview.student, eligibleStudentsList.find(x=>x.student.id===autoGrantPreview.student.id)?.eligibleSubjects || [], autoGrantPreview.balanceBefore, 'higherYearly'); }} className={`rounded-xl px-3 py-2 text-xs font-bold border ${autoTiePreference==='higherYearly'?'bg-[#3156C9] text-white border-[#3156C9]':'border-[#DCE3ED] dark:border-[#2D3B4D] text-[#475569] dark:text-[#A8B5C7]'}`}>حسب السعي السنوي الأعلى</button>
+                <button type="button" onClick={() => { setAutoTiePreference('lowerYearly'); handleBuildAutoGrantPreview(autoGrantPreview.student, eligibleStudentsList.find(x=>x.student.id===autoGrantPreview.student.id)?.eligibleSubjects || [], autoGrantPreview.balanceBefore, 'lowerYearly'); }} className={`rounded-xl px-3 py-2 text-xs font-bold border ${autoTiePreference==='lowerYearly'?'bg-[#3156C9] text-white border-[#3156C9]':'border-[#DCE3ED] dark:border-[#2D3B4D] text-[#475569] dark:text-[#A8B5C7]'}`}>حسب السعي السنوي الأقل</button>
               </div>
             </div>
             {autoGrantPreview.items.length > 0 ? (
@@ -826,9 +834,19 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
             ) : null}
             {autoGrantPreview.manualTieSubjects.length > 0 && (
               <div className="rounded-xl border border-[#D69B42]/40 bg-[#D69B42]/10 p-3 text-xs text-[#9A6418] dark:text-[#E8B75D]">
-                <p className="font-black">توجد مواد متساوية تحتاج إلى مفاضلة يدوية:</p>
-                <p className="mt-1">{autoGrantPreview.manualTieSubjects.map((subject) => subject.name).join('، ')}</p>
-                <p className="mt-1">السعي السنوي متساوٍ أيضاً؛ يمكن للمدير تحديد هذه المواد يدوياً من زر «تحديد حالات التعادل» في الصفحة.</p>
+                <p className="font-black">اختر المادة التي تريد منح القرار إليها من المواد المتساوية:</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {autoGrantPreview.manualTieSubjects.map((subject) => (
+                    <button key={subject.id} type="button" onClick={() => {
+                      const list = eligibleStudentsList.find(x=>x.student.id===autoGrantPreview.student.id)?.eligibleSubjects || [];
+                      const chosen = list.find(x=>x.subject.id===subject.id);
+                      const other = list.filter(x=>x.subject.id!==subject.id && !x.isGranted);
+                      const adjusted = [...other, ...(chosen ? [chosen] : [])];
+                      handleBuildAutoGrantPreview(autoGrantPreview.student, adjusted, autoGrantPreview.balanceBefore, 'manual');
+                    }} className="rounded-lg border border-[#D69B42]/50 bg-white dark:bg-[#26364B] px-3 py-2 font-bold">{subject.name}</button>
+                  ))}
+                </div>
+                <p className="mt-2">اختيار المادة هنا اختياري، ويمكنك العودة وتغيير طريقة المفاضلة.</p>
               </div>
             )}
             <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#F8FAFC] p-3 text-xs dark:bg-[#202E40]">
