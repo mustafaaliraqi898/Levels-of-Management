@@ -569,12 +569,56 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
       />
       ) : (
         <div className="flex flex-col gap-4">
-          {!selectedStudentId ? <div className="rounded-2xl border border-[#DCE3ED] bg-white p-6 text-center text-sm font-semibold text-[#64748B] dark:border-[#2D3B4D] dark:bg-[#1C2939] dark:text-[#8493A8]">اختر طالباً لعرض درجات جميع المواد.</div> : availableSubjects.map((sub) => (
-            <div key={sub.id} className="rounded-2xl border border-[#DCE3ED] bg-white p-3 shadow-sm dark:border-[#2D3B4D] dark:bg-[#1C2939]">
-              <div className="mb-3 flex items-center justify-between gap-2"><h3 className="font-black text-[#3156C9] dark:text-[#9AB8FF]">{sub.name}</h3><span className="rounded-lg bg-[#F1F5FB] px-2 py-1 text-xs font-bold text-[#64748B] dark:bg-[#202F45] dark:text-[#A8B5C7]">النهاية العظمى: {sub.maxScore}</span></div>
-              <GradeTable students={sectionStudents.filter(s => s.id === selectedStudentId)} grades={grades} currentStage={selectedStage} maxScore={sub.maxScore || 100} settings={settings} searchQuery="" academicYearId={selectedYearId} classId={selectedClassId} sectionId={selectedSectionId} subjectId={sub.id} classSubjects={availableSubjects} onSaveGrade={(studentId, field, fieldArabic, value) => db.saveGradeField(selectedYearId, selectedClassId, selectedSectionId, sub.id, studentId, field, fieldArabic, value)} />
+          {!selectedStudentId ? (
+            <div className="rounded-2xl border border-[#DCE3ED] bg-white p-6 text-center text-sm font-semibold text-[#64748B] dark:border-[#2D3B4D] dark:bg-[#1C2939] dark:text-[#8493A8]">
+              اختر طالباً لعرض درجات جميع المواد.
             </div>
-          ))}
+          ) : (
+            <>
+              {(() => {
+                const selectedStudent = sectionStudents.find((student) => student.id === selectedStudentId);
+                if (!selectedStudent) return null;
+                return (
+                  <div className="relative isolate overflow-hidden rounded-[22px] border border-[#B9D1E8] bg-gradient-to-br from-white via-[#F1F7FF] to-[#E5F0FF] p-4 shadow-sm dark:border-[#344B64] dark:from-[#1C2939] dark:via-[#1D3048] dark:to-[#14283D]">
+                    <div aria-hidden="true" className="pointer-events-none absolute -left-10 -top-12 h-40 w-40 rounded-full border border-[#2785F5]/15 dark:border-[#60A5FA]/15" />
+                    <div className="relative flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#3156C9] text-lg font-black text-white shadow-sm dark:bg-[#3975F2]">{selectedStudent.seatNumber}</span>
+                        <div>
+                          <h2 className="text-lg font-black text-[#172B4D] dark:text-[#F1F5FC]">{selectedStudent.name}</h2>
+                          <p className="mt-1 text-xs font-semibold text-[#64748B] dark:text-[#9EB2D0]">{activeClass?.name || 'الصف'} · {activeSection?.name || 'بدون شعبة'} · {academicYears.find((year) => year.id === selectedYearId)?.name || ''}</p>
+                        </div>
+                      </div>
+                      <span className="rounded-full border border-[#B8DDD4] bg-[#E9F8F1] px-3 py-1.5 text-xs font-bold text-[#087A59] dark:border-[#246B58] dark:bg-[#123A34] dark:text-[#54D6A6]">عرض جميع المواد</span>
+                    </div>
+                  </div>
+                );
+              })()}
+              <style>{`
+                .student-entry-table table col:nth-child(1),
+                .student-entry-table table col:nth-child(2) { display: none; }
+                .student-entry-table table th:nth-child(1),
+                .student-entry-table table th:nth-child(2),
+                .student-entry-table table td:nth-child(1),
+                .student-entry-table table td:nth-child(2) { display: none; }
+              `}</style>
+              {availableSubjects.map((sub) => (
+                <div key={sub.id} className="relative isolate overflow-hidden rounded-[22px] border border-[#DCE3ED] bg-white p-3 shadow-sm dark:border-[#2D3B4D] dark:bg-[#1C2939] sm:p-4">
+                  <div aria-hidden="true" className="pointer-events-none absolute -left-10 -top-14 h-40 w-40 rounded-full border border-[#3156C9]/10 dark:border-[#60A5FA]/10" />
+                  <div className="relative mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#3156C9]/10 text-[#3156C9] dark:bg-[#3975F2]/15 dark:text-[#9AB8FF]"><BookOpen className="h-4 w-4" /></span>
+                      <h3 className="font-black text-[#3156C9] dark:text-[#9AB8FF]">{sub.name}</h3>
+                    </div>
+                    <span className="rounded-lg bg-[#F1F5FB] px-2.5 py-1.5 text-xs font-bold text-[#64748B] dark:bg-[#202F45] dark:text-[#A8B5C7]">النهاية العظمى: {sub.maxScore}</span>
+                  </div>
+                  <div className="student-entry-table relative">
+                    <GradeTable students={sectionStudents.filter((student) => student.id === selectedStudentId)} grades={grades} currentStage={selectedStage} maxScore={sub.maxScore || 100} settings={settings} searchQuery="" academicYearId={selectedYearId} classId={selectedClassId} sectionId={selectedSectionId} subjectId={sub.id} classSubjects={availableSubjects} onSaveGrade={(studentId, field, fieldArabic, value) => db.saveGradeField(selectedYearId, selectedClassId, selectedSectionId, sub.id, studentId, field, fieldArabic, value)} />
+                  </div>
+                </div>
+              ))}
+            </>
+          )}
         </div>
       )}
 
