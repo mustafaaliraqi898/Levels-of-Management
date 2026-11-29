@@ -595,18 +595,21 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
                 );
               })()}
               <style>{`
-                .student-entry-table { overflow-x:auto; }
-                .student-entry-table > div { overflow-x:auto !important; }
-                .student-entry-table table { width:100% !important; min-width:760px !important; table-layout:fixed !important; border-collapse:collapse !important; }
-                .student-entry-table table th, .student-entry-table table td { padding:9px 6px !important; white-space:normal !important; }
-                .student-entry-table table th { font-size:11px !important; line-height:1.35 !important; }
-                .student-entry-table table td { font-size:12px !important; }
-                .student-entry-table table th:last-child, .student-entry-table table td:last-child { min-width:70px !important; }
+                .student-entry-table { overflow-x:auto; direction:rtl; }
+                .student-entry-table > div { overflow-x:auto !important; gap:0 !important; }
+                .student-entry-table > div > div:first-child { display:none !important; }
+                .student-entry-table table { width:100% !important; min-width:900px !important; table-layout:fixed !important; border-collapse:collapse !important; }
+                .student-entry-table table th, .student-entry-table table td { padding:10px 8px !important; white-space:nowrap !important; }
+                .student-entry-table table th { font-size:12px !important; }
+                .student-entry-table table td { font-size:13px !important; }
                 .student-entry-table table tbody tr { border-top:1px solid #DCE3ED !important; }
                 .student-entry-table table tbody tr:first-child { border-top:0 !important; }
-                .student-entry-table table tbody td input { min-width:56px !important; }
+                .student-entry-table table tbody td input { min-width:64px !important; }
                 .student-entry-table .subject-row-wrap { border-bottom:1px solid #DCE3ED; }
                 .student-entry-table .subject-row-wrap:last-child { border-bottom:0; }
+                .student-entry-table table th:nth-child(2), .student-entry-table table td:nth-child(2) { width:260px !important; min-width:260px !important; }
+                .student-entry-table table th:nth-child(3), .student-entry-table table td:nth-child(3) { min-width:120px !important; }
+                .student-entry-table table tbody td:nth-child(2) { font-weight:800 !important; }
               `}</style>
               <div className="student-entry-table overflow-x-auto rounded-[22px] border border-[#DCE3ED] bg-white shadow-sm dark:border-[#2D3B4D] dark:bg-[#1C2939]">
                 {availableSubjects.map((sub, idx) => (
