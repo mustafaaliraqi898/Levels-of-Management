@@ -707,46 +707,6 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
                   </div>
                   {expandedStudents.has(student.id) && (
                   <div className="flex flex-col gap-3 border-t border-[#DCE3ED] dark:border-[#2D3B4D] pt-3">
-
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-4 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-[#EDF1F7] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] flex items-center justify-center font-mono tabular-nums font-bold text-[#3156C9] dark:text-[#60A5FA] text-sm">
-                        #{student.seatNumber}
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h3 className="text-base font-bold text-[#1E293B] dark:text-[#E2E8F0]">{student.name}</h3>
-                          <StudentStatusBadge status={student.status} />
-                        </div>
-                        <p className="text-xs text-[#64748B] dark:text-[#8493A8] font-mono">
-                          الصف: {classObj?.name} | الشعبة: ({sectionObj?.name || '—'}) | رقم القيد: {student.registrationNumber || '—'}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Balance Info and automatic distribution */}
-                    <div className="flex flex-wrap items-center gap-2">
-                      {eligibleSubjects.some((item) => !item.isGranted) && (
-                        <button
-                          type="button"
-                          onClick={() => handleBuildAutoGrantPreview(student, eligibleSubjects, balance.remainingMarks)}
-                          className="inline-flex items-center gap-2 rounded-xl bg-[#3156C9] px-3 py-2 text-xs font-bold text-white shadow-sm transition-colors hover:bg-[#2749B0]"
-                        >
-                          <Sparkles className="h-4 w-4" />
-                          توزيع القرار تلقائياً
-                        </button>
-                      )}
-                      <div className="px-3 py-1.5 rounded-xl bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] text-xs font-mono tabular-nums text-[#475569] dark:text-[#A8B5C7] flex items-center gap-2">
-                        <span className="text-[#64748B] dark:text-[#8493A8]">رصيد المساعدة المستهلك:</span>
-                        <span className="font-bold text-[#B45309] dark:text-[#D69B42]">{balance.usedMarks} / {balance.totalPool}</span>
-                      </div>
-                      <div className="px-3 py-1.5 rounded-xl bg-[#10B981]/10 border border-[#10B981]/30 text-xs font-mono tabular-nums text-[#059669] dark:text-[#10B981] flex items-center gap-2">
-                        <span className="opacity-85">المتبقي:</span>
-                        <span className="font-bold">{balance.remainingMarks} درجات</span>
-                      </div>
-                    </div>
-                  </div>
-
                   {/* Eligible Subjects Table */}
                   {eligibleSubjects.length > 0 ? <div className="overflow-x-auto">
                     <table className="w-full text-right border-collapse">
