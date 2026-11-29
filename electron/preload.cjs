@@ -61,5 +61,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     getPrinters: () => ipcRenderer.invoke('print:getPrinters'),
     printDocument: (options) => ipcRenderer.invoke('print:printDocument', options),
     savePdf: (options) => ipcRenderer.invoke('print:savePdf', options),
-  }
+  },
+  system: {
+    getInstalledFonts: (forceRefresh) => ipcRenderer.invoke('system:getInstalledFonts', forceRefresh),
+  },
 });

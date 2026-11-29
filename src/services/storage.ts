@@ -11,6 +11,7 @@ import {
   ExemptionSettings,
   UserAccount,
   CertificateTemplateConfig,
+  StudentCardTemplateConfig,
   AcademicYearDecisionSettings,
   DecisionGrantRecord,
   StudentPromotionBatchLog,
@@ -45,6 +46,11 @@ export const DEFAULT_CERTIFICATE_CONFIG: CertificateTemplateConfig = {
   },
 };
 
+export const DEFAULT_STUDENT_CARD_TEMPLATE: StudentCardTemplateConfig = {
+  elements: [],
+  version: 1,
+};
+
 export interface DatabaseState {
   academicYears: AcademicYear[];
   classes: SchoolClass[];
@@ -57,6 +63,7 @@ export interface DatabaseState {
   decisionSettings?: Record<string, AcademicYearDecisionSettings>;
   decisionGrants?: Record<string, DecisionGrantRecord>;
   certificateTemplate?: CertificateTemplateConfig;
+  studentCardTemplate?: StudentCardTemplateConfig;
   users?: UserAccount[];
   promotionLogs?: StudentPromotionBatchLog[];
   version: string;
@@ -350,6 +357,15 @@ export class LocalStorageEngine {
           } catch (e) {
             console.warn('Failed parsing security_access_code', e);
           }
+        } else if (row.key === 'student_card_template') {
+          try {
+            const parsed = JSON.parse(row.value);
+            if (parsed && Array.isArray(parsed.elements)) {
+              this.state.studentCardTemplate = parsed;
+            }
+          } catch (e) {
+            console.warn('Failed parsing student_card_template from SQLite', e);
+          }
         }
       });
 
@@ -429,6 +445,9 @@ export class LocalStorageEngine {
       if (state.certificateTemplate) {
         const { templateImage, ...configOnly } = state.certificateTemplate;
         await db.saveCertificateTemplate(configOnly, templateImage);
+      }
+      if (state.studentCardTemplate) {
+        await db.saveSettings('student_card_template', state.studentCardTemplate);
       }
       for (const l of state.promotionLogs || []) await db.upsertPromotionLog(l);
     } catch (e) {
@@ -1590,6 +1609,41 @@ export class LocalStorageEngine {
     this.notify(); 
   }
   public resetCertificateTemplate() { this.state.certificateTemplate = { ...JSON.parse(JSON.stringify(DEFAULT_CERTIFICATE_CONFIG)), templateImage: this.state.certificateTemplate?.templateImage }; this.notify(); return this.state.certificateTemplate!; }
+
+  public getStudentCardTemplate(): StudentCardTemplateConfig {
+    if (!this.state.studentCardTemplate || !Array.isArray(this.state.studentCardTemplate.elements)) {
+      this.state.studentCardTemplate = JSON.parse(JSON.stringify(DEFAULT_STUDENT_CARD_TEMPLATE));
+    }
+    return JSON.parse(JSON.stringify(this.state.studentCardTemplate));
+  }
+
+  public async saveStudentCardTemplate(config: StudentCardTemplateConfig): Promise<{ success: boolean; error?: string }> {
+    const perm = this.checkWritePermission();
+    if (!perm.allowed) {
+      return { success: false, error: perm.error || 'ليس لديك صلاحية لحفظ تصميم بطاقة الدرجات' };
+    }
+    const cleanConfig: StudentCardTemplateConfig = {
+      elements: JSON.parse(JSON.stringify(config.elements || [])),
+      lastUpdated: new Date().toISOString(),
+      version: config.version || 1,
+    };
+    const prev = this.state.studentCardTemplate;
+    this.state.studentCardTemplate = cleanConfig;
+    try {
+      await this.notify(true);
+      return { success: true };
+    } catch (err: any) {
+      this.state.studentCardTemplate = prev;
+      return { success: false, error: err?.message || 'فشل حفظ تصميم بطاقة الدرجات' };
+    }
+  }
+
+  public async resetStudentCardTemplate(): Promise<StudentCardTemplateConfig> {
+    const empty: StudentCardTemplateConfig = JSON.parse(JSON.stringify(DEFAULT_STUDENT_CARD_TEMPLATE));
+    this.state.studentCardTemplate = empty;
+    await this.notify(true);
+    return JSON.parse(JSON.stringify(empty));
+  }
 
   public async createManualBackup() {
     if (!this.isElectron) return { success: false, error: 'Not Electron' };

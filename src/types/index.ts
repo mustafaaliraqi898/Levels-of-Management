@@ -292,6 +292,71 @@ export interface CertificateTemplateConfig {
   lastUpdated?: string;
 }
 
+export type StudentCardElementType = 'text' | 'dynamic' | 'logo' | 'shape';
+
+export type StudentCardDynamicField =
+  | 'studentName'
+  | 'className'
+  | 'sectionName'
+  | 'classAndSection'
+  | 'seatNumber'
+  | 'registrationNumber'
+  | 'academicYear'
+  | 'schoolName'
+  | 'directorName';
+
+export type StudentCardZone = 'header' | 'footer';
+
+export type StudentCardShapeKind = 'line' | 'rect';
+
+export interface StudentCardElement {
+  id: string;
+  type: StudentCardElementType;
+  zone?: StudentCardZone;
+  x: number; // % from left (0 to 100)
+  y: number; // % from top (0 to 100)
+  width: number; // % of sheet width
+  height: number; // % of sheet height
+  zIndex: number;
+  visible?: boolean;
+  opacity?: number;
+
+  // Text & Dynamic content
+  text?: string;
+  dynamicField?: StudentCardDynamicField;
+  prefixLabel?: string;
+  suffixLabel?: string;
+
+  // Typography
+  fontFamily?: string;
+  fontSize?: number; // in pt
+  fontWeight?: '300' | '400' | '500' | '600' | '700' | '800' | '900' | 'normal' | 'bold' | 'black';
+  fontColor?: string;
+  textAlign?: 'right' | 'center' | 'left';
+  verticalAlign?: 'top' | 'middle' | 'bottom';
+  direction?: 'rtl' | 'ltr';
+  lineHeight?: number;
+  letterSpacing?: number; // px, 0 preserves Arabic ligatures
+
+  // Logo
+  preserveAspectRatio?: boolean;
+
+  // Shape / Line
+  shapeKind?: StudentCardShapeKind;
+  lineOrientation?: 'horizontal' | 'vertical';
+  strokeColor?: string;
+  strokeWidth?: number; // px
+  strokeStyle?: 'solid' | 'dashed' | 'dotted';
+  fillColor?: string;
+  borderRadius?: number; // px
+}
+
+export interface StudentCardTemplateConfig {
+  elements: StudentCardElement[];
+  lastUpdated?: string;
+  version?: number;
+}
+
 export interface DecisionGrantRecord {
   id: string; // `${academicYearId}_${classId}_${sectionId}_${studentId}_${subjectId}_${round}`
   academicYearId: string;
@@ -427,6 +492,14 @@ declare global {
         getPrinters: () => Promise<PrinterDevice[]>;
         printDocument: (options?: PrintDocumentOptions) => Promise<{ success: boolean; error?: string }>;
         savePdf: (options?: SavePdfOptions) => Promise<{ success: boolean; filePath?: string; canceled?: boolean; error?: string }>;
+      };
+      system?: {
+        getInstalledFonts: (forceRefresh?: boolean) => Promise<{
+          success: boolean;
+          fonts: string[];
+          source?: string;
+          error?: string;
+        }>;
       };
     };
   }

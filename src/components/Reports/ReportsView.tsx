@@ -8,6 +8,7 @@ import {
   GradeRecord,
   AppSettings,
   PaperSize,
+  StudentCardTemplateConfig,
 } from '../../types';
 import { buildGradeKey, db } from '../../services/storage';
 import { filterClassesByAcademicYear } from '../../utils/academicYearUtils';
@@ -22,11 +23,13 @@ import {
   ChevronDown,
   School,
   Eye,
+  PenTool,
 } from 'lucide-react';
 import { SchoolLogo } from '../Common/SchoolLogo';
 import { PrintPreviewModal } from '../Common/PrintPreviewModal';
 import { StudentStatusBadge } from '../Common/StudentStatusBadge';
 import { StudentGradeCard } from './StudentGradeCard';
+import { StudentCardDesigner } from './StudentCardDesigner';
 
 interface ReportsViewProps {
   academicYears: AcademicYear[];
@@ -132,6 +135,25 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
   const [showPrintPreview, setShowPrintPreview] = useState(false);
   const [studentCardPaperSize, setStudentCardPaperSize] = useState<PaperSize>('A5');
   const [studentCardOrientation, setStudentCardOrientation] = useState<'portrait' | 'landscape'>('portrait');
+  const [studentCardMode, setStudentCardMode] = useState<'preview' | 'designer'>('preview');
+  const [studentCardTemplate, setStudentCardTemplate] = useState<StudentCardTemplateConfig>(() =>
+    db.getStudentCardTemplate()
+  );
+  const [liveDesignerConfig, setLiveDesignerConfig] = useState<StudentCardTemplateConfig>(() =>
+    db.getStudentCardTemplate()
+  );
+
+  React.useEffect(() => {
+    const sync = () => {
+      const latest = db.getStudentCardTemplate();
+      setStudentCardTemplate(latest);
+    };
+    sync();
+    const unsub = db.subscribe(sync);
+    return () => {
+      unsub();
+    };
+  }, []);
 
   const exemptionSettings = useMemo(() => {
     return db.getExemptionSettings(selectedYearId);
@@ -205,6 +227,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           settings={settings}
           paperSize={studentCardPaperSize}
           orientation={studentCardOrientation}
+          templateConfig={studentCardMode === 'designer' ? liveDesignerConfig : studentCardTemplate}
         />
       );
     }
@@ -531,45 +554,79 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
         </div>
 
         {/* Report Selector Tabs */}
-        <div className="flex flex-wrap gap-2 pt-3 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
-          <button
-            type="button"
-            onClick={() => setActiveReport('master_sheet')}
-            className={`px-4 py-2 rounded-[10px] text-xs font-bold flex items-center gap-2 cursor-pointer transition-colors ${
-              activeReport === 'master_sheet'
-                ? 'bg-[#3156C9] text-white shadow-xs'
-                : 'bg-[#EDF1F7] dark:bg-[#26364B] text-[#475569] dark:text-[#A8B5C7] hover:bg-[#E2E8F0] dark:hover:bg-[#2D3B4D] hover:text-[#1E293B] dark:hover:text-[#E2E8F0]'
-            }`}
-          >
-            <FileText className="w-4 h-4" />
-            <span>شيت الدرجات الرسمي العام</span>
-          </button>
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setActiveReport('master_sheet')}
+              className={`px-4 py-2 rounded-[10px] text-xs font-bold flex items-center gap-2 cursor-pointer transition-colors ${
+                activeReport === 'master_sheet'
+                  ? 'bg-[#3156C9] text-white shadow-xs'
+                  : 'bg-[#EDF1F7] dark:bg-[#26364B] text-[#475569] dark:text-[#A8B5C7] hover:bg-[#E2E8F0] dark:hover:bg-[#2D3B4D] hover:text-[#1E293B] dark:hover:text-[#E2E8F0]'
+              }`}
+            >
+              <FileText className="w-4 h-4" />
+              <span>شيت الدرجات الرسمي العام</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setActiveReport('student_card')}
-            className={`px-4 py-2 rounded-[10px] text-xs font-bold flex items-center gap-2 cursor-pointer transition-colors ${
-              activeReport === 'student_card'
-                ? 'bg-[#3156C9] text-white shadow-xs'
-                : 'bg-[#EDF1F7] dark:bg-[#26364B] text-[#475569] dark:text-[#A8B5C7] hover:bg-[#E2E8F0] dark:hover:bg-[#2D3B4D] hover:text-[#1E293B] dark:hover:text-[#E2E8F0]'
-            }`}
-          >
-            <UserCheck className="w-4 h-4" />
-            <span>بطاقة درجات الطالب الفردية</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setActiveReport('student_card')}
+              className={`px-4 py-2 rounded-[10px] text-xs font-bold flex items-center gap-2 cursor-pointer transition-colors ${
+                activeReport === 'student_card'
+                  ? 'bg-[#3156C9] text-white shadow-xs'
+                  : 'bg-[#EDF1F7] dark:bg-[#26364B] text-[#475569] dark:text-[#A8B5C7] hover:bg-[#E2E8F0] dark:hover:bg-[#2D3B4D] hover:text-[#1E293B] dark:hover:text-[#E2E8F0]'
+              }`}
+            >
+              <UserCheck className="w-4 h-4" />
+              <span>بطاقة درجات الطالب الفردية</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setActiveReport('honor_roll')}
-            className={`px-4 py-2 rounded-[10px] text-xs font-bold flex items-center gap-2 cursor-pointer transition-colors ${
-              activeReport === 'honor_roll'
-                ? 'bg-[#3156C9] text-white shadow-xs'
-                : 'bg-[#EDF1F7] dark:bg-[#26364B] text-[#475569] dark:text-[#A8B5C7] hover:bg-[#E2E8F0] dark:hover:bg-[#2D3B4D] hover:text-[#1E293B] dark:hover:text-[#E2E8F0]'
-            }`}
-          >
-            <Award className="w-4 h-4" />
-            <span>لوحة المتفوقين (الأوائل)</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setActiveReport('honor_roll')}
+              className={`px-4 py-2 rounded-[10px] text-xs font-bold flex items-center gap-2 cursor-pointer transition-colors ${
+                activeReport === 'honor_roll'
+                  ? 'bg-[#3156C9] text-white shadow-xs'
+                  : 'bg-[#EDF1F7] dark:bg-[#26364B] text-[#475569] dark:text-[#A8B5C7] hover:bg-[#E2E8F0] dark:hover:bg-[#2D3B4D] hover:text-[#1E293B] dark:hover:text-[#E2E8F0]'
+              }`}
+            >
+              <Award className="w-4 h-4" />
+              <span>لوحة المتفوقين (الأوائل)</span>
+            </button>
+          </div>
+
+          {activeReport === 'student_card' && (
+            <div className="flex items-center gap-1.5 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[10px] p-1">
+              <button
+                type="button"
+                onClick={() => setStudentCardMode('preview')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                  studentCardMode === 'preview'
+                    ? 'bg-[#3156C9] text-white shadow-xs'
+                    : 'text-[#475569] dark:text-[#A8B5C7] hover:text-[#1E293B] dark:hover:text-[#E2E8F0]'
+                }`}
+              >
+                <Eye className="w-3.5 h-3.5" />
+                <span>معاينة البطاقة</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setLiveDesignerConfig(studentCardTemplate);
+                  setStudentCardMode('designer');
+                }}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                  studentCardMode === 'designer'
+                    ? 'bg-[#C5A15A] text-white shadow-xs'
+                    : 'text-[#8C6B2D] dark:text-[#E5C784] hover:bg-[#C5A15A]/12'
+                }`}
+              >
+                <PenTool className="w-3.5 h-3.5" />
+                <span>محرر تصميم البطاقة</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Filters */}
@@ -699,27 +756,60 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
         </div>
       </div>
 
-      {/* Printable Paper Canvas Area */}
+      {/* Printable Paper Canvas Area OR Free-Form Student Card Designer */}
       {activeReport === 'student_card' ? (
-        <div className="flex flex-col items-center gap-2 w-full">
-          <div className="no-print text-[11px] font-bold text-[#64748B] dark:text-[#A8B5C7] flex items-center gap-2">
-            <span>
-              حجم المعاينة الحالي: {activeStudentCardDims.spec.label} — {studentCardOrientation === 'landscape' ? 'أفقي' : 'عمودي'}
-            </span>
-          </div>
-          <div
-            style={{
-              width: '100%',
-              maxWidth: `${activeStudentCardDims.widthMm}mm`,
-              minHeight: `${activeStudentCardDims.heightMm}mm`,
-              padding: `${activeStudentCardDims.previewPaddingMm}mm`,
+        studentCardMode === 'designer' ? (
+          <StudentCardDesigner
+            initialConfig={studentCardTemplate}
+            student={targetStudent}
+            academicYearName={activeYear?.name}
+            className={activeClass?.name}
+            sectionName={activeSection?.name}
+            settings={settings}
+            paperSize={studentCardPaperSize}
+            orientation={studentCardOrientation}
+            onSaved={(saved) => {
+              setStudentCardTemplate(saved);
+              setLiveDesignerConfig(saved);
             }}
-            className="bg-white text-slate-950 rounded-sm shadow-lg border border-slate-300 dark:border-slate-700 print:border-none print:shadow-none print:p-0 mx-auto font-sans flex flex-col transition-all"
-            dir="rtl"
-          >
-            {renderPrintableReportDocument()}
+            onLiveConfigChange={setLiveDesignerConfig}
+            onOpenPrintPreview={() => setShowPrintPreview(true)}
+            onExitEditor={() => setStudentCardMode('preview')}
+          />
+        ) : (
+          <div className="flex flex-col items-center gap-3 w-full">
+            <div className="no-print text-[11px] font-bold text-[#64748B] dark:text-[#A8B5C7] flex flex-wrap items-center justify-center gap-3">
+              <span>
+                حجم المعاينة الحالي: {activeStudentCardDims.spec.label} — {studentCardOrientation === 'landscape' ? 'أفقي' : 'عمودي'}
+              </span>
+              {studentCardTemplate.elements.length === 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLiveDesignerConfig(studentCardTemplate);
+                    setStudentCardMode('designer');
+                  }}
+                  className="px-3 py-1 rounded-lg bg-[#C5A15A]/15 hover:bg-[#C5A15A]/25 text-[#8C6B2D] dark:text-[#E5C784] border border-[#C5A15A]/40 font-bold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <PenTool className="w-3.5 h-3.5" />
+                  <span>الورقة فارغة — افتح محرر تصميم البطاقة للبدء</span>
+                </button>
+              )}
+            </div>
+            <div
+              style={{
+                width: '100%',
+                maxWidth: `${activeStudentCardDims.widthMm}mm`,
+                minHeight: `${activeStudentCardDims.heightMm}mm`,
+                padding: `${activeStudentCardDims.previewPaddingMm}mm`,
+              }}
+              className="bg-white text-slate-950 rounded-sm shadow-lg border border-slate-300 dark:border-slate-700 print:border-none print:shadow-none print:p-0 mx-auto font-sans flex flex-col transition-all"
+              dir="rtl"
+            >
+              {renderPrintableReportDocument()}
+            </div>
           </div>
-        </div>
+        )
       ) : (
         <div className="bg-white text-slate-950 p-8 md:p-12 rounded-xl shadow-lg border border-slate-200 dark:border-slate-800 max-w-6xl mx-auto w-full printable-card font-sans" dir="rtl">
           {renderPrintableReportDocument()}

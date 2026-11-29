@@ -268,6 +268,138 @@ function registerIpcHandlers(ipcMain, dependencies) {
       return { success: false, error: 'رابط غير صالح أو تعذر فتحه' };
     }
   });
+
+  ipcMain.handle('system:getInstalledFonts', async (event, forceRefresh = false) => {
+    if (!validateSender(event)) return { success: false, fonts: [], error: 'Unauthorized' };
+    try {
+      const fonts = await getOsInstalledFonts(Boolean(forceRefresh));
+      return { success: true, fonts, source: 'electron-os' };
+    } catch (err) {
+      console.error('Failed to enumerate installed system fonts:', err);
+      return { success: false, fonts: [], error: err?.message || 'تعذر قراءة خطوط النظام' };
+    }
+  });
+}
+
+let cachedSystemFonts = null;
+
+function execFileAsync(command, args, options = {}) {
+  const { execFile } = require('child_process');
+  return new Promise((resolve, reject) => {
+    execFile(
+      command,
+      args,
+      {
+        encoding: 'utf8',
+        timeout: 12000,
+        maxBuffer: 4 * 1024 * 1024,
+        windowsHide: true,
+        ...options,
+      },
+      (error, stdout, stderr) => {
+        if (error) {
+          reject(new Error(stderr || error.message));
+        } else {
+          resolve(stdout || '');
+        }
+      }
+    );
+  });
+}
+
+function cleanAndDeduplicateFontNames(rawList) {
+  const seen = new Map();
+  for (const item of rawList) {
+    const trimmed = String(item || '').trim().replace(/^["']|["']$/g, '');
+    if (!trimmed || trimmed.startsWith('@') || trimmed.startsWith('.')) continue;
+    const key = trimmed.toLowerCase();
+    if (!seen.has(key)) {
+      seen.set(key, trimmed);
+    }
+  }
+  return Array.from(seen.values()).sort((a, b) => a.localeCompare(b, 'ar', { sensitivity: 'base' }));
+}
+
+async function getOsInstalledFonts(forceRefresh = false) {
+  if (cachedSystemFonts && !forceRefresh) {
+    return cachedSystemFonts;
+  }
+
+  const discovered = [];
+  const platform = process.platform;
+
+  if (platform === 'win32') {
+    try {
+      const psScript =
+        '[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; ' +
+        'Add-Type -AssemblyName System.Drawing; ' +
+        '(New-Object System.Drawing.Text.InstalledFontCollection).Families | ForEach-Object { $_.Name }';
+      const stdout = await execFileAsync('powershell.exe', [
+        '-NoProfile',
+        '-NonInteractive',
+        '-ExecutionPolicy',
+        'Bypass',
+        '-Command',
+        psScript,
+      ]);
+      discovered.push(...stdout.split(/\r?\n/));
+    } catch {
+      // Fallback to Windows Registry fonts list if PowerShell is restricted
+      try {
+        const regOut = await execFileAsync('reg.exe', [
+          'query',
+          'HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Fonts',
+        ]);
+        for (const line of regOut.split(/\r?\n/)) {
+          const match = line.match(/^\s*(.+?)\s+REG_SZ\s+/);
+          if (match && match[1]) {
+            const cleanName = match[1]
+              .replace(/\s*\((TrueType|OpenType|All res|VGA res|8514 res|Plotter)[^)]*\)\s*/gi, '')
+              .trim();
+            if (cleanName) discovered.push(cleanName);
+          }
+        }
+      } catch {
+        // Ignore if registry query fails too
+      }
+    }
+  } else {
+    try {
+      const stdout = await execFileAsync('fc-list', [':', 'family']);
+      for (const line of stdout.split(/\r?\n/)) {
+        for (const part of line.split(',')) {
+          if (part.trim()) discovered.push(part.trim());
+        }
+      }
+    } catch {
+      // macOS / minimal Linux fallback scanning font directories
+      const fs = require('fs');
+      const path = require('path');
+      const os = require('os');
+      const dirs =
+        platform === 'darwin'
+          ? ['/System/Library/Fonts', '/Library/Fonts', path.join(os.homedir(), 'Library/Fonts')]
+          : ['/usr/share/fonts', '/usr/local/share/fonts', path.join(os.homedir(), '.fonts')];
+
+      for (const dir of dirs) {
+        try {
+          if (!fs.existsSync(dir)) continue;
+          const entries = fs.readdirSync(dir, { withFileTypes: true });
+          for (const entry of entries) {
+            if (entry.isFile() && /\.(ttf|otf|ttc)$/i.test(entry.name)) {
+              const name = entry.name.replace(/\.(ttf|otf|ttc)$/i, '').replace(/[-_](Regular|Bold|Italic|Medium|Light)$/i, '').trim();
+              if (name) discovered.push(name);
+            }
+          }
+        } catch {
+          // ignore unreadable directories
+        }
+      }
+    }
+  }
+
+  cachedSystemFonts = cleanAndDeduplicateFontNames(discovered);
+  return cachedSystemFonts;
 }
 
 module.exports = { registerIpcHandlers };
