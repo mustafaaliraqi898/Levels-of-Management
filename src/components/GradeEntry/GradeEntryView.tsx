@@ -119,6 +119,10 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
   // Search filter
   const [searchQuery, setSearchQuery] = useState<string>('');
 
+  // Alternate student-centric grade entry mode (keeps the existing subject mode intact)
+  const [entryMode, setEntryMode] = useState<'subject' | 'student'>('subject');
+  const [selectedStudentId, setSelectedStudentId] = useState<string>('');
+
   // Current active subject & section details
   const activeClass = classes.find((c) => c.id === selectedClassId);
   const activeSection = sections.find((s) => s.id === selectedSectionId);
@@ -420,6 +424,9 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
             </div>
           </div>
 
+          {/* Subject selector only applies to the existing subject-centric mode */}
+          {entryMode === 'subject' && (
+          <>
           {/* Subject */}
           <div className="rounded-xl border border-[#8B5CF6] bg-gradient-to-br from-[#7C3AED] via-[#8B35D9] to-[#6D28D9] p-3 shadow-[0_8px_20px_rgba(124,58,237,0.24)] ring-1 ring-[#A78BFA]/35 transition-all focus-within:ring-2 focus-within:ring-[#C4B5FD]/60 dark:border-[#A78BFA] dark:from-[#6D28D9] dark:via-[#5B21B6] dark:to-[#4C1D95] dark:shadow-[0_8px_22px_rgba(0,0,0,0.3)]">
             <label className="mb-2 flex items-center gap-2 text-xs font-black text-white dark:text-white">
@@ -441,9 +448,28 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
               <ChevronDown className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-[#7C3AED] dark:text-[#6D28D9]" />
             </div>
           </div>
+          </>
+          )}
 
         </div>
       </section>
+
+      {/* Entry mode switch: the original subject mode remains unchanged */}
+      <div className="flex justify-end gap-2 rounded-2xl border border-[#DCE3ED] bg-white/80 p-2 dark:border-[#2D3B4D] dark:bg-[#1C2939]">
+        <button type="button" onClick={() => setEntryMode('subject')} className={`rounded-xl px-4 py-2 text-sm font-bold transition-colors ${entryMode === 'subject' ? 'bg-[#3156C9] text-white shadow-sm dark:bg-[#3975F2]' : 'border border-[#DCE3ED] bg-white text-[#475569] dark:border-[#34465F] dark:bg-[#202F45] dark:text-[#D9E6FA]'}`}>الإدخال حسب المادة</button>
+        <button type="button" onClick={() => setEntryMode('student')} className={`rounded-xl px-4 py-2 text-sm font-bold transition-colors ${entryMode === 'student' ? 'bg-[#3156C9] text-white shadow-sm dark:bg-[#3975F2]' : 'border border-[#DCE3ED] bg-white text-[#475569] dark:border-[#34465F] dark:bg-[#202F45] dark:text-[#D9E6FA]'}`}>الإدخال حسب الطالب</button>
+      </div>
+
+      {entryMode === 'student' && (
+        <section className="rounded-2xl border border-[#B9D1E8] bg-white p-4 shadow-sm dark:border-[#344B64] dark:bg-[#1C2939]">
+          <label className="mb-2 block text-sm font-bold text-[#3156C9] dark:text-[#9AB8FF]">اختيار الطالب لعرض جميع مواده</label>
+          <select value={selectedStudentId} onChange={(e) => setSelectedStudentId(e.target.value)} className="h-12 w-full rounded-xl border border-[#DCE3ED] bg-[#F8FAFC] px-3 text-sm font-bold text-[#1E293B] outline-none focus:border-[#3156C9] dark:border-[#34465F] dark:bg-[#202F45] dark:text-[#E2E8F0]">
+            <option value="">-- اختر الطالب --</option>
+            {sectionStudents.map((student) => <option key={student.id} value={student.id}>{student.seatNumber} - {student.name}</option>)}
+          </select>
+          {selectedStudentId && <p className="mt-2 text-xs text-[#64748B] dark:text-[#8493A8]">ستظهر مواد الطالب أدناه، مع الالتزام بتنبيهات تعديل الدرجات وشروط الإعفاء والإكمال.</p>}
+        </section>
+      )}
 
       {/* 4. Stage Selector (المرحلة الدراسية المطلوبة لإدخال الدرجات) */}
       <StageSelector
@@ -451,6 +477,7 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
         onChangeStage={(stage) => setSelectedStage(stage)}
       />
 
+      {entryMode === 'subject' && (
       {/* Status & Completeness Indicator Bar */}
       <div className="relative isolate overflow-hidden bg-gradient-to-br from-[#F0FBF8] via-white to-[#E7F6F2] dark:from-[#15332F] dark:via-[#1C2939] dark:to-[#172F35] border border-[#B8DDD4] dark:border-[#326B65] rounded-[22px] p-4 shadow-sm dark:shadow-[0_10px_28px_rgba(0,0,0,0.20)] flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div aria-hidden="true" className="pointer-events-none absolute -left-12 -top-20 h-52 w-52 rounded-full border border-[#0D9488]/15 dark:border-[#4BC5B7]/15" />
@@ -514,7 +541,11 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
         </div>
       </div>
 
+      )}
+
       {/* Main Grade Table */}
+      {entryMode === 'subject' ? (
+
       <GradeTable
         students={sectionStudents}
         grades={grades}
@@ -529,6 +560,17 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
         classSubjects={availableSubjects}
         onSaveGrade={handleSaveGrade}
       />
+      ) : (
+        <div className="flex flex-col gap-4">
+          {!selectedStudentId ? <div className="rounded-2xl border border-[#DCE3ED] bg-white p-6 text-center text-sm font-semibold text-[#64748B] dark:border-[#2D3B4D] dark:bg-[#1C2939] dark:text-[#8493A8]">اختر طالباً لعرض درجات جميع المواد.</div> : availableSubjects.map((sub) => (
+            <div key={sub.id} className="rounded-2xl border border-[#DCE3ED] bg-white p-3 shadow-sm dark:border-[#2D3B4D] dark:bg-[#1C2939]">
+              <div className="mb-3 flex items-center justify-between gap-2"><h3 className="font-black text-[#3156C9] dark:text-[#9AB8FF]">{sub.name}</h3><span className="rounded-lg bg-[#F1F5FB] px-2 py-1 text-xs font-bold text-[#64748B] dark:bg-[#202F45] dark:text-[#A8B5C7]">النهاية العظمى: {sub.maxScore}</span></div>
+              <GradeTable students={sectionStudents.filter(s => s.id === selectedStudentId)} grades={grades} currentStage={selectedStage} maxScore={sub.maxScore || 100} settings={settings} searchQuery="" academicYearId={selectedYearId} classId={selectedClassId} sectionId={selectedSectionId} subjectId={sub.id} classSubjects={availableSubjects} onSaveGrade={(studentId, field, fieldArabic, value) => db.saveGradeField(selectedYearId, selectedClassId, selectedSectionId, sub.id, studentId, field, fieldArabic, value)} />
+            </div>
+          ))}
+        </div>
+      )}
+
     </div>
   );
 };
