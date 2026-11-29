@@ -101,7 +101,7 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
     lineHeight: 1.25,
   };
 
-  const verticalCellClass = `border border-black text-center align-middle ${
+  const verticalCellClass = `border border-[#334c4a] text-center align-middle ${
     isCompactPaper ? (isDense ? 'h-[68px] w-[8%]' : 'h-[86px] w-[8.5%]') : 'h-[112px] w-[8.5%]'
   }`;
 
@@ -127,7 +127,7 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
               isCompactPaper ? (isDense ? 'text-base' : 'text-xl') : 'text-[26px]'
             }`}
             style={{
-              color: '#1e4b8f',
+              color: '#0f3d46',
               fontFamily: "'Amiri', 'Cairo', 'Tajawal', serif",
             }}
           >
@@ -137,18 +137,18 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
 
         {/* 3-Column Official Header Row: Right (School + Year) | Center (Logo) | Left (Student Info) */}
         <div
-          className={`grid grid-cols-12 items-center ${
+          className={`grid grid-cols-12 items-center border-t border-[#d7e2df] pt-2 ${
             isCompactPaper ? 'gap-1.5 mt-1' : 'gap-3 mt-1.5'
           }`}
         >
           {/* Right Block: School Administration Pill + Academic Year Gold Pill */}
           <div className="col-span-4 flex flex-col items-center gap-1">
             <div
-              className={`w-full rounded-full text-center flex flex-col items-center justify-center border border-[#bde3f4] ${
+              className={`w-full rounded-full text-center flex flex-col items-center justify-center border border-[#c5d6d2] ${
                 isCompactPaper ? 'px-2 py-1' : 'px-3 py-1.5'
               }`}
               style={{
-                background: 'linear-gradient(180deg, #e0f3fc 0%, #ccebf9 100%)',
+                background: '#e8f0ee',
               }}
             >
               <span
@@ -159,7 +159,7 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
                 إدارة
               </span>
               <span
-                className={`font-black text-slate-950 leading-tight mt-0.5 ${
+                className={`font-black text-[#152f32] leading-tight mt-0.5 ${
                   isCompactPaper ? 'text-[11.5px]' : 'text-sm'
                 }`}
               >
@@ -172,7 +172,7 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
                 isCompactPaper ? 'px-2 py-0.5 text-[10px]' : 'px-3 py-1 text-xs'
               }`}
               style={{
-                backgroundColor: '#f7ca3e',
+                backgroundColor: '#e4c681',
               }}
             >
               للعام الدراسي{' '}
@@ -251,7 +251,7 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
           <thead>
             <tr
               className="border-b-[1.25px] border-black font-black text-black"
-              style={{ backgroundColor: '#9ac7ee' }}
+              style={{ backgroundColor: '#dbe8e4' }}
             >
               {/* Col 1 (Rightmost): المادة الدراسية */}
               <th
@@ -494,7 +494,7 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
                               isCompactPaper ? 'py-1 text-[11.5px]' : 'py-1.5 text-sm'
                             }`}
                             style={{
-                              backgroundColor: '#4469b0',
+                              backgroundColor: '#0f3d46',
                               color: '#ffffff',
                             }}
                           >
