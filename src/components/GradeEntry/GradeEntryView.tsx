@@ -14,6 +14,7 @@ import { authService } from '../../services/auth';
 import { filterClassesByAcademicYear } from '../../utils/academicYearUtils';
 import { StageSelector } from './StageSelector';
 import { GradeTable } from './GradeTable';
+import { StudentGradeTable } from './StudentGradeTable';
 import {
   Search,
   CheckCircle2,
@@ -574,11 +575,11 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
               اختر طالباً لعرض درجات جميع المواد.
             </div>
           ) : (
-            <>
-              {(() => {
-                const selectedStudent = sectionStudents.find((student) => student.id === selectedStudentId);
-                if (!selectedStudent) return null;
-                return (
+            (() => {
+              const selectedStudent = sectionStudents.find((student) => student.id === selectedStudentId);
+              if (!selectedStudent) return null;
+              return (
+                <>
                   <div className="relative isolate overflow-hidden rounded-[22px] border border-[#B9D1E8] bg-gradient-to-br from-white via-[#F1F7FF] to-[#E5F0FF] p-4 shadow-sm dark:border-[#344B64] dark:from-[#1C2939] dark:via-[#1D3048] dark:to-[#14283D]">
                     <div aria-hidden="true" className="pointer-events-none absolute -left-10 -top-12 h-40 w-40 rounded-full border border-[#2785F5]/15 dark:border-[#60A5FA]/15" />
                     <div className="relative flex flex-wrap items-center justify-between gap-3">
@@ -592,45 +593,32 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
                       <span className="rounded-full border border-[#B8DDD4] bg-[#E9F8F1] px-3 py-1.5 text-xs font-bold text-[#087A59] dark:border-[#246B58] dark:bg-[#123A34] dark:text-[#54D6A6]">عرض جميع المواد</span>
                     </div>
                   </div>
-                );
-              })()}
-              <style>{`
-                .student-entry-table { overflow-x:auto; }
-                .student-entry-table > div { overflow-x:auto !important; }
-                .student-entry-table table { width:100% !important; min-width:760px !important; table-layout:fixed !important; border-collapse:collapse !important; }
-                .student-entry-table table th, .student-entry-table table td { padding:9px 6px !important; white-space:normal !important; }
-                .student-entry-table table th { font-size:11px !important; line-height:1.35 !important; }
-                .student-entry-table table td { font-size:12px !important; }
-                .student-entry-table table th:last-child, .student-entry-table table td:last-child { min-width:70px !important; }
-                .student-entry-table table tbody tr { border-top:1px solid #DCE3ED !important; }
-                .student-entry-table table tbody tr:first-child { border-top:0 !important; }
-                .student-entry-table table tbody td input { min-width:56px !important; }
-                .student-entry-table .subject-row-wrap { border-bottom:1px solid #DCE3ED; }
-                .student-entry-table .subject-row-wrap:last-child { border-bottom:0; }
-              `}</style>
-              <div className="student-entry-table overflow-x-auto rounded-[22px] border border-[#DCE3ED] bg-white shadow-sm dark:border-[#2D3B4D] dark:bg-[#1C2939]">
-                {availableSubjects.map((sub, idx) => (
-                  <div key={sub.id} className="subject-row-wrap">
-                    <GradeTable
-                      students={sectionStudents.filter((student) => student.id === selectedStudentId)}
-                      grades={grades}
-                      currentStage={selectedStage}
-                      maxScore={sub.maxScore || 100}
-                      settings={settings}
-                      searchQuery=""
-                      academicYearId={selectedYearId}
-                      classId={selectedClassId}
-                      sectionId={selectedSectionId}
-                      subjectId={sub.id}
-                      classSubjects={availableSubjects}
-                      studentModeSubjectLabel={sub.name}
-                      studentModeShowHeader={idx === 0}
-                      onSaveGrade={(studentId, field, fieldArabic, value) => db.saveGradeField(selectedYearId, selectedClassId, selectedSectionId, sub.id, studentId, field, fieldArabic, value)}
-                    />
-                  </div>
-                ))}
-              </div>
-            </>
+
+                  <StudentGradeTable
+                    student={selectedStudent}
+                    subjects={availableSubjects}
+                    grades={grades}
+                    currentStage={selectedStage}
+                    settings={settings}
+                    academicYearId={selectedYearId}
+                    classId={selectedClassId}
+                    sectionId={selectedSectionId}
+                    onSaveGrade={(subjectId, studentId, field, fieldArabic, value) =>
+                      db.saveGradeField(
+                        selectedYearId,
+                        selectedClassId,
+                        selectedSectionId,
+                        subjectId,
+                        studentId,
+                        field,
+                        fieldArabic,
+                        value
+                      )
+                    }
+                  />
+                </>
+              );
+            })()
           )}
         </div>
       )}
