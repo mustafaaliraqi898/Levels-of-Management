@@ -223,7 +223,6 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
       </div>
 
         <div className="text-center font-black mt-1" style={{ color: '#356f9b', fontFamily: "'Amiri', 'Cairo', 'Tajawal', serif", fontSize: isCompactPaper ? '14px' : '20px' }}>بطاقة الدرجات</div>
-      </div>
 
       {/* Middle Section: grade table without watermark */}
       <div className="flex-1 flex flex-col justify-start">
