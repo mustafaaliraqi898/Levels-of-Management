@@ -122,6 +122,11 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
   // Alternate student-centric grade entry mode (keeps the existing subject mode intact)
   const [entryMode, setEntryMode] = useState<'subject' | 'student'>('subject');
   const [selectedStudentId, setSelectedStudentId] = useState<string>('');
+  React.useEffect(() => {
+    if (selectedStudentId && !sectionStudents.some((student) => student.id === selectedStudentId)) {
+      setSelectedStudentId('');
+    }
+  }, [sectionStudents, selectedStudentId]);
 
   // Current active subject & section details
   const activeClass = classes.find((c) => c.id === selectedClassId);
