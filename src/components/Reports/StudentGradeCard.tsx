@@ -20,76 +20,76 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
   student, academicYearId, academicYearName, classId, className, sectionId, sectionName, subjects,
   grades, evaluation, finalStatusSummary, settings, paperSize = 'A5', orientation = 'portrait',
 }) => {
-  const isCompactPaper = paperSize === 'A5';
-  const isDense = isCompactPaper && orientation === 'landscape';
+  const compact = paperSize === 'A5';
   const subjectEvaluations = Object.values(evaluation.subjects);
   const makeUpSubjectNames = subjectEvaluations.filter(s => !s.passedFinal && !s.isExempt).map(s => s.subject.name);
   const individualExemptSubjectNames = subjectEvaluations.filter(s => !s.isGeneralExempt && s.isIndividualExempt).map(s => s.subject.name);
-  const formatScoreOrBlank = (val: number | null | undefined): string => val == null || Number.isNaN(Number(val)) ? '' : String(val);
-  const hasDeterminedFinalStatus = Boolean(finalStatusSummary.finalStatusText) && finalStatusSummary.finalStatusText !== 'غير مكتمل';
-  const rowCount = Math.max(subjects.length, 1);
-  const verticalHeaderStyle: React.CSSProperties = { writingMode: 'vertical-rl', textOrientation: 'mixed', whiteSpace: 'nowrap', lineHeight: 1.2, display: 'inline-block' };
-  const headCell = 'border border-black text-center align-middle font-black';
-  const verticalCell = `${headCell} ${isCompactPaper ? (isDense ? 'h-[60px]' : 'h-[72px]') : 'h-[90px]'}`;
-  const vText = isCompactPaper ? 'text-[9px]' : 'text-[11px]';
-  const cellPad = isCompactPaper ? 'px-0.5 py-0' : 'px-1 py-1';
-  const rowHeight = isCompactPaper ? (isDense ? 25 : 31) : 42;
-  return (
-    <div className="student-grade-card-sheet bg-white text-black font-sans w-full h-full flex flex-col justify-between" dir="rtl"
-      style={{backgroundColor:'#fff',backgroundImage:'none',padding:isCompactPaper?'3mm':'5mm'}}>
-      <div className="flex flex-col gap-1">
-        <div className="grid grid-cols-12 items-center gap-1">
-          <div className="col-span-5 text-right font-bold leading-snug border border-black rounded-sm p-1" style={{fontSize:isCompactPaper?'10px':'13px'}}>
-            <div className="flex flex-wrap items-center"><span>اسم الطالب: </span><span className="font-black">{student.name}</span><StudentStatusBadge status={student.status}/></div>
-            <div>الصف والشعبة: <span className="font-black">{className || '—'} {sectionName ? `( ${sectionName} )` : ''}</span></div>
-            <div>التسلسل: <span className="font-mono">( {student.seatNumber} )</span></div>
-            <div>رقم القيد: <span className="font-mono font-black">{student.registrationNumber || '—'}</span></div>
-          </div>
-          <div className="col-span-3 flex items-center justify-center">
-            {settings.schoolLogo ? <SchoolLogo logoUrl={settings.schoolLogo} schoolName={settings.schoolName} size="custom" className={isCompactPaper?'w-14 h-14 max-h-14 max-w-14':'w-20 h-20 max-h-20 max-w-20'} /> : <div/>}
-          </div>
-          <div className="col-span-4 text-center font-bold leading-tight" style={{fontSize:isCompactPaper?'10px':'13px'}}>
-            <div className="font-black">بطاقة الدرجات</div>
-            <div className="rounded-full border border-slate-200 px-2 py-1 mt-1" style={{background:'linear-gradient(135deg,#e8f3f1,#d1e5df)'}}>إدارة<br/><span className="font-black">{settings.schoolName || 'اعدادية داقوق للبنين'}</span></div>
-            <div className="rounded-full px-2 py-1 mt-1 font-black" style={{background:'linear-gradient(135deg,#f7edcf,#e4c978)'}}>للعام الدراسي {academicYearName || '—'}</div>
-          </div>
+  const fmt = (v: number | null | undefined) => v == null || Number.isNaN(Number(v)) ? '' : String(v);
+  const determined = Boolean(finalStatusSummary.finalStatusText) && finalStatusSummary.finalStatusText !== 'غير مكتمل';
+  const head = 'border border-[#174b38] text-center align-middle font-black';
+  const headerHeight = compact ? 'h-[43px] text-[7px] leading-tight' : 'h-[65px] text-[11px]';
+  const cellHeight = compact ? 'h-[22px] text-[9px] px-0.5' : 'h-[34px] text-[12px] px-1';
+  const notesWidth = compact ? 'w-[16%]' : 'w-[18%]';
+  const subjectWidth = compact ? 'w-[22%]' : 'w-[20%]';
+  const titleStyle: React.CSSProperties = { background: 'linear-gradient(115deg,#064e37,#0c7050,#064e37)', border:'1px solid #c89b35' };
+  const n = Math.max(subjects.length,1);
+  return <div className="student-grade-card-sheet bg-white text-[#123c2d] font-sans w-full h-full flex flex-col justify-between" dir="rtl"
+    style={{backgroundColor:'#fff',backgroundImage:'none',padding:compact?'3mm':'5mm',boxSizing:'border-box',border:'2px solid #07543a',borderRadius:'9px'}}>
+    <div className="flex flex-col" style={{gap:compact?'2mm':'4mm'}}>
+      <div className="flex justify-center -mt-1">
+        <div className="rounded-b-xl px-5 py-1.5 text-white font-black text-center" style={{...titleStyle,fontSize:compact?'15px':'22px',borderRadius:'0 0 15px 15px',minWidth:'48%'}}>بطاقات الدرجات</div>
+      </div>
+      <div className="grid grid-cols-12 items-center gap-1">
+        <div className="col-span-5 text-right font-bold leading-snug border border-[#497a60] rounded-lg p-1.5" style={{fontSize:compact?'9px':'12px'}}>
+          <div className="flex flex-wrap items-center gap-1"><span>اسم الطالب:</span><span className="font-black">{student.name}</span><StudentStatusBadge status={student.status}/></div>
+          <div className="mt-1">الصف والشعبة: <span className="font-black">{className || '—'} {sectionName ? '( ' + sectionName + ' )' : ''}</span></div>
+          <div className="mt-1">التسلسل: <span className="font-mono">( {student.seatNumber} )</span></div>
+          <div className="mt-1">رقم القيد: <span className="font-mono font-black">{student.registrationNumber || '—'}</span></div>
         </div>
-        <table className="w-full border-collapse border border-black table-fixed text-black" style={{fontSize:isCompactPaper?'10px':'13px'}}>
-          <thead><tr style={{backgroundColor:'#8fc5e8'}}>
-            <th className={`${headCell} ${isCompactPaper?'w-[19%]':'w-[20%]'} px-1 py-1`}>المادة<br/>الدراسية</th>
-            <th className={verticalCell}><div className={vText} style={verticalHeaderStyle}>معدل الفصل<br/>الأول</div></th>
-            <th className={verticalCell}><div className={vText} style={verticalHeaderStyle}>درجة نصف<br/>السنة</div></th>
-            <th className={verticalCell}><div className={vText} style={verticalHeaderStyle}>معدل الفصل<br/>الثاني</div></th>
-            <th className={verticalCell}><div className={vText} style={verticalHeaderStyle}>معدل السعي<br/>السنوي</div></th>
-            <th className={verticalCell}><div className={vText} style={verticalHeaderStyle}>درجة الامتحان<br/>النهائي</div></th>
-            <th className={verticalCell}><div className={vText} style={verticalHeaderStyle}>الدرجة النهائية</div></th>
-            <th className={`${headCell} ${isCompactPaper?'w-[19%]':'w-[20%]'} px-1 py-1`}>الملاحظات</th>
-          </tr></thead>
-          <tbody>
-          {subjects.length===0 ? <tr><td colSpan={8} className="border border-black p-3 text-center">لا توجد مواد دراسية مسجلة لهذا الصف</td></tr> : subjects.map((sub,idx)=>{
+        <div className="col-span-3 flex items-center justify-center">
+          {settings.schoolLogo ? <SchoolLogo logoUrl={settings.schoolLogo} schoolName={settings.schoolName} size="custom" className={compact?'w-16 h-16 max-h-16 max-w-16':'w-24 h-24 max-h-24 max-w-24'} /> : null}
+        </div>
+        <div className="col-span-4 text-center font-bold leading-tight border border-[#497a60] rounded-lg p-1.5" style={{fontSize:compact?'9px':'12px'}}>
+          <div className="font-black">للمدارس المتوسطة والثانوية</div>
+          <div className="rounded-full px-1.5 py-1 mt-1 font-black" style={{background:'linear-gradient(135deg,#e6f3e5,#d4ead4)'}}>العام الدراسي: {academicYearName || '—'}</div>
+          <div className="mt-1">إدارة: <span className="font-black">{settings.schoolName || 'اعدادية داقوق للبنين'}</span></div>
+        </div>
+      </div>
+      <table className="w-full border-collapse border border-[#174b38] table-fixed text-[#102f23]" style={{fontSize:compact?'9px':'12px'}}>
+        <thead><tr style={{backgroundColor:'#07543a',color:'#fff'}}>
+          <th className={head+' '+subjectWidth+' '+headerHeight}>اسم المادة</th>
+          <th className={head+' '+headerHeight}>معدل الفصل الأول</th>
+          <th className={head+' '+headerHeight}>درجة نصف السنة</th>
+          <th className={head+' '+headerHeight}>معدل الفصل الثاني</th>
+          <th className={head+' '+headerHeight}>السعي السنوي</th>
+          <th className={head+' '+headerHeight}>درجة الامتحان النهائي</th>
+          <th className={head+' '+headerHeight}>الدرجة النهائية</th>
+          <th className={head+' '+notesWidth+' '+headerHeight}>الملاحظات</th>
+        </tr></thead>
+        <tbody>
+          {subjects.length===0 ? <tr><td colSpan={8} className="border border-[#174b38] p-3 text-center">لا توجد مواد دراسية مسجلة لهذا الصف</td></tr> : subjects.map((sub,idx)=>{
             const key=buildGradeKey(academicYearId,classId,sectionId,sub.id,student.id);
-            const rec=grades[key]; const subEval=evaluation.subjects[sub.id];
+            const rec=grades[key], subEval=evaluation.subjects[sub.id];
             const display=getSubjectReportDisplay(student,sub,rec,subEval,'finalScore');
-            const primaryAssistance=subEval?.primaryAssistanceApplied||0;
-            const rawFinal=primaryAssistance>0?subEval?.rawFinalScore:null;
+            const assistance=subEval?.primaryAssistanceApplied||0;
+            const raw=assistance>0?subEval?.rawFinalScore:null;
             const hasFinal=display.gradeDisplayText!=='' && display.gradeDisplayText!=='—';
-            const isFailed=!display.isExempt && subEval && !subEval.passed1stRound && hasFinal;
-            return <tr key={sub.id} style={{height:rowHeight}}>
-              <td className={`border border-black text-center font-bold ${cellPad}`}>{sub.name}</td>
-              <td className={`border border-black text-center font-mono font-bold ${cellPad}`}>{formatScoreOrBlank(rec?.term1Score)}</td>
-              <td className={`border border-black text-center font-mono font-bold ${cellPad}`}>{formatScoreOrBlank(rec?.midtermScore)}</td>
-              <td className={`border border-black text-center font-mono font-bold ${cellPad}`}>{formatScoreOrBlank(rec?.term2Score)}</td>
-              <td className={`border border-black text-center font-mono font-bold ${cellPad}`}>{formatScoreOrBlank(rec?.termYearlyScore)}</td>
-              <td className={`border border-black text-center font-mono font-bold ${cellPad}`}>{display.isExempt?'':formatScoreOrBlank(rec?.finalExamScore)}</td>
-              <td className={`border border-black text-center font-mono font-black ${cellPad} ${display.isExempt?'text-emerald-800':isFailed?'text-rose-700':'text-black'}`}>
-                {display.isExempt ? display.gradeDisplayText : !hasFinal ? '' : primaryAssistance>0 && rawFinal!=null && String(rawFinal)!==display.gradeDisplayText ?
-                  <div className="relative">{display.gradeDisplayText}<span className="absolute text-[7px] text-red-600 bg-white px-0.5" style={{right:0,bottom:0}}>{rawFinal}</span></div>:display.gradeDisplayText}
+            const failed=!display.isExempt && subEval && !subEval.passed1stRound && hasFinal;
+            return <tr key={sub.id} style={{height:compact?'22px':'34px'}}>
+              <td className={'border border-[#174b38] text-center font-bold '+cellHeight} style={{whiteSpace:'normal',overflowWrap:'anywhere'}}>{sub.name}</td>
+              <td className={'border border-[#174b38] text-center font-mono font-bold '+cellHeight}>{fmt(rec?.term1Score)}</td>
+              <td className={'border border-[#174b38] text-center font-mono font-bold '+cellHeight}>{fmt(rec?.midtermScore)}</td>
+              <td className={'border border-[#174b38] text-center font-mono font-bold '+cellHeight}>{fmt(rec?.term2Score)}</td>
+              <td className={'border border-[#174b38] text-center font-mono font-bold '+cellHeight}>{fmt(rec?.termYearlyScore)}</td>
+              <td className={'border border-[#174b38] text-center font-mono font-bold '+cellHeight}>{display.isExempt?'':fmt(rec?.finalExamScore)}</td>
+              <td className={'border border-[#174b38] text-center font-mono font-black '+cellHeight+' '+(display.isExempt?'text-emerald-800':failed?'text-rose-700':'text-black')}>
+                {display.isExempt ? display.gradeDisplayText : !hasFinal ? '' : assistance>0 && raw!=null && String(raw)!==display.gradeDisplayText ? <span className="relative">{display.gradeDisplayText}<span className="absolute text-[7px] text-red-600 bg-white px-0.5" style={{right:0,bottom:0}}>{raw}</span></span>:display.gradeDisplayText}
               </td>
-              {idx===0 && <td rowSpan={rowCount} className="border border-black align-top text-center p-1">
-                <div className="flex flex-col items-center gap-2 pt-2">
-                  <div className="w-[90%] rounded-md font-black text-center py-1" style={{backgroundColor:'#4469b0',color:'#fff',fontSize:isCompactPaper?'10px':'13px'}}>النتيجة</div>
-                  {hasDeterminedFinalStatus && <span className="font-black text-[10px] border rounded px-1">{finalStatusSummary.finalStatusText}</span>}
-                  {hasDeterminedFinalStatus && finalStatusSummary.finalStatusText==='مكمّل' && makeUpSubjectNames.length>0 && <div className="text-[8px] font-bold text-rose-800">مواد الإكمال: {makeUpSubjectNames.join('، ')}</div>}
+              {idx===0 && <td rowSpan={n} className="border border-[#174b38] align-top text-center p-1">
+                <div className="flex flex-col items-center gap-1.5 pt-1">
+                  <div className="w-[90%] rounded-md font-black text-center py-1" style={{backgroundColor:'#4469b0',color:'#fff',fontSize:compact?'9px':'12px'}}>النتيجة</div>
+                  {determined && <span className="font-black text-[9px] border rounded px-1">{finalStatusSummary.finalStatusText}</span>}
+                  {determined && finalStatusSummary.finalStatusText==='مكمّل' && makeUpSubjectNames.length>0 && <div className="text-[8px] font-bold text-rose-800">مواد الإكمال: {makeUpSubjectNames.join('، ')}</div>}
                   {!finalStatusSummary.isGeneralExempt && individualExemptSubjectNames.length>0 && <div className="text-[8px] font-bold text-blue-900 border-t pt-1">إعفاء فردي: {individualExemptSubjectNames.join('، ')}</div>}
                   {evaluation.primaryAssistanceUsed>0 && <div className="text-[8px]">مساعدة القرار: {evaluation.primaryAssistanceUsed} درجة</div>}
                   {student.notes && <div className="text-[8px] border-t pt-1">{student.notes}</div>}
@@ -97,18 +97,14 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
               </td>}
             </tr>;
           })}
-          </tbody>
-        </table>
-      </div>
-      <div className="mt-2 flex flex-col gap-1 text-black font-bold text-center" style={{fontSize:isCompactPaper?'9px':'12px'}}>
-        <div className="grid grid-cols-12 items-end gap-1">
-          <div className="col-span-3 leading-snug"><div className="font-black">{settings.directorName || 'هدايات ملك محمد'}</div><div>مدير المدرسة</div></div>
-          {[1,2,3].map(i=><div key={i} className="col-span-3 flex flex-col gap-2"><div>توقيع ولي أمر الطالب</div><div className="border-b border-dotted border-slate-500 h-4"/></div>)}
-        </div>
-        <div className="relative mt-1 border-t-2 border-dotted border-red-500 pt-1 flex justify-center">
-          <span className="bg-red-600 text-white rounded-full px-2 py-0.5 font-bold" style={{fontSize:isCompactPaper?'7px':'9px'}}>✽ لا تعتبر هذه البطاقة وثيقة رسمية</span>
-        </div>
+        </tbody>
+      </table>
+    </div>
+    <div className="mt-1 text-[#123c2d] font-bold text-center" style={{fontSize:compact?'8px':'11px'}}>
+      <div className="grid grid-cols-12 items-end gap-1 border border-[#497a60] rounded-lg p-1.5">
+        <div className="col-span-3 leading-snug"><div className="font-black">{settings.directorName || 'اسم المدير'}</div><div className="text-[#07543a]">مدير المدرسة</div></div>
+        {[1,2,3].map(i=><div key={i} className="col-span-3 flex flex-col gap-1"><div>توقيع ولي أمر الطالب</div><div className="border-b border-dotted border-[#536b60] h-4"/></div>)}
       </div>
     </div>
-  );
+  </div>;
 };
