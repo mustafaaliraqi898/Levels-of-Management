@@ -839,9 +839,11 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
                   {autoGrantPreview.manualTieSubjects.map((subject) => (
                     <button key={subject.id} type="button" onClick={() => {
                       const list = eligibleStudentsList.find(x=>x.student.id===autoGrantPreview.student.id)?.eligibleSubjects || [];
-                      const chosen = list.find(x=>x.subject.id===subject.id);
-                      const other = list.filter(x=>x.subject.id!==subject.id && !x.isGranted);
-                      const adjusted = [...other, ...(chosen ? [chosen] : [])];
+                      const tieIds = new Set(autoGrantPreview.manualTieSubjects.map(x=>x.id));
+                      const chosen = list.find(x=>x.subject.id===subject.id && !x.isGranted);
+                      // في الاختيار اليدوي: نضم المادة التي اختارها المدير فقط من مجموعة التعادل،
+                      // ونستبعد بقية مواد المجموعة حتى لا تُمنح تلقائياً.
+                      const adjusted = list.filter(x=>!x.isGranted && (!tieIds.has(x.subject.id) || x.subject.id===subject.id));
                       handleBuildAutoGrantPreview(autoGrantPreview.student, adjusted, autoGrantPreview.balanceBefore, 'manual');
                     }} className="rounded-lg border border-[#D69B42]/50 bg-white dark:bg-[#26364B] px-3 py-2 font-bold">{subject.name}</button>
                   ))}
