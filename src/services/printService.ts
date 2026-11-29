@@ -251,16 +251,32 @@ export function buildIsolatedReportHtml(
   const orientation = landscape ? 'landscape' : 'portrait';
   const { spec, marginMm } = getPaperDimensionsMm(pageSize, landscape);
 
+  const isFullPageSheet = Boolean(
+    element.classList?.contains?.('student-grade-card-sheet') ||
+      element.querySelectorAll?.('.student-grade-card-sheet')?.length
+  );
+
   // 2. Clone the report element and strip preview-specific scaling & shadows
   const clone = element.cloneNode(true) as HTMLElement;
+  const cloneIsCardSheet = Boolean(clone.classList?.contains?.('student-grade-card-sheet'));
   clone.style.transform = 'none';
   clone.style.webkitTransform = 'none';
   clone.style.boxShadow = 'none';
-  clone.style.border = 'none';
+  if (!cloneIsCardSheet) {
+    clone.style.border = 'none';
+  }
   clone.style.margin = '0 auto';
   clone.style.width = '100%';
-  clone.style.minHeight = 'auto';
   clone.style.padding = '0';
+  if (isFullPageSheet) {
+    clone.style.minHeight = '0';
+    clone.style.height = '100%';
+    clone.style.flex = '1 1 0%';
+    clone.style.display = 'flex';
+    clone.style.flexDirection = 'column';
+  } else {
+    clone.style.minHeight = 'auto';
+  }
   clone.classList.remove('shadow-[0_20px_50px_rgba(0,0,0,0.6)]', 'border', 'border-slate-300');
 
   // Convert any <canvas> elements to <img> data URLs
@@ -309,6 +325,48 @@ export function buildIsolatedReportHtml(
     }
   });
 
+  const fullPageSheetCss = isFullPageSheet
+    ? `
+    html, body {
+      height: 100% !important;
+      min-height: 100% !important;
+      max-height: 100% !important;
+      overflow: hidden !important;
+    }
+    .print-isolated-sheet {
+      width: 100% !important;
+      height: calc(100% - 1px) !important;
+      max-height: calc(100% - 1px) !important;
+      display: flex !important;
+      flex-direction: column !important;
+      overflow: hidden !important;
+      page-break-inside: avoid !important;
+      break-inside: avoid !important;
+      page-break-after: avoid !important;
+      break-after: avoid !important;
+    }
+    .student-grade-card-sheet {
+      flex: 1 1 0% !important;
+      width: 100% !important;
+      height: 100% !important;
+      min-height: 0 !important;
+      border: 2px solid #C5A15A !important;
+      border-radius: 0 !important;
+      background: #ffffff !important;
+      box-shadow: none !important;
+    }
+    @media print {
+      html, body {
+        width: 100% !important;
+        height: 100% !important;
+        min-height: 100% !important;
+        max-height: 100% !important;
+        overflow: hidden !important;
+      }
+    }
+    `
+    : '';
+
   return `<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -352,6 +410,7 @@ export function buildIsolatedReportHtml(
     .print-isolated-sheet * {
       transform: none !important;
     }
+    ${fullPageSheetCss}
     table {
       border-collapse: collapse !important;
       width: 100% !important;

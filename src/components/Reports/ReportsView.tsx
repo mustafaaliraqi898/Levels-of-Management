@@ -714,7 +714,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
               minHeight: `${activeStudentCardDims.heightMm}mm`,
               padding: `${activeStudentCardDims.previewPaddingMm}mm`,
             }}
-            className="bg-white text-slate-950 rounded-sm shadow-lg border border-slate-300 dark:border-slate-700 print:border-none print:shadow-none mx-auto font-sans flex flex-col transition-all"
+            className="bg-white text-slate-950 rounded-sm shadow-lg border border-slate-300 dark:border-slate-700 print:border-none print:shadow-none print:p-0 mx-auto font-sans flex flex-col transition-all"
             dir="rtl"
           >
             {renderPrintableReportDocument()}
