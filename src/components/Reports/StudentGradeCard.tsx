@@ -79,15 +79,9 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
   const rowCount = Math.max(subjects.length, 1);
 
   // Distribute table row heights proportionally to utilize A5 (148x210mm) and A4 (210x297mm) paper height
-  const targetBodyHeightPx = isCompactPaper
-    ? isLandscape
-      ? 245
-      : 455
-    : isLandscape
-    ? 390
-    : 670;
-  const minRowHeightPx = isCompactPaper ? (isLandscape ? 20 : 26) : isLandscape ? 26 : 34;
-  const maxRowHeightPx = isCompactPaper ? (isLandscape ? 32 : 42) : isLandscape ? 42 : 60;
+  const targetBodyHeightPx = isCompactPaper ? (isLandscape ? 245 : 520) : (isLandscape ? 390 : 760);
+  const minRowHeightPx = isCompactPaper ? (isLandscape ? 20 : 30) : isLandscape ? 26 : 34;
+  const maxRowHeightPx = isCompactPaper ? (isLandscape ? 32 : 64) : isLandscape ? 42 : 72;
   const rowHeightPx = Math.max(
     minRowHeightPx,
     Math.min(maxRowHeightPx, Math.floor(targetBodyHeightPx / rowCount))
@@ -120,7 +114,7 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
     >
       {/* Top Section: Official Reference Card Header */}
       <div className="flex flex-col">
-        <div className="text-center font-black mb-1" style={{ color: '#356f9b', fontFamily: "'Amiri', 'Cairo', 'Tajawal', serif", fontSize: isCompactPaper ? '16px' : '24px' }}>بطاقة الدرجات</div>
+        
         {/* Compact official header: school | logo | student */}
         {/* 3-Column Official Header Row: Right (School + Year) | Center (Logo) | Left (Student Info) */}
         <div
@@ -228,10 +222,9 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
         </div>
       </div>
 
-      {/* Middle Section: Official Grades Table with a faint school watermark */}
-      <div className="flex-1 flex flex-col justify-start relative">
-        {settings.schoolLogo && <div className="absolute inset-0 flex items-center justify-center pointer-events-none" style={{ zIndex: 0 }}><img src={settings.schoolLogo} alt="" style={{ width: isCompactPaper ? '62%' : '66%', maxHeight: '72%', objectFit: 'contain', opacity: 0.12 }} /></div>}
-        <div className="relative" style={{ zIndex: 1 }}>
+      {{/* Middle Section: grade table without watermark */}
+      <div className="flex-1 flex flex-col justify-start">
+        <div>
         <table
           className={`w-full border-collapse border-[1.25px] border-black ${
             isCompactPaper ? (isDense ? 'text-[10px]' : 'text-[11.5px]') : 'text-[13.5px]'
@@ -245,7 +238,7 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
               {/* Col 1 (Rightmost): المادة الدراسية */}
               <th
                 className={`border border-black text-center align-middle leading-snug ${
-                  isCompactPaper ? 'w-[25%] px-1 py-1.5 text-[11.5px]' : 'w-[24%] px-2 py-2 text-sm'
+                  isCompactPaper ? 'w-[19%] px-1 py-1.5 text-[11.5px]' : 'w-[20%] px-2 py-2 text-sm'
                 }`}
               >
                 <div>المادة</div>
@@ -307,7 +300,7 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
               {/* Col 8 (Leftmost): الملاحظات */}
               <th
                 className={`border border-black text-center align-middle ${
-                  isCompactPaper ? 'w-[24%] px-1 py-1.5 text-[11.5px]' : 'w-[25%] px-2 py-2 text-sm'
+                  isCompactPaper ? 'w-[19%] px-1 py-1.5 text-[11.5px]' : 'w-[20%] px-2 py-2 text-sm'
                 }`}
               >
                 الملاحظات
@@ -600,6 +593,7 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
           <p className={`font-black mt-0.5 ${isCompactPaper ? 'text-[11px]' : 'text-sm'}`}>مدير المدرسة</p>
         </div>
       </div>
+      {isCompactPaper && <div className="relative mt-1 border-t-2 border-dotted border-red-400 pt-1 flex justify-center"><span className="bg-red-600 text-white text-[8px] font-bold rounded-full px-2 py-0.5">* لا تعتبر هذه البطاقة وثيقة رسمية</span></div>}
     </div>
   );
 };
