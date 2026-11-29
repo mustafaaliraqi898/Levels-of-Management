@@ -110,6 +110,14 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
   const [studentDisplayFilter, setStudentDisplayFilter] = useState<'eligible' | 'all'>('eligible');
   const [showTieCasesOnly, setShowTieCasesOnly] = useState(false);
   const [autoTiePreference, setAutoTiePreference] = useState<'manual' | 'higherYearly' | 'lowerYearly'>('manual');
+  const [expandedStudents, setExpandedStudents] = useState<Set<string>>(new Set());
+  const [bulkPreview, setBulkPreview] = useState<{
+    preference: 'manual' | 'higherYearly' | 'lowerYearly';
+    students: Array<{ student: Student; items: Array<{ subject: Subject; originalScore: number; neededMarks: number; yearlyScore: number | null }> }>;
+    tieCases: Array<{ student: Student; subjects: Subject[] }>;
+    totalMarks: number;
+    balanceBefore: number;
+  } | null>(null);
   const [autoGrantPreview, setAutoGrantPreview] = useState<{
     student: Student;
     items: Array<{ subject: Subject; originalScore: number; neededMarks: number; yearlyScore: number | null }>;
@@ -340,6 +348,55 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
         : `تم منح القرار في ${grantedCount} مادة، وتعذر منح القرار في: ${failed.join('، ')}.`,
     });
     setAutoGrantPreview(null);
+  };
+
+  const handleBuildBulkPreview = (preference: 'manual' | 'higherYearly' | 'lowerYearly' = 'higherYearly') => {
+    const candidatesList = qualifiedStudentsList.filter(({eligibleSubjects,balance}) =>
+      eligibleSubjects.some(x=>!x.isGranted) && balance.remainingMarks > 0
+    );
+    const students: Array<{ student: Student; items: Array<{ subject: Subject; originalScore: number; neededMarks: number; yearlyScore: number | null }> }> = [];
+    const tieCases: Array<{ student: Student; subjects: Subject[] }> = [];
+    let totalMarks = 0;
+    candidatesList.forEach(({student,eligibleSubjects,balance,evaluation}) => {
+      const candidates = eligibleSubjects.filter(x=>!x.isGranted);
+      const getYearly=(id:string)=>evaluation.subjects[id]?.termYearlyScore??null;
+      const ordered=[...candidates].sort((a,b)=>{
+        if(a.neededMarks!==b.neededMarks)return a.neededMarks-b.neededMarks;
+        if(a.originalScore!==b.originalScore)return b.originalScore-a.originalScore;
+        const ya=getYearly(a.subject.id),yb=getYearly(b.subject.id);
+        if(preference==='manual')return 0;
+        if(ya!==null&&yb!==null&&ya!==yb)return preference==='higherYearly'?yb-ya:ya-yb;
+        return a.subject.name.localeCompare(b.subject.name,'ar');
+      });
+      let remaining=balance.remainingMarks;
+      const items: typeof students[number]['items']=[];
+      let pendingTie:Subject[]=[];
+      for(let i=0;i<ordered.length;i++){
+        const item=ordered[i];
+        const tied=ordered.filter(x=>x.neededMarks===item.neededMarks&&x.originalScore===item.originalScore);
+        if(preference==='manual'&&tied.length>1){pendingTie=tied.map(x=>x.subject);break;}
+        if(item.neededMarks>remaining)continue;
+        items.push({subject:item.subject,originalScore:item.originalScore,neededMarks:item.neededMarks,yearlyScore:getYearly(item.subject.id)});
+        remaining-=item.neededMarks; totalMarks+=item.neededMarks;
+        if(remaining<=0)break;
+      }
+      if(items.length)students.push({student,items});
+      if(pendingTie.length)tieCases.push({student,subjects:pendingTie});
+    });
+    if(!students.length && !tieCases.length){setFeedbackMessage({type:'error',text:'لا يوجد توزيع تلقائي ممكن ضمن الطلبة المستحقين والتصفية الحالية.'});return;}
+    setBulkPreview({preference,students,tieCases,totalMarks,balanceBefore:candidatesList.reduce((sum,x)=>sum+x.balance.remainingMarks,0)});
+  };
+
+  const handleConfirmBulkGrant = () => {
+    if(!bulkPreview)return;
+    let count=0, marks=0;
+    const failed:string[]=[];
+    bulkPreview.students.forEach(({student,items})=>items.forEach(item=>{
+      const res=db.grantDecision({academicYearId:selectedYearId,classId:selectedClassId,sectionId:student.sectionId,studentId:student.id,subjectId:item.subject.id,round:selectedRound,grantedBy:'مدير المدرسة',notes:'توزيع تلقائي جماعي بعد معاينة المدير'});
+      if(res.success){count++;marks+=item.neededMarks;}else failed.push(student.name+' - '+item.subject.name);
+    }));
+    setFeedbackMessage({type:failed.length?'error':'success',text:`تم منح القرار في ${count} مادة وتوزيع ${marks} درجة.${bulkPreview.tieCases.length?' وتم ترك '+bulkPreview.tieCases.length+' حالات تعادل للمراجعة اليدوية.':''}${failed.length?' تعذر: '+failed.join('، '):''}`});
+    setBulkPreview(null);
   };
 
   // Handle opening grant confirmation modal
