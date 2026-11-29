@@ -666,6 +666,7 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
 
       {/* Main Students List */}
       <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3"><button type="button" onClick={()=>handleBuildBulkPreview('higherYearly')} disabled={!qualifiedStudentsList.some(x=>x.eligibleSubjects.some(s=>!s.isGranted)&&x.balance.remainingMarks>0)} className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-700 px-4 py-3 text-sm font-black text-white shadow-md disabled:opacity-40 disabled:cursor-not-allowed"><Sparkles className="h-5 w-5"/> توزيع القرار تلقائياً للكل</button></div>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-1">
           <div className="flex items-center gap-2 flex-wrap">
             <button type="button" onClick={() => { setShowTieCasesOnly(v => !v); }} className={`rounded-xl px-3 py-2 text-xs font-bold border transition-colors ${showTieCasesOnly ? 'bg-amber-500 text-white border-amber-500' : 'bg-white dark:bg-[#202E40] text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-900/70'}`}>تحديد حالات التعادل ({tieCaseStudents.length})</button>
@@ -697,9 +698,16 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
               return (
                 <div
                   key={student.id}
-                  className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl p-5 shadow-sm flex flex-col gap-4 transition-all hover:border-[#2785F5]/40 app-card-surface"
+                  className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl p-4 shadow-sm flex flex-col gap-3 transition-all hover:border-[#2785F5]/40 app-card-surface"
                 >
-                  {/* Student Top Bar */}
+                  {/* Compact student header */}
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3"><div className="w-10 h-10 rounded-xl bg-[#EDF1F7] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] flex items-center justify-center font-mono tabular-nums font-bold text-[#3156C9] dark:text-[#60A5FA] text-sm">#{student.seatNumber}</div><div><div className="flex items-center gap-2"><h3 className="text-base font-bold text-[#1E293B] dark:text-[#E2E8F0]">{student.name}</h3><StudentStatusBadge status={student.status}/></div><p className="text-xs text-[#64748B] dark:text-[#8493A8]">{classObj?.name} · الشعبة ({sectionObj?.name||'—'})</p></div></div>
+                    <div className="flex flex-wrap items-center gap-2"><div className="rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 px-3 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">المتبقي {balance.remainingMarks} درجة</div><div className="rounded-xl bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 px-3 py-1.5 text-xs font-bold text-blue-700 dark:text-blue-300">المواد {eligibleSubjects.filter(x=>!x.isGranted).length}</div>{eligibleSubjects.some(x=>!x.isGranted)&&<button type="button" onClick={()=>handleBuildAutoGrantPreview(student,eligibleSubjects,balance.remainingMarks)} className="inline-flex items-center gap-2 rounded-xl bg-[#3156C9] px-3 py-2 text-xs font-bold text-white"><Sparkles className="h-4 w-4"/> توزيع القرار تلقائياً</button>}<button type="button" onClick={()=>setExpandedStudents(prev=>{const next=new Set(prev);if(next.has(student.id))next.delete(student.id);else next.add(student.id);return next;})} className="rounded-xl border border-[#DCE3ED] dark:border-[#2D3B4D] px-3 py-2 text-xs font-bold text-[#475569] dark:text-[#A8B5C7]">{expandedStudents.has(student.id)?'إخفاء المواد ▲':'عرض المواد ▼'}</button></div>
+                  </div>
+                  {expandedStudents.has(student.id) && (
+                  <div className="flex flex-col gap-3 border-t border-[#DCE3ED] dark:border-[#2D3B4D] pt-3">
+
                   <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-4 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-xl bg-[#EDF1F7] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] flex items-center justify-center font-mono tabular-nums font-bold text-[#3156C9] dark:text-[#60A5FA] text-sm">
@@ -842,6 +850,8 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
                     <div className="rounded-xl border border-dashed border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#F8FAFC] dark:bg-[#202E40] p-5 text-center text-xs font-semibold text-[#64748B] dark:text-[#A8B5C7]">
                       لا توجد مواد مستحقة للقرار لهذا الطالب في الدور المحدد.
                     </div>
+                  )}
+                  </div>
                   )}
                 </div>
               );
