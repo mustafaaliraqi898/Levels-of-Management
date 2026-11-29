@@ -146,8 +146,8 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
                 color: '#000000',
               }}
             >
-              <span style={{ color: '#000000', fontWeight: 600 }}>العام الدراسي: </span>
-              <span style={{ color: '#000000', fontWeight: 700 }}>{academicYearName || '—'}</span>
+              <span style={{ color: '#000000', fontWeight: 400 }}>العام الدراسي: </span>
+              <span style={{ color: '#000000', fontWeight: 400 }}>{academicYearName || '—'}</span>
             </p>
           </div>
 
@@ -183,8 +183,8 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
                 whiteSpace: 'nowrap',
               }}
             >
-              <span style={{ color: '#000000', fontWeight: 600 }}>اسم الطالب: </span>
-              <span style={{ color: '#000000', fontWeight: 800 }}>{student?.name || '—'}</span>
+              <span style={{ color: '#000000', fontWeight: 400 }}>اسم الطالب: </span>
+              <span style={{ color: '#000000', fontWeight: 400 }}>{student?.name || '—'}</span>
             </p>
             <p
               style={{
@@ -194,8 +194,8 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
                 color: '#000000',
               }}
             >
-              <span style={{ color: '#000000', fontWeight: 600 }}>الصف والشعبة: </span>
-              <span style={{ color: '#000000', fontWeight: 700 }}>{classSectionLabel || '—'}</span>
+              <span style={{ color: '#000000', fontWeight: 400 }}>الصف والشعبة: </span>
+              <span style={{ color: '#000000', fontWeight: 400 }}>{classSectionLabel || '—'}</span>
             </p>
             <p
               style={{
@@ -212,14 +212,14 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
               }}
             >
               <span style={{ whiteSpace: 'nowrap' }}>
-                <span style={{ color: '#000000', fontWeight: 600 }}>التسلسل: </span>
-                <span style={{ color: '#000000', fontWeight: 700 }}>
+                <span style={{ color: '#000000', fontWeight: 400 }}>التسلسل: </span>
+                <span style={{ color: '#000000', fontWeight: 400 }}>
                   ( {seatNumberLabel} )
                 </span>
               </span>
               <span style={{ whiteSpace: 'nowrap' }}>
-                <span style={{ color: '#000000', fontWeight: 600 }}>، رقم القيد: </span>
-                <span style={{ color: '#000000', fontWeight: 700 }}>{registrationNumberLabel}</span>
+                <span style={{ color: '#000000', fontWeight: 400 }}>، رقم القيد: </span>
+                <span style={{ color: '#000000', fontWeight: 400 }}>{registrationNumberLabel}</span>
               </span>
             </p>
           </div>
