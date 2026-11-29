@@ -13,12 +13,16 @@ interface StudentGradeCardProps {
   settings: AppSettings; paperSize?: PaperSize; orientation?: 'portrait' | 'landscape';
 }
 
-/** Temporary reset: intentionally renders a completely blank print sheet. */
+/** Blank grade card page with a subtle green border and restrained gold accents. */
 export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({ paperSize = 'A5', orientation = 'portrait' }) => (
-  <div
-    className="student-grade-card-sheet bg-white w-full h-full"
-    style={{ background: '#fff', border: 'none', outline: 'none', boxShadow: 'none', padding: 0, margin: 0, minHeight: '100%', boxSizing: 'border-box' }}
-    data-paper-size={paperSize}
-    data-orientation={orientation}
-  />
+  <div className="student-grade-card-sheet bg-white w-full h-full relative" dir="rtl"
+    style={{ background:'#fff', padding:0, margin:0, minHeight:'100%', boxSizing:'border-box', boxShadow:'none' }}
+    data-paper-size={paperSize} data-orientation={orientation}>
+    <div aria-hidden="true" style={{position:'absolute',inset:'5mm',border:'1.5px solid #175c42',pointerEvents:'none',boxSizing:'border-box'}} />
+    <div aria-hidden="true" style={{position:'absolute',inset:'7mm',border:'0.6px solid #c5a15a',pointerEvents:'none',boxSizing:'border-box'}} />
+    <div aria-hidden="true" style={{position:'absolute',top:'5mm',right:'5mm',width:'7mm',height:'7mm',borderTop:'2px solid #c5a15a',borderRight:'2px solid #c5a15a'}} />
+    <div aria-hidden="true" style={{position:'absolute',top:'5mm',left:'5mm',width:'7mm',height:'7mm',borderTop:'2px solid #c5a15a',borderLeft:'2px solid #c5a15a'}} />
+    <div aria-hidden="true" style={{position:'absolute',bottom:'5mm',right:'5mm',width:'7mm',height:'7mm',borderBottom:'2px solid #c5a15a',borderRight:'2px solid #c5a15a'}} />
+    <div aria-hidden="true" style={{position:'absolute',bottom:'5mm',left:'5mm',width:'7mm',height:'7mm',borderBottom:'2px solid #c5a15a',borderLeft:'2px solid #c5a15a'}} />
+  </div>
 );
