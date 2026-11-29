@@ -69,159 +69,52 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
       data-paper-size={paperSize}
       data-orientation={orientation}
     >
-      {/* Top Section Only: 3 Parallel Horizontal Sections (Right | Center | Left) */}
+      {/* Header: three balanced columns with a compact center logo block */}
       <div
         className="w-full"
         style={{
-          padding: '4mm 4mm 3.5mm 4mm',
+          padding: '3mm 4mm',
           borderBottom: '1.5px solid #DFC99B',
           boxSizing: 'border-box',
-          fontFamily: "'Cairo', 'Tajawal', 'Segoe UI', Tahoma, Arial, sans-serif",
+          fontFamily: "'Zahra Arabic Bold', 'Cairo', 'Tajawal', 'Segoe UI', Tahoma, Arial, sans-serif",
+          color: '#000000',
         }}
       >
         <div
-          className="w-full items-center"
           style={{
             display: 'grid',
             gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)',
-            columnGap: '2.5mm',
+            columnGap: '2mm',
+            alignItems: 'center',
           }}
         >
-          {/* Right Section: Title + School Information (Right-aligned, vertically balanced) */}
-          <div
-            className="text-right flex flex-col justify-center"
-            style={{ gap: '4.5px', minWidth: 0, whiteSpace: 'nowrap' }}
-          >
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
-              <h1
-                style={{
-                  margin: 0,
-                  fontSize: '9.5pt',
-                  lineHeight: 1.22,
-                  fontWeight: 400,
-                  color: '#000000',
-                }}
-              >
-                بطاقات الدرجات
-              </h1>
-              <div
-                aria-hidden="true"
-                style={{
-                  width: '22mm',
-                  height: '1.8px',
-                  backgroundColor: '#C5A15A',
-                  marginTop: '2.5px',
-                }}
+          {/* Right card */}
+          <div style={{ textAlign: 'right', minWidth: 0, whiteSpace: 'nowrap', fontSize: '8.5pt', lineHeight: 1.4, fontWeight: 400 }}>
+            <div>إدارة</div>
+            <div>إعدادية داقوق للبنين</div>
+          </div>
+
+          {/* Center card: title above logo */}
+          <div style={{ width: '31mm', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '1mm' }}>
+            <div style={{ fontSize: '8.5pt', lineHeight: 1.25, fontWeight: 400, textAlign: 'center', whiteSpace: 'nowrap' }}>
+              بطاقات الدرجات للعام {academicYearName || '2026-2027'}
+            </div>
+            <div style={{ width: '25mm', height: '23mm', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <SchoolLogo
+                logoUrl={settings.schoolLogo}
+                schoolName={settings.schoolName}
+                size="custom"
+                className="w-[25mm] h-[23mm]"
+                fallbackIcon={null}
               />
             </div>
-            <p
-              style={{
-                margin: 0,
-                fontSize: '9.5pt',
-                lineHeight: 1.32,
-                fontWeight: 400,
-                color: '#000000',
-              }}
-            >
-              للمدارس المتوسطة والثانوية
-            </p>
-            <p
-              style={{
-                margin: 0,
-                fontSize: '9.5pt',
-                lineHeight: 1.35,
-                fontWeight: 400,
-                color: '#000000',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {schoolManagementLabel}
-            </p>
-            <p
-              style={{
-                margin: 0,
-                fontSize: '9.5pt',
-                lineHeight: 1.32,
-                fontWeight: 400,
-                color: '#000000',
-              }}
-            >
-              <span style={{ color: '#000000', fontWeight: 400 }}>العام الدراسي: </span>
-              <span style={{ color: '#000000', fontWeight: 400 }}>{academicYearName || '—'}</span>
-            </p>
           </div>
 
-          {/* Center Section: Reserved School Logo Area (Empty when no logo exists) */}
-          <div
-            className="flex items-center justify-center shrink-0"
-            style={{
-              width: '25mm',
-              height: '25mm',
-              margin: '0 auto',
-            }}
-          >
-            <SchoolLogo
-              logoUrl={settings.schoolLogo}
-              schoolName={settings.schoolName}
-              size="custom"
-              className="w-[25mm] h-[25mm]"
-              fallbackIcon={null}
-            />
-          </div>
-
-          {/* Left Section: Student Information */}
-          <div
-            className="text-right flex flex-col justify-center"
-            style={{ gap: '7px', minWidth: 0, paddingRight: '1.5mm', whiteSpace: 'nowrap' }}
-          >
-            <p
-              style={{
-                margin: 0,
-                fontSize: '9.5pt',
-                lineHeight: 1.35,
-                color: '#000000',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              <span style={{ color: '#000000', fontWeight: 400 }}>اسم الطالب: </span>
-              <span style={{ color: '#000000', fontWeight: 400 }}>{student?.name || '—'}</span>
-            </p>
-            <p
-              style={{
-                margin: 0,
-                fontSize: '9.5pt',
-                lineHeight: 1.32,
-                color: '#000000',
-              }}
-            >
-              <span style={{ color: '#000000', fontWeight: 400 }}>الصف والشعبة: </span>
-              <span style={{ color: '#000000', fontWeight: 400 }}>{classSectionLabel || '—'}</span>
-            </p>
-            <p
-              style={{
-                margin: 0,
-                fontSize: '9.5pt',
-                lineHeight: 1.35,
-                color: '#000000',
-                fontVariantNumeric: 'tabular-nums',
-                display: 'inline-flex',
-                flexWrap: 'nowrap',
-                alignItems: 'baseline',
-                columnGap: '4px',
-                rowGap: '2px',
-              }}
-            >
-              <span style={{ whiteSpace: 'nowrap' }}>
-                <span style={{ color: '#000000', fontWeight: 400 }}>التسلسل: </span>
-                <span style={{ color: '#000000', fontWeight: 400 }}>
-                  ( {seatNumberLabel} )
-                </span>
-              </span>
-              <span style={{ whiteSpace: 'nowrap' }}>
-                <span style={{ color: '#000000', fontWeight: 400 }}>، رقم القيد: </span>
-                <span style={{ color: '#000000', fontWeight: 400 }}>{registrationNumberLabel}</span>
-              </span>
-            </p>
+          {/* Left card: student details */}
+          <div style={{ textAlign: 'right', minWidth: 0, whiteSpace: 'nowrap', fontSize: '8.5pt', lineHeight: 1.5, fontWeight: 400 }}>
+            <div>اسم الطالب: {student?.name || '—'}</div>
+            <div>الصف والشعبة: {classSectionLabel || '—'}</div>
+            <div>التسلسل: ( {seatNumberLabel} ) ، رقم القيد: ( {registrationNumberLabel} )</div>
           </div>
         </div>
       </div>
