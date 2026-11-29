@@ -22,6 +22,8 @@ import {
   FileSpreadsheet,
   Printer,
   ChevronDown,
+  ChevronRight,
+  ChevronLeft,
   Info,
   Layers,
   Calendar,
@@ -146,6 +148,26 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
       setSelectedStudentId('');
     }
   }, [sectionStudents, selectedStudentId]);
+
+  const selectedStudentIndex = useMemo(
+    () => sectionStudents.findIndex((student) => student.id === selectedStudentId),
+    [sectionStudents, selectedStudentId]
+  );
+  const canGoPrevStudent = sectionStudents.length > 0 && selectedStudentIndex > 0;
+  const canGoNextStudent =
+    sectionStudents.length > 0 &&
+    (selectedStudentIndex === -1 || selectedStudentIndex < sectionStudents.length - 1);
+
+  const handlePrevStudent = () => {
+    if (!canGoPrevStudent) return;
+    setSelectedStudentId(sectionStudents[selectedStudentIndex - 1].id);
+  };
+
+  const handleNextStudent = () => {
+    if (!canGoNextStudent) return;
+    const nextIdx = selectedStudentIndex === -1 ? 0 : selectedStudentIndex + 1;
+    setSelectedStudentId(sectionStudents[nextIdx].id);
+  };
 
   // Grade records for this specific combination
   const currentGradesMap = useMemo(() => {
@@ -470,10 +492,34 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
       {entryMode === 'student' && (
         <section className="rounded-2xl border border-[#B9D1E8] bg-white p-4 shadow-sm dark:border-[#344B64] dark:bg-[#1C2939]">
           <label className="mb-2 block text-sm font-bold text-[#3156C9] dark:text-[#9AB8FF]">اختيار الطالب لعرض جميع مواده</label>
-          <select value={selectedStudentId} onChange={(e) => setSelectedStudentId(e.target.value)} className="h-12 w-full rounded-xl border border-[#DCE3ED] bg-[#F8FAFC] px-3 text-sm font-bold text-[#1E293B] outline-none focus:border-[#3156C9] dark:border-[#34465F] dark:bg-[#202F45] dark:text-[#E2E8F0]">
-            <option value="">-- اختر الطالب --</option>
-            {sectionStudents.map((student) => <option key={student.id} value={student.id}>{student.seatNumber} - {student.name}</option>)}
-          </select>
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <select value={selectedStudentId} onChange={(e) => setSelectedStudentId(e.target.value)} className="h-12 w-full sm:flex-1 min-w-0 rounded-xl border border-[#DCE3ED] bg-[#F8FAFC] px-3 text-sm font-bold text-[#1E293B] outline-none focus:border-[#3156C9] dark:border-[#34465F] dark:bg-[#202F45] dark:text-[#E2E8F0]">
+              <option value="">-- اختر الطالب --</option>
+              {sectionStudents.map((student) => <option key={student.id} value={student.id}>{student.seatNumber} - {student.name}</option>)}
+            </select>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handlePrevStudent}
+                disabled={!canGoPrevStudent}
+                title="الانتقال إلى الطالب السابق"
+                className="h-12 flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#DCE3ED] bg-[#F8FAFC] px-3.5 text-xs sm:text-sm font-bold text-[#1E293B] transition-colors hover:border-[#3156C9] hover:bg-[#EEF3FC] hover:text-[#3156C9] disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:border-[#DCE3ED] disabled:hover:bg-[#F8FAFC] disabled:hover:text-[#1E293B] dark:border-[#34465F] dark:bg-[#202F45] dark:text-[#E2E8F0] dark:hover:border-[#60A5FA] dark:hover:bg-[#293B56] dark:hover:text-[#93C5FD] dark:disabled:hover:border-[#34465F] dark:disabled:hover:bg-[#202F45] dark:disabled:hover:text-[#E2E8F0] cursor-pointer"
+              >
+                <ChevronRight className="w-4 h-4 shrink-0" />
+                <span>السابق</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleNextStudent}
+                disabled={!canGoNextStudent}
+                title="الانتقال إلى الطالب التالي"
+                className="h-12 flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#DCE3ED] bg-[#F8FAFC] px-3.5 text-xs sm:text-sm font-bold text-[#1E293B] transition-colors hover:border-[#3156C9] hover:bg-[#EEF3FC] hover:text-[#3156C9] disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:border-[#DCE3ED] disabled:hover:bg-[#F8FAFC] disabled:hover:text-[#1E293B] dark:border-[#34465F] dark:bg-[#202F45] dark:text-[#E2E8F0] dark:hover:border-[#60A5FA] dark:hover:bg-[#293B56] dark:hover:text-[#93C5FD] dark:disabled:hover:border-[#34465F] dark:disabled:hover:bg-[#202F45] dark:disabled:hover:text-[#E2E8F0] cursor-pointer"
+              >
+                <span>التالي</span>
+                <ChevronLeft className="w-4 h-4 shrink-0" />
+              </button>
+            </div>
+          </div>
           {selectedStudentId && <p className="mt-2 text-xs text-[#64748B] dark:text-[#8493A8]">ستظهر مواد الطالب أدناه، مع الالتزام بتنبيهات تعديل الدرجات وشروط الإعفاء والإكمال.</p>}
         </section>
       )}

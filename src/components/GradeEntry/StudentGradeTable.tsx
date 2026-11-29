@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo } from 'react';
 import {
   Student,
   GradeRecord,
@@ -230,7 +230,29 @@ export const StudentGradeTable: React.FC<StudentGradeTableProps> = ({
   const [pendingConfirmation, setPendingConfirmation] = useState<PendingConfirmation | null>(null);
 
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const indexHeaderRef = useRef<HTMLTableCellElement | null>(null);
+  const [indexColWidth, setIndexColWidth] = useState<number>(40);
   const isSavingRef = useRef(false);
+
+  useLayoutEffect(() => {
+    const el = indexHeaderRef.current;
+    if (!el) return;
+
+    const updateWidth = () => {
+      const width = el.getBoundingClientRect().width;
+      if (width > 0) {
+        setIndexColWidth(width);
+      }
+    };
+
+    updateWidth();
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(updateWidth);
+      observer.observe(el);
+      return () => observer.disconnect();
+    }
+  }, [subjects, currentStage]);
 
   useEffect(() => {
     if (activeCell && inputRef.current) {
@@ -840,16 +862,22 @@ export const StudentGradeTable: React.FC<StudentGradeTableProps> = ({
   return (
     <div className="w-full">
       <div className="overflow-x-auto rounded-2xl border border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] shadow-sm">
-        <table className="w-full min-w-[780px] border-collapse text-right select-none">
+        <table className="w-full min-w-[780px] border-separate border-spacing-0 text-right select-none [&>tbody>tr:last-child>td]:border-b-0">
           <thead>
             <tr className="text-xs font-extrabold text-[#1E293B] dark:text-[#E2E8F0]">
-              {/* ت */}
-              <th className="w-12 min-w-[46px] px-2.5 py-3.5 text-center border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#F1F5FA] dark:bg-[#26364B]">
+              {/* ت (مثبت في أقصى اليمين بعرض تلقائي مناسب للمحتوى) */}
+              <th
+                ref={indexHeaderRef}
+                className="sticky right-0 z-30 w-[1%] whitespace-nowrap px-2.5 py-3.5 text-center border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#F1F5FA] dark:bg-[#26364B]"
+              >
                 ت
               </th>
 
-              {/* المادة */}
-              <th className="min-w-[140px] px-3 py-3.5 text-center border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#F1F5FA] dark:bg-[#26364B]">
+              {/* المادة (مثبت بجانب التسلسل بعرض تلقائي مناسب لأطول مادة) */}
+              <th
+                style={{ right: `${indexColWidth}px` }}
+                className="sticky z-30 w-[1%] whitespace-nowrap px-3.5 py-3.5 text-center border-b border-l-2 border-[#DCE3ED] border-l-[#CBD5E1] dark:border-[#2D3B4D] dark:border-l-[#3B4C63] bg-[#F1F5FA] dark:bg-[#26364B] shadow-[-4px_0_8px_-4px_rgba(15,23,42,0.12)] dark:shadow-[-4px_0_8px_-3px_rgba(0,0,0,0.45)]"
+              >
                 <div className="inline-flex items-center justify-center gap-1.5">
                   <BookOpen className="w-3.5 h-3.5 text-[#475569] dark:text-[#94A3B8] shrink-0" />
                   <span>المادة</span>
@@ -1002,14 +1030,15 @@ export const StudentGradeTable: React.FC<StudentGradeTableProps> = ({
                     key={subject.id}
                     className="group transition-colors hover:bg-[#F8FAFC] dark:hover:bg-[#223247]/60"
                   >
-                    {/* ت */}
-                    <td className="px-2.5 py-2.5 text-center font-mono tabular-nums text-xs font-semibold text-[#475569] dark:text-[#94A3B8] border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939]">
+                    {/* ت (مثبت في أقصى اليمين) */}
+                    <td className="sticky right-0 z-20 w-[1%] whitespace-nowrap px-2.5 py-2.5 text-center font-mono tabular-nums text-xs font-semibold text-[#475569] dark:text-[#94A3B8] border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] group-hover:bg-[#F8FAFC] dark:group-hover:bg-[#223247] transition-colors">
                       {sIdx + 1}
                     </td>
 
-                    {/* المادة */}
+                    {/* المادة (مثبت بجانب التسلسل) */}
                     <td
-                      className="px-3 py-2.5 text-center font-bold text-sm text-[#1E293B] dark:text-[#E2E8F0] border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939]"
+                      style={{ right: `${indexColWidth}px` }}
+                      className="sticky z-20 w-[1%] whitespace-nowrap px-3.5 py-2.5 text-center font-bold text-sm text-[#1E293B] dark:text-[#E2E8F0] border-b border-l-2 border-[#DCE3ED] border-l-[#CBD5E1] dark:border-[#2D3B4D] dark:border-l-[#3B4C63] bg-white dark:bg-[#1C2939] group-hover:bg-[#F8FAFC] dark:group-hover:bg-[#223247] shadow-[-4px_0_8px_-4px_rgba(15,23,42,0.12)] dark:shadow-[-4px_0_8px_-3px_rgba(0,0,0,0.45)] transition-colors"
                       title={`${subject.name} (النهاية العظمى: ${subject.maxScore || 100})`}
                     >
                       {subject.name}
