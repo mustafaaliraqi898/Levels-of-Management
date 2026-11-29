@@ -21,11 +21,7 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
   grades, evaluation, finalStatusSummary, settings, paperSize = 'A5', orientation = 'portrait',
 }) => {
   const compact = paperSize === 'A5';
-  const subjectEvaluations = Object.values(evaluation.subjects);
-  const makeUpSubjectNames = subjectEvaluations.filter(s => !s.passedFinal && !s.isExempt).map(s => s.subject.name);
-  const individualExemptSubjectNames = subjectEvaluations.filter(s => !s.isGeneralExempt && s.isIndividualExempt).map(s => s.subject.name);
   const fmt = (v: number | null | undefined) => v == null || Number.isNaN(Number(v)) ? '' : String(v);
-  const determined = Boolean(finalStatusSummary.finalStatusText) && finalStatusSummary.finalStatusText !== 'غير مكتمل';
   const head = 'border border-[#174b38] text-center align-middle font-black';
   const headerHeight = compact ? 'h-[43px] text-[7px] leading-tight' : 'h-[65px] text-[11px]';
   const cellHeight = compact ? 'h-[22px] text-[9px] px-0.5' : 'h-[34px] text-[12px] px-1';
@@ -85,16 +81,7 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
               <td className={'border border-[#174b38] text-center font-mono font-black '+cellHeight+' '+(display.isExempt?'text-emerald-800':failed?'text-rose-700':'text-black')}>
                 {display.isExempt ? display.gradeDisplayText : !hasFinal ? '' : assistance>0 && raw!=null && String(raw)!==display.gradeDisplayText ? <span className="relative">{display.gradeDisplayText}<span className="absolute text-[7px] text-red-600 bg-white px-0.5" style={{right:0,bottom:0}}>{raw}</span></span>:display.gradeDisplayText}
               </td>
-              {idx===0 && <td rowSpan={n} className="border border-[#174b38] align-top text-center p-1">
-                <div className="flex flex-col items-center gap-1.5 pt-1">
-                  <div className="w-[90%] rounded-md font-black text-center py-1" style={{backgroundColor:'#4469b0',color:'#fff',fontSize:compact?'9px':'12px'}}>النتيجة</div>
-                  {determined && <span className="font-black text-[9px] border rounded px-1">{finalStatusSummary.finalStatusText}</span>}
-                  {determined && finalStatusSummary.finalStatusText==='مكمّل' && makeUpSubjectNames.length>0 && <div className="text-[8px] font-bold text-rose-800">مواد الإكمال: {makeUpSubjectNames.join('، ')}</div>}
-                  {!finalStatusSummary.isGeneralExempt && individualExemptSubjectNames.length>0 && <div className="text-[8px] font-bold text-blue-900 border-t pt-1">إعفاء فردي: {individualExemptSubjectNames.join('، ')}</div>}
-                  {evaluation.primaryAssistanceUsed>0 && <div className="text-[8px]">مساعدة القرار: {evaluation.primaryAssistanceUsed} درجة</div>}
-                  {student.notes && <div className="text-[8px] border-t pt-1">{student.notes}</div>}
-                </div>
-              </td>}
+              {idx===0 && <td rowSpan={n} className="border border-[#174b38] align-top" />}
             </tr>;
           })}
         </tbody>
