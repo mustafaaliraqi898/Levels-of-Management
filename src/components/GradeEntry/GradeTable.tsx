@@ -1235,15 +1235,9 @@ export const GradeTable: React.FC<GradeTableProps> = ({
                   settings.roundingRule
                 );
 
-                // الدرجة النهائية للدور الأول يجب أن تعتمد حصراً على السعي السنوي وامتحان الدور الأول.
-                // لا نستخدم effectiveFinalScore هنا لأنه قد يتغير إلى نتيجة الدور الثاني عند إدخال الإكمال.
                 const computedFinal = isIndividualExempt || isGeneralExempt
                   ? null
-                  : (subEval?.rawFinalScore ?? gradeRecord?.finalScore ?? calculateFinalScore(
-                      computedYearly,
-                      gradeRecord?.finalExamScore ?? null,
-                      settings.roundingRule
-                    ));
+                  : (subEval ? subEval.effectiveFinalScore : (gradeRecord?.finalScore ?? calculateFinalScore(computedYearly, gradeRecord?.finalExamScore ?? null, settings.roundingRule)));
 
                 const computedSecondRoundFinal = gradeRecord?.secondRoundFinalScore ?? calculateSecondRoundFinalScore(
                   computedYearly,
