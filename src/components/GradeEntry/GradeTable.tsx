@@ -33,6 +33,8 @@ interface GradeTableProps {
   sectionId?: string;
   subjectId?: string;
   classSubjects?: Subject[];
+  studentModeSubjectLabel?: string;
+  studentModeShowHeader?: boolean;
   onSaveGrade: (
     studentId: string,
     field: 'term1Score' | 'midtermScore' | 'term2Score' | 'finalExamScore' | 'secondRoundScore',
@@ -138,6 +140,8 @@ export const GradeTable: React.FC<GradeTableProps> = ({
   sectionId,
   subjectId,
   classSubjects,
+  studentModeSubjectLabel,
+  studentModeShowHeader = true,
   onSaveGrade,
 }) => {
   // Filter students based on search query without breaking seat numbers or sorting
@@ -1007,7 +1011,7 @@ export const GradeTable: React.FC<GradeTableProps> = ({
             <col style={{ width: `${colWidths.notes}px` }} />
           </colgroup>
 
-          <thead>
+          <thead style={studentModeShowHeader ? undefined : { display: 'none' }}>
             <tr className="bg-[#EDF1F7] dark:bg-[#26364B] border-b border-[#DCE3ED] dark:border-[#2D3B4D] text-xs font-bold text-[#1E293B] dark:text-[#E2E8F0] tracking-wide">
               {/* Sticky Column 1: ت (التسلسل) */}
               <th
@@ -1036,7 +1040,7 @@ export const GradeTable: React.FC<GradeTableProps> = ({
                 className="relative p-3 text-right border-b border-l-2 border-l-[#DCE3ED] dark:border-l-[#2D3B4D] border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#EDF1F7] dark:bg-[#26364B] text-[#1E293B] dark:text-[#E2E8F0] font-bold z-[35] shadow-[-4px_0_10px_-4px_rgba(15,23,42,0.12)] dark:shadow-[-4px_0_10px_-2px_rgba(0,0,0,0.5)]"
               >
                 <div className="flex items-center justify-between">
-                  <span>اسم الطالب</span>
+                  <span>{studentModeSubjectLabel ? 'المادة' : 'اسم الطالب'}</span>
                   <span className="text-[10px] text-[#64748B] dark:text-[#8493A8] font-mono font-normal">
                     {colWidths.studentName}px
                   </span>
@@ -1307,9 +1311,9 @@ export const GradeTable: React.FC<GradeTableProps> = ({
                         <div className="flex items-center gap-2 truncate flex-1">
                           <span
                             className="font-bold text-[#1E293B] dark:text-[#E2E8F0] text-sm group-hover:text-[#3156C9] dark:group-hover:text-[#60A5FA] transition-colors truncate block"
-                            title={student.name}
+                            title={studentModeSubjectLabel || student.name}
                           >
-                            {student.name}
+                            {studentModeSubjectLabel || student.name}
                           </span>
                           <StudentStatusBadge status={student.status} />
                           {isGeneralExempt && (
