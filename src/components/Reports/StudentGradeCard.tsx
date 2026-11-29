@@ -43,9 +43,9 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
       : `إدارة ${rawSchoolName}`
     : 'إدارة المدرسة';
 
-  const classSectionLabel = [className?.trim(), sectionName?.trim() ? `شعبة (${sectionName.trim()})` : '']
+  const classSectionLabel = [className?.trim(), sectionName?.trim() ? `(${sectionName.trim()})` : '']
     .filter(Boolean)
-    .join(' — ');
+    .join(' ');
 
   const registrationNumberLabel = student?.registrationNumber?.trim() || '—';
   const seatNumberLabel =
@@ -177,8 +177,8 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
             <p
               style={{
                 margin: 0,
-                fontSize: '10.5pt',
-                lineHeight: 1.4,
+                fontSize: '9.5pt',
+                lineHeight: 1.35,
                 color: '#1E293B',
                 wordBreak: 'break-word',
               }}
@@ -189,8 +189,8 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
             <p
               style={{
                 margin: 0,
-                fontSize: '9.5pt',
-                lineHeight: 1.38,
+                fontSize: '9pt',
+                lineHeight: 1.32,
                 color: '#1E293B',
               }}
             >
@@ -200,8 +200,8 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
             <p
               style={{
                 margin: 0,
-                fontSize: '10pt',
-                lineHeight: 1.38,
+                fontSize: '9.5pt',
+                lineHeight: 1.35,
                 color: '#1E293B',
                 fontVariantNumeric: 'tabular-nums',
                 display: 'flex',
