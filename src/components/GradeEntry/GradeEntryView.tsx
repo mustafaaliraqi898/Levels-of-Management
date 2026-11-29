@@ -597,37 +597,36 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
               <style>{`
                 .student-entry-table { overflow-x:auto; }
                 .student-entry-table > div { overflow-x:auto !important; }
-                .student-entry-table table { width:100% !important; min-width:640px !important; table-layout:fixed !important; }
-                .student-entry-table table th:nth-child(1), .student-entry-table table td:nth-child(1) { display:none !important; }
-                .student-entry-table table th:nth-child(2), .student-entry-table table td:nth-child(2) { display:none !important; }
+                .student-entry-table table { width:100% !important; min-width:760px !important; table-layout:fixed !important; border-collapse:collapse !important; }
                 .student-entry-table table th, .student-entry-table table td { padding:9px 6px !important; white-space:normal !important; }
                 .student-entry-table table th { font-size:11px !important; line-height:1.35 !important; }
                 .student-entry-table table td { font-size:12px !important; }
                 .student-entry-table table th:last-child, .student-entry-table table td:last-child { min-width:70px !important; }
-                .student-entry-table table thead { display:none !important; }
                 .student-entry-table table tbody tr { border-top:1px solid #DCE3ED !important; }
                 .student-entry-table table tbody tr:first-child { border-top:0 !important; }
-                .student-entry-table table tbody td { background:transparent !important; }
                 .student-entry-table table tbody td input { min-width:56px !important; }
-                .student-entry-table table tbody td:nth-child(3) { font-weight:800 !important; }
+                .student-entry-table .subject-row-wrap { border-bottom:1px solid #DCE3ED; }
+                .student-entry-table .subject-row-wrap:last-child { border-bottom:0; }
               `}</style>
-              <div className="overflow-hidden rounded-[22px] border border-[#B9D1E8] bg-white shadow-sm dark:border-[#344B64] dark:bg-[#1C2939]">
-                <div className="flex items-center justify-between gap-2 border-b border-[#DCE3ED] bg-[#F1F7FF] px-4 py-3 dark:border-[#2D3B4D] dark:bg-[#202F45]">
-                  <h3 className="font-black text-[#172B4D] dark:text-[#F1F5FC]">جدول رصد مواد الطالب</h3>
-                  <span className="text-xs text-[#64748B] dark:text-[#A8B5C7]">{availableSubjects.length} مواد</span>
-                </div>
+              <div className="student-entry-table overflow-x-auto rounded-[22px] border border-[#DCE3ED] bg-white shadow-sm dark:border-[#2D3B4D] dark:bg-[#1C2939]">
                 {availableSubjects.map((sub, idx) => (
-                  <div key={sub.id} className={idx !== availableSubjects.length - 1 ? "border-b border-[#DCE3ED] dark:border-[#2D3B4D]" : ""}>
-                    <div className="flex items-center justify-between gap-2 bg-[#F8FAFC] px-3 py-2 dark:bg-[#202E40]">
-                      <div className="flex items-center gap-2">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#3156C9]/10 text-xs font-black text-[#3156C9] dark:bg-[#3975F2]/15 dark:text-[#9AB8FF]">{idx + 1}</span>
-                        <h3 className="font-black text-[#3156C9] dark:text-[#9AB8FF]">{sub.name}</h3>
-                      </div>
-                      <span className="rounded-lg bg-white px-2 py-1 text-[10px] font-bold text-[#64748B] dark:bg-[#172235] dark:text-[#A8B5C7]">النهاية العظمى: {sub.maxScore}</span>
-                    </div>
-                    <div className="student-entry-table relative">
-                      <GradeTable students={sectionStudents.filter((student) => student.id === selectedStudentId)} grades={grades} currentStage={selectedStage} maxScore={sub.maxScore || 100} settings={settings} searchQuery="" academicYearId={selectedYearId} classId={selectedClassId} sectionId={selectedSectionId} subjectId={sub.id} classSubjects={availableSubjects} onSaveGrade={(studentId, field, fieldArabic, value) => db.saveGradeField(selectedYearId, selectedClassId, selectedSectionId, sub.id, studentId, field, fieldArabic, value)} />
-                    </div>
+                  <div key={sub.id} className="subject-row-wrap">
+                    <GradeTable
+                      students={sectionStudents.filter((student) => student.id === selectedStudentId)}
+                      grades={grades}
+                      currentStage={selectedStage}
+                      maxScore={sub.maxScore || 100}
+                      settings={settings}
+                      searchQuery=""
+                      academicYearId={selectedYearId}
+                      classId={selectedClassId}
+                      sectionId={selectedSectionId}
+                      subjectId={sub.id}
+                      classSubjects={availableSubjects}
+                      studentModeSubjectLabel={sub.name}
+                      studentModeShowHeader={idx === 0}
+                      onSaveGrade={(studentId, field, fieldArabic, value) => db.saveGradeField(selectedYearId, selectedClassId, selectedSectionId, sub.id, studentId, field, fieldArabic, value)}
+                    />
                   </div>
                 ))}
               </div>
