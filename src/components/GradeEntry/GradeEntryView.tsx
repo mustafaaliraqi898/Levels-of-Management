@@ -595,12 +595,22 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
                 );
               })()}
               <style>{`
+                /* Student mode: compact, card-friendly single-student table */
+                .student-entry-table { overflow: hidden; }
+                .student-entry-table > div { overflow-x: hidden !important; }
+                .student-entry-table table { width: 100% !important; min-width: 0 !important; table-layout: fixed !important; }
                 .student-entry-table table col:nth-child(1),
-                .student-entry-table table col:nth-child(2) { display: none; }
+                .student-entry-table table col:nth-child(2) { display: none !important; width: 0 !important; }
                 .student-entry-table table th:nth-child(1),
                 .student-entry-table table th:nth-child(2),
                 .student-entry-table table td:nth-child(1),
-                .student-entry-table table td:nth-child(2) { display: none; }
+                .student-entry-table table td:nth-child(2) { display: none !important; }
+                .student-entry-table table th,
+                .student-entry-table table td { width: auto !important; min-width: 0 !important; max-width: none !important; padding: 8px 5px !important; white-space: normal !important; overflow-wrap: anywhere; }
+                .student-entry-table table th { font-size: 11px !important; line-height: 1.35 !important; }
+                .student-entry-table table td { font-size: 12px !important; }
+                .student-entry-table table th:last-child,
+                .student-entry-table table td:last-child { min-width: 70px !important; }
               `}</style>
               {availableSubjects.map((sub) => (
                 <div key={sub.id} className="relative isolate overflow-hidden rounded-[22px] border border-[#DCE3ED] bg-white p-3 shadow-sm dark:border-[#2D3B4D] dark:bg-[#1C2939] sm:p-4">
