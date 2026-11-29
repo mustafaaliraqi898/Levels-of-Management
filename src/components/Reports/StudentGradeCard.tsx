@@ -90,13 +90,13 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
           {/* Right Section: Title + School Information (Right-aligned, vertically balanced) */}
           <div
             className="text-right flex flex-col justify-center"
-            style={{ gap: '4.5px', minWidth: 0 }}
+            style={{ gap: '4.5px', minWidth: 0, whiteSpace: 'nowrap' }}
           >
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
               <h1
                 style={{
                   margin: 0,
-                  fontSize: '12pt',
+                  fontSize: '9.5pt',
                   lineHeight: 1.22,
                   fontWeight: 900,
                   color: '#0F172A',
@@ -117,7 +117,7 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
             <p
               style={{
                 margin: 0,
-                fontSize: '9pt',
+                fontSize: '9.5pt',
                 lineHeight: 1.32,
                 fontWeight: 700,
                 color: '#8C6B2A',
@@ -132,7 +132,7 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
                 lineHeight: 1.35,
                 fontWeight: 800,
                 color: '#1E293B',
-                wordBreak: 'break-word',
+                whiteSpace: 'nowrap',
               }}
             >
               {schoolManagementLabel}
@@ -172,7 +172,7 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
           {/* Left Section: Student Information */}
           <div
             className="text-right flex flex-col justify-center"
-            style={{ gap: '7px', minWidth: 0, paddingRight: '1.5mm' }}
+            style={{ gap: '7px', minWidth: 0, paddingRight: '1.5mm', whiteSpace: 'nowrap' }}
           >
             <p
               style={{
@@ -180,7 +180,7 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
                 fontSize: '9.5pt',
                 lineHeight: 1.35,
                 color: '#1E293B',
-                wordBreak: 'break-word',
+                whiteSpace: 'nowrap',
               }}
             >
               <span style={{ color: '#64748B', fontWeight: 600 }}>اسم الطالب: </span>
@@ -189,7 +189,7 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
             <p
               style={{
                 margin: 0,
-                fontSize: '9pt',
+                fontSize: '9.5pt',
                 lineHeight: 1.32,
                 color: '#1E293B',
               }}
@@ -204,8 +204,8 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
                 lineHeight: 1.35,
                 color: '#1E293B',
                 fontVariantNumeric: 'tabular-nums',
-                display: 'flex',
-                flexWrap: 'wrap',
+                display: 'inline-flex',
+                flexWrap: 'nowrap',
                 alignItems: 'baseline',
                 columnGap: '4px',
                 rowGap: '2px',
