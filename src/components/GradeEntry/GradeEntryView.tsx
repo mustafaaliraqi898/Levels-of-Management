@@ -483,6 +483,7 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
       />
 
       {entryMode === 'subject' && (
+      <>
       {/* Status & Completeness Indicator Bar */}
       <div className="relative isolate overflow-hidden bg-gradient-to-br from-[#F0FBF8] via-white to-[#E7F6F2] dark:from-[#15332F] dark:via-[#1C2939] dark:to-[#172F35] border border-[#B8DDD4] dark:border-[#326B65] rounded-[22px] p-4 shadow-sm dark:shadow-[0_10px_28px_rgba(0,0,0,0.20)] flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div aria-hidden="true" className="pointer-events-none absolute -left-12 -top-20 h-52 w-52 rounded-full border border-[#0D9488]/15 dark:border-[#4BC5B7]/15" />
@@ -545,7 +546,7 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
           </div>
         </div>
       </div>
-
+      </>
       )}
 
       {/* Main Grade Table */}
