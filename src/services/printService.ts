@@ -1,11 +1,76 @@
-import { PrinterDevice, PrintDocumentOptions, SavePdfOptions } from '../types';
+import { PaperSize, PrinterDevice } from '../types';
+
+export interface PaperSizeSpec {
+  id: PaperSize;
+  shortLabel: string;
+  label: string;
+  portraitWidthMm: number;
+  portraitHeightMm: number;
+  defaultMarginMm: number;
+  previewPaddingMm: number;
+  cssSize: string;
+}
+
+export const PAPER_SIZE_SPECS: Record<PaperSize, PaperSizeSpec> = {
+  A5: {
+    id: 'A5',
+    shortLabel: 'A5',
+    label: 'A5 (148 × 210 مم)',
+    portraitWidthMm: 148,
+    portraitHeightMm: 210,
+    defaultMarginMm: 4,
+    previewPaddingMm: 4,
+    cssSize: 'A5',
+  },
+  A4: {
+    id: 'A4',
+    shortLabel: 'A4',
+    label: 'A4 (210 × 297 مم)',
+    portraitWidthMm: 210,
+    portraitHeightMm: 297,
+    defaultMarginMm: 8,
+    previewPaddingMm: 8,
+    cssSize: 'A4',
+  },
+  Letter: {
+    id: 'Letter',
+    shortLabel: 'Letter',
+    label: 'Letter (216 × 279 مم)',
+    portraitWidthMm: 215.9,
+    portraitHeightMm: 279.4,
+    defaultMarginMm: 8,
+    previewPaddingMm: 10,
+    cssSize: 'letter',
+  },
+  A3: {
+    id: 'A3',
+    shortLabel: 'A3',
+    label: 'A3 (297 × 420 مم)',
+    portraitWidthMm: 297,
+    portraitHeightMm: 420,
+    defaultMarginMm: 10,
+    previewPaddingMm: 12,
+    cssSize: 'A3',
+  },
+};
+
+export function getPaperDimensionsMm(pageSize: PaperSize = 'A4', landscape: boolean = false) {
+  const spec = PAPER_SIZE_SPECS[pageSize] || PAPER_SIZE_SPECS.A4;
+  return {
+    spec,
+    widthMm: landscape ? spec.portraitHeightMm : spec.portraitWidthMm,
+    heightMm: landscape ? spec.portraitWidthMm : spec.portraitHeightMm,
+    marginMm: spec.defaultMarginMm,
+    previewPaddingMm: spec.previewPaddingMm,
+  };
+}
 
 export interface PrintExecutionOptions {
   landscape?: boolean;
   silent?: boolean;
   deviceName?: string;
   element?: HTMLElement | null;
-  pageSize?: 'A4' | 'Letter';
+  pageSize?: PaperSize;
   copies?: number;
 }
 
@@ -13,7 +78,7 @@ export interface PdfExportOptions {
   title: string;
   landscape?: boolean;
   element?: HTMLElement | null;
-  pageSize?: 'A4' | 'Letter';
+  pageSize?: PaperSize;
 }
 
 /**
@@ -77,9 +142,12 @@ export async function waitForFontsAndImages(containerEl?: HTMLElement | null): P
 }
 
 /**
- * Dynamically updates the @page CSS rule and body class to match target orientation
+ * Dynamically updates the @page CSS rule and body class to match target paper size and orientation
  */
-export function applyPrintPageOrientation(landscape: boolean): void {
+export function applyPrintPageOrientation(
+  landscape: boolean,
+  pageSize: PaperSize = 'A4'
+): void {
   if (typeof document === 'undefined') return;
 
   const styleId = 'dynamic-print-page-orientation-style';
@@ -91,12 +159,13 @@ export function applyPrintPageOrientation(landscape: boolean): void {
     document.head.appendChild(styleEl);
   }
 
+  const { spec, marginMm } = getPaperDimensionsMm(pageSize, landscape);
   const orientation = landscape ? 'landscape' : 'portrait';
   styleEl.textContent = `
     @media print {
       @page {
-        size: A4 ${orientation} !important;
-        margin: 8mm !important;
+        size: ${spec.cssSize} ${orientation} !important;
+        margin: ${marginMm}mm !important;
       }
     }
   `;
@@ -133,7 +202,11 @@ export async function getInstalledPrinters(): Promise<PrinterDevice[]> {
  * containing all inlined stylesheets, offline Arabic typography fallbacks, exact print CSS,
  * and base64-resolved image assets.
  */
-export function buildIsolatedReportHtml(element: HTMLElement, landscape: boolean): string {
+export function buildIsolatedReportHtml(
+  element: HTMLElement,
+  landscape: boolean,
+  pageSize: PaperSize = 'A4'
+): string {
   if (typeof document === 'undefined') return '';
 
   // 1. Gather and inline all CSS rules from document.styleSheets
@@ -176,6 +249,7 @@ export function buildIsolatedReportHtml(element: HTMLElement, landscape: boolean
   });
 
   const orientation = landscape ? 'landscape' : 'portrait';
+  const { spec, marginMm } = getPaperDimensionsMm(pageSize, landscape);
 
   // 2. Clone the report element and strip preview-specific scaling & shadows
   const clone = element.cloneNode(true) as HTMLElement;
@@ -184,6 +258,9 @@ export function buildIsolatedReportHtml(element: HTMLElement, landscape: boolean
   clone.style.boxShadow = 'none';
   clone.style.border = 'none';
   clone.style.margin = '0 auto';
+  clone.style.width = '100%';
+  clone.style.minHeight = 'auto';
+  clone.style.padding = '0';
   clone.classList.remove('shadow-[0_20px_50px_rgba(0,0,0,0.6)]', 'border', 'border-slate-300');
 
   // Convert any <canvas> elements to <img> data URLs
@@ -244,8 +321,8 @@ export function buildIsolatedReportHtml(element: HTMLElement, landscape: boolean
   </style>
   <style>
     @page {
-      size: A4 ${orientation} !important;
-      margin: 8mm !important;
+      size: ${spec.cssSize} ${orientation} !important;
+      margin: ${marginMm}mm !important;
     }
     *, *::before, *::after {
       -webkit-print-color-adjust: exact !important;
@@ -407,15 +484,18 @@ export async function executePrint(
   options: PrintExecutionOptions = {}
 ): Promise<{ success: boolean; error?: string }> {
   const landscape = options.landscape !== false;
+  const pageSize: PaperSize = options.pageSize || 'A4';
 
   // 1. Ensure fonts & images are ready
   await waitForFontsAndImages(options.element);
 
-  // 2. Set dynamic orientation
-  applyPrintPageOrientation(landscape);
+  // 2. Set dynamic orientation & page size
+  applyPrintPageOrientation(landscape, pageSize);
 
   // 3. Build isolated HTML representation if element is provided
-  const isolatedHtml = options.element ? buildIsolatedReportHtml(options.element, landscape) : undefined;
+  const isolatedHtml = options.element
+    ? buildIsolatedReportHtml(options.element, landscape, pageSize)
+    : undefined;
 
   // 4. Electron IPC Printing
   if (isElectron()) {
@@ -425,7 +505,7 @@ export async function executePrint(
         deviceName: options.deviceName || '',
         landscape,
         printBackground: true,
-        pageSize: options.pageSize || 'A4',
+        pageSize,
         copies: options.copies || 1,
         margins: {
           marginType: 'printableArea',
@@ -463,15 +543,18 @@ export async function exportToPdf(
   options: PdfExportOptions
 ): Promise<{ success: boolean; filePath?: string; canceled?: boolean; error?: string }> {
   const landscape = options.landscape !== false;
+  const pageSize: PaperSize = options.pageSize || 'A4';
 
   // 1. Ensure fonts & images are ready
   await waitForFontsAndImages(options.element);
 
-  // 2. Apply page orientation
-  applyPrintPageOrientation(landscape);
+  // 2. Apply page orientation & page size
+  applyPrintPageOrientation(landscape, pageSize);
 
   // 3. Build isolated HTML representation if element is provided
-  const isolatedHtml = options.element ? buildIsolatedReportHtml(options.element, landscape) : undefined;
+  const isolatedHtml = options.element
+    ? buildIsolatedReportHtml(options.element, landscape, pageSize)
+    : undefined;
 
   // 4. Electron IPC PDF Save
   if (isElectron()) {
@@ -481,7 +564,7 @@ export async function exportToPdf(
         title: safeTitle,
         landscape,
         printBackground: true,
-        pageSize: options.pageSize || 'A4',
+        pageSize,
         html: isolatedHtml,
       });
 

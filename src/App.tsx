@@ -9,6 +9,7 @@ import { GradeEntryView } from './components/GradeEntry/GradeEntryView';
 import { DecisionMarksView } from './components/Exemption/DecisionMarksView';
 import { ResultsView } from './components/Results/ResultsView';
 import { ExemptionView } from './components/Exemption/ExemptionView';
+import { GeneralExemptionPredictionView } from './components/Exemption/GeneralExemptionPredictionView';
 import { ReportsView } from './components/Reports/ReportsView';
 import { YearsManagement } from './components/Management/YearsManagement';
 import { ClassesManagement } from './components/Management/ClassesManagement';
@@ -316,6 +317,18 @@ export default function App() {
 
           {activeTab === 'exemption' && (
             <ExemptionView
+              academicYears={dbState.academicYears}
+              classes={dbState.classes}
+              sections={dbState.sections}
+              subjects={dbState.subjects}
+              students={dbState.students}
+              grades={dbState.grades}
+              settings={dbState.settings}
+            />
+          )}
+
+          {activeTab === 'exemption_prediction' && (
+            <GeneralExemptionPredictionView
               academicYears={dbState.academicYears}
               classes={dbState.classes}
               sections={dbState.sections}

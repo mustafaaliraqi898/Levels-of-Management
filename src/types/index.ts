@@ -334,6 +334,7 @@ export type ActiveTab =
   | 'decision_marks'
   | 'results'
   | 'exemption'
+  | 'exemption_prediction'
   | 'reports'
   | 'certificate_template'
   | 'student_promotion'
@@ -439,13 +440,15 @@ export interface PrinterDevice {
   status: number;
 }
 
+export type PaperSize = 'A5' | 'A4' | 'Letter' | 'A3';
+
 export interface PrintDocumentOptions {
   html?: string;
   silent?: boolean;
   deviceName?: string;
   landscape?: boolean;
   printBackground?: boolean;
-  pageSize?: 'A4' | 'Letter';
+  pageSize?: PaperSize;
   copies?: number;
   margins?: {
     marginType?: 'default' | 'none' | 'printableArea' | 'custom';
@@ -461,7 +464,7 @@ export interface SavePdfOptions {
   title?: string;
   landscape?: boolean;
   printBackground?: boolean;
-  pageSize?: 'A4' | 'Letter';
+  pageSize?: PaperSize;
 }
 
 

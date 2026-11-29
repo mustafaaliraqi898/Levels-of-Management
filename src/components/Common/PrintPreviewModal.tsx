@@ -10,14 +10,17 @@ import {
   CheckCircle2,
   AlertCircle,
   RefreshCw,
-  Monitor
+  Monitor,
+  FileSpreadsheet
 } from 'lucide-react';
-import { PrinterDevice } from '../../types';
+import { PaperSize, PrinterDevice } from '../../types';
 import {
   getInstalledPrinters,
   executePrint,
   exportToPdf,
-  isElectron
+  isElectron,
+  PAPER_SIZE_SPECS,
+  getPaperDimensionsMm
 } from '../../services/printService';
 
 interface PrintPreviewModalProps {
@@ -26,6 +29,13 @@ interface PrintPreviewModalProps {
   title: string;
   subtitle?: string;
   defaultOrientation?: 'landscape' | 'portrait';
+  orientation?: 'landscape' | 'portrait';
+  onOrientationChange?: (orientation: 'landscape' | 'portrait') => void;
+  defaultPageSize?: PaperSize;
+  pageSize?: PaperSize;
+  onPageSizeChange?: (pageSize: PaperSize) => void;
+  availablePageSizes?: PaperSize[];
+  showPageSizeSelector?: boolean;
   suggestedFileName?: string;
   children: React.ReactNode;
 }
@@ -36,11 +46,19 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
   title,
   subtitle,
   defaultOrientation = 'landscape',
+  orientation: controlledOrientation,
+  onOrientationChange,
+  defaultPageSize = 'A4',
+  pageSize: controlledPageSize,
+  onPageSizeChange,
+  availablePageSizes = ['A5', 'A4'],
+  showPageSizeSelector = true,
   suggestedFileName,
   children,
 }) => {
-  const [orientation, setOrientation] = useState<'landscape' | 'portrait'>(defaultOrientation);
-  const [zoom, setZoom] = useState<number>(0.85); // 85% default comfortable scale
+  const [internalOrientation, setInternalOrientation] = useState<'landscape' | 'portrait'>(defaultOrientation);
+  const [internalPageSize, setInternalPageSize] = useState<PaperSize>(defaultPageSize);
+  const [zoom, setZoom] = useState<number>(0.9);
   const [printers, setPrinters] = useState<PrinterDevice[]>([]);
   const [selectedPrinter, setSelectedPrinter] = useState<string>('');
   const [isLoadingPrinters, setIsLoadingPrinters] = useState(false);
@@ -48,16 +66,33 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
 
+  const orientation = controlledOrientation ?? internalOrientation;
+  const activePageSize = controlledPageSize ?? internalPageSize;
+
+  const handleSetOrientation = (next: 'landscape' | 'portrait') => {
+    setInternalOrientation(next);
+    onOrientationChange?.(next);
+  };
+
+  const handleSetPageSize = (next: PaperSize) => {
+    setInternalPageSize(next);
+    onPageSizeChange?.(next);
+  };
+
   const paperRef = useRef<HTMLDivElement>(null);
+  const wasOpenRef = useRef<boolean>(false);
   const isDesktop = isElectron();
 
-  // Load printers on open
+  // Sync defaults & load printers only when modal transitions to open
   useEffect(() => {
-    if (isOpen) {
-      setOrientation(defaultOrientation);
+    if (isOpen && !wasOpenRef.current) {
+      if (!controlledOrientation) setInternalOrientation(defaultOrientation);
+      if (!controlledPageSize) setInternalPageSize(defaultPageSize);
+      setZoom(0.9);
       loadPrinters();
     }
-  }, [isOpen, defaultOrientation]);
+    wasOpenRef.current = isOpen;
+  }, [isOpen, defaultOrientation, defaultPageSize, controlledOrientation, controlledPageSize]);
 
   // Handle ESC key to close
   useEffect(() => {
@@ -89,6 +124,8 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
 
   if (!isOpen) return null;
 
+  const paperDims = getPaperDimensionsMm(activePageSize, orientation === 'landscape');
+
   const handleDirectPrint = async (silent: boolean = true) => {
     setIsPrinting(true);
     setStatusMessage({ type: 'info', text: 'جاري تجهيز المستند والتأكد من اكتمال تحميل الخطوط والصور...' });
@@ -96,6 +133,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
     try {
       const res = await executePrint({
         landscape: orientation === 'landscape',
+        pageSize: activePageSize,
         silent: isDesktop ? silent : false,
         deviceName: selectedPrinter || undefined,
         element: paperRef.current,
@@ -137,6 +175,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
       const res = await exportToPdf({
         title: safeTitle,
         landscape: orientation === 'landscape',
+        pageSize: activePageSize,
         element: paperRef.current,
       });
 
@@ -193,29 +232,57 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
 
         {/* Toolbar Controls */}
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          {/* Paper Size Selector */}
+          {showPageSizeSelector && availablePageSizes.length > 1 && (
+            <div
+              className="flex items-center bg-[#EDF1F7] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl p-1 text-xs"
+              title="اختيار حجم الورق للطباعة والمعاينة"
+            >
+              <span className="hidden lg:inline-flex items-center gap-1 px-2 text-[11px] font-bold text-[#64748B] dark:text-[#A8B5C7]">
+                <FileSpreadsheet className="w-3.5 h-3.5" />
+                الورق:
+              </span>
+              {availablePageSizes.map((size) => (
+                <button
+                  key={size}
+                  type="button"
+                  onClick={() => handleSetPageSize(size)}
+                  className={`px-2.5 py-1.5 rounded-lg font-bold transition-colors cursor-pointer ${
+                    activePageSize === size
+                      ? 'bg-[#3156C9] text-white shadow-sm'
+                      : 'text-[#64748B] dark:text-[#A8B5C7] hover:text-[#1E293B] dark:hover:text-[#E2E8F0]'
+                  }`}
+                  title={PAPER_SIZE_SPECS[size]?.label || size}
+                >
+                  {PAPER_SIZE_SPECS[size]?.shortLabel || size}
+                </button>
+              ))}
+            </div>
+          )}
+
           {/* Orientation Toggle */}
           <div className="flex items-center bg-[#EDF1F7] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl p-1 text-xs">
             <button
               type="button"
-              onClick={() => setOrientation('landscape')}
+              onClick={() => handleSetOrientation('landscape')}
               className={`px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
                 orientation === 'landscape'
                   ? 'bg-[#3156C9] text-white shadow-sm'
                   : 'text-[#64748B] dark:text-[#A8B5C7] hover:text-[#1E293B] dark:hover:text-[#E2E8F0]'
               }`}
-              title="تنسيق ورقة A4 بالعرض (Landscape)"
+              title={`تنسيق ورقة ${activePageSize} بالعرض (Landscape)`}
             >
               <span>أفقي (عرضي)</span>
             </button>
             <button
               type="button"
-              onClick={() => setOrientation('portrait')}
+              onClick={() => handleSetOrientation('portrait')}
               className={`px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
                 orientation === 'portrait'
                   ? 'bg-[#3156C9] text-white shadow-sm'
                   : 'text-[#64748B] dark:text-[#A8B5C7] hover:text-[#1E293B] dark:hover:text-[#E2E8F0]'
               }`}
-              title="تنسيق ورقة A4 بالطول (Portrait)"
+              title={`تنسيق ورقة ${activePageSize} بالطول (Portrait)`}
             >
               <span>عمودي (طولي)</span>
             </button>
@@ -236,7 +303,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
             </span>
             <button
               type="button"
-              onClick={() => setZoom((z) => Math.min(1.4, Number((z + 0.1).toFixed(2))))}
+              onClick={() => setZoom((z) => Math.min(1.5, Number((z + 0.1).toFixed(2))))}
               className="p-1.5 rounded-md hover:bg-[#DCE3ED] dark:hover:bg-[#26364B] text-[#64748B] dark:text-[#A8B5C7] hover:text-[#1E293B] dark:hover:text-[#E2E8F0] transition-colors cursor-pointer"
               title="تكبير"
             >
@@ -244,7 +311,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setZoom(0.85)}
+              onClick={() => setZoom(0.9)}
               className="p-1.5 rounded-md hover:bg-[#DCE3ED] dark:hover:bg-[#26364B] text-[#64748B] dark:text-[#A8B5C7] hover:text-[#1E293B] dark:hover:text-[#E2E8F0] transition-colors cursor-pointer ml-0.5"
               title="إعادة تعيين الحجم الطبيعي"
             >
@@ -363,15 +430,14 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
         <div
           ref={paperRef}
           style={{
+            width: `${paperDims.widthMm}mm`,
+            minHeight: `${paperDims.heightMm}mm`,
+            padding: `${paperDims.previewPaddingMm}mm`,
             transform: `scale(${zoom})`,
             transformOrigin: 'top center',
-            transition: 'transform 0.15s ease-out, width 0.2s ease-in-out',
+            transition: 'transform 0.15s ease-out, width 0.2s ease-in-out, min-height 0.2s ease-in-out',
           }}
-          className={`printable-paper-sheet bg-white text-slate-950 rounded-xs shadow-[0_20px_50px_rgba(15,23,42,0.18)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.65)] font-sans select-text border border-slate-300 transition-all print:transform-none print:shadow-none print:border-none print:m-0 print:p-0 print:w-full print:rounded-none ${
-            orientation === 'landscape'
-              ? 'w-[297mm] min-h-[210mm] p-[10mm]'
-              : 'w-[210mm] min-h-[297mm] p-[12mm]'
-          }`}
+          className="printable-paper-sheet bg-white text-slate-950 rounded-xs shadow-[0_20px_50px_rgba(15,23,42,0.18)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.65)] font-sans select-text border border-slate-300 transition-all print:transform-none print:shadow-none print:border-none print:m-0 print:p-0 print:w-full print:rounded-none flex flex-col"
           dir="rtl"
         >
           {children}
@@ -382,7 +448,10 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
       <div className="no-print bg-white dark:bg-[#1C2939] border-t border-[#DCE3ED] dark:border-[#2D3B4D] px-4 py-2 flex items-center justify-between text-[11px] text-[#64748B] dark:text-[#A8B5C7] shrink-0">
         <div className="flex items-center gap-4">
           <span>
-            ورق الطباعة: <strong className="text-[#1E293B] dark:text-[#E2E8F0]">A4 ({orientation === 'landscape' ? '297 × 210 مم أفقي' : '210 × 297 مم عمودي'})</strong>
+            ورق الطباعة:{' '}
+            <strong className="text-[#1E293B] dark:text-[#E2E8F0]">
+              {paperDims.spec.shortLabel} ({paperDims.widthMm} × {paperDims.heightMm} مم {orientation === 'landscape' ? 'أفقي' : 'عمودي'})
+            </strong>
           </span>
           <span className="hidden md:inline">
             الألوان والخلفيات: <strong className="text-[#059669] dark:text-[#10B981]">محفوظة بالكامل (Exact Colors)</strong>

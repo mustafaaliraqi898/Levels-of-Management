@@ -66,6 +66,7 @@ export const Header: React.FC<HeaderProps> = ({
     decision_marks: 'إضافة درجات القرار ومساعدة المدير',
     results: 'عرض النتائج الشاملة ولوحة الأوائل',
     exemption: 'الإعفاء العام والفردي (ضوابط واستحقاق الطلبة)',
+    exemption_prediction: 'التنبؤ بالإعفاء العام (محاكاة وتحليل استباقي)',
     reports: 'التقارير المدرسية والطباعة الرسمية',
     certificate_template: 'ضبط وتصميم قالب الشهادات التكريمية',
     student_promotion: 'ترحيل الطلبة وترقيتهم للأعوام الدراسية',

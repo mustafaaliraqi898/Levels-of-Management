@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo } from 'react';
 import {
   Student,
   GradeRecord,
@@ -93,8 +93,8 @@ export interface ColumnWidths {
 }
 
 export const DEFAULT_COLUMN_WIDTHS: ColumnWidths = {
-  index: 56,
-  studentName: 260,
+  index: 40,
+  studentName: 220,
   term1: 140,
   midterm: 140,
   term2: 140,
@@ -107,8 +107,8 @@ export const DEFAULT_COLUMN_WIDTHS: ColumnWidths = {
 };
 
 const COLUMN_LIMITS: Record<ColumnKey, { min: number; max: number }> = {
-  index: { min: 45, max: 95 },
-  studentName: { min: 180, max: 550 },
+  index: { min: 36, max: 88 },
+  studentName: { min: 175, max: 390 },
   term1: { min: 110, max: 280 },
   midterm: { min: 110, max: 280 },
   term2: { min: 110, max: 280 },
@@ -118,6 +118,20 @@ const COLUMN_LIMITS: Record<ColumnKey, { min: number; max: number }> = {
   secondRound: { min: 110, max: 280 },
   secondRoundFinal: { min: 120, max: 290 },
   notes: { min: 120, max: 400 },
+};
+
+const measureTextPx = (
+  ctx: CanvasRenderingContext2D | null,
+  text: string,
+  font: string,
+  fallbackAvgCharPx: number
+): number => {
+  if (!text) return 0;
+  if (ctx) {
+    ctx.font = font;
+    return ctx.measureText(text).width;
+  }
+  return text.length * fallbackAvgCharPx;
 };
 
 interface PendingConfirmation {
@@ -314,26 +328,102 @@ export const GradeTable: React.FC<GradeTableProps> = ({
     return { text: student.notes || '', isExempt: false };
   }, [getSubjectExemptionStatus]);
 
-  // Column widths with localStorage persistence
-  const [colWidths, setColWidths] = useState<ColumnWidths>(() => {
-    try {
-      const saved = localStorage.getItem('school_app_table_col_widths');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        return { ...DEFAULT_COLUMN_WIDTHS, ...parsed };
-      }
-    } catch (e) {
-      console.warn('Failed to load table column widths from localStorage', e);
-    }
-    return DEFAULT_COLUMN_WIDTHS;
-  });
-
-  const [resizingCol, setResizingCol] = useState<ColumnKey | null>(null);
   const resizeStateRef = useRef<{
     colKey: ColumnKey;
     startX: number;
     startWidth: number;
   } | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const tableRef = useRef<HTMLTableElement | null>(null);
+  const indexHeaderRef = useRef<HTMLTableCellElement | null>(null);
+  const isSavingRef = useRef(false);
+
+  // Column widths with localStorage persistence for score/notes columns;
+  // index and studentName automatically fit active section content.
+  const computeAutoFitWidths = useCallback((): { index: number; studentName: number } => {
+    const canvas = typeof document !== 'undefined' ? document.createElement('canvas') : null;
+    const ctx = canvas ? canvas.getContext('2d') : null;
+    const targetEl =
+      tableRef.current ?? (typeof document !== 'undefined' ? document.body : null);
+    const computedStyle =
+      typeof window !== 'undefined' && targetEl
+        ? window.getComputedStyle(targetEl)
+        : null;
+    const sansFontFamily =
+      computedStyle?.fontFamily ||
+      "'Almarai', 'Cairo', 'Tajawal', system-ui, -apple-system, sans-serif";
+    const monoFontFamily =
+      'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace';
+
+    // 1. Auto-fit index column ("ت" + actual serial numbers + comfortable padding)
+    const maxIndexText = String(Math.max(1, students.length));
+    const indexHeaderW = measureTextPx(ctx, 'ت', `700 12px ${sansFontFamily}`, 9);
+    const indexDigitsW = measureTextPx(ctx, maxIndexText, `600 12px ${monoFontFamily}`, 8);
+    // px-2.5 (20px) + small extra breathing room so numbers never touch borders
+    const rawIndexWidth = Math.ceil(Math.max(indexHeaderW, indexDigitsW) + 28);
+    const autoIndex = Math.max(
+      COLUMN_LIMITS.index.min,
+      Math.min(COLUMN_LIMITS.index.max, rawIndexWidth)
+    );
+
+    // 2. Auto-fit studentName column across students in current section (with min/max clamps)
+    const headerLabel = studentModeSubjectLabel ? 'المادة' : 'اسم الطالب';
+    const headerLabelW = measureTextPx(ctx, headerLabel, `700 12px ${sansFontFamily}`, 8);
+    let maxRowWidth = headerLabelW + 76; // header text + px indicator + cell padding
+
+    students.forEach((stu) => {
+      const displayLabel = studentModeSubjectLabel || stu.name;
+      const nameW = measureTextPx(ctx, displayLabel, `700 14px ${sansFontFamily}`, 8.5);
+      const regLabel = stu.registrationNumber
+        ? `قيد: ${stu.registrationNumber}`
+        : `#${stu.seatNumber}`;
+      const regW = measureTextPx(ctx, regLabel, `400 11px ${monoFontFamily}`, 7);
+      const hasStatusBadge = stu.status === 'affiliated';
+      const hasExemptBadge = !!studentsEvaluations[stu.id]?.isGeneralExempt;
+      const badgesW = (hasStatusBadge ? 54 : 0) + (hasExemptBadge ? 64 : 0);
+      // Cell horizontal padding (20px) + flex gap between name & reg (12px) + subpixel margin (8px)
+      const rowNeeded = nameW + badgesW + regW + 40;
+      if (rowNeeded > maxRowWidth) {
+        maxRowWidth = rowNeeded;
+      }
+    });
+
+    const autoStudentName = Math.max(
+      COLUMN_LIMITS.studentName.min,
+      Math.min(COLUMN_LIMITS.studentName.max, Math.ceil(maxRowWidth))
+    );
+
+    return {
+      index: autoIndex,
+      studentName: autoStudentName,
+    };
+  }, [students, studentsEvaluations, studentModeSubjectLabel]);
+
+  const [colWidths, setColWidths] = useState<ColumnWidths>(() => {
+    const initialAuto = computeAutoFitWidths();
+    try {
+      const saved = localStorage.getItem('school_app_table_col_widths');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return {
+          ...DEFAULT_COLUMN_WIDTHS,
+          ...parsed,
+          index: initialAuto.index,
+          studentName: initialAuto.studentName,
+        };
+      }
+    } catch (e) {
+      console.warn('Failed to load table column widths from localStorage', e);
+    }
+    return {
+      ...DEFAULT_COLUMN_WIDTHS,
+      index: initialAuto.index,
+      studentName: initialAuto.studentName,
+    };
+  });
+
+  const [stickyIndexWidth, setStickyIndexWidth] = useState<number>(colWidths.index);
+  const [resizingCol, setResizingCol] = useState<ColumnKey | null>(null);
 
   // Active cell being edited: { studentIndex: number, field: EditableField }
   const [activeCell, setActiveCell] = useState<{ studentIndex: number; field: EditableField } | null>(null);
@@ -344,9 +434,55 @@ export const GradeTable: React.FC<GradeTableProps> = ({
   // Protection modal state for earlier term editing
   const [pendingConfirmation, setPendingConfirmation] = useState<PendingConfirmation | null>(null);
 
-  const inputRef = useRef<HTMLInputElement | null>(null);
-  const tableRef = useRef<HTMLTableElement | null>(null);
-  const isSavingRef = useRef(false);
+  // Recalculate auto-fit widths for index & studentName whenever class/section/students/fonts change
+  useLayoutEffect(() => {
+    const applyAutoFit = () => {
+      const auto = computeAutoFitWidths();
+      setColWidths((prev) => {
+        if (prev.index === auto.index && prev.studentName === auto.studentName) {
+          return prev;
+        }
+        return {
+          ...prev,
+          index: auto.index,
+          studentName: auto.studentName,
+        };
+      });
+    };
+
+    applyAutoFit();
+
+    let cancelled = false;
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        if (!cancelled) applyAutoFit();
+      });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [academicYearId, classId, sectionId, computeAutoFitWidths]);
+
+  // Keep sticky offset of studentName column synced with rendered width of index column (like StudentGradeTable)
+  useLayoutEffect(() => {
+    const el = indexHeaderRef.current;
+    if (!el) return;
+
+    const updateWidth = () => {
+      const width = el.getBoundingClientRect().width;
+      if (width > 0) {
+        setStickyIndexWidth(width);
+      }
+    };
+
+    updateWidth();
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(updateWidth);
+      observer.observe(el);
+      return () => observer.disconnect();
+    }
+  }, [colWidths.index, currentStage, studentModeShowHeader]);
 
   // Resizing mouse events handler for RTL table (dragging left increases width)
   const handleMouseDownResize = (colKey: ColumnKey, e: React.MouseEvent) => {
@@ -396,10 +532,18 @@ export const GradeTable: React.FC<GradeTableProps> = ({
   };
 
   const handleDoubleClickResize = (colKey: ColumnKey) => {
+    const auto = computeAutoFitWidths();
+    const targetWidth =
+      colKey === 'index'
+        ? auto.index
+        : colKey === 'studentName'
+        ? auto.studentName
+        : DEFAULT_COLUMN_WIDTHS[colKey];
+
     setColWidths((prev) => {
       const updated = {
         ...prev,
-        [colKey]: DEFAULT_COLUMN_WIDTHS[colKey],
+        [colKey]: targetWidth,
       };
       try {
         localStorage.setItem('school_app_table_col_widths', JSON.stringify(updated));
@@ -411,9 +555,15 @@ export const GradeTable: React.FC<GradeTableProps> = ({
   };
 
   const handleResetAllWidths = () => {
-    setColWidths(DEFAULT_COLUMN_WIDTHS);
+    const auto = computeAutoFitWidths();
+    const resetWidths: ColumnWidths = {
+      ...DEFAULT_COLUMN_WIDTHS,
+      index: auto.index,
+      studentName: auto.studentName,
+    };
+    setColWidths(resetWidths);
     try {
-      localStorage.setItem('school_app_table_col_widths', JSON.stringify(DEFAULT_COLUMN_WIDTHS));
+      localStorage.setItem('school_app_table_col_widths', JSON.stringify(resetWidths));
     } catch (err) {
       console.warn(err);
     }
@@ -1008,13 +1158,14 @@ export const GradeTable: React.FC<GradeTableProps> = ({
                 <col style={{ width: `${colWidths.secondRoundFinal}px` }} />
               </>
             )}
-            <col style={{ width: `${colWidths.notes}px` }} />
+            <col style={{ minWidth: `${colWidths.notes}px` }} />
           </colgroup>
 
           <thead style={studentModeShowHeader ? undefined : { display: 'none' }}>
             <tr className="bg-[#EDF1F7] dark:bg-[#26364B] border-b border-[#DCE3ED] dark:border-[#2D3B4D] text-xs font-bold text-[#1E293B] dark:text-[#E2E8F0] tracking-wide">
               {/* Sticky Column 1: ت (التسلسل) */}
               <th
+                ref={indexHeaderRef}
                 style={{
                   position: 'sticky',
                   right: 0,
@@ -1022,7 +1173,7 @@ export const GradeTable: React.FC<GradeTableProps> = ({
                   minWidth: `${colWidths.index}px`,
                   maxWidth: `${colWidths.index}px`,
                 }}
-                className="relative p-3 text-center border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#EDF1F7] dark:bg-[#26364B] text-[#1E293B] dark:text-[#E2E8F0] font-bold z-[35]"
+                className="relative px-2.5 py-3 text-center border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#EDF1F7] dark:bg-[#26364B] text-[#1E293B] dark:text-[#E2E8F0] font-bold z-[35] whitespace-nowrap"
               >
                 <span>ت</span>
                 {renderResizeHandle('index')}
@@ -1032,16 +1183,16 @@ export const GradeTable: React.FC<GradeTableProps> = ({
               <th
                 style={{
                   position: 'sticky',
-                  right: `${colWidths.index}px`,
+                  right: `${stickyIndexWidth}px`,
                   width: `${colWidths.studentName}px`,
                   minWidth: `${colWidths.studentName}px`,
                   maxWidth: `${colWidths.studentName}px`,
                 }}
-                className="relative p-3 text-right border-b border-l-2 border-l-[#DCE3ED] dark:border-l-[#2D3B4D] border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#EDF1F7] dark:bg-[#26364B] text-[#1E293B] dark:text-[#E2E8F0] font-bold z-[35] shadow-[-4px_0_10px_-4px_rgba(15,23,42,0.12)] dark:shadow-[-4px_0_10px_-2px_rgba(0,0,0,0.5)]"
+                className="relative px-2.5 py-3 text-right border-b border-l-2 border-l-[#DCE3ED] dark:border-l-[#2D3B4D] border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#EDF1F7] dark:bg-[#26364B] text-[#1E293B] dark:text-[#E2E8F0] font-bold z-[35] shadow-[-4px_0_10px_-4px_rgba(15,23,42,0.12)] dark:shadow-[-4px_0_10px_-2px_rgba(0,0,0,0.5)]"
               >
-                <div className="flex items-center justify-between">
-                  <span>{studentModeSubjectLabel ? 'المادة' : 'اسم الطالب'}</span>
-                  <span className="text-[10px] text-[#64748B] dark:text-[#8493A8] font-mono font-normal">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate">{studentModeSubjectLabel ? 'المادة' : 'اسم الطالب'}</span>
+                  <span className="text-[10px] text-[#64748B] dark:text-[#8493A8] font-mono font-normal shrink-0">
                     {colWidths.studentName}px
                   </span>
                 </div>
@@ -1199,9 +1350,7 @@ export const GradeTable: React.FC<GradeTableProps> = ({
               {/* Always Visible Last Column: الملاحظات */}
               <th
                 style={{
-                  width: `${colWidths.notes}px`,
                   minWidth: `${colWidths.notes}px`,
-                  maxWidth: `${colWidths.notes}px`,
                 }}
                 className="relative p-3 text-center border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#EDF1F7] dark:bg-[#26364B] text-[#1E293B] dark:text-[#E2E8F0] font-bold"
               >
@@ -1291,7 +1440,7 @@ export const GradeTable: React.FC<GradeTableProps> = ({
                         minWidth: `${colWidths.index}px`,
                         maxWidth: `${colWidths.index}px`,
                       }}
-                      className="p-2.5 text-center text-xs text-[#64748B] dark:text-[#8493A8] font-mono tabular-nums border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] group-hover:bg-[#F4F6FA] dark:group-hover:bg-[#26364B] z-[25] transition-colors"
+                      className="px-2.5 py-2.5 text-center text-xs text-[#64748B] dark:text-[#8493A8] font-mono tabular-nums border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] group-hover:bg-[#F4F6FA] dark:group-hover:bg-[#26364B] z-[25] transition-colors whitespace-nowrap"
                     >
                       {sIdx + 1}
                     </td>
@@ -1300,17 +1449,17 @@ export const GradeTable: React.FC<GradeTableProps> = ({
                     <td
                       style={{
                         position: 'sticky',
-                        right: `${colWidths.index}px`,
+                        right: `${stickyIndexWidth}px`,
                         width: `${colWidths.studentName}px`,
                         minWidth: `${colWidths.studentName}px`,
                         maxWidth: `${colWidths.studentName}px`,
                       }}
-                      className="p-2.5 border-b border-l-2 border-l-[#DCE3ED] dark:border-l-[#2D3B4D] border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] group-hover:bg-[#F4F6FA] dark:group-hover:bg-[#26364B] z-[25] shadow-[-4px_0_10px_-4px_rgba(15,23,42,0.12)] dark:shadow-[-4px_0_10px_-2px_rgba(0,0,0,0.5)] transition-colors overflow-hidden"
+                      className="px-2.5 py-2.5 border-b border-l-2 border-l-[#DCE3ED] dark:border-l-[#2D3B4D] border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] group-hover:bg-[#F4F6FA] dark:group-hover:bg-[#26364B] z-[25] shadow-[-4px_0_10px_-4px_rgba(15,23,42,0.12)] dark:shadow-[-4px_0_10px_-2px_rgba(0,0,0,0.5)] transition-colors overflow-hidden"
                     >
-                      <div className="flex items-center justify-between gap-2 overflow-hidden">
-                        <div className="flex items-center gap-2 truncate flex-1">
+                      <div className="flex items-center justify-between gap-2 min-w-0 overflow-hidden">
+                        <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
                           <span
-                            className="font-bold text-[#1E293B] dark:text-[#E2E8F0] text-sm group-hover:text-[#3156C9] dark:group-hover:text-[#60A5FA] transition-colors truncate block"
+                            className="font-bold text-[#1E293B] dark:text-[#E2E8F0] text-sm group-hover:text-[#3156C9] dark:group-hover:text-[#60A5FA] transition-colors truncate min-w-0"
                             title={studentModeSubjectLabel || student.name}
                           >
                             {studentModeSubjectLabel || student.name}
@@ -1418,9 +1567,7 @@ export const GradeTable: React.FC<GradeTableProps> = ({
                       return (
                         <td
                           style={{
-                            width: `${colWidths.notes}px`,
                             minWidth: `${colWidths.notes}px`,
-                            maxWidth: `${colWidths.notes}px`,
                           }}
                           className="p-2.5 text-center text-xs border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#F8FAFC] dark:bg-[#202E40]/60 overflow-hidden"
                         >

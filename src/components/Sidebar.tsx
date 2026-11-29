@@ -19,6 +19,7 @@ import {
   ShieldCheck,
   Award,
   Sparkles,
+  TrendingUp,
   User,
   LogOut,
 } from 'lucide-react';
@@ -71,6 +72,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'decision_marks', label: 'إضافة درجات القرار', icon: ShieldCheck },
     { id: 'results', label: 'عرض النتائج', icon: GraduationCap },
     { id: 'exemption', label: 'الإعفاء العام والفردي', icon: Award },
+    { id: 'exemption_prediction', label: 'التنبؤ بالإعفاء العام', icon: TrendingUp },
     { id: 'reports', label: 'التقارير والطباعة', icon: Printer },
     { id: 'student_promotion', label: 'ترحيل الطلاب', icon: GraduationCap },
     { id: 'certificate_template', label: 'ضبط قالب الشهادات', icon: Sparkles },

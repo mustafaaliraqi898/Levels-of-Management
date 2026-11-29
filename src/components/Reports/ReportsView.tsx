@@ -7,12 +7,13 @@ import {
   Student,
   GradeRecord,
   AppSettings,
-  GradeStage,
+  PaperSize,
 } from '../../types';
 import { buildGradeKey, db } from '../../services/storage';
 import { filterClassesByAcademicYear } from '../../utils/academicYearUtils';
 import { evaluateStudentAcademicYearDecisions } from '../../services/calculations';
 import { getStudentReportFinalStatus, getSubjectReportDisplay } from '../../utils/exemptionUtils';
+import { getPaperDimensionsMm, PAPER_SIZE_SPECS } from '../../services/printService';
 import {
   Printer,
   FileText,
@@ -25,6 +26,7 @@ import {
 import { SchoolLogo } from '../Common/SchoolLogo';
 import { PrintPreviewModal } from '../Common/PrintPreviewModal';
 import { StudentStatusBadge } from '../Common/StudentStatusBadge';
+import { StudentGradeCard } from './StudentGradeCard';
 
 interface ReportsViewProps {
   academicYears: AcademicYear[];
@@ -128,10 +130,43 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
   }, [selectedYearId]);
 
   const [showPrintPreview, setShowPrintPreview] = useState(false);
+  const [studentCardPaperSize, setStudentCardPaperSize] = useState<PaperSize>('A5');
+  const [studentCardOrientation, setStudentCardOrientation] = useState<'portrait' | 'landscape'>('portrait');
 
   const exemptionSettings = useMemo(() => {
     return db.getExemptionSettings(selectedYearId);
   }, [selectedYearId]);
+
+  const studentCardEvaluationData = useMemo(() => {
+    if (activeReport !== 'student_card' || !targetStudent) return null;
+    const targetStudentGradesBySubject: Record<string, GradeRecord | undefined> = {};
+    classSubjects.forEach((s) => {
+      const k = buildGradeKey(selectedYearId, selectedClassId, selectedSectionId, s.id, targetStudent.id);
+      targetStudentGradesBySubject[s.id] = grades[k];
+    });
+    const evaluation = evaluateStudentAcademicYearDecisions(
+      targetStudent,
+      classSubjects,
+      targetStudentGradesBySubject,
+      decisionSettings,
+      settings.roundingRule,
+      db.getDecisionGrants(),
+      exemptionSettings
+    );
+    const finalStatusSummary = getStudentReportFinalStatus(targetStudent, evaluation);
+    return { evaluation, finalStatusSummary };
+  }, [
+    activeReport,
+    targetStudent,
+    classSubjects,
+    selectedYearId,
+    selectedClassId,
+    selectedSectionId,
+    grades,
+    decisionSettings,
+    settings.roundingRule,
+    exemptionSettings,
+  ]);
 
   const reportTitle = useMemo(() => {
     if (activeReport === 'master_sheet') return 'شيت الدرجات الرسمي العام';
@@ -144,10 +179,40 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
     setShowPrintPreview(true);
   };
 
-  const renderPrintableReportDocument = () => (
-    <>
-      {/* Official Header */}
-      <div className="border-b-2 border-slate-900 pb-4 mb-6">
+  const renderPrintableReportDocument = () => {
+    if (activeReport === 'student_card') {
+      if (!targetStudent || !studentCardEvaluationData) {
+        return (
+          <div className="py-12 text-center text-sm font-bold text-slate-500">
+            يرجى اختيار صف وشعبة تحتوي على طلاب لعرض بطاقة الدرجات.
+          </div>
+        );
+      }
+
+      return (
+        <StudentGradeCard
+          student={targetStudent}
+          academicYearId={selectedYearId}
+          academicYearName={activeYear?.name}
+          classId={selectedClassId}
+          className={activeClass?.name}
+          sectionId={selectedSectionId}
+          sectionName={activeSection?.name}
+          subjects={classSubjects}
+          grades={grades}
+          evaluation={studentCardEvaluationData.evaluation}
+          finalStatusSummary={studentCardEvaluationData.finalStatusSummary}
+          settings={settings}
+          paperSize={studentCardPaperSize}
+          orientation={studentCardOrientation}
+        />
+      );
+    }
+
+    return (
+      <>
+        {/* Official Header */}
+        <div className="border-b-2 border-slate-900 pb-4 mb-6">
         <div className="flex items-center justify-between text-center">
           {/* Right: Management & School Name (Exact 2 lines) */}
           <div className="text-right text-xs">
@@ -176,30 +241,18 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
             </h2>
           </div>
 
-          {/* Left: Student Data / Class Data */}
+          {/* Left: Class Data */}
           <div className="text-left font-mono text-xs text-slate-800">
-            {activeReport === 'student_card' && targetStudent ? (
-              <div className="flex flex-col gap-0.5 text-right font-sans font-bold">
-                <div className="flex items-center gap-1.5">
-                  <p>اسم الطالب: {targetStudent.name}</p>
-                  <StudentStatusBadge status={targetStudent.status} />
-                </div>
-                <p>الصف والشعبة: {activeClass?.name} - {activeSection?.name}</p>
-                <p>رقم القيد: {targetStudent.registrationNumber || `#${targetStudent.seatNumber}`}</p>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-0.5 text-right font-sans font-bold">
-                <p>الصف: {activeClass?.name}</p>
-                <p>الشعبة: {activeSection?.name ? `شعبة ${activeSection.name}` : '—'}</p>
-              </div>
-            )}
+            <div className="flex flex-col gap-0.5 text-right font-sans font-bold">
+              <p>الصف: {activeClass?.name}</p>
+              <p>الشعبة: {activeSection?.name ? `شعبة ${activeSection.name}` : '—'}</p>
+            </div>
           </div>
         </div>
 
         <div className="text-center mt-3 pt-2 border-t border-slate-300">
           <h1 className="text-lg font-black text-slate-900">
             {activeReport === 'master_sheet' && 'شيت الدرجات الرسمي العام'}
-            {activeReport === 'student_card' && `بطاقة الدرجات للعام الدراسي ${activeYear?.name || ''}`}
             {activeReport === 'honor_roll' && `لوحة الشرف والتفوق الدراسي — الصف: ${activeClass?.name}`}
           </h1>
           {activeReport === 'master_sheet' && (
@@ -390,118 +443,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
         </div>
       )}
 
-      {/* Student Individual Grade Card */}
-      {activeReport === 'student_card' && targetStudent && (() => {
-        const targetStudentGradesBySubject: Record<string, GradeRecord | undefined> = {};
-        classSubjects.forEach((s) => {
-          const k = buildGradeKey(selectedYearId, selectedClassId, selectedSectionId, s.id, targetStudent.id);
-          targetStudentGradesBySubject[s.id] = grades[k];
-        });
-        const targetEvaluation = evaluateStudentAcademicYearDecisions(
-          targetStudent,
-          classSubjects,
-          targetStudentGradesBySubject,
-          decisionSettings,
-          settings.roundingRule,
-          db.getDecisionGrants(),
-          exemptionSettings
-        );
-        const targetStatusSummary = getStudentReportFinalStatus(targetStudent, targetEvaluation);
-
-        return (
-          <div className="flex flex-col gap-6">
-            <table className="w-full border-collapse border border-slate-800 text-xs">
-              <thead>
-                <tr className="bg-slate-200 border-b border-slate-800 font-bold">
-                  <th className="border border-slate-800 p-2 text-right">الدروس</th>
-                  <th className="border border-slate-800 p-2 text-center">معدل الفصل الأول</th>
-                  <th className="border border-slate-800 p-2 text-center">درجة نصف السنة</th>
-                  <th className="border border-slate-800 p-2 text-center">معدل النصف الثاني</th>
-                  <th className="border border-slate-800 p-2 text-center bg-amber-50">معدل السعي السنوي</th>
-                  <th className="border border-slate-800 p-2 text-center bg-emerald-50">الدرجة النهائية</th>
-                  <th className="border border-slate-800 p-2 text-center">الملاحظات</th>
-                </tr>
-              </thead>
-              <tbody>
-                {classSubjects.map((sub) => {
-                  const key = buildGradeKey(
-                    selectedYearId,
-                    selectedClassId,
-                    selectedSectionId,
-                    sub.id,
-                    targetStudent.id
-                  );
-                  const rec = grades[key];
-                  const subEval = targetEvaluation.subjects[sub.id];
-                  const subDisplay = getSubjectReportDisplay(targetStudent, sub, rec, subEval, 'finalScore');
-
-                  const primaryAssistance = subEval?.primaryAssistanceApplied || 0;
-                  const rawFinal = primaryAssistance > 0 ? subEval?.rawFinalScore : null;
-
-                  return (
-                    <tr key={sub.id} className="border-b border-slate-400">
-                      <td className="border border-slate-700 p-2 font-bold">{sub.name}</td>
-                      <td className="border border-slate-700 p-2 text-center font-mono">{rec?.term1Score ?? '—'}</td>
-                      <td className="border border-slate-700 p-2 text-center font-mono">{rec?.midtermScore ?? '—'}</td>
-                      <td className="border border-slate-700 p-2 text-center font-mono">{rec?.term2Score ?? '—'}</td>
-                      <td className="border border-slate-700 p-2 text-center font-mono font-bold bg-amber-50">{rec?.termYearlyScore ?? '—'}</td>
-                      <td
-                        style={{ position: 'relative' }}
-                        className={`relative border border-slate-700 p-2 text-center font-mono font-black bg-emerald-50 text-sm h-10 ${
-                          subDisplay.isExempt ? 'text-emerald-900' : ''
-                        }`}
-                      >
-                        <div
-                          className="relative w-full h-full flex items-center justify-center min-h-[32px]"
-                          style={{ position: 'relative' }}
-                        >
-                          {subDisplay.isExempt ? (
-                            <span className="font-bold text-emerald-800 text-xs">
-                              {subDisplay.gradeDisplayText}
-                            </span>
-                          ) : primaryAssistance > 0 && rawFinal !== null && String(rawFinal) !== subDisplay.gradeDisplayText ? (
-                            <>
-                              <span className="font-extrabold text-slate-900">{subDisplay.gradeDisplayText}</span>
-                              <span
-                                className="absolute text-[9px] text-red-600 font-mono font-bold leading-none select-none bg-white px-0.5 rounded"
-                                style={{ position: 'absolute', right: '5px', bottom: '3px' }}
-                                title={`الدرجة الأصلية قبل القرار: ${rawFinal}`}
-                              >
-                                {rawFinal}
-                              </span>
-                            </>
-                          ) : (
-                            <span>{subDisplay.gradeDisplayText}</span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="border border-slate-700 p-2 text-center text-xs font-bold">
-                        {subEval.isGeneralExempt ? (
-                          <span className="text-emerald-700 font-black">إعفاء عام</span>
-                        ) : subEval.isIndividualExempt ? (
-                          <span className="text-blue-700 font-black">معفى</span>
-                        ) : subEval.passed1stRound ? (
-                          <span className="text-emerald-700">ناجح</span>
-                        ) : (
-                          <span className="text-rose-700">راسب</span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-
-            <div className="bg-slate-50 p-3 rounded border border-slate-300 text-xs font-bold text-slate-800 flex justify-between items-center">
-              <span>الحالة النهائية للطالب:</span>
-              <span className="px-3 py-1 rounded bg-slate-900 text-white font-black">
-                {targetStatusSummary.finalStatusText}
-                {targetStatusSummary.finalStatusText === 'مكمّل' && ` (المواد: ${Object.values(targetEvaluation.subjects).filter(s => !s.passedFinal && !s.isExempt).map(s => s.subject.name).join(', ')})`}
-              </span>
-            </div>
-          </div>
-        );
-      })()}
+      {/* Student Individual Grade Card handled via dedicated StudentGradeCard component */}
 
       {/* Honor Roll Content */}
       {activeReport === 'honor_roll' && (
@@ -543,6 +485,12 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
         </div>
       </div>
     </>
+    );
+  };
+
+  const activeStudentCardDims = getPaperDimensionsMm(
+    studentCardPaperSize,
+    studentCardOrientation === 'landscape'
   );
 
   return (
@@ -556,7 +504,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
               التقارير المدرسية والطباعة الرسمية
             </h1>
             <p className="text-xs text-[#64748B] dark:text-[#A8B5C7] mt-1">
-              إعداد وطباعة سجلات الدرجات، الشهادات الفردية، وقوائم الشرف بجودة عالية متوافقة مع A4 أفقية
+              إعداد وطباعة سجلات الدرجات، بطاقات الدرجات الفردية (A5 / A4)، وقوائم الشرف بجودة طباعة رسمية
             </p>
           </div>
 
@@ -688,23 +636,48 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           </div>
 
           {activeReport === 'student_card' && (
-            <div>
-              <label className="block text-[11px] font-bold text-[#64748B] dark:text-[#A8B5C7] mb-1">اختر الطالب</label>
-              <div className="relative">
-                <select
-                  value={selectedStudentId}
-                  onChange={(e) => setSelectedStudentId(e.target.value)}
-                  className="w-full h-9 px-3 text-xs bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[10px] text-[#1E293B] dark:text-[#E2E8F0] font-bold focus:outline-hidden focus:border-[#2785F5] appearance-none cursor-pointer"
-                >
-                  {sectionStudents.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      #{s.seatNumber} - {s.name}{s.status === 'affiliated' ? ' (انتساب)' : ''}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#8493A8] absolute left-2.5 top-2.5 pointer-events-none" />
+            <>
+              <div>
+                <label className="block text-[11px] font-bold text-[#64748B] dark:text-[#A8B5C7] mb-1">اختر الطالب</label>
+                <div className="relative">
+                  <select
+                    value={selectedStudentId}
+                    onChange={(e) => setSelectedStudentId(e.target.value)}
+                    className="w-full h-9 px-3 text-xs bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[10px] text-[#1E293B] dark:text-[#E2E8F0] font-bold focus:outline-hidden focus:border-[#2785F5] appearance-none cursor-pointer"
+                  >
+                    {sectionStudents.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        #{s.seatNumber} - {s.name}{s.status === 'affiliated' ? ' (انتساب)' : ''}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#8493A8] absolute left-2.5 top-2.5 pointer-events-none" />
+                </div>
               </div>
-            </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-[#3156C9] dark:text-[#60A5FA] mb-1">
+                  حجم ورق البطاقة
+                </label>
+                <div className="flex items-center gap-1.5 h-9 bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[10px] p-1">
+                  {(['A5', 'A4'] as PaperSize[]).map((size) => (
+                    <button
+                      key={size}
+                      type="button"
+                      onClick={() => setStudentCardPaperSize(size)}
+                      className={`flex-1 h-full rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                        studentCardPaperSize === size
+                          ? 'bg-[#3156C9] text-white shadow-xs'
+                          : 'text-[#64748B] dark:text-[#A8B5C7] hover:text-[#1E293B] dark:hover:text-[#E2E8F0]'
+                      }`}
+                      title={PAPER_SIZE_SPECS[size].label}
+                    >
+                      {size === 'A5' ? 'A5 (افتراضي)' : 'A4'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </>
           )}
 
           {activeReport === 'master_sheet' && (
@@ -726,10 +699,32 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
         </div>
       </div>
 
-      {/* Printable Paper Canvas Area (A4 Styled) */}
-      <div className="bg-white text-slate-950 p-8 md:p-12 rounded-xl shadow-lg border border-slate-200 dark:border-slate-800 max-w-6xl mx-auto w-full printable-card font-sans" dir="rtl">
-        {renderPrintableReportDocument()}
-      </div>
+      {/* Printable Paper Canvas Area */}
+      {activeReport === 'student_card' ? (
+        <div className="flex flex-col items-center gap-2 w-full">
+          <div className="no-print text-[11px] font-bold text-[#64748B] dark:text-[#A8B5C7] flex items-center gap-2">
+            <span>
+              حجم المعاينة الحالي: {activeStudentCardDims.spec.label} — {studentCardOrientation === 'landscape' ? 'أفقي' : 'عمودي'}
+            </span>
+          </div>
+          <div
+            style={{
+              width: '100%',
+              maxWidth: `${activeStudentCardDims.widthMm}mm`,
+              minHeight: `${activeStudentCardDims.heightMm}mm`,
+              padding: `${activeStudentCardDims.previewPaddingMm}mm`,
+            }}
+            className="bg-white text-slate-950 rounded-sm shadow-lg border border-slate-300 dark:border-slate-700 print:border-none print:shadow-none mx-auto font-sans flex flex-col transition-all"
+            dir="rtl"
+          >
+            {renderPrintableReportDocument()}
+          </div>
+        </div>
+      ) : (
+        <div className="bg-white text-slate-950 p-8 md:p-12 rounded-xl shadow-lg border border-slate-200 dark:border-slate-800 max-w-6xl mx-auto w-full printable-card font-sans" dir="rtl">
+          {renderPrintableReportDocument()}
+        </div>
+      )}
 
       {/* Interactive Print Preview Modal */}
       <PrintPreviewModal
@@ -738,11 +733,28 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
         title={reportTitle}
         subtitle={`الصف: ${activeClass?.name || '—'} • الشعبة: ${activeSection?.name || '—'} • العام الدراسي: ${activeYear?.name || '—'}`}
         defaultOrientation={activeReport === 'master_sheet' ? 'landscape' : 'portrait'}
-        suggestedFileName={`تقرير_${activeClass?.name || 'الصف'}_شعبة_${activeSection?.name || 'الشعبة'}`}
+        orientation={activeReport === 'student_card' ? studentCardOrientation : undefined}
+        onOrientationChange={activeReport === 'student_card' ? setStudentCardOrientation : undefined}
+        defaultPageSize={activeReport === 'student_card' ? 'A5' : 'A4'}
+        pageSize={activeReport === 'student_card' ? studentCardPaperSize : undefined}
+        onPageSizeChange={activeReport === 'student_card' ? setStudentCardPaperSize : undefined}
+        availablePageSizes={activeReport === 'student_card' ? ['A5', 'A4'] : ['A4', 'A5']}
+        showPageSizeSelector={activeReport === 'student_card'}
+        suggestedFileName={
+          activeReport === 'student_card'
+            ? `بطاقة_درجات_${targetStudent?.name || 'طالب'}_${activeClass?.name || ''}`
+            : `تقرير_${activeClass?.name || 'الصف'}_شعبة_${activeSection?.name || 'الشعبة'}`
+        }
       >
-        <div className="bg-white text-slate-950 p-6 md:p-8 rounded-lg font-sans w-full" dir="rtl">
-          {renderPrintableReportDocument()}
-        </div>
+        {activeReport === 'student_card' ? (
+          <div className="bg-white text-slate-950 font-sans w-full flex-1 flex flex-col" dir="rtl">
+            {renderPrintableReportDocument()}
+          </div>
+        ) : (
+          <div className="bg-white text-slate-950 p-6 md:p-8 rounded-lg font-sans w-full" dir="rtl">
+            {renderPrintableReportDocument()}
+          </div>
+        )}
       </PrintPreviewModal>
     </div>
   );
