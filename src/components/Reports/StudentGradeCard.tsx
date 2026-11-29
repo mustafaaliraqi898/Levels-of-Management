@@ -98,8 +98,8 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
                   margin: 0,
                   fontSize: '9.5pt',
                   lineHeight: 1.22,
-                  fontWeight: 900,
-                  color: '#0F172A',
+                  fontWeight: 400,
+                  color: '#000000',
                 }}
               >
                 بطاقات الدرجات
@@ -119,8 +119,8 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
                 margin: 0,
                 fontSize: '9.5pt',
                 lineHeight: 1.32,
-                fontWeight: 700,
-                color: '#8C6B2A',
+                fontWeight: 400,
+                color: '#000000',
               }}
             >
               للمدارس المتوسطة والثانوية
@@ -130,8 +130,8 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
                 margin: 0,
                 fontSize: '9.5pt',
                 lineHeight: 1.35,
-                fontWeight: 800,
-                color: '#1E293B',
+                fontWeight: 400,
+                color: '#000000',
                 whiteSpace: 'nowrap',
               }}
             >
@@ -142,12 +142,12 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
                 margin: 0,
                 fontSize: '9.5pt',
                 lineHeight: 1.32,
-                fontWeight: 700,
-                color: '#475569',
+                fontWeight: 400,
+                color: '#000000',
               }}
             >
-              <span style={{ color: '#64748B', fontWeight: 600 }}>العام الدراسي: </span>
-              <span style={{ color: '#1E293B', fontWeight: 700 }}>{academicYearName || '—'}</span>
+              <span style={{ color: '#000000', fontWeight: 600 }}>العام الدراسي: </span>
+              <span style={{ color: '#000000', fontWeight: 700 }}>{academicYearName || '—'}</span>
             </p>
           </div>
 
@@ -179,30 +179,30 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
                 margin: 0,
                 fontSize: '9.5pt',
                 lineHeight: 1.35,
-                color: '#1E293B',
+                color: '#000000',
                 whiteSpace: 'nowrap',
               }}
             >
-              <span style={{ color: '#64748B', fontWeight: 600 }}>اسم الطالب: </span>
-              <span style={{ color: '#0F172A', fontWeight: 800 }}>{student?.name || '—'}</span>
+              <span style={{ color: '#000000', fontWeight: 600 }}>اسم الطالب: </span>
+              <span style={{ color: '#000000', fontWeight: 800 }}>{student?.name || '—'}</span>
             </p>
             <p
               style={{
                 margin: 0,
                 fontSize: '9.5pt',
                 lineHeight: 1.32,
-                color: '#1E293B',
+                color: '#000000',
               }}
             >
-              <span style={{ color: '#64748B', fontWeight: 600 }}>الصف والشعبة: </span>
-              <span style={{ color: '#1E293B', fontWeight: 700 }}>{classSectionLabel || '—'}</span>
+              <span style={{ color: '#000000', fontWeight: 600 }}>الصف والشعبة: </span>
+              <span style={{ color: '#000000', fontWeight: 700 }}>{classSectionLabel || '—'}</span>
             </p>
             <p
               style={{
                 margin: 0,
                 fontSize: '9.5pt',
                 lineHeight: 1.35,
-                color: '#1E293B',
+                color: '#000000',
                 fontVariantNumeric: 'tabular-nums',
                 display: 'inline-flex',
                 flexWrap: 'nowrap',
@@ -212,14 +212,14 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
               }}
             >
               <span style={{ whiteSpace: 'nowrap' }}>
-                <span style={{ color: '#64748B', fontWeight: 600 }}>التسلسل: </span>
-                <span style={{ color: '#1E293B', fontWeight: 700 }}>
+                <span style={{ color: '#000000', fontWeight: 600 }}>التسلسل: </span>
+                <span style={{ color: '#000000', fontWeight: 700 }}>
                   ( {seatNumberLabel} )
                 </span>
               </span>
               <span style={{ whiteSpace: 'nowrap' }}>
-                <span style={{ color: '#64748B', fontWeight: 600 }}>، رقم القيد: </span>
-                <span style={{ color: '#1E293B', fontWeight: 700 }}>{registrationNumberLabel}</span>
+                <span style={{ color: '#000000', fontWeight: 600 }}>، رقم القيد: </span>
+                <span style={{ color: '#000000', fontWeight: 700 }}>{registrationNumberLabel}</span>
               </span>
             </p>
           </div>
