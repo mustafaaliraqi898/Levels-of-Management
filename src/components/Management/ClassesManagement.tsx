@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { SchoolClass, Section, Student, Subject, GradeRecord, AcademicYear } from '../../types';
+import { SchoolClass, SchoolClassType, Section, Student, Subject, GradeRecord, AcademicYear } from '../../types';
 import { db } from '../../services/storage';
 import { filterClassesByAcademicYear } from '../../utils/academicYearUtils';
 import {
@@ -38,6 +38,24 @@ interface ClassesManagementProps {
 
 const PRESET_SECTIONS = ['أ', 'ب', 'ج', 'د', 'هـ', 'و', 'ز', 'ح', 'ط', 'ي'];
 const STAGE_OPTIONS = ['ابتدائي', 'متوسطة', 'ثانوي', 'إعدادي'];
+const CLASS_TYPE_OPTIONS: { value: SchoolClassType; label: string; description: string }[] = [
+  {
+    value: 'non_final',
+    label: 'صف غير منتهي',
+    description: 'صف دراسي انتقالي ضمن المرحلة',
+  },
+  {
+    value: 'final',
+    label: 'صف منتهي',
+    description: 'صف نهاية مرحلة دراسية',
+  },
+];
+
+function getClassTypeLabel(classType?: SchoolClassType): string {
+  if (classType === 'non_final') return 'صف غير منتهي';
+  if (classType === 'final') return 'صف منتهي';
+  return 'غير محدد';
+}
 
 // Helper to auto-detect stage from class name
 function autoDetectStage(className: string): string {
@@ -88,6 +106,7 @@ export const ClassesManagement: React.FC<ClassesManagementProps> = ({
   const newClassNameInputRef = useRef<HTMLInputElement>(null);
   const [newClassName, setNewClassName] = useState('');
   const [newClassStage, setNewClassStage] = useState('إعدادي');
+  const [newClassType, setNewClassType] = useState<SchoolClassType | ''>('');
   const [manualStageSelected, setManualStageSelected] = useState(false);
   const [selectedPresetSections, setSelectedPresetSections] = useState<Record<string, boolean>>({});
   const [manualSectionsInput, setManualSectionsInput] = useState('');
@@ -101,6 +120,7 @@ export const ClassesManagement: React.FC<ClassesManagementProps> = ({
   const [editingClass, setEditingClass] = useState<SchoolClass | null>(null);
   const [editClassName, setEditClassName] = useState('');
   const [editClassStage, setEditClassStage] = useState('إعدادي');
+  const [editClassType, setEditClassType] = useState<SchoolClassType | ''>('');
   const [editManualStageSelected, setEditManualStageSelected] = useState(false);
   const [editClassError, setEditClassError] = useState<string | null>(null);
 
@@ -248,6 +268,11 @@ export const ClassesManagement: React.FC<ClassesManagementProps> = ({
       return;
     }
 
+    if (newClassType !== 'non_final' && newClassType !== 'final') {
+      setAddClassError('يرجى تحديد نوع الصف الدراسي (صف غير منتهي أو صف منتهي) قبل الحفظ.');
+      return;
+    }
+
     if (db.isClassNameTaken(cleanName, undefined, selectedYearId)) {
       setAddClassError(`اسم الصف «${cleanName}» مسجل مسبقاً في هذا العام الدراسي.`);
       return;
@@ -272,6 +297,7 @@ export const ClassesManagement: React.FC<ClassesManagementProps> = ({
     const newClass = db.addClass({
       name: cleanName,
       stage: newClassStage,
+      classType: newClassType,
       order: filteredClasses.length + 1,
       academicYearId: selectedYearId,
     });
@@ -289,12 +315,13 @@ export const ClassesManagement: React.FC<ClassesManagementProps> = ({
     // Reset form
     setNewClassName('');
     setNewClassStage('إعدادي');
+    setNewClassType('');
     setManualStageSelected(false);
     setSelectedPresetSections({});
     setManualSectionsInput('');
     setIsAddClassModalOpen(false);
 
-    showToast(`تمت إضافة الصف الدراسي «${cleanName}» (${newClassStage}) مع ${combinedSections.length} شعبة بنجاح.`);
+    showToast(`تمت إضافة الصف الدراسي «${cleanName}» (${newClassStage} - ${getClassTypeLabel(newClassType)}) مع ${combinedSections.length} شعبة بنجاح.`);
   };
 
   // --- Handlers: Copy Structure from Previous Year ---
@@ -349,6 +376,9 @@ export const ClassesManagement: React.FC<ClassesManagementProps> = ({
     setEditingClass(cls);
     setEditClassName(cls.name);
     setEditClassStage(cls.stage);
+    setEditClassType(
+      cls.classType === 'non_final' || cls.classType === 'final' ? cls.classType : ''
+    );
     setEditManualStageSelected(false);
     setEditClassError(null);
   };
@@ -369,10 +399,16 @@ export const ClassesManagement: React.FC<ClassesManagementProps> = ({
       return;
     }
 
+    if (editClassType !== 'non_final' && editClassType !== 'final') {
+      setEditClassError('يرجى تحديد نوع الصف الدراسي (صف غير منتهي أو صف منتهي) قبل حفظ التعديلات.');
+      return;
+    }
+
     const result = db.updateClass({
       ...editingClass,
       name: cleanName,
       stage: editClassStage,
+      classType: editClassType,
     });
 
     if (!result.success) {
@@ -545,6 +581,7 @@ export const ClassesManagement: React.FC<ClassesManagementProps> = ({
           <button type="button" onClick={() => {
             setNewClassName('');
             setNewClassStage('إعدادي');
+            setNewClassType('');
             setManualStageSelected(false);
             setSelectedPresetSections({});
             setManualSectionsInput('');
@@ -673,7 +710,22 @@ export const ClassesManagement: React.FC<ClassesManagementProps> = ({
             <div className="rounded-xl bg-[#EEF3FF] dark:bg-[#263B63]/60 border border-[#D5E0FF] dark:border-[#3B4D78] p-4 text-center">
               <GraduationCap className="w-8 h-8 mx-auto mb-2 text-[#3156C9] dark:text-[#8DB5FF]" />
               <h4 className="text-base font-black text-[#1E293B] dark:text-[#E2E8F0]">{selectedClass.name}</h4>
-              <span className="inline-flex mt-2 px-3 py-1 rounded-full bg-white dark:bg-[#1C2939] text-[#3156C9] dark:text-[#8DB5FF] text-[11px] font-bold">{selectedClass.stage}</span>
+              <div className="flex flex-wrap items-center justify-center gap-1.5 mt-2">
+                <span className="inline-flex px-3 py-1 rounded-full bg-white dark:bg-[#1C2939] text-[#3156C9] dark:text-[#8DB5FF] text-[11px] font-bold">
+                  {selectedClass.stage}
+                </span>
+                <span
+                  className={`inline-flex px-3 py-1 rounded-full text-[11px] font-bold border ${
+                    selectedClass.classType === 'final'
+                      ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+                      : selectedClass.classType === 'non_final'
+                      ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                      : 'bg-slate-100 dark:bg-[#1C2939] text-[#64748B] dark:text-[#94A3B8] border-[#DCE3ED] dark:border-[#3B4D66]'
+                  }`}
+                >
+                  {getClassTypeLabel(selectedClass.classType)}
+                </span>
+              </div>
             </div>
             <div className="grid grid-cols-2 gap-2 mt-3">
               <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-900 p-3 text-center">
@@ -760,6 +812,53 @@ export const ClassesManagement: React.FC<ClassesManagementProps> = ({
                     ))}
                   </select>
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-[#475569] dark:text-[#A8B5C7] mb-2">
+                  نوع الصف الدراسي <span className="text-[#C83D4B] dark:text-[#E35D6A]">*</span>
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label="نوع الصف الدراسي">
+                  {CLASS_TYPE_OPTIONS.map((option) => {
+                    const isSelected = newClassType === option.value;
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        role="radio"
+                        aria-checked={isSelected}
+                        onClick={() => {
+                          setNewClassType(option.value);
+                          if (addClassError) setAddClassError(null);
+                        }}
+                        className={`p-3.5 rounded-xl border text-right flex items-center justify-between gap-3 transition-all cursor-pointer ${
+                          isSelected
+                            ? 'bg-[#E8EFFF] dark:bg-[#263B63] border-[#3156C9] dark:border-[#60A5FA] text-[#1E3A8A] dark:text-[#E2E8F0] shadow-xs'
+                            : 'bg-[#F6F8FC] dark:bg-[#26364B] border-[#D5E0F0] dark:border-[#3B4D66] text-[#475569] dark:text-[#CBD5E1] hover:border-[#9CB5E8] dark:hover:border-[#5877A5]'
+                        }`}
+                      >
+                        <div>
+                          <div className="text-xs font-black">{option.label}</div>
+                          <div className="text-[11px] opacity-75 mt-0.5">{option.description}</div>
+                        </div>
+                        <span
+                          className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
+                            isSelected
+                              ? 'border-[#3156C9] dark:border-[#60A5FA] bg-[#3156C9] dark:bg-[#60A5FA] text-white'
+                              : 'border-[#94A3B8] dark:border-[#64748B] bg-white dark:bg-[#1C2939]'
+                          }`}
+                        >
+                          {isSelected && <Check className="w-3 h-3" />}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {!newClassType && (
+                  <p className="text-[11px] text-[#64748B] dark:text-[#8493A8] mt-1.5">
+                    حقل إلزامي: يرجى اختيار نوع الصف (صف غير منتهي أو صف منتهي) قبل الحفظ.
+                  </p>
+                )}
               </div>
 
               <section className="rounded-2xl border border-[#E0E8F5] dark:border-[#33465F] bg-[#F8FAFE] dark:bg-[#202E40] p-4">
@@ -1012,6 +1111,53 @@ export const ClassesManagement: React.FC<ClassesManagementProps> = ({
                     </option>
                   ))}
                 </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-[#475569] dark:text-[#A8B5C7] mb-1.5">
+                  نوع الصف الدراسي <span className="text-[#C83D4B] dark:text-[#E35D6A]">*</span>
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5" role="radiogroup" aria-label="نوع الصف الدراسي">
+                  {CLASS_TYPE_OPTIONS.map((option) => {
+                    const isSelected = editClassType === option.value;
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        role="radio"
+                        aria-checked={isSelected}
+                        onClick={() => {
+                          setEditClassType(option.value);
+                          if (editClassError) setEditClassError(null);
+                        }}
+                        className={`p-3 rounded-xl border text-right flex items-center justify-between gap-2 transition-all cursor-pointer ${
+                          isSelected
+                            ? 'bg-[#E8EFFF] dark:bg-[#263B63] border-[#3156C9] dark:border-[#60A5FA] text-[#1E3A8A] dark:text-[#E2E8F0] shadow-xs'
+                            : 'bg-[#F8FAFC] dark:bg-[#26364B] border-[#DCE3ED] dark:border-[#3B4D66] text-[#475569] dark:text-[#CBD5E1] hover:border-[#9CB5E8] dark:hover:border-[#5877A5]'
+                        }`}
+                      >
+                        <div>
+                          <div className="text-xs font-black">{option.label}</div>
+                          <div className="text-[10px] opacity-75 mt-0.5">{option.description}</div>
+                        </div>
+                        <span
+                          className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
+                            isSelected
+                              ? 'border-[#3156C9] dark:border-[#60A5FA] bg-[#3156C9] dark:bg-[#60A5FA] text-white'
+                              : 'border-[#94A3B8] dark:border-[#64748B] bg-white dark:bg-[#1C2939]'
+                          }`}
+                        >
+                          {isSelected && <Check className="w-2.5 h-2.5" />}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {!editClassType && (
+                  <p className="text-[11px] text-[#64748B] dark:text-[#8493A8] mt-1">
+                    يرجى اختيار نوع الصف الدراسي قبل حفظ التعديلات.
+                  </p>
+                )}
               </div>
 
               <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">

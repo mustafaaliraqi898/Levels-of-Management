@@ -1,6 +1,7 @@
 import {
   AcademicYear,
   SchoolClass,
+  SchoolClassType,
   Section,
   Subject,
   Student,
@@ -331,7 +332,11 @@ export class LocalStorageEngine {
         this.state.users = [];
       }
       this.state.academicYears = (data.academicYears || []).map((y: any) => ({ ...y, isCurrent: !!y.isCurrent }));
-      this.state.classes = data.classes || [];
+      this.state.classes = (data.classes || []).map((c: any) => ({
+        ...c,
+        isArchived: !!c.isArchived,
+        classType: c.classType === 'final' || c.classType === 'non_final' ? (c.classType as SchoolClassType) : undefined,
+      }));
       this.state.sections = data.sections || [];
       this.state.subjects = data.subjects || [];
       this.state.students = (data.students || []).map((s: any) => ({
@@ -928,6 +933,7 @@ export class LocalStorageEngine {
       id,
       name: (c.name || '').trim(),
       stage: c.stage || 'إعدادي',
+      classType: c.classType === 'final' || c.classType === 'non_final' ? c.classType : undefined,
       order: c.order || (this.state.classes.length + 1),
       academicYearId: c.academicYearId || currentYear?.id || '',
       isArchived: false,
@@ -986,6 +992,7 @@ export class LocalStorageEngine {
           id: newClassId,
           name: srcClass.name.trim(),
           stage: srcClass.stage,
+          classType: srcClass.classType,
           order: srcClass.order,
           academicYearId: targetYearId,
           isArchived: false,
@@ -1291,6 +1298,7 @@ export class LocalStorageEngine {
           id: newClassId,
           name: sClass.name,
           stage: sClass.stage,
+          classType: sClass.classType,
           order: sClass.order,
           academicYearId: targetYearId,
           isArchived: false,

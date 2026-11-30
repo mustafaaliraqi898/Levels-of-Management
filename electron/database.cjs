@@ -226,7 +226,8 @@ async function initDb() {
     stage TEXT,
     "order" INTEGER,
     academicYearId TEXT,
-    isArchived INTEGER DEFAULT 0
+    isArchived INTEGER DEFAULT 0,
+    classType TEXT
   )`);
 
   await run(`CREATE TABLE IF NOT EXISTS sections (
@@ -380,6 +381,9 @@ async function initDb() {
     }
     if (!classCols.some(r => r.name === 'isArchived')) {
       await run("ALTER TABLE classes ADD COLUMN isArchived INTEGER DEFAULT 0;");
+    }
+    if (!classCols.some(r => r.name === 'classType')) {
+      await run("ALTER TABLE classes ADD COLUMN classType TEXT;");
     }
   }
 
@@ -894,8 +898,8 @@ const dbActions = {
 
   upsertYear: (y) => run('INSERT OR REPLACE INTO academic_years (id, name, isCurrent) VALUES (?, ?, ?)', [y.id, y.name, y.isCurrent ? 1 : 0]),
 
-  upsertClass: (c) => run('INSERT OR REPLACE INTO classes (id, name, stage, "order", academicYearId, isArchived) VALUES (?, ?, ?, ?, ?, ?)', 
-    [c.id, c.name, c.stage, c.order, c.academicYearId || null, c.isArchived ? 1 : 0]),
+  upsertClass: (c) => run('INSERT OR REPLACE INTO classes (id, name, stage, "order", academicYearId, isArchived, classType) VALUES (?, ?, ?, ?, ?, ?, ?)', 
+    [c.id, c.name, c.stage, c.order, c.academicYearId || null, c.isArchived ? 1 : 0, c.classType || null]),
 
   deleteClassCascade: async (classId) => {
     return new Promise((resolve, reject) => {

@@ -22,10 +22,13 @@ export interface AcademicYear {
   isCurrent: boolean;
 }
 
+export type SchoolClassType = 'non_final' | 'final'; // 'non_final' (صف غير منتهي) | 'final' (صف منتهي)
+
 export interface SchoolClass {
   id: string;
   name: string; // e.g., "الخامس العلمي"
   stage: string; // "إعدادي", "متوسط", "ابتدائي"
+  classType?: SchoolClassType; // نوع الصف الدراسي: صف غير منتهي أو صف منتهي
   order: number;
   academicYearId?: string; // العام الدراسي التابع له الصف
   isArchived?: boolean; // هل الصف مؤرشف/مغلق للمحافظة على سجلاته التاريخية
