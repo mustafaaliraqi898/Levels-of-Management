@@ -48,9 +48,17 @@ export const DEFAULT_CERTIFICATE_CONFIG: CertificateTemplateConfig = {
 
 export const DEFAULT_STUDENT_CARD_TEMPLATE: StudentCardTemplateConfig = {
   elements: [],
+  designMarginsMm: { top: 0, right: 0, bottom: 0, left: 0 },
   headerHeightPercent: 25,
   footerHeightPercent: 20,
-  tableHeaderBgColor: '#F1F5F9',
+  tableHeaderBgColor: '#E1F2F7',
+  tableHeaderTextColor: '#0F172A',
+  tableConfig: {
+    bodyRowHeightMode: 'auto',
+    headerTextWrap: true,
+    tableWidthPercent: 100,
+    tableHorizontalAlign: 'center',
+  },
   version: 1,
 };
 
@@ -67,6 +75,7 @@ export interface DatabaseState {
   decisionGrants?: Record<string, DecisionGrantRecord>;
   certificateTemplate?: CertificateTemplateConfig;
   studentCardTemplate?: StudentCardTemplateConfig;
+  adminCardTemplate?: StudentCardTemplateConfig;
   users?: UserAccount[];
   promotionLogs?: StudentPromotionBatchLog[];
   version: string;
@@ -369,6 +378,15 @@ export class LocalStorageEngine {
           } catch (e) {
             console.warn('Failed parsing student_card_template from SQLite', e);
           }
+        } else if (row.key === 'admin_card_template') {
+          try {
+            const parsed = JSON.parse(row.value);
+            if (parsed && Array.isArray(parsed.elements)) {
+              this.state.adminCardTemplate = parsed;
+            }
+          } catch (e) {
+            console.warn('Failed parsing admin_card_template from SQLite', e);
+          }
         }
       });
 
@@ -451,6 +469,9 @@ export class LocalStorageEngine {
       }
       if (state.studentCardTemplate) {
         await db.saveSettings('student_card_template', state.studentCardTemplate);
+      }
+      if (state.adminCardTemplate) {
+        await db.saveSettings('admin_card_template', state.adminCardTemplate);
       }
       for (const l of state.promotionLogs || []) await db.upsertPromotionLog(l);
     } catch (e) {
@@ -1618,6 +1639,16 @@ export class LocalStorageEngine {
       this.state.studentCardTemplate = JSON.parse(JSON.stringify(DEFAULT_STUDENT_CARD_TEMPLATE));
     }
     const copy: StudentCardTemplateConfig = JSON.parse(JSON.stringify(this.state.studentCardTemplate));
+    const clampMargin = (val: unknown) =>
+      typeof val === 'number' && Number.isFinite(val)
+        ? Math.max(0, Math.min(25, Math.round(val * 10) / 10))
+        : 0;
+    copy.designMarginsMm = {
+      top: clampMargin(copy.designMarginsMm?.top),
+      right: clampMargin(copy.designMarginsMm?.right),
+      bottom: clampMargin(copy.designMarginsMm?.bottom),
+      left: clampMargin(copy.designMarginsMm?.left),
+    };
     if (typeof copy.headerHeightPercent !== 'number' || !Number.isFinite(copy.headerHeightPercent)) {
       copy.headerHeightPercent = 25;
     }
@@ -1625,7 +1656,35 @@ export class LocalStorageEngine {
       copy.footerHeightPercent = 20;
     }
     if (!copy.tableHeaderBgColor) {
-      copy.tableHeaderBgColor = '#F1F5F9';
+      copy.tableHeaderBgColor = '#E1F2F7';
+    }
+    if (!copy.tableHeaderTextColor) {
+      copy.tableHeaderTextColor = '#0F172A';
+    }
+    if (!copy.tableConfig || typeof copy.tableConfig !== 'object') {
+      copy.tableConfig = {
+        bodyRowHeightMode: 'auto',
+        headerTextWrap: true,
+        tableWidthPercent: 100,
+        tableHorizontalAlign: 'center',
+      };
+    } else {
+      if (copy.tableConfig.headerTextWrap === undefined) {
+        copy.tableConfig.headerTextWrap = true;
+      }
+      if (
+        typeof copy.tableConfig.tableWidthPercent !== 'number' ||
+        !Number.isFinite(copy.tableConfig.tableWidthPercent)
+      ) {
+        copy.tableConfig.tableWidthPercent = 100;
+      }
+      if (
+        copy.tableConfig.tableHorizontalAlign !== 'center' &&
+        copy.tableConfig.tableHorizontalAlign !== 'right' &&
+        copy.tableConfig.tableHorizontalAlign !== 'left'
+      ) {
+        copy.tableConfig.tableHorizontalAlign = 'center';
+      }
     }
     return copy;
   }
@@ -1635,8 +1694,21 @@ export class LocalStorageEngine {
     if (!perm.allowed) {
       return { success: false, error: perm.error || 'ليس لديك صلاحية لحفظ تصميم بطاقة الدرجات' };
     }
+    const clampMargin = (val: unknown) =>
+      typeof val === 'number' && Number.isFinite(val)
+        ? Math.max(0, Math.min(25, Math.round(val * 10) / 10))
+        : 0;
+    const cleanTableConfig = config.tableConfig
+      ? JSON.parse(JSON.stringify(config.tableConfig))
+      : { bodyRowHeightMode: 'auto' as const, tableWidthPercent: 100, tableHorizontalAlign: 'center' as const };
     const cleanConfig: StudentCardTemplateConfig = {
       elements: JSON.parse(JSON.stringify(config.elements || [])),
+      designMarginsMm: {
+        top: clampMargin(config.designMarginsMm?.top),
+        right: clampMargin(config.designMarginsMm?.right),
+        bottom: clampMargin(config.designMarginsMm?.bottom),
+        left: clampMargin(config.designMarginsMm?.left),
+      },
       headerHeightPercent:
         typeof config.headerHeightPercent === 'number' && Number.isFinite(config.headerHeightPercent)
           ? config.headerHeightPercent
@@ -1645,7 +1717,9 @@ export class LocalStorageEngine {
         typeof config.footerHeightPercent === 'number' && Number.isFinite(config.footerHeightPercent)
           ? config.footerHeightPercent
           : 20,
-      tableHeaderBgColor: config.tableHeaderBgColor?.trim() || '#F1F5F9',
+      tableHeaderBgColor: config.tableHeaderBgColor?.trim() || '#E1F2F7',
+      tableHeaderTextColor: config.tableHeaderTextColor?.trim() || '#0F172A',
+      tableConfig: cleanTableConfig,
       lastUpdated: new Date().toISOString(),
       version: config.version || 1,
     };
@@ -1663,6 +1737,113 @@ export class LocalStorageEngine {
   public async resetStudentCardTemplate(): Promise<StudentCardTemplateConfig> {
     const empty: StudentCardTemplateConfig = JSON.parse(JSON.stringify(DEFAULT_STUDENT_CARD_TEMPLATE));
     this.state.studentCardTemplate = empty;
+    await this.notify(true);
+    return JSON.parse(JSON.stringify(empty));
+  }
+
+  public getAdminCardTemplate(): StudentCardTemplateConfig {
+    if (!this.state.adminCardTemplate || !Array.isArray(this.state.adminCardTemplate.elements)) {
+      this.state.adminCardTemplate = JSON.parse(JSON.stringify(DEFAULT_STUDENT_CARD_TEMPLATE));
+    }
+    const copy: StudentCardTemplateConfig = JSON.parse(JSON.stringify(this.state.adminCardTemplate));
+    const clampMargin = (val: unknown) =>
+      typeof val === 'number' && Number.isFinite(val)
+        ? Math.max(0, Math.min(25, Math.round(val * 10) / 10))
+        : 0;
+    copy.designMarginsMm = {
+      top: clampMargin(copy.designMarginsMm?.top),
+      right: clampMargin(copy.designMarginsMm?.right),
+      bottom: clampMargin(copy.designMarginsMm?.bottom),
+      left: clampMargin(copy.designMarginsMm?.left),
+    };
+    if (typeof copy.headerHeightPercent !== 'number' || !Number.isFinite(copy.headerHeightPercent)) {
+      copy.headerHeightPercent = 25;
+    }
+    if (typeof copy.footerHeightPercent !== 'number' || !Number.isFinite(copy.footerHeightPercent)) {
+      copy.footerHeightPercent = 20;
+    }
+    if (!copy.tableHeaderBgColor) {
+      copy.tableHeaderBgColor = '#E1F2F7';
+    }
+    if (!copy.tableHeaderTextColor) {
+      copy.tableHeaderTextColor = '#0F172A';
+    }
+    if (!copy.tableConfig || typeof copy.tableConfig !== 'object') {
+      copy.tableConfig = {
+        bodyRowHeightMode: 'auto',
+        headerTextWrap: true,
+        tableWidthPercent: 100,
+        tableHorizontalAlign: 'center',
+      };
+    } else {
+      if (copy.tableConfig.headerTextWrap === undefined) {
+        copy.tableConfig.headerTextWrap = true;
+      }
+      if (
+        typeof copy.tableConfig.tableWidthPercent !== 'number' ||
+        !Number.isFinite(copy.tableConfig.tableWidthPercent)
+      ) {
+        copy.tableConfig.tableWidthPercent = 100;
+      }
+      if (
+        copy.tableConfig.tableHorizontalAlign !== 'center' &&
+        copy.tableConfig.tableHorizontalAlign !== 'right' &&
+        copy.tableConfig.tableHorizontalAlign !== 'left'
+      ) {
+        copy.tableConfig.tableHorizontalAlign = 'center';
+      }
+    }
+    return copy;
+  }
+
+  public async saveAdminCardTemplate(config: StudentCardTemplateConfig): Promise<{ success: boolean; error?: string }> {
+    const perm = this.checkWritePermission();
+    if (!perm.allowed) {
+      return { success: false, error: perm.error || 'ليس لديك صلاحية لحفظ تصميم بطاقة درجات الإدارة' };
+    }
+    const clampMargin = (val: unknown) =>
+      typeof val === 'number' && Number.isFinite(val)
+        ? Math.max(0, Math.min(25, Math.round(val * 10) / 10))
+        : 0;
+    const cleanTableConfig = config.tableConfig
+      ? JSON.parse(JSON.stringify(config.tableConfig))
+      : { bodyRowHeightMode: 'auto' as const, tableWidthPercent: 100, tableHorizontalAlign: 'center' as const };
+    const cleanConfig: StudentCardTemplateConfig = {
+      elements: JSON.parse(JSON.stringify(config.elements || [])),
+      designMarginsMm: {
+        top: clampMargin(config.designMarginsMm?.top),
+        right: clampMargin(config.designMarginsMm?.right),
+        bottom: clampMargin(config.designMarginsMm?.bottom),
+        left: clampMargin(config.designMarginsMm?.left),
+      },
+      headerHeightPercent:
+        typeof config.headerHeightPercent === 'number' && Number.isFinite(config.headerHeightPercent)
+          ? config.headerHeightPercent
+          : 25,
+      footerHeightPercent:
+        typeof config.footerHeightPercent === 'number' && Number.isFinite(config.footerHeightPercent)
+          ? config.footerHeightPercent
+          : 20,
+      tableHeaderBgColor: config.tableHeaderBgColor?.trim() || '#E1F2F7',
+      tableHeaderTextColor: config.tableHeaderTextColor?.trim() || '#0F172A',
+      tableConfig: cleanTableConfig,
+      lastUpdated: new Date().toISOString(),
+      version: config.version || 1,
+    };
+    const prev = this.state.adminCardTemplate;
+    this.state.adminCardTemplate = cleanConfig;
+    try {
+      await this.notify(true);
+      return { success: true };
+    } catch (err: any) {
+      this.state.adminCardTemplate = prev;
+      return { success: false, error: err?.message || 'فشل حفظ تصميم بطاقة درجات الإدارة' };
+    }
+  }
+
+  public async resetAdminCardTemplate(): Promise<StudentCardTemplateConfig> {
+    const empty: StudentCardTemplateConfig = JSON.parse(JSON.stringify(DEFAULT_STUDENT_CARD_TEMPLATE));
+    this.state.adminCardTemplate = empty;
     await this.notify(true);
     return JSON.parse(JSON.stringify(empty));
   }

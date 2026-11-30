@@ -136,6 +136,75 @@ function runPrintTests() {
     assert(studentCardHtml.includes('الدروس') && studentCardHtml.includes('الدرجة النهائية'), 'وجود كامل أعمدة جدول درجات الطالب الفردية في الطباعة');
     assert(studentCardHtml.includes('الرياضيات') && studentCardHtml.includes('92'), 'تضمين أسماء المواد ودرجات الطالب داخل المستند المعزول للطباعة');
     assert(studentCardHtml.includes('الحالة النهائية للطالب: ناجح'), 'ظهور ملخص الحالة النهائية والتوقيع الرسمي مع جدول الدرجات');
+
+    // Test 3: Single Student Card sheet with no hardcoded outer border, zero-margin edge-to-edge @page support & custom table width frame
+    const zeroMarginAttrs: Record<string, string> = {
+      'data-margin-top-mm': '0',
+      'data-margin-right-mm': '0',
+      'data-margin-bottom-mm': '0',
+      'data-margin-left-mm': '0',
+    };
+    const fakeSingleSheetEdgeToEdge = {
+      classList: { contains: (cls: string) => cls === 'student-grade-card-sheet' },
+      getAttribute: (attr: string) => zeroMarginAttrs[attr] ?? null,
+      cloneNode: () => ({
+        style: {},
+        classList: {
+          contains: (cls: string) => cls === 'student-grade-card-sheet',
+          remove: () => {},
+        },
+        querySelectorAll: () => [],
+        outerHTML:
+          '<div class="student-grade-card-sheet" data-margin-top-mm="0" data-margin-right-mm="0" data-margin-bottom-mm="0" data-margin-left-mm="0"><div class="student-card-table-frame" style="width:75%;margin-left:auto;margin-right:auto"><table></table></div></div>',
+      }),
+      querySelectorAll: () => [],
+    } as any;
+
+    const singleEdgeToEdgeHtml = buildIsolatedReportHtml(fakeSingleSheetEdgeToEdge, false, 'A5');
+    assert(
+      singleEdgeToEdgeHtml.includes('.student-grade-card-sheet') &&
+        singleEdgeToEdgeHtml.includes('border: none !important;') &&
+        !singleEdgeToEdgeHtml.includes('border: 2px solid #C5A15A'),
+      'عدم فرض أي إطار خارجي ثابت في الطباعة وملف PDF عند غياب عنصر الإطار الحر'
+    );
+    assert(
+      singleEdgeToEdgeHtml.includes('margin: 0mm 0mm 0mm 0mm !important;'),
+      'دعم الهوامش الصفرية للطباعة حتى حواف الورقة عند ضبط هوامش البطاقة على 0 مم'
+    );
+    assert(
+      singleEdgeToEdgeHtml.includes('student-card-table-frame') &&
+        singleEdgeToEdgeHtml.includes('width:75%'),
+      'المحافظة على عرض ومحاذاة إطار جدول الدرجات داخل البطاقة عند الطباعة'
+    );
+
+    // Test 4: Batch Multi-Page Student Cards with custom zero margins & no forced border
+    const mockBatchSheetNode = {
+      getAttribute: (attr: string) => zeroMarginAttrs[attr] ?? null,
+    };
+    const fakeBatchCardsElement = {
+      classList: { contains: (cls: string) => cls === 'student-grade-card-batch' },
+      cloneNode: () => ({
+        style: {},
+        classList: { contains: () => false, remove: () => {} },
+        querySelectorAll: () => [],
+        outerHTML:
+          '<div class="student-grade-card-batch"><div class="student-grade-card-batch-page"><div class="student-grade-card-sheet" data-margin-top-mm="0" data-margin-right-mm="0" data-margin-bottom-mm="0" data-margin-left-mm="0"></div></div><div class="student-grade-card-batch-page"><div class="student-grade-card-sheet" data-margin-top-mm="0" data-margin-right-mm="0" data-margin-bottom-mm="0" data-margin-left-mm="0"></div></div></div>',
+      }),
+      querySelectorAll: (sel: string) =>
+        sel === '.student-grade-card-sheet' ? [mockBatchSheetNode, mockBatchSheetNode] : [],
+    } as any;
+
+    const batchHtml = buildIsolatedReportHtml(fakeBatchCardsElement, false, 'A5');
+    assert(
+      batchHtml.includes('page-break-after: always !important') &&
+        batchHtml.includes('overflow: visible !important'),
+      'فصل بطاقات جميع الطلاب إلى صفحات مستقلة عند التصدير الجماعي'
+    );
+    assert(
+      batchHtml.includes('border: none !important;') &&
+        batchHtml.includes('margin: 0mm 0mm 0mm 0mm !important;'),
+      'تطبيق التصميم الحر والهوامش المحددة بدون إطار مفروض على جميع بطاقات التصدير الجماعي'
+    );
   }
 
   console.log('--------------------------------------------------');

@@ -251,10 +251,20 @@ export function buildIsolatedReportHtml(
   const orientation = landscape ? 'landscape' : 'portrait';
   const { spec, marginMm } = getPaperDimensionsMm(pageSize, landscape);
 
-  const isFullPageSheet = Boolean(
-    element.classList?.contains?.('student-grade-card-sheet') ||
-      element.querySelectorAll?.('.student-grade-card-sheet')?.length
+  const sheetNodes = element.querySelectorAll
+    ? Array.from(element.querySelectorAll('.student-grade-card-sheet'))
+    : [];
+  const isBatchCards = Boolean(
+    element.classList?.contains?.('student-grade-card-batch') ||
+      (element.querySelector && element.querySelector('.student-grade-card-batch')) ||
+      sheetNodes.length > 1
   );
+  const isFullPageSheet =
+    !isBatchCards &&
+    Boolean(
+      element.classList?.contains?.('student-grade-card-sheet') ||
+        sheetNodes.length === 1
+    );
 
   // 2. Clone the report element and strip preview-specific scaling & shadows
   const clone = element.cloneNode(true) as HTMLElement;
@@ -274,6 +284,11 @@ export function buildIsolatedReportHtml(
     clone.style.flex = '1 1 0%';
     clone.style.display = 'flex';
     clone.style.flexDirection = 'column';
+  } else if (isBatchCards) {
+    clone.style.minHeight = 'auto';
+    clone.style.height = 'auto';
+    clone.style.display = 'block';
+    clone.style.background = 'transparent';
   } else {
     clone.style.minHeight = 'auto';
   }
@@ -325,7 +340,89 @@ export function buildIsolatedReportHtml(
     }
   });
 
-  const fullPageSheetCss = isFullPageSheet
+  const firstCardSheet = element.classList?.contains?.('student-grade-card-sheet')
+    ? element
+    : sheetNodes[0] || null;
+  const parseSheetMarginMm = (attr: string, fallback: number): number => {
+    const raw =
+      firstCardSheet && typeof (firstCardSheet as HTMLElement).getAttribute === 'function'
+        ? (firstCardSheet as HTMLElement).getAttribute(attr)
+        : null;
+    if (raw === null || raw === '') return fallback;
+    const parsed = parseFloat(raw);
+    return Number.isFinite(parsed) && parsed >= 0 && parsed <= 25 ? parsed : fallback;
+  };
+  const hasCustomCardMargins = Boolean(
+    firstCardSheet &&
+      typeof (firstCardSheet as HTMLElement).getAttribute === 'function' &&
+      (firstCardSheet as HTMLElement).getAttribute('data-margin-top-mm') !== null
+  );
+  const pageMarginTopMm = hasCustomCardMargins ? parseSheetMarginMm('data-margin-top-mm', 0) : marginMm;
+  const pageMarginRightMm = hasCustomCardMargins ? parseSheetMarginMm('data-margin-right-mm', 0) : marginMm;
+  const pageMarginBottomMm = hasCustomCardMargins ? parseSheetMarginMm('data-margin-bottom-mm', 0) : marginMm;
+  const pageMarginLeftMm = hasCustomCardMargins ? parseSheetMarginMm('data-margin-left-mm', 0) : marginMm;
+
+  const { heightMm } = getPaperDimensionsMm(pageSize, landscape);
+  const printableBatchPageHeightMm = Math.max(
+    40,
+    Math.round((heightMm - pageMarginTopMm - pageMarginBottomMm - 0.5) * 10) / 10
+  );
+
+  const fullPageSheetCss = isBatchCards
+    ? `
+    html, body {
+      height: auto !important;
+      min-height: 100% !important;
+      max-height: none !important;
+      overflow: visible !important;
+    }
+    .print-isolated-sheet {
+      width: 100% !important;
+      height: auto !important;
+      min-height: 0 !important;
+      display: block !important;
+      overflow: visible !important;
+    }
+    .student-grade-card-batch {
+      width: 100% !important;
+      display: block !important;
+      gap: 0 !important;
+    }
+    .student-grade-card-batch-page {
+      width: 100% !important;
+      height: ${printableBatchPageHeightMm}mm !important;
+      min-height: ${printableBatchPageHeightMm}mm !important;
+      max-height: ${printableBatchPageHeightMm}mm !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      border: none !important;
+      box-shadow: none !important;
+      border-radius: 0 !important;
+      background: #ffffff !important;
+      display: flex !important;
+      flex-direction: column !important;
+      overflow: hidden !important;
+      page-break-inside: avoid !important;
+      break-inside: avoid !important;
+      page-break-after: always !important;
+      break-after: page !important;
+    }
+    .student-grade-card-batch-page:last-child {
+      page-break-after: auto !important;
+      break-after: auto !important;
+    }
+    .student-grade-card-sheet {
+      flex: 1 1 0% !important;
+      width: 100% !important;
+      height: 100% !important;
+      min-height: 0 !important;
+      border: none !important;
+      border-radius: 0 !important;
+      background: #ffffff !important;
+      box-shadow: none !important;
+    }
+    `
+    : isFullPageSheet
     ? `
     html, body {
       height: 100% !important;
@@ -350,7 +447,7 @@ export function buildIsolatedReportHtml(
       width: 100% !important;
       height: 100% !important;
       min-height: 0 !important;
-      border: 2px solid #C5A15A !important;
+      border: none !important;
       border-radius: 0 !important;
       background: #ffffff !important;
       box-shadow: none !important;
@@ -380,7 +477,7 @@ export function buildIsolatedReportHtml(
   <style>
     @page {
       size: ${spec.cssSize} ${orientation} !important;
-      margin: ${marginMm}mm !important;
+      margin: ${pageMarginTopMm}mm ${pageMarginRightMm}mm ${pageMarginBottomMm}mm ${pageMarginLeftMm}mm !important;
     }
     *, *::before, *::after {
       -webkit-print-color-adjust: exact !important;
@@ -559,6 +656,16 @@ export async function executePrint(
   // 4. Electron IPC Printing
   if (isElectron()) {
     try {
+      const sheetEl = options.element
+        ? options.element.classList?.contains?.('student-grade-card-sheet')
+          ? options.element
+          : options.element.querySelector?.('.student-grade-card-sheet')
+        : null;
+      const hasCustomCardMargins = Boolean(
+        sheetEl &&
+          typeof sheetEl.getAttribute === 'function' &&
+          sheetEl.getAttribute('data-margin-top-mm') !== null
+      );
       const result = await window.electronAPI!.print.printDocument({
         silent: options.silent || false,
         deviceName: options.deviceName || '',
@@ -567,7 +674,7 @@ export async function executePrint(
         pageSize,
         copies: options.copies || 1,
         margins: {
-          marginType: 'printableArea',
+          marginType: hasCustomCardMargins ? 'none' : 'printableArea',
         },
         html: isolatedHtml,
       });

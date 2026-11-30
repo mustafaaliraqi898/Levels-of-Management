@@ -37,6 +37,8 @@ interface PrintPreviewModalProps {
   availablePageSizes?: PaperSize[];
   showPageSizeSelector?: boolean;
   suggestedFileName?: string;
+  isBatchMultiPage?: boolean;
+  customPaddingMm?: { top: number; right: number; bottom: number; left: number };
   children: React.ReactNode;
 }
 
@@ -54,6 +56,8 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
   availablePageSizes = ['A5', 'A4'],
   showPageSizeSelector = true,
   suggestedFileName,
+  isBatchMultiPage = false,
+  customPaddingMm,
   children,
 }) => {
   const [internalOrientation, setInternalOrientation] = useState<'landscape' | 'portrait'>(defaultOrientation);
@@ -431,13 +435,21 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
           ref={paperRef}
           style={{
             width: `${paperDims.widthMm}mm`,
-            minHeight: `${paperDims.heightMm}mm`,
-            padding: `${paperDims.previewPaddingMm}mm`,
+            minHeight: isBatchMultiPage ? 'auto' : `${paperDims.heightMm}mm`,
+            padding: isBatchMultiPage
+              ? 0
+              : customPaddingMm
+              ? `${customPaddingMm.top}mm ${customPaddingMm.right}mm ${customPaddingMm.bottom}mm ${customPaddingMm.left}mm`
+              : `${paperDims.previewPaddingMm}mm`,
             transform: `scale(${zoom})`,
             transformOrigin: 'top center',
             transition: 'transform 0.15s ease-out, width 0.2s ease-in-out, min-height 0.2s ease-in-out',
           }}
-          className="printable-paper-sheet bg-white text-slate-950 rounded-xs shadow-[0_20px_50px_rgba(15,23,42,0.18)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.65)] font-sans select-text border border-slate-300 transition-all print:transform-none print:shadow-none print:border-none print:m-0 print:p-0 print:w-full print:rounded-none flex flex-col"
+          className={
+            isBatchMultiPage
+              ? 'printable-paper-sheet bg-transparent text-slate-950 font-sans select-text transition-all print:transform-none print:shadow-none print:border-none print:m-0 print:p-0 print:w-full flex flex-col'
+              : 'printable-paper-sheet bg-white text-slate-950 rounded-xs shadow-[0_20px_50px_rgba(15,23,42,0.18)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.65)] font-sans select-text border border-slate-300 transition-all print:transform-none print:shadow-none print:border-none print:m-0 print:p-0 print:w-full print:rounded-none flex flex-col'
+          }
           dir="rtl"
         >
           {children}

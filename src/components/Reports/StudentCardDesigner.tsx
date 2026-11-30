@@ -1,15 +1,22 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
   AppSettings,
+  ExportedStudentCardTemplateFile,
+  GradeRecord,
   PaperSize,
   Student,
+  StudentCardDesignMarginsMm,
   StudentCardDynamicField,
   StudentCardElement,
   StudentCardFillMode,
   StudentCardGradientConfig,
   StudentCardGradientStop,
+  StudentCardTableColumnKey,
+  StudentCardTableConfig,
   StudentCardTemplateConfig,
   StudentCardZone,
+  StudentComprehensiveEvaluation,
+  Subject,
 } from '../../types';
 import { db } from '../../services/storage';
 import { getPaperDimensionsMm } from '../../services/printService';
@@ -21,15 +28,22 @@ import {
   DEFAULT_FOOTER_HEIGHT_PERCENT,
   DEFAULT_HEADER_HEIGHT_PERCENT,
   DEFAULT_RECT_GRADIENT,
+  DEFAULT_TABLE_HEADER_BG_COLOR,
+  DEFAULT_TABLE_HEADER_HEIGHT_MM,
+  DEFAULT_TABLE_HEADER_TEXT_COLOR,
   DYNAMIC_FIELD_METADATA,
   MIN_FOOTER_HEIGHT_PERCENT,
   MIN_HEADER_HEIGHT_PERCENT,
   MIN_MIDDLE_HEIGHT_PERCENT,
   ResizeHandleDirection,
+  STUDENT_CARD_TABLE_COLUMNS,
   StudentCardCanvas,
   buildGradientCss,
+  getDefaultColumnWidthsForPaper,
   resolveCardZoneHeights,
+  resolveStudentCardDesignMargins,
   resolveStudentCardDynamicValue,
+  resolveStudentCardTableMetrics,
   resolveTextWithDynamicTokens,
 } from './StudentCardCanvas';
 import {
@@ -61,9 +75,18 @@ import {
   RefreshCw,
   Search,
   ChevronDown,
+  ChevronUp,
   Layers,
   Grid,
   ArrowRight,
+  SlidersHorizontal,
+  Download,
+  Upload,
+  AlertTriangle,
+  X,
+  ClipboardCheck,
+  Users,
+  Frame,
 } from 'lucide-react';
 
 interface StudentCardDesignerProps {
@@ -78,7 +101,19 @@ interface StudentCardDesignerProps {
   onSaved?: (config: StudentCardTemplateConfig) => void;
   onLiveConfigChange?: (config: StudentCardTemplateConfig) => void;
   onOpenPrintPreview?: () => void;
+  onOpenBatchExport?: () => void;
   onExitEditor?: () => void;
+  subjects?: Subject[];
+  grades?: Record<string, GradeRecord>;
+  evaluation?: StudentComprehensiveEvaluation | null;
+  gradesLoaded?: boolean;
+  onFetchGrades?: () => void;
+  onClearFetchedGrades?: () => void;
+  finalStatusSummary?: {
+    isGeneralExempt?: boolean;
+    finalStatusText?: string;
+    finalStatusBadgeClass?: string;
+  } | null;
 }
 
 const COLOR_SWATCHES = [
@@ -273,8 +308,10 @@ function adjustElementsForZoneHeights(
     const inferredZone: StudentCardZone =
       el.zone || (el.y >= oldFooterTop - 0.5 ? 'footer' : 'header');
 
-    // Keep full-sheet decorative rectangles/lines intact without squishing
-    const isFullSheetSpan = el.type === 'shape' && el.height > Math.max(oldHeader, oldFooter) + 15;
+    // Keep frame elements and full-sheet decorative shapes intact without squishing
+    const isFullSheetSpan =
+      el.type === 'shape' &&
+      (el.shapeKind === 'frame' || el.height > Math.max(oldHeader, oldFooter) + 15);
     if (isFullSheetSpan) {
       return el;
     }
@@ -336,9 +373,262 @@ function getElementSummaryLabel(el: StudentCardElement): string {
     if (el.shapeKind === 'line') {
       return el.lineOrientation === 'vertical' ? 'خط عمودي' : 'خط أفقي';
     }
-    return 'مستطيل / إطار';
+    if (el.shapeKind === 'frame') {
+      return 'إطار حر';
+    }
+    return 'مستطيل / شكل';
   }
   return 'عنصر';
+}
+
+const VALID_CARD_ELEMENT_TYPES = new Set(['text', 'dynamic', 'logo', 'shape']);
+
+async function resolveExportLogoDataUrl(src?: string): Promise<string | undefined> {
+  if (!src || typeof src !== 'string') return undefined;
+  const trimmed = src.trim();
+  if (!trimmed) return undefined;
+  if (trimmed.startsWith('data:image/')) return trimmed;
+  try {
+    const response = await fetch(trimmed);
+    if (!response.ok) return undefined;
+    const blob = await response.blob();
+    return await new Promise<string | undefined>((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        resolve(typeof reader.result === 'string' ? reader.result : undefined);
+      };
+      reader.onerror = () => resolve(undefined);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return undefined;
+  }
+}
+
+function collectTemplateFonts(cfg: StudentCardTemplateConfig): string[] {
+  const seen = new Set<string>();
+  const fonts: string[] = [];
+  for (const el of cfg.elements || []) {
+    if ((el.type === 'text' || el.type === 'dynamic') && el.fontFamily) {
+      const name = el.fontFamily.trim();
+      if (name && !seen.has(name.toLowerCase())) {
+        seen.add(name.toLowerCase());
+        fonts.push(name);
+      }
+    }
+  }
+  const tableFont = cfg.tableConfig?.tableFontFamily?.trim();
+  if (tableFont && !seen.has(tableFont.toLowerCase())) {
+    seen.add(tableFont.toLowerCase());
+    fonts.push(tableFont);
+  }
+  return fonts;
+}
+
+function pickArabicFallbackFont(installedFonts: string[]): string {
+  const preferred = ['Cairo', 'Tajawal', 'Amiri', 'Noto Sans Arabic', 'Arial', 'Tahoma', 'Segoe UI'];
+  const lowerMap = new Map(installedFonts.map((f) => [f.toLowerCase(), f]));
+  for (const candidate of preferred) {
+    const match = lowerMap.get(candidate.toLowerCase());
+    if (match) return match;
+  }
+  return installedFonts[0] || 'Cairo';
+}
+
+function parseAndValidateTemplateFile(
+  rawText: string
+): { ok: true; file: ExportedStudentCardTemplateFile } | { ok: false; error: string } {
+  let parsed: any;
+  try {
+    parsed = JSON.parse(rawText);
+  } catch {
+    return {
+      ok: false,
+      error: 'ملف القالب غير صالح أو تالف (تعذر قراءة صيغة JSON).',
+    };
+  }
+
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return {
+      ok: false,
+      error: 'بنية الملف غير صالحة ولا تمثل قالب بطاقة درجات.',
+    };
+  }
+
+  if (parsed.appType !== 'school-grades-manager-student-card-template') {
+    return {
+      ok: false,
+      error: 'هذا الملف ليس ملف تصميم بطاقة درجات مُصدّراً من هذا البرنامج.',
+    };
+  }
+
+  if (typeof parsed.formatVersion !== 'number' || parsed.formatVersion > 1) {
+    return {
+      ok: false,
+      error: 'إصدار ملف التصميم غير مدعوم في هذه النسخة من البرنامج.',
+    };
+  }
+
+  const tc = parsed.templateConfig;
+  if (!tc || typeof tc !== 'object' || !Array.isArray(tc.elements)) {
+    return {
+      ok: false,
+      error: 'ملف القالب غير مكتمل: قائمة عناصر التصميم مفقودة أو غير صالحة.',
+    };
+  }
+
+  const sanitizedElements: StudentCardElement[] = [];
+  for (let i = 0; i < tc.elements.length; i++) {
+    const el = tc.elements[i];
+    if (
+      !el ||
+      typeof el !== 'object' ||
+      typeof el.id !== 'string' ||
+      !VALID_CARD_ELEMENT_TYPES.has(el.type) ||
+      typeof el.x !== 'number' ||
+      !Number.isFinite(el.x) ||
+      typeof el.y !== 'number' ||
+      !Number.isFinite(el.y) ||
+      typeof el.width !== 'number' ||
+      !Number.isFinite(el.width) ||
+      typeof el.height !== 'number' ||
+      !Number.isFinite(el.height)
+    ) {
+      return {
+        ok: false,
+        error: `العنصر رقم ${i + 1} داخل ملف التصميم تالف أو يحتوي على قيم غير صالحة.`,
+      };
+    }
+    const cleanEl: StudentCardElement = {
+      ...JSON.parse(JSON.stringify(el)),
+      zIndex: typeof el.zIndex === 'number' && Number.isFinite(el.zIndex) ? el.zIndex : i + 1,
+    };
+    sanitizedElements.push(cleanEl);
+  }
+
+  const resolvedZones = resolveCardZoneHeights({
+    headerHeightPercent: tc.headerHeightPercent,
+    footerHeightPercent: tc.footerHeightPercent,
+  });
+
+  const rawTable = tc.tableConfig && typeof tc.tableConfig === 'object' ? tc.tableConfig : {};
+  const cleanColWidths: Partial<Record<StudentCardTableColumnKey, number>> = {};
+  if (rawTable.columnWidthsMm && typeof rawTable.columnWidthsMm === 'object') {
+    for (const col of STUDENT_CARD_TABLE_COLUMNS) {
+      const val = rawTable.columnWidthsMm[col.key];
+      if (typeof val === 'number' && Number.isFinite(val)) {
+        cleanColWidths[col.key] = Math.max(col.minMm, Math.min(col.maxMm, Math.round(val * 10) / 10));
+      }
+    }
+  }
+
+  const cleanCustomRows: Record<string, number> = {};
+  if (rawTable.customRowHeightsMm && typeof rawTable.customRowHeightsMm === 'object') {
+    for (const [k, v] of Object.entries(rawTable.customRowHeightsMm)) {
+      if (typeof v === 'number' && Number.isFinite(v)) {
+        cleanCustomRows[k] = Math.max(3.5, Math.min(35, Math.round(v * 10) / 10));
+      }
+    }
+  }
+
+  const rawMargins =
+    tc.designMarginsMm && typeof tc.designMarginsMm === 'object' ? tc.designMarginsMm : {};
+  const clampImportedMargin = (val: unknown) =>
+    typeof val === 'number' && Number.isFinite(val)
+      ? Math.max(0, Math.min(25, Math.round(val * 10) / 10))
+      : 0;
+
+  const sanitizedConfig: StudentCardTemplateConfig = {
+    elements: sanitizedElements,
+    designMarginsMm: {
+      top: clampImportedMargin(rawMargins.top),
+      right: clampImportedMargin(rawMargins.right),
+      bottom: clampImportedMargin(rawMargins.bottom),
+      left: clampImportedMargin(rawMargins.left),
+    },
+    headerHeightPercent: resolvedZones.headerHeightPercent,
+    footerHeightPercent: resolvedZones.footerHeightPercent,
+    tableHeaderBgColor:
+      typeof tc.tableHeaderBgColor === 'string' && tc.tableHeaderBgColor.trim()
+        ? tc.tableHeaderBgColor.trim()
+        : DEFAULT_TABLE_HEADER_BG_COLOR,
+    tableHeaderTextColor:
+      typeof tc.tableHeaderTextColor === 'string' && tc.tableHeaderTextColor.trim()
+        ? tc.tableHeaderTextColor.trim()
+        : DEFAULT_TABLE_HEADER_TEXT_COLOR,
+    tableConfig: {
+      columnWidthsMm: cleanColWidths,
+      tableWidthPercent:
+        typeof rawTable.tableWidthPercent === 'number' && Number.isFinite(rawTable.tableWidthPercent)
+          ? Math.max(40, Math.min(100, Math.round(rawTable.tableWidthPercent * 10) / 10))
+          : 100,
+      tableHorizontalAlign:
+        rawTable.tableHorizontalAlign === 'right' || rawTable.tableHorizontalAlign === 'left'
+          ? rawTable.tableHorizontalAlign
+          : 'center',
+      headerRowHeightMm:
+        typeof rawTable.headerRowHeightMm === 'number' && Number.isFinite(rawTable.headerRowHeightMm)
+          ? Math.max(8, Math.min(55, Math.round(rawTable.headerRowHeightMm * 10) / 10))
+          : DEFAULT_TABLE_HEADER_HEIGHT_MM,
+      headerTextWrap: typeof rawTable.headerTextWrap === 'boolean' ? rawTable.headerTextWrap : true,
+      tableFontFamily:
+        typeof rawTable.tableFontFamily === 'string' && rawTable.tableFontFamily.trim()
+          ? rawTable.tableFontFamily.trim()
+          : null,
+      tableBaseFontSizePt:
+        typeof rawTable.tableBaseFontSizePt === 'number' &&
+        Number.isFinite(rawTable.tableBaseFontSizePt)
+          ? Math.max(5.5, Math.min(14, Math.round(rawTable.tableBaseFontSizePt * 10) / 10))
+          : null,
+      headerFontSizePt:
+        typeof rawTable.headerFontSizePt === 'number' && Number.isFinite(rawTable.headerFontSizePt)
+          ? Math.max(5.5, Math.min(14, Math.round(rawTable.headerFontSizePt * 10) / 10))
+          : null,
+      subjectFontSizePt:
+        typeof rawTable.subjectFontSizePt === 'number' && Number.isFinite(rawTable.subjectFontSizePt)
+          ? Math.max(5.5, Math.min(16, Math.round(rawTable.subjectFontSizePt * 10) / 10))
+          : null,
+      gradeFontSizePt:
+        typeof rawTable.gradeFontSizePt === 'number' && Number.isFinite(rawTable.gradeFontSizePt)
+          ? Math.max(5.5, Math.min(16, Math.round(rawTable.gradeFontSizePt * 10) / 10))
+          : null,
+      notesFontSizePt:
+        typeof rawTable.notesFontSizePt === 'number' && Number.isFinite(rawTable.notesFontSizePt)
+          ? Math.max(5.5, Math.min(16, Math.round(rawTable.notesFontSizePt * 10) / 10))
+          : null,
+      bodyRowHeightMode: rawTable.bodyRowHeightMode === 'uniform' ? 'uniform' : 'auto',
+      uniformRowHeightMm:
+        typeof rawTable.uniformRowHeightMm === 'number' && Number.isFinite(rawTable.uniformRowHeightMm)
+          ? Math.max(3.5, Math.min(30, Math.round(rawTable.uniformRowHeightMm * 10) / 10))
+          : null,
+      customRowHeightsMm: cleanCustomRows,
+    },
+    version: 1,
+    lastUpdated: new Date().toISOString(),
+  };
+
+  const embeddedSchoolLogo =
+    typeof parsed.embeddedSchoolLogo === 'string' && parsed.embeddedSchoolLogo.startsWith('data:image/')
+      ? parsed.embeddedSchoolLogo
+      : undefined;
+
+  const requiredFonts = Array.isArray(parsed.requiredFonts)
+    ? parsed.requiredFonts.filter((f: unknown): f is string => typeof f === 'string' && f.trim().length > 0)
+    : collectTemplateFonts(sanitizedConfig);
+
+  return {
+    ok: true,
+    file: {
+      appType: 'school-grades-manager-student-card-template',
+      formatVersion: 1,
+      exportedAt: typeof parsed.exportedAt === 'string' ? parsed.exportedAt : new Date().toISOString(),
+      paperHint:
+        parsed.paperHint && typeof parsed.paperHint === 'object' ? parsed.paperHint : undefined,
+      requiredFonts,
+      embeddedSchoolLogo,
+      templateConfig: sanitizedConfig,
+    },
+  };
 }
 
 export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
@@ -353,7 +643,15 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
   onSaved,
   onLiveConfigChange,
   onOpenPrintPreview,
+  onOpenBatchExport,
   onExitEditor,
+  subjects,
+  grades,
+  evaluation,
+  gradesLoaded,
+  onFetchGrades,
+  onClearFetchedGrades,
+  finalStatusSummary,
 }) => {
   const [config, setConfig] = useState<StudentCardTemplateConfig>(() => {
     const base = JSON.parse(
@@ -367,12 +665,15 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
       )
     );
     const resolved = resolveCardZoneHeights(base);
+    const resolvedMargins = resolveStudentCardDesignMargins(base);
     return {
       ...base,
+      designMarginsMm: resolvedMargins,
       headerHeightPercent: resolved.headerHeightPercent,
       footerHeightPercent: resolved.footerHeightPercent,
     };
   });
+  const [equalFrameMarginMm, setEqualFrameMarginMm] = useState<string>('4');
   const [selectedId, setSelectedId] = useState<string | null>(
     () => initialConfig?.elements?.[0]?.id || null
   );
@@ -393,6 +694,18 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
   } | null>(null);
   const [confirmResetOpen, setConfirmResetOpen] = useState<boolean>(false);
 
+  // Export / Import state
+  const importFileInputRef = useRef<HTMLInputElement>(null);
+  const [isExporting, setIsExporting] = useState<boolean>(false);
+  const [pendingImport, setPendingImport] = useState<{
+    file: ExportedStudentCardTemplateFile;
+    fileName: string;
+    missingFonts: string[];
+    fallbackFont: string;
+    embeddedLogo?: string;
+    applyEmbeddedLogoToSettings: boolean;
+  } | null>(null);
+
   // Real installed device fonts
   const [deviceFonts, setDeviceFonts] = useState<string[]>([]);
   const [isLoadingFonts, setIsLoadingFonts] = useState<boolean>(true);
@@ -401,6 +714,15 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
   const [fontSearchQuery, setFontSearchQuery] = useState<string>('');
   const fontPickerRef = useRef<HTMLDivElement>(null);
   const textEditorRef = useRef<HTMLTextAreaElement>(null);
+
+  // Table typography & explicit grade fetch fallback
+  const [tableTypographySectionOpen, setTableTypographySectionOpen] = useState<boolean>(true);
+  const [tableFontDropdownOpen, setTableFontDropdownOpen] = useState<boolean>(false);
+  const [tableFontSearchQuery, setTableFontSearchQuery] = useState<string>('');
+  const tableFontPickerRef = useRef<HTMLDivElement>(null);
+  const [standaloneGradesLoaded, setStandaloneGradesLoaded] = useState<boolean>(false);
+  const effectiveGradesLoaded =
+    gradesLoaded !== undefined ? gradesLoaded : standaloneGradesLoaded;
 
   const canvasRef = useRef<HTMLDivElement>(null);
 
@@ -431,24 +753,33 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
     loadFonts(false);
   }, [loadFonts]);
 
-  // Close font picker popover on outside click
+  // Close font picker popovers on outside click
   useEffect(() => {
     const handleDocClick = (e: MouseEvent) => {
       if (fontPickerRef.current && !fontPickerRef.current.contains(e.target as Node)) {
         setFontDropdownOpen(false);
       }
+      if (tableFontPickerRef.current && !tableFontPickerRef.current.contains(e.target as Node)) {
+        setTableFontDropdownOpen(false);
+      }
     };
-    if (fontDropdownOpen) {
+    if (fontDropdownOpen || tableFontDropdownOpen) {
       document.addEventListener('mousedown', handleDocClick);
     }
     return () => document.removeEventListener('mousedown', handleDocClick);
-  }, [fontDropdownOpen]);
+  }, [fontDropdownOpen, tableFontDropdownOpen]);
 
   const filteredFonts = useMemo(() => {
     const q = fontSearchQuery.trim().toLowerCase();
     if (!q) return deviceFonts;
     return deviceFonts.filter((f) => f.toLowerCase().includes(q));
   }, [deviceFonts, fontSearchQuery]);
+
+  const filteredTableFonts = useMemo(() => {
+    const q = tableFontSearchQuery.trim().toLowerCase();
+    if (!q) return deviceFonts;
+    return deviceFonts.filter((f) => f.toLowerCase().includes(q));
+  }, [deviceFonts, tableFontSearchQuery]);
 
   const selectedElement = useMemo(
     () => (config.elements || []).find((el) => el.id === selectedId) || null,
@@ -483,6 +814,78 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
       });
     },
     []
+  );
+
+  // Table dimensions panel state & metrics
+  const [tablePanelOpen, setTablePanelOpen] = useState<boolean>(false);
+  const [tableColsSectionOpen, setTableColsSectionOpen] = useState<boolean>(true);
+  const [tableHeaderSectionOpen, setTableHeaderSectionOpen] = useState<boolean>(true);
+  const [tableRowsSectionOpen, setTableRowsSectionOpen] = useState<boolean>(true);
+  const [tableAdvancedRowsOpen, setTableAdvancedRowsOpen] = useState<boolean>(false);
+
+  const effectiveDesignerSubjects = useMemo(() => {
+    const raw =
+      subjects !== undefined
+        ? subjects
+        : student?.classId
+        ? (db.getState()?.subjects || []).filter((s) => s.classId === student.classId)
+        : [];
+    return raw.slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  }, [subjects, student?.classId]);
+
+  const [selectedCustomRowSubjectId, setSelectedCustomRowSubjectId] = useState<string>('');
+  useEffect(() => {
+    if (
+      effectiveDesignerSubjects.length > 0 &&
+      !effectiveDesignerSubjects.some((s) => s.id === selectedCustomRowSubjectId)
+    ) {
+      setSelectedCustomRowSubjectId(effectiveDesignerSubjects[0].id);
+    }
+  }, [effectiveDesignerSubjects, selectedCustomRowSubjectId]);
+
+  const tableMetrics = useMemo(
+    () =>
+      resolveStudentCardTableMetrics(
+        config,
+        paperSize,
+        orientation,
+        effectiveDesignerSubjects.map((s) => s.id)
+      ),
+    [config, paperSize, orientation, effectiveDesignerSubjects]
+  );
+
+  const tableSliderSnapshotRef = useRef<StudentCardTemplateConfig | null>(null);
+  const beginTableSliderDrag = useCallback(() => {
+    if (!tableSliderSnapshotRef.current) {
+      tableSliderSnapshotRef.current = JSON.parse(JSON.stringify(config));
+    }
+  }, [config]);
+  const endTableSliderDrag = useCallback(() => {
+    const snap = tableSliderSnapshotRef.current;
+    tableSliderSnapshotRef.current = null;
+    if (!snap) return;
+    if (JSON.stringify(snap) !== JSON.stringify(config)) {
+      setUndoStack((stack) => [...stack.slice(-39), snap]);
+      setRedoStack([]);
+    }
+  }, [config]);
+
+  const updateTableConfig = useCallback(
+    (updater: (prevTable: StudentCardTableConfig) => StudentCardTableConfig, recordUndo = true) => {
+      const apply = (prev: StudentCardTemplateConfig): StudentCardTemplateConfig => ({
+        ...prev,
+        tableConfig: updater(prev.tableConfig || { bodyRowHeightMode: 'auto' }),
+      });
+      if (recordUndo) {
+        commitConfigChange(apply);
+      } else {
+        setConfig((prev) => {
+          setHasUnsavedChanges(true);
+          return apply(prev);
+        });
+      }
+    },
+    [commitConfigChange]
   );
 
   const handleUndo = useCallback(() => {
@@ -717,7 +1120,7 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
     setSelectedId(newEl.id);
   };
 
-  // Add Shape / Line
+  // Add Shape / Line / Free Frame
   const handleAddShape = (kind: 'hline' | 'vline' | 'rect') => {
     const isHLine = kind === 'hline';
     const isVLine = kind === 'vline';
@@ -739,6 +1142,7 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
       opacity: 1,
       strokeColor: '#C5A15A',
       strokeWidth: 1.5,
+      strokeOpacity: 1,
       strokeStyle: 'solid',
       fillMode: 'transparent',
       fillColor: 'transparent',
@@ -748,14 +1152,76 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
     setSelectedId(newEl.id);
   };
 
+  // Add Free Outer / Decorative Frame Element
+  const handleAddFrame = () => {
+    const existingFrames = (config.elements || []).filter(
+      (el) => el.type === 'shape' && el.shapeKind === 'frame'
+    ).length;
+    const insetPct = existingFrames === 0 ? 0 : Math.min(12, existingFrames * 2);
+    const newEl: StudentCardElement = {
+      id: generateElementId('frm'),
+      type: 'shape',
+      zone: 'header',
+      shapeKind: 'frame',
+      x: insetPct,
+      y: insetPct,
+      width: Math.max(20, 100 - insetPct * 2),
+      height: Math.max(20, 100 - insetPct * 2),
+      zIndex: 0,
+      visible: true,
+      opacity: 1,
+      strokeColor: '#C5A15A',
+      strokeWidth: 2,
+      strokeOpacity: 1,
+      strokeStyle: 'solid',
+      fillMode: 'transparent',
+      fillColor: 'transparent',
+      borderRadius: 0,
+    };
+    commitConfigChange((prev) => ({ ...prev, elements: [...(prev.elements || []), newEl] }));
+    setSelectedId(newEl.id);
+  };
+
+  const handleUpdateDesignMargins = useCallback(
+    (patch: Partial<StudentCardDesignMarginsMm>) => {
+      const clampM = (v: number) =>
+        Math.max(0, Math.min(25, Math.round((Number.isFinite(v) ? v : 0) * 10) / 10));
+      commitConfigChange((prev) => {
+        const curr = resolveStudentCardDesignMargins(prev);
+        return {
+          ...prev,
+          designMarginsMm: {
+            top: patch.top !== undefined ? clampM(patch.top) : curr.top,
+            right: patch.right !== undefined ? clampM(patch.right) : curr.right,
+            bottom: patch.bottom !== undefined ? clampM(patch.bottom) : curr.bottom,
+            left: patch.left !== undefined ? clampM(patch.left) : curr.left,
+          },
+        };
+      });
+    },
+    [commitConfigChange]
+  );
+
   const handleDuplicateSelected = useCallback(() => {
     if (!selectedElement) return;
+    const clonedWidth =
+      selectedElement.shapeKind === 'frame' && selectedElement.width > 96
+        ? Math.max(20, selectedElement.width - 4)
+        : selectedElement.width;
+    const clonedHeight =
+      selectedElement.shapeKind === 'frame' && selectedElement.height > 96
+        ? Math.max(20, selectedElement.height - 4)
+        : selectedElement.height;
+    const clonedX = Math.max(0, Math.min(100 - clonedWidth, selectedElement.x + 2));
+    const clonedY = Math.max(0, Math.min(100 - clonedHeight, selectedElement.y + 2));
     const cloned: StudentCardElement = {
       ...JSON.parse(JSON.stringify(selectedElement)),
-      id: generateElementId(selectedElement.type.slice(0, 3)),
-      x: Math.min(95 - selectedElement.width, selectedElement.x + 2.5),
-      y: Math.min(95 - selectedElement.height, selectedElement.y + 2.5),
-      zIndex: getNextZIndex(),
+      id: generateElementId(selectedElement.shapeKind === 'frame' ? 'frm' : selectedElement.type.slice(0, 3)),
+      x: Math.round(clonedX * 10) / 10,
+      y: Math.round(clonedY * 10) / 10,
+      width: Math.round(clonedWidth * 10) / 10,
+      height: Math.round(clonedHeight * 10) / 10,
+      zIndex: selectedElement.shapeKind === 'frame' ? 0 : getNextZIndex(),
     };
     commitConfigChange((prev) => ({
       ...prev,
@@ -801,7 +1267,16 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
     else reordered.splice(Math.max(0, idx - 1), 0, item);
 
     const zMap = new Map<string, number>();
-    reordered.forEach((el, i) => zMap.set(el.id, i + 1));
+    reordered.forEach((el, i) => {
+      // Keep shapes/frames sent to the very bottom at zIndex 0 behind the middle table
+      if (i === 0 && (el.type === 'shape' || (mode === 'back' && el.id === item.id))) {
+        zMap.set(el.id, 0);
+      } else if ((el.zIndex ?? 1) === 0 && mode !== 'front' && !(mode === 'forward' && el.id === item.id)) {
+        zMap.set(el.id, 0);
+      } else {
+        zMap.set(el.id, i + 1);
+      }
+    });
 
     commitConfigChange((prev) => ({
       ...prev,
@@ -1168,13 +1643,207 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
     setHasUnsavedChanges(false);
     setStatusFeedback({
       type: 'info',
-      text: 'تم تفريغ جميع العناصر من ورقة التصميم مع الحفاظ على الإطار الذهبي.',
+      text: 'تم تفريغ جميع العناصر من ورقة التصميم بنجاح.',
     });
     onSaved?.(cleared);
     setTimeout(() => setStatusFeedback(null), 3500);
   };
 
+  const handleExportTemplate = async () => {
+    setIsExporting(true);
+    try {
+      const clonedConfig: StudentCardTemplateConfig = JSON.parse(JSON.stringify(config));
+      const existingEmbeddedLogo = (clonedConfig.elements || []).find(
+        (el) => el.type === 'logo' && el.embeddedLogoDataUrl
+      )?.embeddedLogoDataUrl;
+      const resolvedSchoolLogo =
+        (await resolveExportLogoDataUrl(settings.schoolLogo)) || existingEmbeddedLogo;
+
+      if (resolvedSchoolLogo) {
+        clonedConfig.elements = (clonedConfig.elements || []).map((el) =>
+          el.type === 'logo' ? { ...el, embeddedLogoDataUrl: resolvedSchoolLogo } : el
+        );
+      }
+
+      const requiredFonts = collectTemplateFonts(clonedConfig);
+      const exportPayload: ExportedStudentCardTemplateFile = {
+        appType: 'school-grades-manager-student-card-template',
+        formatVersion: 1,
+        exportedAt: new Date().toISOString(),
+        paperHint: {
+          paperSize,
+          orientation,
+        },
+        requiredFonts,
+        ...(resolvedSchoolLogo ? { embeddedSchoolLogo: resolvedSchoolLogo } : {}),
+        templateConfig: {
+          ...clonedConfig,
+          version: 1,
+          lastUpdated: new Date().toISOString(),
+        },
+      };
+
+      const jsonString = JSON.stringify(exportPayload, null, 2);
+      const blob = new Blob([jsonString], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      const dateStamp = new Date().toISOString().slice(0, 10);
+      link.download = `student-card-template-${dateStamp}.json`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      setStatusFeedback({
+        type: 'success',
+        text: 'تم تصدير ملف تصميم بطاقة الدرجات بنجاح (يشمل التصميم والأبعاد والخطوط دون أي بيانات طلاب).',
+      });
+      setTimeout(() => setStatusFeedback(null), 4500);
+    } catch {
+      setStatusFeedback({
+        type: 'error',
+        text: 'تعذر تصدير ملف التصميم. يرجى المحاولة مرة أخرى.',
+      });
+      setTimeout(() => setStatusFeedback(null), 4500);
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleImportButtonClick = () => {
+    if (importFileInputRef.current) {
+      importFileInputRef.current.value = '';
+      importFileInputRef.current.click();
+    }
+  };
+
+  const handleImportFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    try {
+      const text = await file.text();
+      const validation = parseAndValidateTemplateFile(text);
+      if (!validation.ok) {
+        setStatusFeedback({
+          type: 'error',
+          text: validation.error,
+        });
+        setTimeout(() => setStatusFeedback(null), 6000);
+        return;
+      }
+
+      let installedFonts = deviceFonts;
+      if (installedFonts.length === 0) {
+        const res = await getAvailableDeviceFonts(false);
+        installedFonts = res.fonts;
+        setDeviceFonts(res.fonts);
+      }
+
+      const installedSet = new Set(installedFonts.map((f) => f.trim().toLowerCase()));
+      const templateFonts = collectTemplateFonts(validation.file.templateConfig);
+      const missingFonts = templateFonts.filter(
+        (font) => !installedSet.has(font.trim().toLowerCase())
+      );
+      const fallbackFont = pickArabicFallbackFont(installedFonts);
+
+      const embeddedLogo =
+        validation.file.embeddedSchoolLogo ||
+        validation.file.templateConfig.elements.find(
+          (el) => el.type === 'logo' && el.embeddedLogoDataUrl
+        )?.embeddedLogoDataUrl;
+
+      setPendingImport({
+        file: validation.file,
+        fileName: file.name,
+        missingFonts,
+        fallbackFont,
+        embeddedLogo,
+        applyEmbeddedLogoToSettings: Boolean(embeddedLogo && !settings.schoolLogo),
+      });
+    } catch {
+      setStatusFeedback({
+        type: 'error',
+        text: 'تعذر قراءة الملف المختار. تأكد من أنه ملف JSON صالح غير تالف.',
+      });
+      setTimeout(() => setStatusFeedback(null), 5000);
+    }
+  };
+
+  const handleConfirmImport = async () => {
+    if (!pendingImport) return;
+    const {
+      file,
+      missingFonts,
+      fallbackFont,
+      embeddedLogo,
+      applyEmbeddedLogoToSettings,
+    } = pendingImport;
+
+    const missingSet = new Set(missingFonts.map((f) => f.trim().toLowerCase()));
+    const importedTableFont = file.templateConfig.tableConfig?.tableFontFamily;
+    const nextTableConfig =
+      file.templateConfig.tableConfig &&
+      importedTableFont &&
+      missingSet.has(importedTableFont.trim().toLowerCase())
+        ? { ...file.templateConfig.tableConfig, tableFontFamily: fallbackFont }
+        : file.templateConfig.tableConfig;
+
+    const nextConfig: StudentCardTemplateConfig = {
+      ...file.templateConfig,
+      tableConfig: nextTableConfig,
+      elements: (file.templateConfig.elements || []).map((el) => {
+        let updated = { ...el };
+        if (
+          (updated.type === 'text' || updated.type === 'dynamic') &&
+          updated.fontFamily &&
+          missingSet.has(updated.fontFamily.trim().toLowerCase())
+        ) {
+          updated = { ...updated, fontFamily: fallbackFont };
+        }
+        if (updated.type === 'logo' && embeddedLogo && !updated.embeddedLogoDataUrl) {
+          updated = { ...updated, embeddedLogoDataUrl: embeddedLogo };
+        }
+        return updated;
+      }),
+      lastUpdated: new Date().toISOString(),
+    };
+
+    const prevSnapshot = JSON.parse(JSON.stringify(config));
+    setUndoStack((s) => [...s.slice(-39), prevSnapshot]);
+    setRedoStack([]);
+    setConfig(nextConfig);
+    setSelectedId(nextConfig.elements?.[0]?.id || null);
+
+    if (applyEmbeddedLogoToSettings && embeddedLogo) {
+      await db.updateSettings({ schoolLogo: embeddedLogo });
+    }
+
+    const saveRes = await db.saveStudentCardTemplate(nextConfig);
+    setPendingImport(null);
+    setHasUnsavedChanges(!saveRes.success);
+    onSaved?.(nextConfig);
+
+    if (missingFonts.length > 0) {
+      setStatusFeedback({
+        type: 'info',
+        text: `تم استيراد وحفظ التصميم بنجاح. تنبيه: لم يُعثر على الخطوط (${missingFonts.join('، ')}) على هذا الجهاز وتم استبدالها مؤقتاً بالخط "${fallbackFont}".`,
+      });
+    } else {
+      setStatusFeedback({
+        type: 'success',
+        text: 'تم استيراد التصميم وتطبيقه وحفظه بنجاح على البطاقة.',
+      });
+    }
+    setTimeout(() => setStatusFeedback(null), 6500);
+  };
+
   const dims = getPaperDimensionsMm(paperSize, orientation === 'landscape');
+  const designMargins = useMemo(() => resolveStudentCardDesignMargins(config), [config]);
+  const designAreaWidthMm = Math.max(20, dims.widthMm - designMargins.left - designMargins.right);
+  const designAreaHeightMm = Math.max(20, dims.heightMm - designMargins.top - designMargins.bottom);
 
   return (
     <div className="no-print flex flex-col gap-4 w-full" dir="rtl">
@@ -1310,6 +1979,79 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
             </div>
           )}
 
+          {/* Export & Import Template */}
+          <input
+            ref={importFileInputRef}
+            type="file"
+            accept=".json,application/json"
+            onChange={handleImportFileChange}
+            className="hidden"
+          />
+          <button
+            type="button"
+            onClick={handleExportTemplate}
+            disabled={isExporting}
+            className="px-3 py-2 rounded-[10px] bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] text-xs font-bold flex items-center gap-1.5 cursor-pointer border border-[#DCE3ED] dark:border-[#2D3B4D] disabled:opacity-50"
+            title="تصدير ملف التصميم (القالب والأبعاد والخطوط فقط بدون بيانات الطلاب)"
+          >
+            <Download className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#60A5FA]" />
+            <span>تصدير التصميم</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleImportButtonClick}
+            className="px-3 py-2 rounded-[10px] bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] text-xs font-bold flex items-center gap-1.5 cursor-pointer border border-[#DCE3ED] dark:border-[#2D3B4D]"
+            title="استيراد ملف تصميم بطاقة درجات محفوظ مسبقاً"
+          >
+            <Upload className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399]" />
+            <span>استيراد التصميم</span>
+          </button>
+
+          {/* Explicit User Grade Fetch Button */}
+          <button
+            type="button"
+            disabled={!student}
+            onClick={() => {
+              if (onFetchGrades) {
+                onFetchGrades();
+              } else {
+                setStandaloneGradesLoaded(true);
+              }
+              setStatusFeedback({
+                type: 'success',
+                text: effectiveGradesLoaded
+                  ? 'تم تحديث وجلب أحدث درجات الطالب الفعلية من النظام (عرض فقط دون تعديل البيانات الأصلية).'
+                  : 'تم جلب درجات الطالب الفعلية من النظام لعرضها في الجدول (الخلايا غير المسجلة تبقى فارغة).',
+              });
+              setTimeout(() => setStatusFeedback(null), 4000);
+            }}
+            className={`px-3.5 py-2 rounded-[10px] text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs transition-all disabled:opacity-45 ${
+              effectiveGradesLoaded
+                ? 'bg-[#0F766E] hover:bg-[#0D655E] text-white'
+                : 'bg-[#3156C9] hover:bg-[#2749B0] text-white'
+            }`}
+            title="جلب درجات الطالب الفعلية من النظام لعرضها داخل جدول البطاقة (قراءة فقط)"
+          >
+            <ClipboardCheck className="w-4 h-4" />
+            <span>{effectiveGradesLoaded ? 'تحديد الدرجات (تحديث)' : 'تحديد الدرجات'}</span>
+          </button>
+          {effectiveGradesLoaded && (onClearFetchedGrades || gradesLoaded === undefined) && (
+            <button
+              type="button"
+              onClick={() => {
+                if (onClearFetchedGrades) {
+                  onClearFetchedGrades();
+                } else {
+                  setStandaloneGradesLoaded(false);
+                }
+              }}
+              className="px-2.5 py-2 rounded-[10px] bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#475569] dark:text-[#A8B5C7] text-xs font-bold cursor-pointer border border-[#DCE3ED] dark:border-[#2D3B4D]"
+              title="إفراغ خلايا الدرجات في البطاقة دون تعديل درجات النظام"
+            >
+              إفراغ الدرجات
+            </button>
+          )}
+
           {/* Save */}
           <button
             type="button"
@@ -1319,6 +2061,19 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
             <Save className="w-4 h-4" />
             <span>حفظ التصميم</span>
           </button>
+
+          {/* Batch Export All Students Cards */}
+          {onOpenBatchExport && (
+            <button
+              type="button"
+              onClick={onOpenBatchExport}
+              className="px-3.5 py-2 rounded-[10px] bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] border border-[#DCE3ED] dark:border-[#2D3B4D] text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all"
+              title="تصدير وطباعة بطاقات جميع الطلاب دفعة واحدة"
+            >
+              <Users className="w-4 h-4 text-[#3156C9] dark:text-[#60A5FA]" />
+              <span>تصدير بطاقات جميع الطلاب</span>
+            </button>
+          )}
 
           {/* Print Preview */}
           {onOpenPrintPreview && (
@@ -1459,7 +2214,17 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
             className="px-2.5 py-1.5 rounded-[9px] bg-[#C5A15A]/12 hover:bg-[#C5A15A]/20 text-[#8C6B2D] dark:text-[#E5C784] border border-[#C5A15A]/35 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
           >
             <Square className="w-3 h-3" />
-            <span>مستطيل / إطار</span>
+            <span>مستطيل / شكل</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleAddFrame}
+            className="px-3 py-1.5 rounded-[9px] bg-[#C5A15A] hover:bg-[#B08D46] text-white text-[11px] font-bold flex items-center gap-1.5 cursor-pointer shadow-xs"
+            title="إضافة إطار حر قابل للتحريك والتخصيص والتمديد حتى حواف الورقة"
+          >
+            <Frame className="w-3.5 h-3.5" />
+            <span>إضافة إطار</span>
           </button>
         </div>
       </div>
@@ -1468,6 +2233,82 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
         {/* Sidebar: Zone Heights, Element Properties & Layers (5 cols on xl) */}
         <div className="xl:col-span-5 flex flex-col gap-4">
+          {/* Sheet Design Margins Card (Edge-to-Edge Control) */}
+          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[14px] p-3.5 shadow-xs flex flex-col gap-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-xs font-black text-[#1E293B] dark:text-[#E2E8F0]">
+                  هوامش مساحة التصميم على الورقة (مم)
+                </h3>
+                <p className="text-[10px] text-[#64748B] dark:text-[#A8B5C7]">
+                  اضبط الهوامش على 0 مم للسماح للإطار والعناصر بالوصول إلى حواف الورقة بالكامل
+                </p>
+              </div>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleUpdateDesignMargins({ top: 0, right: 0, bottom: 0, left: 0 })
+                  }
+                  className={`px-2 py-1 rounded text-[10px] font-bold border cursor-pointer ${
+                    designMargins.top === 0 &&
+                    designMargins.right === 0 &&
+                    designMargins.bottom === 0 &&
+                    designMargins.left === 0
+                      ? 'bg-[#C5A15A] text-white border-[#C5A15A]'
+                      : 'bg-[#F8FAFC] dark:bg-[#202E40] text-[#475569] dark:text-[#A8B5C7] border-[#DCE3ED] dark:border-[#2D3B4D]'
+                  }`}
+                >
+                  صفرية (0 مم)
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleUpdateDesignMargins({ top: 4, right: 4, bottom: 4, left: 4 })
+                  }
+                  className={`px-2 py-1 rounded text-[10px] font-bold border cursor-pointer ${
+                    designMargins.top === 4 &&
+                    designMargins.right === 4 &&
+                    designMargins.bottom === 4 &&
+                    designMargins.left === 4
+                      ? 'bg-[#3156C9] text-white border-[#3156C9]'
+                      : 'bg-[#F8FAFC] dark:bg-[#202E40] text-[#475569] dark:text-[#A8B5C7] border-[#DCE3ED] dark:border-[#2D3B4D]'
+                  }`}
+                >
+                  4 مم
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-4 gap-2">
+              {[
+                { key: 'top' as const, label: 'أعلى (مم)' },
+                { key: 'right' as const, label: 'يمين (مم)' },
+                { key: 'left' as const, label: 'يسار (مم)' },
+                { key: 'bottom' as const, label: 'أسفل (مم)' },
+              ].map((side) => (
+                <div key={side.key}>
+                  <label className="block text-[10px] font-bold text-[#64748B] dark:text-[#A8B5C7] mb-0.5">
+                    {side.label}
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={25}
+                    step={0.5}
+                    value={designMargins[side.key]}
+                    onChange={(e) => {
+                      const val = parseFloat(e.target.value);
+                      if (!Number.isFinite(val)) return;
+                      handleUpdateDesignMargins({ [side.key]: val });
+                    }}
+                    className="w-full h-7 px-1.5 text-xs bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-md font-mono font-bold text-center"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+
           {/* Card Zone Heights Control Panel */}
           <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[14px] p-4 shadow-xs flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
@@ -1674,6 +2515,1183 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
               <span className="font-mono font-black text-[#1E293B] dark:text-[#E2E8F0]">
                 {zoneHeights.middleHeightPercent}%
               </span>
+            </div>
+
+            {/* Table Header Color + Text Color Controls */}
+            <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] flex flex-col gap-2.5">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[11px] font-bold text-[#1E293B] dark:text-[#E2E8F0]">
+                  لون صف عناوين جدول الدرجات
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="color"
+                    value={config.tableHeaderBgColor || DEFAULT_TABLE_HEADER_BG_COLOR}
+                    onMouseDown={beginTableSliderDrag}
+                    onBlur={endTableSliderDrag}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setConfig((prev) => ({ ...prev, tableHeaderBgColor: val }));
+                      setHasUnsavedChanges(true);
+                    }}
+                    className="w-10 h-8 rounded border border-slate-300 dark:border-slate-600 cursor-pointer p-0 bg-transparent"
+                  />
+                  <input
+                    type="text"
+                    value={config.tableHeaderBgColor || DEFAULT_TABLE_HEADER_BG_COLOR}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      commitConfigChange((prev) => ({ ...prev, tableHeaderBgColor: val }));
+                    }}
+                    className="flex-1 h-8 px-2 text-xs font-mono bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-md"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      commitConfigChange((prev) => ({
+                        ...prev,
+                        tableHeaderBgColor: DEFAULT_TABLE_HEADER_BG_COLOR,
+                      }))
+                    }
+                    className="px-2 py-1 rounded text-[10px] font-bold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
+                  >
+                    افتراضي
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1.5 pt-2 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
+                <label className="text-[11px] font-bold text-[#475569] dark:text-[#A8B5C7]">
+                  لون نص العناوين (اختياري)
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="color"
+                    value={config.tableHeaderTextColor || DEFAULT_TABLE_HEADER_TEXT_COLOR}
+                    onMouseDown={beginTableSliderDrag}
+                    onBlur={endTableSliderDrag}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setConfig((prev) => ({ ...prev, tableHeaderTextColor: val }));
+                      setHasUnsavedChanges(true);
+                    }}
+                    className="w-9 h-7 rounded border border-slate-300 dark:border-slate-600 cursor-pointer p-0 bg-transparent"
+                  />
+                  <input
+                    type="text"
+                    value={config.tableHeaderTextColor || DEFAULT_TABLE_HEADER_TEXT_COLOR}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      commitConfigChange((prev) => ({ ...prev, tableHeaderTextColor: val }));
+                    }}
+                    className="flex-1 h-7 px-2 text-xs font-mono bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-md"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      commitConfigChange((prev) => ({
+                        ...prev,
+                        tableHeaderTextColor: DEFAULT_TABLE_HEADER_TEXT_COLOR,
+                      }))
+                    }
+                    className="px-2 py-1 rounded text-[10px] font-bold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
+                  >
+                    افتراضي
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Collapsible Table Dimensions Settings Panel */}
+            <div className="rounded-xl bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] overflow-visible">
+              <button
+                type="button"
+                onClick={() => setTablePanelOpen((v) => !v)}
+                className={`w-full px-3 py-2.5 flex items-center justify-between gap-2 text-right hover:bg-[#EDF1F7]/70 dark:hover:bg-[#26364B]/70 transition cursor-pointer ${
+                  tablePanelOpen ? 'rounded-t-xl' : 'rounded-xl'
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  <SlidersHorizontal className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#60A5FA] shrink-0" />
+                  <div>
+                    <span className="text-xs font-black text-[#1E293B] dark:text-[#E2E8F0] block">
+                      إعدادات أبعاد جدول الدرجات
+                    </span>
+                    <span className="text-[10px] text-[#64748B] dark:text-[#A8B5C7] block">
+                      عرض الأعمدة، ارتفاع العناوين، صفوف المواد، والخطوط
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#0F766E]/10 text-[#0F766E] dark:text-[#34D399] font-mono">
+                    {tableMetrics.tableWidthPercent}%
+                  </span>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#3156C9]/10 text-[#3156C9] dark:text-[#60A5FA]">
+                    {tableMetrics.bodyMode === 'auto' ? 'صفوف تلقائية' : 'صفوف يدوية'}
+                  </span>
+                  {tablePanelOpen ? (
+                    <ChevronUp className="w-4 h-4 text-[#64748B]" />
+                  ) : (
+                    <ChevronDown className="w-4 h-4 text-[#64748B]" />
+                  )}
+                </div>
+              </button>
+
+              {tablePanelOpen && (
+                <div className="p-3 border-t border-[#DCE3ED] dark:border-[#2D3B4D] flex flex-col gap-3 bg-white dark:bg-[#1C2939] rounded-b-xl">
+                  {/* Section 0: عرض الجدول الكلي والمحاذاة الأفقية */}
+                  <div className="rounded-lg border border-[#DCE3ED] dark:border-[#2D3B4D] p-2.5 bg-[#F8FAFC] dark:bg-[#202E40] flex flex-col gap-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <span className="text-xs font-black text-[#1E293B] dark:text-[#E2E8F0] block">
+                          عرض الجدول
+                        </span>
+                        <span className="text-[10px] text-[#64748B] dark:text-[#A8B5C7] font-mono">
+                          {tableMetrics.effectiveTableWidthMm} / {tableMetrics.availableWidthMm} مم
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <input
+                          type="number"
+                          min={40}
+                          max={100}
+                          step={1}
+                          value={tableMetrics.tableWidthPercent}
+                          onChange={(e) => {
+                            const parsed = parseFloat(e.target.value);
+                            if (!Number.isFinite(parsed)) return;
+                            const clamped = Math.max(40, Math.min(100, Math.round(parsed * 10) / 10));
+                            updateTableConfig((prev) => ({
+                              ...prev,
+                              tableWidthPercent: clamped,
+                            }));
+                          }}
+                          className="w-14 h-7 px-1 text-[11px] font-mono font-bold text-center bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded"
+                        />
+                        <span className="text-[10px] font-bold text-[#64748B]">%</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateTableConfig((prev) => ({
+                              ...prev,
+                              tableWidthPercent: 100,
+                              tableHorizontalAlign: 'center',
+                            }))
+                          }
+                          className="px-2 py-1 rounded text-[10px] font-bold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
+                          title="إعادة عرض الجدول إلى 100% وتوسيطه"
+                        >
+                          افتراضي
+                        </button>
+                      </div>
+                    </div>
+
+                    <input
+                      type="range"
+                      min={40}
+                      max={100}
+                      step={1}
+                      value={tableMetrics.tableWidthPercent}
+                      onMouseDown={beginTableSliderDrag}
+                      onMouseUp={endTableSliderDrag}
+                      onTouchStart={beginTableSliderDrag}
+                      onTouchEnd={endTableSliderDrag}
+                      onChange={(e) => {
+                        const parsed = parseFloat(e.target.value);
+                        updateTableConfig(
+                          (prev) => ({
+                            ...prev,
+                            tableWidthPercent: parsed,
+                          }),
+                          false
+                        );
+                      }}
+                      className="w-full accent-[#3156C9] cursor-pointer h-1.5"
+                    />
+
+                    <div className="flex flex-col gap-1 pt-1 border-t border-[#DCE3ED]/70 dark:border-[#2D3B4D]/70">
+                      <span className="text-[11px] font-bold text-[#475569] dark:text-[#A8B5C7]">
+                        المحاذاة الأفقية للجدول
+                      </span>
+                      <div className="grid grid-cols-3 gap-1">
+                        {[
+                          { id: 'right' as const, label: 'محاذاة لليمين' },
+                          { id: 'center' as const, label: 'توسيط الجدول' },
+                          { id: 'left' as const, label: 'محاذاة لليسار' },
+                        ].map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() =>
+                              updateTableConfig((prev) => ({
+                                ...prev,
+                                tableHorizontalAlign: opt.id,
+                              }))
+                            }
+                            className={`py-1.5 px-1 rounded-md text-[10px] font-bold border cursor-pointer transition-colors ${
+                              tableMetrics.tableHorizontalAlign === opt.id
+                                ? 'bg-[#3156C9] text-white border-[#3156C9]'
+                                : 'bg-white dark:bg-[#1C2939] text-[#475569] dark:text-[#A8B5C7] border-[#DCE3ED] dark:border-[#2D3B4D]'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Section 1: أبعاد الأعمدة */}
+                  <div className="rounded-lg border border-[#DCE3ED] dark:border-[#2D3B4D] overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => setTableColsSectionOpen((v) => !v)}
+                      className="w-full px-2.5 py-2 bg-[#F8FAFC] dark:bg-[#202E40] flex items-center justify-between text-xs font-black text-[#1E293B] dark:text-[#E2E8F0] cursor-pointer"
+                    >
+                      <span>أبعاد الأعمدة (مم)</span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[10px] font-mono font-bold text-[#64748B]">
+                          {tableMetrics.totalRequestedWidthMm} / {tableMetrics.availableWidthMm} مم
+                        </span>
+                        {tableColsSectionOpen ? (
+                          <ChevronUp className="w-3.5 h-3.5 text-[#64748B]" />
+                        ) : (
+                          <ChevronDown className="w-3.5 h-3.5 text-[#64748B]" />
+                        )}
+                      </div>
+                    </button>
+
+                    {tableColsSectionOpen && (
+                      <div className="p-2.5 flex flex-col gap-2">
+                        <div className="flex flex-wrap items-center justify-between gap-1.5 pb-1.5 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
+                          <span className="text-[10px] font-bold text-[#64748B] dark:text-[#A8B5C7]">
+                            العرض المتاح للورقة: {tableMetrics.availableWidthMm} مم
+                          </span>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const defaults = getDefaultColumnWidthsForPaper(paperSize, orientation);
+                                updateTableConfig((prev) => ({
+                                  ...prev,
+                                  columnWidthsMm: defaults,
+                                }));
+                              }}
+                              className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#26364B] text-[#1E293B] dark:text-[#E2E8F0] cursor-pointer"
+                              title="ضبط عروض الأعمدة تلقائياً بما يتناسب مع الورقة الحالية"
+                            >
+                              موازنة تلقائية
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateTableConfig((prev) => ({
+                                  ...prev,
+                                  columnWidthsMm: undefined,
+                                }))
+                              }
+                              className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
+                            >
+                              افتراضي
+                            </button>
+                          </div>
+                        </div>
+
+                        {tableMetrics.isWidthOverflowScaled && (
+                          <div className="px-2 py-1.5 rounded-md bg-amber-50 dark:bg-amber-900/20 border border-amber-300 dark:border-amber-700 text-[10px] font-bold text-amber-800 dark:text-amber-200">
+                            مجموع العروض ({tableMetrics.totalRequestedWidthMm} مم) يتجاوز عرض الورقة ({tableMetrics.availableWidthMm} مم) — يتم التناسب تلقائياً لعدم تجاوز الحدود.
+                          </div>
+                        )}
+
+                        <div className="flex flex-col gap-2">
+                          {STUDENT_CARD_TABLE_COLUMNS.map((col) => {
+                            const valMm = tableMetrics.requestedColumnWidthsMm[col.key];
+                            return (
+                              <div key={col.key} className="flex flex-col gap-1">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-[11px] font-bold text-[#334155] dark:text-[#CBD5E1]">
+                                    {col.label}
+                                  </span>
+                                  <div className="flex items-center gap-1">
+                                    <input
+                                      type="number"
+                                      min={col.minMm}
+                                      max={col.maxMm}
+                                      step={0.5}
+                                      value={valMm}
+                                      onChange={(e) => {
+                                        const parsed = parseFloat(e.target.value);
+                                        if (!Number.isFinite(parsed)) return;
+                                        const clamped = Math.max(col.minMm, Math.min(col.maxMm, parsed));
+                                        updateTableConfig((prev) => ({
+                                          ...prev,
+                                          columnWidthsMm: {
+                                            ...(prev.columnWidthsMm || {}),
+                                            [col.key]: Math.round(clamped * 10) / 10,
+                                          },
+                                        }));
+                                      }}
+                                      className="w-14 h-6 px-1 text-[11px] font-mono font-bold text-center bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded"
+                                    />
+                                    <span className="text-[10px] text-[#64748B]">مم</span>
+                                  </div>
+                                </div>
+                                <input
+                                  type="range"
+                                  min={col.minMm}
+                                  max={col.maxMm}
+                                  step={0.5}
+                                  value={valMm}
+                                  onMouseDown={beginTableSliderDrag}
+                                  onMouseUp={endTableSliderDrag}
+                                  onTouchStart={beginTableSliderDrag}
+                                  onTouchEnd={endTableSliderDrag}
+                                  onChange={(e) => {
+                                    const parsed = parseFloat(e.target.value);
+                                    updateTableConfig(
+                                      (prev) => ({
+                                        ...prev,
+                                        columnWidthsMm: {
+                                          ...(prev.columnWidthsMm || {}),
+                                          [col.key]: parsed,
+                                        },
+                                      }),
+                                      false
+                                    );
+                                  }}
+                                  className="w-full accent-[#3156C9] cursor-pointer h-1.5"
+                                />
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Section 2: ارتفاع صف العناوين */}
+                  <div className="rounded-lg border border-[#DCE3ED] dark:border-[#2D3B4D] overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => setTableHeaderSectionOpen((v) => !v)}
+                      className="w-full px-2.5 py-2 bg-[#F8FAFC] dark:bg-[#202E40] flex items-center justify-between text-xs font-black text-[#1E293B] dark:text-[#E2E8F0] cursor-pointer"
+                    >
+                      <span>ارتفاع صف العناوين</span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[10px] font-mono font-bold text-[#64748B]">
+                          {tableMetrics.effectiveHeaderMm} مم
+                        </span>
+                        {tableHeaderSectionOpen ? (
+                          <ChevronUp className="w-3.5 h-3.5 text-[#64748B]" />
+                        ) : (
+                          <ChevronDown className="w-3.5 h-3.5 text-[#64748B]" />
+                        )}
+                      </div>
+                    </button>
+
+                    {tableHeaderSectionOpen && (
+                      <div className="p-2.5 flex flex-col gap-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-bold text-[#334155] dark:text-[#CBD5E1]">
+                            الارتفاع المطلوب
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="number"
+                              min={8}
+                              max={55}
+                              step={0.5}
+                              value={tableMetrics.desiredHeaderMm}
+                              onChange={(e) => {
+                                const parsed = parseFloat(e.target.value);
+                                if (!Number.isFinite(parsed)) return;
+                                const clamped = Math.max(8, Math.min(55, parsed));
+                                updateTableConfig((prev) => ({
+                                  ...prev,
+                                  headerRowHeightMm: Math.round(clamped * 10) / 10,
+                                }));
+                              }}
+                              className="w-14 h-6 px-1 text-[11px] font-mono font-bold text-center bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded"
+                            />
+                            <span className="text-[10px] text-[#64748B]">مم</span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateTableConfig((prev) => ({
+                                  ...prev,
+                                  headerRowHeightMm: DEFAULT_TABLE_HEADER_HEIGHT_MM,
+                                }))
+                              }
+                              className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
+                            >
+                              افتراضي
+                            </button>
+                          </div>
+                        </div>
+                        <input
+                          type="range"
+                          min={8}
+                          max={55}
+                          step={0.5}
+                          value={tableMetrics.desiredHeaderMm}
+                          onMouseDown={beginTableSliderDrag}
+                          onMouseUp={endTableSliderDrag}
+                          onTouchStart={beginTableSliderDrag}
+                          onTouchEnd={endTableSliderDrag}
+                          onChange={(e) => {
+                            const parsed = parseFloat(e.target.value);
+                            updateTableConfig(
+                              (prev) => ({
+                                ...prev,
+                                headerRowHeightMm: parsed,
+                              }),
+                              false
+                            );
+                          }}
+                          className="w-full accent-[#3156C9] cursor-pointer h-1.5"
+                        />
+                        {tableMetrics.isHeaderOverflowScaled && (
+                          <p className="text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                            تم تقييد ارتفاع العناوين إلى {tableMetrics.effectiveHeaderMm} مم للحفاظ على مساحة صفوف المواد.
+                          </p>
+                        )}
+
+                        {/* Header Text Wrapping & Independent Font Size */}
+                        <div className="pt-2 border-t border-[#DCE3ED]/70 dark:border-[#2D3B4D]/70 flex flex-col gap-2">
+                          <label className="flex items-center justify-between gap-2 cursor-pointer select-none">
+                            <span className="text-[11px] font-bold text-[#334155] dark:text-[#CBD5E1]">
+                              التفاف النص في عناوين الأعمدة
+                            </span>
+                            <input
+                              type="checkbox"
+                              checked={config.tableConfig?.headerTextWrap !== false}
+                              onChange={(e) =>
+                                updateTableConfig((prev) => ({
+                                  ...prev,
+                                  headerTextWrap: e.target.checked,
+                                }))
+                              }
+                              className="w-4 h-4 accent-[#3156C9] rounded cursor-pointer"
+                            />
+                          </label>
+
+                          <div className="flex flex-col gap-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[11px] font-bold text-[#334155] dark:text-[#CBD5E1]">
+                                حجم خط العناوين (مستقل)
+                              </span>
+                              <div className="flex items-center gap-1">
+                                <input
+                                  type="number"
+                                  min={5.5}
+                                  max={12}
+                                  step={0.5}
+                                  value={config.tableConfig?.headerFontSizePt ?? 8}
+                                  onChange={(e) => {
+                                    const parsed = parseFloat(e.target.value);
+                                    if (!Number.isFinite(parsed)) return;
+                                    const clamped = Math.max(5.5, Math.min(12, parsed));
+                                    updateTableConfig((prev) => ({
+                                      ...prev,
+                                      headerFontSizePt: Math.round(clamped * 10) / 10,
+                                    }));
+                                  }}
+                                  className="w-12 h-6 px-1 text-[11px] font-mono font-bold text-center bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded"
+                                />
+                                <span className="text-[10px] text-[#64748B]">pt</span>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    updateTableConfig((prev) => ({
+                                      ...prev,
+                                      headerFontSizePt: null,
+                                    }))
+                                  }
+                                  className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
+                                >
+                                  افتراضي
+                                </button>
+                              </div>
+                            </div>
+                            <input
+                              type="range"
+                              min={5.5}
+                              max={12}
+                              step={0.5}
+                              value={config.tableConfig?.headerFontSizePt ?? 8}
+                              onMouseDown={beginTableSliderDrag}
+                              onMouseUp={endTableSliderDrag}
+                              onTouchStart={beginTableSliderDrag}
+                              onTouchEnd={endTableSliderDrag}
+                              onChange={(e) => {
+                                const parsed = parseFloat(e.target.value);
+                                updateTableConfig(
+                                  (prev) => ({
+                                    ...prev,
+                                    headerFontSizePt: parsed,
+                                  }),
+                                  false
+                                );
+                              }}
+                              className="w-full accent-[#3156C9] cursor-pointer h-1.5"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Section 3: ارتفاع صفوف المواد */}
+                  <div className="rounded-lg border border-[#DCE3ED] dark:border-[#2D3B4D] overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => setTableRowsSectionOpen((v) => !v)}
+                      className="w-full px-2.5 py-2 bg-[#F8FAFC] dark:bg-[#202E40] flex items-center justify-between text-xs font-black text-[#1E293B] dark:text-[#E2E8F0] cursor-pointer"
+                    >
+                      <span>ارتفاع صفوف المواد</span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[10px] font-bold text-[#64748B]">
+                          {tableMetrics.bodyMode === 'auto' ? 'تلقائي متوازن' : 'موحد يدوي'}
+                        </span>
+                        {tableRowsSectionOpen ? (
+                          <ChevronUp className="w-3.5 h-3.5 text-[#64748B]" />
+                        ) : (
+                          <ChevronDown className="w-3.5 h-3.5 text-[#64748B]" />
+                        )}
+                      </div>
+                    </button>
+
+                    {tableRowsSectionOpen && (
+                      <div className="p-2.5 flex flex-col gap-2.5">
+                        <div className="grid grid-cols-2 gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateTableConfig((prev) => ({
+                                ...prev,
+                                bodyRowHeightMode: 'auto',
+                              }))
+                            }
+                            className={`py-1.5 px-2 rounded-lg text-[11px] font-bold border cursor-pointer ${
+                              tableMetrics.bodyMode === 'auto'
+                                ? 'bg-[#3156C9] text-white border-[#3156C9]'
+                                : 'bg-[#F8FAFC] dark:bg-[#202E40] text-[#475569] dark:text-[#A8B5C7] border-[#DCE3ED] dark:border-[#2D3B4D]'
+                            }`}
+                          >
+                            تلقائي (ملء المساحة)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const currentAvg =
+                                tableMetrics.rowHeightsMm.length > 0
+                                  ? Math.round(
+                                      (tableMetrics.rowHeightsMm.reduce((a, b) => a + b, 0) /
+                                        tableMetrics.rowHeightsMm.length) *
+                                        10
+                                    ) / 10
+                                  : 7;
+                              updateTableConfig((prev) => ({
+                                ...prev,
+                                bodyRowHeightMode: 'uniform',
+                                uniformRowHeightMm: prev.uniformRowHeightMm ?? currentAvg,
+                              }));
+                            }}
+                            className={`py-1.5 px-2 rounded-lg text-[11px] font-bold border cursor-pointer ${
+                              tableMetrics.bodyMode === 'uniform'
+                                ? 'bg-[#3156C9] text-white border-[#3156C9]'
+                                : 'bg-[#F8FAFC] dark:bg-[#202E40] text-[#475569] dark:text-[#A8B5C7] border-[#DCE3ED] dark:border-[#2D3B4D]'
+                            }`}
+                          >
+                            يدوي موحّد (مم)
+                          </button>
+                        </div>
+
+                        {tableMetrics.bodyMode === 'auto' ? (
+                          <p className="text-[10px] font-semibold text-[#64748B] dark:text-[#A8B5C7] leading-relaxed">
+                            يتم توزيع المساحة الوسطى المتبقية ({tableMetrics.middleZoneHeightMm} مم) تلقائياً وبشكل متوازن على جميع المواد ({effectiveDesignerSubjects.length} مادة).
+                          </p>
+                        ) : (
+                          <div className="flex flex-col gap-1.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[11px] font-bold text-[#334155] dark:text-[#CBD5E1]">
+                                ارتفاع الصف الموحّد
+                              </span>
+                              <div className="flex items-center gap-1">
+                                <input
+                                  type="number"
+                                  min={3.5}
+                                  max={30}
+                                  step={0.5}
+                                  value={
+                                    config.tableConfig?.uniformRowHeightMm ??
+                                    Math.round((tableMetrics.rowHeightsMm[0] ?? 7) * 10) / 10
+                                  }
+                                  onChange={(e) => {
+                                    const parsed = parseFloat(e.target.value);
+                                    if (!Number.isFinite(parsed)) return;
+                                    const clamped = Math.max(3.5, Math.min(30, parsed));
+                                    updateTableConfig((prev) => ({
+                                      ...prev,
+                                      bodyRowHeightMode: 'uniform',
+                                      uniformRowHeightMm: Math.round(clamped * 10) / 10,
+                                    }));
+                                  }}
+                                  className="w-14 h-6 px-1 text-[11px] font-mono font-bold text-center bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded"
+                                />
+                                <span className="text-[10px] text-[#64748B]">مم</span>
+                              </div>
+                            </div>
+                            <input
+                              type="range"
+                              min={3.5}
+                              max={30}
+                              step={0.5}
+                              value={
+                                config.tableConfig?.uniformRowHeightMm ??
+                                Math.round((tableMetrics.rowHeightsMm[0] ?? 7) * 10) / 10
+                              }
+                              onMouseDown={beginTableSliderDrag}
+                              onMouseUp={endTableSliderDrag}
+                              onTouchStart={beginTableSliderDrag}
+                              onTouchEnd={endTableSliderDrag}
+                              onChange={(e) => {
+                                const parsed = parseFloat(e.target.value);
+                                updateTableConfig(
+                                  (prev) => ({
+                                    ...prev,
+                                    bodyRowHeightMode: 'uniform',
+                                    uniformRowHeightMm: parsed,
+                                  }),
+                                  false
+                                );
+                              }}
+                              className="w-full accent-[#3156C9] cursor-pointer h-1.5"
+                            />
+                          </div>
+                        )}
+
+                        {tableMetrics.isRowHeightOverflowScaled && (
+                          <div className="px-2 py-1.5 rounded-md bg-amber-50 dark:bg-amber-900/20 border border-amber-300 dark:border-amber-700 text-[10px] font-bold text-amber-800 dark:text-amber-200">
+                            تمت موازنة ارتفاعات الصفوف تلقائياً حتى لا يتجاوز الجدول حدود المنطقة الوسطى.
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Section 4: إعدادات متقدمة للصفوف (تحكم فردي اختياري) */}
+                  <div className="rounded-lg border border-[#DCE3ED] dark:border-[#2D3B4D] overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => setTableAdvancedRowsOpen((v) => !v)}
+                      className="w-full px-2.5 py-2 bg-[#F8FAFC] dark:bg-[#202E40] flex items-center justify-between text-xs font-black text-[#1E293B] dark:text-[#E2E8F0] cursor-pointer"
+                    >
+                      <span>إعدادات متقدمة للصفوف (فردي)</span>
+                      <div className="flex items-center gap-1.5">
+                        {Object.keys(config.tableConfig?.customRowHeightsMm || {}).length > 0 && (
+                          <span className="px-1.5 py-0.5 rounded bg-[#3156C9]/15 text-[#3156C9] text-[9px] font-black">
+                            {Object.keys(config.tableConfig?.customRowHeightsMm || {}).length} مخصص
+                          </span>
+                        )}
+                        {tableAdvancedRowsOpen ? (
+                          <ChevronUp className="w-3.5 h-3.5 text-[#64748B]" />
+                        ) : (
+                          <ChevronDown className="w-3.5 h-3.5 text-[#64748B]" />
+                        )}
+                      </div>
+                    </button>
+
+                    {tableAdvancedRowsOpen && (
+                      <div className="p-2.5 flex flex-col gap-2">
+                        {effectiveDesignerSubjects.length === 0 ? (
+                          <p className="text-[10px] font-bold text-[#64748B]">
+                            لا توجد مواد دراسية للصف المختار حالياً.
+                          </p>
+                        ) : (
+                          <>
+                            <div className="flex flex-col gap-1">
+                              <label className="text-[10px] font-bold text-[#64748B] dark:text-[#A8B5C7]">
+                                اختر صف المادة لتخصيص ارتفاعه:
+                              </label>
+                              <select
+                                value={selectedCustomRowSubjectId}
+                                onChange={(e) => setSelectedCustomRowSubjectId(e.target.value)}
+                                className="w-full h-8 px-2 text-xs font-bold bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg"
+                              >
+                                {effectiveDesignerSubjects.map((sub, i) => {
+                                  const hasCustom =
+                                    typeof config.tableConfig?.customRowHeightsMm?.[sub.id] ===
+                                    'number';
+                                  return (
+                                    <option key={sub.id} value={sub.id}>
+                                      {i + 1}. {sub.name} {hasCustom ? '(مخصص)' : ''}
+                                    </option>
+                                  );
+                                })}
+                              </select>
+                            </div>
+
+                            {selectedCustomRowSubjectId && (
+                              <div className="flex flex-col gap-1.5">
+                                {(() => {
+                                  const subIdx = effectiveDesignerSubjects.findIndex(
+                                    (s) => s.id === selectedCustomRowSubjectId
+                                  );
+                                  const currentRowMm =
+                                    config.tableConfig?.customRowHeightsMm?.[
+                                      selectedCustomRowSubjectId
+                                    ] ??
+                                    Math.round((tableMetrics.rowHeightsMm[subIdx] ?? 7) * 10) / 10;
+                                  const isOverridden =
+                                    typeof config.tableConfig?.customRowHeightsMm?.[
+                                      selectedCustomRowSubjectId
+                                    ] === 'number';
+                                  return (
+                                    <>
+                                      <div className="flex items-center justify-between gap-2">
+                                        <span className="text-[11px] font-bold text-[#334155] dark:text-[#CBD5E1]">
+                                          ارتفاع الصف المختار
+                                        </span>
+                                        <div className="flex items-center gap-1">
+                                          <input
+                                            type="number"
+                                            min={3.5}
+                                            max={35}
+                                            step={0.5}
+                                            value={currentRowMm}
+                                            onChange={(e) => {
+                                              const parsed = parseFloat(e.target.value);
+                                              if (!Number.isFinite(parsed)) return;
+                                              const clamped = Math.max(3.5, Math.min(35, parsed));
+                                              updateTableConfig((prev) => ({
+                                                ...prev,
+                                                customRowHeightsMm: {
+                                                  ...(prev.customRowHeightsMm || {}),
+                                                  [selectedCustomRowSubjectId]:
+                                                    Math.round(clamped * 10) / 10,
+                                                },
+                                              }));
+                                            }}
+                                            className="w-14 h-6 px-1 text-[11px] font-mono font-bold text-center bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded"
+                                          />
+                                          <span className="text-[10px] text-[#64748B]">مم</span>
+                                        </div>
+                                      </div>
+                                      <input
+                                        type="range"
+                                        min={3.5}
+                                        max={35}
+                                        step={0.5}
+                                        value={currentRowMm}
+                                        onMouseDown={beginTableSliderDrag}
+                                        onMouseUp={endTableSliderDrag}
+                                        onTouchStart={beginTableSliderDrag}
+                                        onTouchEnd={endTableSliderDrag}
+                                        onChange={(e) => {
+                                          const parsed = parseFloat(e.target.value);
+                                          updateTableConfig(
+                                            (prev) => ({
+                                              ...prev,
+                                              customRowHeightsMm: {
+                                                ...(prev.customRowHeightsMm || {}),
+                                                [selectedCustomRowSubjectId]: parsed,
+                                              },
+                                            }),
+                                            false
+                                          );
+                                        }}
+                                        className="w-full accent-[#3156C9] cursor-pointer h-1.5"
+                                      />
+                                      <div className="flex items-center justify-between gap-2 pt-1">
+                                        {isOverridden && (
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              updateTableConfig((prev) => {
+                                                const nextCustom = {
+                                                  ...(prev.customRowHeightsMm || {}),
+                                                };
+                                                delete nextCustom[selectedCustomRowSubjectId];
+                                                return {
+                                                  ...prev,
+                                                  customRowHeightsMm: nextCustom,
+                                                };
+                                              })
+                                            }
+                                            className="px-2 py-1 rounded text-[10px] font-bold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
+                                          >
+                                            إلغاء تخصيص هذا الصف
+                                          </button>
+                                        )}
+                                        {Object.keys(config.tableConfig?.customRowHeightsMm || {})
+                                          .length > 0 && (
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              updateTableConfig((prev) => ({
+                                                ...prev,
+                                                customRowHeightsMm: undefined,
+                                              }))
+                                            }
+                                            className="px-2 py-1 rounded text-[10px] font-bold bg-rose-100 dark:bg-rose-900/30 text-rose-700 dark:text-rose-300 cursor-pointer mr-auto"
+                                          >
+                                            إعادة جميع الصفوف للوضع الموحّد
+                                          </button>
+                                        )}
+                                      </div>
+                                    </>
+                                  );
+                                })()}
+                              </div>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Section 5: الخطوط وحجم النص داخل الجدول */}
+                  <div className="rounded-lg border border-[#DCE3ED] dark:border-[#2D3B4D] overflow-visible">
+                    <button
+                      type="button"
+                      onClick={() => setTableTypographySectionOpen((v) => !v)}
+                      className="w-full px-2.5 py-2 bg-[#F8FAFC] dark:bg-[#202E40] flex items-center justify-between text-xs font-black text-[#1E293B] dark:text-[#E2E8F0] cursor-pointer rounded-t-lg"
+                    >
+                      <span>الخطوط وحجم النص داخل الجدول</span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[10px] font-bold text-[#64748B] max-w-[110px] truncate">
+                          {config.tableConfig?.tableFontFamily || 'خط النظام الافتراضي'}
+                        </span>
+                        {tableTypographySectionOpen ? (
+                          <ChevronUp className="w-3.5 h-3.5 text-[#64748B]" />
+                        ) : (
+                          <ChevronDown className="w-3.5 h-3.5 text-[#64748B]" />
+                        )}
+                      </div>
+                    </button>
+
+                    {tableTypographySectionOpen && (
+                      <div className="p-2.5 flex flex-col gap-3">
+                        {/* Table Installed Device Font Picker */}
+                        <div ref={tableFontPickerRef} className="relative">
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="text-[11px] font-bold text-[#334155] dark:text-[#CBD5E1]">
+                              نوع خط الجدول ({deviceFonts.length} خط مثبت)
+                            </span>
+                            <div className="flex items-center gap-2">
+                              {config.tableConfig?.tableFontFamily && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    updateTableConfig((prev) => ({
+                                      ...prev,
+                                      tableFontFamily: null,
+                                    }))
+                                  }
+                                  className="text-[10px] font-bold text-[#64748B] hover:text-[#1E293B] cursor-pointer"
+                                >
+                                  افتراضي
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => loadFonts(true)}
+                                disabled={isLoadingFonts}
+                                className="text-[10px] font-bold text-[#3156C9] dark:text-[#60A5FA] hover:underline flex items-center gap-1 cursor-pointer"
+                                title="إعادة فحص الخطوط المثبتة على الجهاز"
+                              >
+                                <RefreshCw
+                                  className={`w-3 h-3 ${isLoadingFonts ? 'animate-spin' : ''}`}
+                                />
+                                <span>تحديث</span>
+                              </button>
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => setTableFontDropdownOpen((o) => !o)}
+                            className="w-full h-8 px-2.5 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg flex items-center justify-between text-xs text-[#1E293B] dark:text-[#E2E8F0] cursor-pointer hover:border-[#2785F5]"
+                          >
+                            <span
+                              className="truncate font-bold"
+                              style={{
+                                fontFamily: buildElementFontFamilyCss(
+                                  config.tableConfig?.tableFontFamily || undefined
+                                ),
+                              }}
+                            >
+                              {config.tableConfig?.tableFontFamily || 'Cairo (الخط العربي الافتراضي)'}
+                            </span>
+                            <ChevronDown className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
+                          </button>
+
+                          {tableFontDropdownOpen && (
+                            <div className="absolute left-0 right-0 top-full mt-1 z-50 bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[12px] shadow-xl p-2 flex flex-col gap-2">
+                              <div className="relative">
+                                <Search className="w-3.5 h-3.5 text-[#64748B] absolute right-2.5 top-2.5" />
+                                <input
+                                  type="text"
+                                  autoFocus
+                                  value={tableFontSearchQuery}
+                                  onChange={(e) => setTableFontSearchQuery(e.target.value)}
+                                  placeholder="ابحث في خطوط الجهاز المثبتة..."
+                                  className="w-full h-8 pr-8 pl-2 text-xs bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg text-[#1E293B] dark:text-[#E2E8F0] focus:outline-hidden focus:border-[#2785F5]"
+                                />
+                              </div>
+                              <div className="max-h-52 overflow-y-auto flex flex-col gap-0.5">
+                                {isLoadingFonts ? (
+                                  <div className="py-3 text-center text-xs text-[#64748B]">
+                                    جاري فحص خطوط الجهاز...
+                                  </div>
+                                ) : filteredTableFonts.length === 0 ? (
+                                  <div className="py-3 text-center text-xs text-[#64748B]">
+                                    لا توجد نتائج مطابقة
+                                  </div>
+                                ) : (
+                                  filteredTableFonts.map((fontName) => {
+                                    const active =
+                                      (config.tableConfig?.tableFontFamily || '').toLowerCase() ===
+                                      fontName.toLowerCase();
+                                    return (
+                                      <button
+                                        key={fontName}
+                                        type="button"
+                                        onClick={() => {
+                                          updateTableConfig((prev) => ({
+                                            ...prev,
+                                            tableFontFamily: fontName,
+                                          }));
+                                          setTableFontDropdownOpen(false);
+                                        }}
+                                        className={`w-full px-2.5 py-1.5 rounded-lg text-right flex items-center justify-between gap-2 text-xs cursor-pointer transition-colors ${
+                                          active
+                                            ? 'bg-[#3156C9] text-white'
+                                            : 'hover:bg-[#EDF1F7] dark:hover:bg-[#26364B] text-[#1E293B] dark:text-[#E2E8F0]'
+                                        }`}
+                                      >
+                                        <span
+                                          className="truncate text-xs"
+                                          style={{
+                                            fontFamily: buildElementFontFamilyCss(fontName),
+                                          }}
+                                        >
+                                          {fontName}
+                                        </span>
+                                        <span
+                                          className={`text-[11px] shrink-0 ${
+                                            active
+                                              ? 'text-white/90'
+                                              : 'text-[#64748B] dark:text-[#8493A8]'
+                                          }`}
+                                          style={{
+                                            fontFamily: buildElementFontFamilyCss(fontName),
+                                          }}
+                                        >
+                                          أبجد ١٢٣
+                                        </span>
+                                      </button>
+                                    );
+                                  })
+                                )}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* General Table Font Size Control */}
+                        <div className="p-2 rounded-lg bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] flex flex-col gap-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-black text-[#1E293B] dark:text-[#E2E8F0]">
+                              الحجم العام لنص الجدول
+                            </span>
+                            <div className="flex items-center gap-1">
+                              <input
+                                type="number"
+                                min={5.5}
+                                max={14}
+                                step={0.5}
+                                value={config.tableConfig?.tableBaseFontSizePt ?? 8}
+                                onChange={(e) => {
+                                  const parsed = parseFloat(e.target.value);
+                                  if (!Number.isFinite(parsed)) return;
+                                  const clamped = Math.max(5.5, Math.min(14, Math.round(parsed * 10) / 10));
+                                  updateTableConfig((prev) => ({
+                                    ...prev,
+                                    tableBaseFontSizePt: clamped,
+                                    headerFontSizePt: null,
+                                    subjectFontSizePt: null,
+                                    gradeFontSizePt: null,
+                                    notesFontSizePt: null,
+                                  }));
+                                }}
+                                className="w-12 h-6 px-1 text-[11px] font-mono font-bold text-center bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded"
+                              />
+                              <span className="text-[10px] text-[#64748B]">pt</span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateTableConfig((prev) => ({
+                                    ...prev,
+                                    tableBaseFontSizePt: null,
+                                    headerFontSizePt: null,
+                                    subjectFontSizePt: null,
+                                    gradeFontSizePt: null,
+                                    notesFontSizePt: null,
+                                  }))
+                                }
+                                className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
+                              >
+                                افتراضي
+                              </button>
+                            </div>
+                          </div>
+                          <input
+                            type="range"
+                            min={5.5}
+                            max={14}
+                            step={0.5}
+                            value={config.tableConfig?.tableBaseFontSizePt ?? 8}
+                            onMouseDown={beginTableSliderDrag}
+                            onMouseUp={endTableSliderDrag}
+                            onTouchStart={beginTableSliderDrag}
+                            onTouchEnd={endTableSliderDrag}
+                            onChange={(e) => {
+                              const parsed = parseFloat(e.target.value);
+                              updateTableConfig(
+                                (prev) => ({
+                                  ...prev,
+                                  tableBaseFontSizePt: parsed,
+                                  headerFontSizePt: null,
+                                  subjectFontSizePt: null,
+                                  gradeFontSizePt: null,
+                                  notesFontSizePt: null,
+                                }),
+                                false
+                              );
+                            }}
+                            className="w-full accent-[#3156C9] cursor-pointer h-1.5"
+                          />
+                        </div>
+
+                        {/* Per-section Independent Font Size Controls */}
+                        <div className="flex flex-col gap-2 pt-1">
+                          <span className="text-[10px] font-bold text-[#64748B] dark:text-[#A8B5C7]">
+                            تخصيص حجم كل قسم بشكل مستقل (pt):
+                          </span>
+
+                          {(
+                            [
+                              {
+                                key: 'subjectFontSizePt' as const,
+                                label: 'حجم خط أسماء المواد',
+                                min: 5.5,
+                                max: 16,
+                                fallbackVal: config.tableConfig?.tableBaseFontSizePt ?? 8,
+                              },
+                              {
+                                key: 'gradeFontSizePt' as const,
+                                label: 'حجم خط الدرجات داخل الخلايا',
+                                min: 5.5,
+                                max: 16,
+                                fallbackVal: config.tableConfig?.tableBaseFontSizePt ?? 8,
+                              },
+                              {
+                                key: 'notesFontSizePt' as const,
+                                label: 'حجم خط الملاحظات',
+                                min: 5.5,
+                                max: 16,
+                                fallbackVal: config.tableConfig?.tableBaseFontSizePt ?? 8,
+                              },
+                              {
+                                key: 'headerFontSizePt' as const,
+                                label: 'حجم خط صف العناوين',
+                                min: 5.5,
+                                max: 14,
+                                fallbackVal: config.tableConfig?.tableBaseFontSizePt ?? 8,
+                              },
+                            ] as const
+                          ).map((item) => {
+                            const explicitVal = config.tableConfig?.[item.key];
+                            const effectiveVal = explicitVal ?? item.fallbackVal;
+                            const isCustom = typeof explicitVal === 'number' && Number.isFinite(explicitVal);
+                            return (
+                              <div key={item.key} className="flex flex-col gap-1">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-[11px] font-bold text-[#334155] dark:text-[#CBD5E1]">
+                                    {item.label}
+                                  </span>
+                                  <div className="flex items-center gap-1">
+                                    <input
+                                      type="number"
+                                      min={item.min}
+                                      max={item.max}
+                                      step={0.5}
+                                      value={effectiveVal}
+                                      onChange={(e) => {
+                                        const parsed = parseFloat(e.target.value);
+                                        if (!Number.isFinite(parsed)) return;
+                                        const clamped = Math.max(
+                                          item.min,
+                                          Math.min(item.max, Math.round(parsed * 10) / 10)
+                                        );
+                                        updateTableConfig((prev) => ({
+                                          ...prev,
+                                          [item.key]: clamped,
+                                        }));
+                                      }}
+                                      className="w-12 h-6 px-1 text-[11px] font-mono font-bold text-center bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded"
+                                    />
+                                    <span className="text-[10px] text-[#64748B]">pt</span>
+                                    {isCustom && (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          updateTableConfig((prev) => ({
+                                            ...prev,
+                                            [item.key]: null,
+                                          }))
+                                        }
+                                        className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
+                                        title="العودة للحجم العام"
+                                      >
+                                        عام
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+                                <input
+                                  type="range"
+                                  min={item.min}
+                                  max={item.max}
+                                  step={0.5}
+                                  value={effectiveVal}
+                                  onMouseDown={beginTableSliderDrag}
+                                  onMouseUp={endTableSliderDrag}
+                                  onTouchStart={beginTableSliderDrag}
+                                  onTouchEnd={endTableSliderDrag}
+                                  onChange={(e) => {
+                                    const parsed = parseFloat(e.target.value);
+                                    updateTableConfig(
+                                      (prev) => ({
+                                        ...prev,
+                                        [item.key]: parsed,
+                                      }),
+                                      false
+                                    );
+                                  }}
+                                  className="w-full accent-[#3156C9] cursor-pointer h-1.5"
+                                />
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
@@ -1971,7 +3989,7 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
                         <option value="dotted">منقط</option>
                       </select>
                     </div>
-                    {selectedElement.shapeKind === 'rect' && (
+                    {(selectedElement.shapeKind === 'rect' || selectedElement.shapeKind === 'frame') && (
                       <div className="flex flex-col gap-1.5 pt-2 border-t border-[#DCE3ED] dark:border-[#2D3B4D] col-span-3">
                         <div className="flex items-center justify-between gap-2">
                           <label className="text-[11px] font-bold text-[#1E293B] dark:text-[#E2E8F0]">
@@ -2096,8 +4114,8 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
                     />
                   </div>
 
-                  {/* Background Fill Settings for Rectangles (Transparent / Solid / Gradient) */}
-                  {selectedElement.shapeKind === 'rect' && (() => {
+                  {/* Background Fill Settings for Rectangles & Frames (Transparent / Solid / Gradient) */}
+                  {(selectedElement.shapeKind === 'rect' || selectedElement.shapeKind === 'frame') && (() => {
                     const effectiveFillMode: StudentCardFillMode =
                       selectedElement.fillMode ??
                       (selectedElement.fillColor && selectedElement.fillColor !== 'transparent'
@@ -2772,6 +4790,273 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
                 </div>
               )}
 
+              {/* Frame Independent Dimensions & Edge Margins in mm */}
+              {selectedElement.type === 'shape' && selectedElement.shapeKind === 'frame' && (() => {
+                const leftMm = Math.round(((selectedElement.x / 100) * designAreaWidthMm) * 10) / 10;
+                const rightMm =
+                  Math.round(
+                    (((100 - selectedElement.x - selectedElement.width) / 100) *
+                      designAreaWidthMm) *
+                      10
+                  ) / 10;
+                const topMm = Math.round(((selectedElement.y / 100) * designAreaHeightMm) * 10) / 10;
+                const bottomMm =
+                  Math.round(
+                    (((100 - selectedElement.y - selectedElement.height) / 100) *
+                      designAreaHeightMm) *
+                      10
+                  ) / 10;
+                const frameWidthMm =
+                  Math.round(((selectedElement.width / 100) * designAreaWidthMm) * 10) / 10;
+                const frameHeightMm =
+                  Math.round(((selectedElement.height / 100) * designAreaHeightMm) * 10) / 10;
+
+                const applyUniformInnerMargin = (mmVal: number) => {
+                  const safeMm = Math.max(0, Math.min(Math.min(designAreaWidthMm, designAreaHeightMm) * 0.45, mmVal));
+                  const xPct = (safeMm / designAreaWidthMm) * 100;
+                  const yPct = (safeMm / designAreaHeightMm) * 100;
+                  updateSelectedElement({
+                    x: Math.round(xPct * 10) / 10,
+                    y: Math.round(yPct * 10) / 10,
+                    width: Math.max(2, Math.round((100 - 2 * xPct) * 10) / 10),
+                    height: Math.max(1.5, Math.round((100 - 2 * yPct) * 10) / 10),
+                  });
+                };
+
+                return (
+                  <div className="flex flex-col gap-3 p-3 rounded-[10px] bg-[#FAF7EF] dark:bg-[#202E40] border border-[#C5A15A]/45">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-black text-[#8C6B2D] dark:text-[#E5C784]">
+                        أبعاد الإطار وهوامشه من حواف الورقة (مم)
+                      </span>
+                      <span className="text-[10px] font-mono text-[#64748B] dark:text-[#A8B5C7]">
+                        {designAreaWidthMm} × {designAreaHeightMm} مم
+                      </span>
+                    </div>
+
+                    {/* Full-sheet 0mm button */}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateSelectedElement({ x: 0, y: 0, width: 100, height: 100 })
+                      }
+                      className={`w-full py-2 px-3 rounded-lg text-xs font-bold border cursor-pointer transition-colors ${
+                        selectedElement.x === 0 &&
+                        selectedElement.y === 0 &&
+                        selectedElement.width === 100 &&
+                        selectedElement.height === 100
+                          ? 'bg-[#C5A15A] text-white border-[#C5A15A]'
+                          : 'bg-white dark:bg-[#1C2939] text-[#8C6B2D] dark:text-[#E5C784] border-[#C5A15A]/50 hover:bg-[#C5A15A]/15'
+                      }`}
+                    >
+                      ملتصق بحواف الورقة الأربعة (0 مم)
+                    </button>
+
+                    {/* Equal inner margin presets + custom mm */}
+                    <div className="flex flex-col gap-1.5 pt-1 border-t border-[#C5A15A]/25">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold text-[#1E293B] dark:text-[#E2E8F0]">
+                          إطار داخلي بهوامش متساوية:
+                        </span>
+                        <div className="flex items-center gap-1">
+                          <input
+                            type="number"
+                            min={0}
+                            max={40}
+                            step={0.5}
+                            value={equalFrameMarginMm}
+                            onChange={(e) => setEqualFrameMarginMm(e.target.value)}
+                            className="w-14 h-7 px-1 text-xs font-mono font-bold text-center bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded"
+                          />
+                          <span className="text-[10px] text-[#64748B]">مم</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const parsed = parseFloat(equalFrameMarginMm);
+                              if (Number.isFinite(parsed)) {
+                                applyUniformInnerMargin(parsed);
+                              }
+                            }}
+                            className="px-2 py-1 rounded bg-[#3156C9] hover:bg-[#2749B0] text-white text-[10px] font-bold cursor-pointer"
+                          >
+                            تطبيق
+                          </button>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-4 gap-1">
+                        {[2, 4, 6, 8].map((mm) => (
+                          <button
+                            key={mm}
+                            type="button"
+                            onClick={() => {
+                              setEqualFrameMarginMm(String(mm));
+                              applyUniformInnerMargin(mm);
+                            }}
+                            className="py-1 rounded text-[10px] font-bold bg-white dark:bg-[#1C2939] text-[#475569] dark:text-[#A8B5C7] border border-[#DCE3ED] dark:border-[#2D3B4D] hover:border-[#C5A15A] cursor-pointer"
+                          >
+                            هامش {mm} مم
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Direct Width & Height in mm */}
+                    <div className="grid grid-cols-2 gap-2 pt-1 border-t border-[#C5A15A]/25">
+                      <div>
+                        <label className="block text-[10px] font-bold text-[#64748B] dark:text-[#A8B5C7] mb-0.5">
+                          عرض الإطار (مم)
+                        </label>
+                        <input
+                          type="number"
+                          min={5}
+                          max={designAreaWidthMm}
+                          step={0.5}
+                          value={frameWidthMm}
+                          onChange={(e) => {
+                            const valMm = parseFloat(e.target.value);
+                            if (!Number.isFinite(valMm)) return;
+                            const maxW = 100 - selectedElement.x;
+                            const nextW = Math.max(
+                              2,
+                              Math.min(maxW, (valMm / designAreaWidthMm) * 100)
+                            );
+                            updateSelectedElement({ width: Math.round(nextW * 10) / 10 });
+                          }}
+                          className="w-full h-7 px-2 text-xs bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-md font-mono font-bold text-center"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-[#64748B] dark:text-[#A8B5C7] mb-0.5">
+                          ارتفاع الإطار (مم)
+                        </label>
+                        <input
+                          type="number"
+                          min={5}
+                          max={designAreaHeightMm}
+                          step={0.5}
+                          value={frameHeightMm}
+                          onChange={(e) => {
+                            const valMm = parseFloat(e.target.value);
+                            if (!Number.isFinite(valMm)) return;
+                            const maxH = 100 - selectedElement.y;
+                            const nextH = Math.max(
+                              1.5,
+                              Math.min(maxH, (valMm / designAreaHeightMm) * 100)
+                            );
+                            updateSelectedElement({ height: Math.round(nextH * 10) / 10 });
+                          }}
+                          className="w-full h-7 px-2 text-xs bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-md font-mono font-bold text-center"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Independent 4-Edge Margins in mm */}
+                    <div className="grid grid-cols-2 gap-2 pt-1 border-t border-[#C5A15A]/25">
+                      <div>
+                        <label className="block text-[10px] font-bold text-[#64748B] dark:text-[#A8B5C7] mb-0.5">
+                          المسافة من الحافة اليمنى (مم)
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          max={designAreaWidthMm}
+                          step={0.5}
+                          value={rightMm}
+                          onChange={(e) => {
+                            const valMm = parseFloat(e.target.value);
+                            if (!Number.isFinite(valMm)) return;
+                            const rightPct = Math.max(0, (valMm / designAreaWidthMm) * 100);
+                            const nextWidth = Math.max(
+                              2,
+                              Math.min(100 - selectedElement.x, 100 - selectedElement.x - rightPct)
+                            );
+                            updateSelectedElement({ width: Math.round(nextWidth * 10) / 10 });
+                          }}
+                          className="w-full h-7 px-2 text-xs bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-md font-mono font-bold text-center"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-[#64748B] dark:text-[#A8B5C7] mb-0.5">
+                          المسافة من الحافة اليسرى (مم)
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          max={designAreaWidthMm}
+                          step={0.5}
+                          value={leftMm}
+                          onChange={(e) => {
+                            const valMm = parseFloat(e.target.value);
+                            if (!Number.isFinite(valMm)) return;
+                            const rightEdge = selectedElement.x + selectedElement.width;
+                            const nextX = Math.max(
+                              0,
+                              Math.min(rightEdge - 2, (valMm / designAreaWidthMm) * 100)
+                            );
+                            const nextWidth = Math.max(2, rightEdge - nextX);
+                            updateSelectedElement({
+                              x: Math.round(nextX * 10) / 10,
+                              width: Math.round(nextWidth * 10) / 10,
+                            });
+                          }}
+                          className="w-full h-7 px-2 text-xs bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-md font-mono font-bold text-center"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-[#64748B] dark:text-[#A8B5C7] mb-0.5">
+                          المسافة من الحافة العليا (مم)
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          max={designAreaHeightMm}
+                          step={0.5}
+                          value={topMm}
+                          onChange={(e) => {
+                            const valMm = parseFloat(e.target.value);
+                            if (!Number.isFinite(valMm)) return;
+                            const bottomEdge = selectedElement.y + selectedElement.height;
+                            const nextY = Math.max(
+                              0,
+                              Math.min(bottomEdge - 1.5, (valMm / designAreaHeightMm) * 100)
+                            );
+                            const nextHeight = Math.max(1.5, bottomEdge - nextY);
+                            updateSelectedElement({
+                              y: Math.round(nextY * 10) / 10,
+                              height: Math.round(nextHeight * 10) / 10,
+                            });
+                          }}
+                          className="w-full h-7 px-2 text-xs bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-md font-mono font-bold text-center"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-[#64748B] dark:text-[#A8B5C7] mb-0.5">
+                          المسافة من الحافة السفلى (مم)
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          max={designAreaHeightMm}
+                          step={0.5}
+                          value={bottomMm}
+                          onChange={(e) => {
+                            const valMm = parseFloat(e.target.value);
+                            if (!Number.isFinite(valMm)) return;
+                            const bottomPct = Math.max(0, (valMm / designAreaHeightMm) * 100);
+                            const nextHeight = Math.max(
+                              1.5,
+                              Math.min(100 - selectedElement.y, 100 - selectedElement.y - bottomPct)
+                            );
+                            updateSelectedElement({ height: Math.round(nextHeight * 10) / 10 });
+                          }}
+                          className="w-full h-7 px-2 text-xs bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-md font-mono font-bold text-center"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+
               {/* Position & Dimensions (%) */}
               <div className="flex flex-col gap-2.5 pt-2 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
                 <div className="flex items-center justify-between">
@@ -2782,7 +5067,9 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
                     <button
                       type="button"
                       onClick={() =>
-                        updateSelectedElement({ x: Math.max(2, 98 - selectedElement.width) })
+                        updateSelectedElement({
+                          x: Math.max(0, Math.round((100 - selectedElement.width) * 10) / 10),
+                        })
                       }
                       className="text-[#3156C9] dark:text-[#60A5FA] hover:underline font-bold cursor-pointer"
                     >
@@ -2793,7 +5080,10 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
                       type="button"
                       onClick={() =>
                         updateSelectedElement({
-                          x: Math.round((50 - selectedElement.width / 2) * 10) / 10,
+                          x: Math.max(
+                            0,
+                            Math.round((50 - selectedElement.width / 2) * 10) / 10
+                          ),
                         })
                       }
                       className="text-[#3156C9] dark:text-[#60A5FA] hover:underline font-bold cursor-pointer"
@@ -2803,7 +5093,7 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
                     <span>•</span>
                     <button
                       type="button"
-                      onClick={() => updateSelectedElement({ x: 2 })}
+                      onClick={() => updateSelectedElement({ x: 0 })}
                       className="text-[#3156C9] dark:text-[#60A5FA] hover:underline font-bold cursor-pointer"
                     >
                       يسار الورقة
@@ -2819,14 +5109,19 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
                     <input
                       type="number"
                       min={0}
-                      max={98}
+                      max={100}
                       step={0.5}
                       value={selectedElement.x}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        const parsed = parseFloat(e.target.value);
+                        if (!Number.isFinite(parsed)) return;
                         updateSelectedElement({
-                          x: Math.max(0, Math.min(98, parseFloat(e.target.value) || 0)),
-                        })
-                      }
+                          x: Math.max(
+                            0,
+                            Math.min(100 - selectedElement.width, Math.round(parsed * 10) / 10)
+                          ),
+                        });
+                      }}
                       className="w-full h-8 px-2 text-xs bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg font-mono"
                     />
                   </div>
@@ -2837,14 +5132,19 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
                     <input
                       type="number"
                       min={0}
-                      max={98}
+                      max={100}
                       step={0.5}
                       value={selectedElement.y}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        const parsed = parseFloat(e.target.value);
+                        if (!Number.isFinite(parsed)) return;
                         updateSelectedElement({
-                          y: Math.max(0, Math.min(98, parseFloat(e.target.value) || 0)),
-                        })
-                      }
+                          y: Math.max(
+                            0,
+                            Math.min(100 - selectedElement.height, Math.round(parsed * 10) / 10)
+                          ),
+                        });
+                      }}
                       className="w-full h-8 px-2 text-xs bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg font-mono"
                     />
                   </div>
@@ -2858,11 +5158,16 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
                       max={100}
                       step={0.5}
                       value={selectedElement.width}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        const parsed = parseFloat(e.target.value);
+                        if (!Number.isFinite(parsed)) return;
+                        const clampedW = Math.max(2, Math.min(100, Math.round(parsed * 10) / 10));
+                        const adjustedX = Math.min(selectedElement.x, 100 - clampedW);
                         updateSelectedElement({
-                          width: Math.max(2, Math.min(100, parseFloat(e.target.value) || 10)),
-                        })
-                      }
+                          x: Math.max(0, Math.round(adjustedX * 10) / 10),
+                          width: clampedW,
+                        });
+                      }}
                       className="w-full h-8 px-2 text-xs bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg font-mono"
                     />
                   </div>
@@ -2876,11 +5181,16 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
                       max={100}
                       step={0.5}
                       value={selectedElement.height}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        const parsed = parseFloat(e.target.value);
+                        if (!Number.isFinite(parsed)) return;
+                        const clampedH = Math.max(1.5, Math.min(100, Math.round(parsed * 10) / 10));
+                        const adjustedY = Math.min(selectedElement.y, 100 - clampedH);
                         updateSelectedElement({
-                          height: Math.max(1.5, Math.min(100, parseFloat(e.target.value) || 5)),
-                        })
-                      }
+                          y: Math.max(0, Math.round(adjustedY * 10) / 10),
+                          height: clampedH,
+                        });
+                      }}
                       className="w-full h-8 px-2 text-xs bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg font-mono"
                     />
                   </div>
@@ -3001,13 +5311,13 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
               style={{
                 width: `${dims.widthMm}mm`,
                 height: `${dims.heightMm}mm`,
-                padding: `${dims.previewPaddingMm}mm`,
+                padding: `${designMargins.top}mm ${designMargins.right}mm ${designMargins.bottom}mm ${designMargins.left}mm`,
                 transform: `scale(${zoom})`,
                 transformOrigin: 'top center',
                 transition: 'transform 0.15s ease-out',
                 flexShrink: 0,
               }}
-              className="bg-white text-slate-950 rounded-xs shadow-[0_18px_45px_rgba(15,23,42,0.18)] border border-slate-300 flex flex-col"
+              className="bg-white text-slate-950 rounded-xs shadow-[0_18px_45px_rgba(15,23,42,0.18)] border border-slate-300 flex flex-col box-border"
               dir="rtl"
             >
               <StudentCardCanvas
@@ -3037,11 +5347,134 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
                   }));
                   setHasUnsavedChanges(true);
                 }}
+                subjects={subjects}
+                grades={grades}
+                evaluation={evaluation}
+                gradesLoaded={effectiveGradesLoaded}
+                finalStatusSummary={finalStatusSummary}
               />
             </div>
           </div>
         </div>
       </div>
+
+      {/* Import Template Confirmation Modal */}
+      {pendingImport && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4"
+          dir="rtl"
+        >
+          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] shadow-2xl w-full max-w-lg overflow-hidden">
+            <div className="px-5 py-4 border-b border-[#DCE3ED] dark:border-[#2D3B4D] flex items-center justify-between bg-[#F8FAFC] dark:bg-[#202E40]">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-600 dark:text-amber-400">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-black text-[#1E293B] dark:text-[#E2E8F0]">
+                    تأكيد استيراد تصميم بطاقة الدرجات
+                  </h3>
+                  <p className="text-[11px] text-[#64748B] dark:text-[#A8B5C7] truncate max-w-[300px]">
+                    الملف: {pendingImport.fileName}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPendingImport(null)}
+                className="p-1.5 rounded-lg text-[#64748B] hover:bg-[#EDF1F7] dark:hover:bg-[#26364B] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 flex flex-col gap-3.5 text-xs">
+              <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700/60 text-amber-900 dark:text-amber-200 font-bold leading-relaxed">
+                سيؤدي استيراد هذا القالب إلى استبدال التصميم الحالي لبطاقة الدرجات (العناصر والأبعاد وتنسيق الجدول) بالتصميم الموجود في الملف. يمكنك دائماً التراجع عبر زر التراجع بعد الاستيراد.
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                <div className="p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] text-center">
+                  <div className="text-[10px] text-[#64748B] dark:text-[#A8B5C7]">عدد العناصر</div>
+                  <div className="text-sm font-black text-[#1E293B] dark:text-[#E2E8F0] mt-0.5">
+                    {pendingImport.file.templateConfig.elements.length}
+                  </div>
+                </div>
+                <div className="p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] text-center">
+                  <div className="text-[10px] text-[#64748B] dark:text-[#A8B5C7]">أعلى / أسفل</div>
+                  <div className="text-sm font-black text-[#1E293B] dark:text-[#E2E8F0] mt-0.5">
+                    {pendingImport.file.templateConfig.headerHeightPercent}% /{' '}
+                    {pendingImport.file.templateConfig.footerHeightPercent}%
+                  </div>
+                </div>
+                <div className="p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] text-center">
+                  <div className="text-[10px] text-[#64748B] dark:text-[#A8B5C7]">شعار المدرسة</div>
+                  <div className="text-sm font-black text-[#1E293B] dark:text-[#E2E8F0] mt-0.5">
+                    {pendingImport.embeddedLogo ? 'مضمّن' : 'غير مضمّن'}
+                  </div>
+                </div>
+              </div>
+
+              {pendingImport.missingFonts.length > 0 && (
+                <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-900/20 border border-rose-200 dark:border-rose-700/60 text-rose-800 dark:text-rose-200 flex flex-col gap-1">
+                  <span className="font-black">تنبيه توافق الخطوط:</span>
+                  <span className="leading-relaxed">
+                    الخطوط التالية غير مثبّتة على هذا الجهاز:{' '}
+                    <strong>{pendingImport.missingFonts.join('، ')}</strong>. سيتم استبدالها تلقائياً بالخط البديل المتوفر{' '}
+                    <strong>({pendingImport.fallbackFont})</strong> للحفاظ على سلامة عرض النص العربي.
+                  </span>
+                </div>
+              )}
+
+              {pendingImport.embeddedLogo && (
+                <label className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] flex items-center gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={pendingImport.applyEmbeddedLogoToSettings}
+                    onChange={(e) =>
+                      setPendingImport((prev) =>
+                        prev ? { ...prev, applyEmbeddedLogoToSettings: e.target.checked } : prev
+                      )
+                    }
+                    className="w-4 h-4 accent-[#3156C9] rounded cursor-pointer shrink-0"
+                  />
+                  <img
+                    src={pendingImport.embeddedLogo}
+                    alt="الشعار المدمج"
+                    className="w-10 h-10 object-contain rounded border border-[#DCE3ED] bg-white p-0.5 shrink-0"
+                  />
+                  <div className="flex flex-col gap-0.5">
+                    <span className="font-bold text-[#1E293B] dark:text-[#E2E8F0]">
+                      تطبيق الشعار المدمج كشعار للمدرسة في الإعدادات
+                    </span>
+                    <span className="text-[10px] text-[#64748B] dark:text-[#A8B5C7]">
+                      إذا لم تُحدد هذا الخيار سيبقى شعار مدرستك الحالي في الإعدادات كما هو.
+                    </span>
+                  </div>
+                </label>
+              )}
+            </div>
+
+            <div className="px-5 py-3.5 border-t border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#F8FAFC] dark:bg-[#202E40] flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPendingImport(null)}
+                className="px-4 py-2 rounded-[10px] bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] text-[#475569] dark:text-[#A8B5C7] text-xs font-bold cursor-pointer hover:bg-[#EDF1F7]"
+              >
+                إلغاء
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmImport}
+                className="px-4 py-2 rounded-[10px] bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                <span>تأكيد استيراد وتطبيق التصميم</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

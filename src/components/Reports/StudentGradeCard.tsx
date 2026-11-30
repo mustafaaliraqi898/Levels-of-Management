@@ -26,9 +26,10 @@ interface StudentGradeCardProps {
   sectionId: string;
   sectionName?: string;
   subjects: Subject[];
-  grades: Record<string, GradeRecord>;
-  evaluation: StudentComprehensiveEvaluation;
-  finalStatusSummary: StudentGradeCardFinalSummary;
+  grades?: Record<string, GradeRecord>;
+  evaluation?: StudentComprehensiveEvaluation | null;
+  gradesLoaded?: boolean;
+  finalStatusSummary?: StudentGradeCardFinalSummary | null;
   settings: AppSettings;
   paperSize?: PaperSize;
   orientation?: 'portrait' | 'landscape';
@@ -48,6 +49,11 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
   paperSize = 'A5',
   orientation = 'portrait',
   templateConfig,
+  subjects,
+  grades,
+  evaluation,
+  gradesLoaded = false,
+  finalStatusSummary,
 }) => {
   const [storedTemplate, setStoredTemplate] = useState<StudentCardTemplateConfig>(() =>
     templateConfig || db.getStudentCardTemplate()
@@ -80,6 +86,11 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
       paperSize={paperSize}
       orientation={orientation}
       isEditor={false}
+      subjects={subjects}
+      grades={grades}
+      evaluation={evaluation}
+      gradesLoaded={gradesLoaded}
+      finalStatusSummary={finalStatusSummary}
     />
   );
 };

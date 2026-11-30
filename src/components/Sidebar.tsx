@@ -22,6 +22,7 @@ import {
   TrendingUp,
   User,
   LogOut,
+  IdCard,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -74,6 +75,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'exemption', label: 'الإعفاء العام والفردي', icon: Award },
     { id: 'exemption_prediction', label: 'التنبؤ بالإعفاء العام', icon: TrendingUp },
     { id: 'reports', label: 'التقارير والطباعة', icon: Printer },
+    { id: 'admin_grade_card', label: 'بطاقة درجات الإدارة', icon: IdCard },
     { id: 'student_promotion', label: 'ترحيل الطلاب', icon: GraduationCap },
     { id: 'certificate_template', label: 'ضبط قالب الشهادات', icon: Sparkles },
     { id: 'backup', label: 'النسخ الاحتياطي واستعادة البيانات', icon: Database },

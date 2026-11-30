@@ -307,7 +307,7 @@ export type StudentCardDynamicField =
 
 export type StudentCardZone = 'header' | 'footer';
 
-export type StudentCardShapeKind = 'line' | 'rect';
+export type StudentCardShapeKind = 'line' | 'rect' | 'frame';
 
 export type StudentCardFillMode = 'transparent' | 'solid' | 'gradient';
 
@@ -353,6 +353,7 @@ export interface StudentCardElement {
 
   // Logo
   preserveAspectRatio?: boolean;
+  embeddedLogoDataUrl?: string;
 
   // Shape / Line
   shapeKind?: StudentCardShapeKind;
@@ -367,13 +368,77 @@ export interface StudentCardElement {
   borderRadius?: number; // px
 }
 
+export type StudentCardTableColumnKey =
+  | 'subject'
+  | 'term1'
+  | 'midterm'
+  | 'term2'
+  | 'yearly'
+  | 'finalExam'
+  | 'final'
+  | 'notes';
+
+export interface StudentCardTableConfig {
+  columnWidthsMm?: Partial<Record<StudentCardTableColumnKey, number>>;
+  tableWidthPercent?: number | null; // 40 to 100 (% of available paper width), default 100
+  tableHorizontalAlign?: 'center' | 'right' | 'left'; // default 'center'
+  headerRowHeightMm?: number | null;
+  headerTextWrap?: boolean; // default true
+  tableFontFamily?: string | null; // installed device font for the grades table
+  tableBaseFontSizePt?: number | null; // general font size in pt
+  headerFontSizePt?: number | null; // optional independent header font size in pt
+  subjectFontSizePt?: number | null; // optional independent subject name font size in pt
+  gradeFontSizePt?: number | null; // optional independent grade cell font size in pt
+  notesFontSizePt?: number | null; // optional independent notes column font size in pt
+  bodyRowHeightMode?: 'auto' | 'uniform';
+  uniformRowHeightMm?: number | null;
+  customRowHeightsMm?: Record<string, number>;
+}
+
+export interface StudentCardDesignMarginsMm {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
 export interface StudentCardTemplateConfig {
   elements: StudentCardElement[];
+  designMarginsMm?: StudentCardDesignMarginsMm; // independent page design margins in mm (default 0 on all sides)
+  showOuterBorder?: boolean; // legacy deprecated field (ignored; frames are free-form elements)
   headerHeightPercent?: number; // % of sheet height reserved for top design zone (default 25)
   footerHeightPercent?: number; // % of sheet height reserved for bottom design zone (default 20)
   tableHeaderBgColor?: string; // background color for fixed grades table header
+  tableHeaderTextColor?: string; // optional independent text color for fixed grades table header
+  tableConfig?: StudentCardTableConfig; // dimensions & layout configuration for middle grades table
   lastUpdated?: string;
   version?: number;
+}
+
+export interface ExportedStudentCardTemplateFile {
+  appType: 'school-grades-manager-student-card-template';
+  formatVersion: 1;
+  exportedAt: string;
+  paperHint?: {
+    paperSize: PaperSize;
+    orientation: 'portrait' | 'landscape';
+  };
+  requiredFonts: string[];
+  embeddedSchoolLogo?: string;
+  templateConfig: StudentCardTemplateConfig;
+}
+
+export interface ExportedAdminCardTemplateFile {
+  appType: 'school-grades-manager-admin-card-template';
+  formatVersion: 1;
+  exportedAt: string;
+  paperHint?: {
+    paperSize: PaperSize;
+    orientation: 'portrait' | 'landscape';
+  };
+  requiredFonts: string[];
+  embeddedSchoolLogo?: string;
+  templateConfig: StudentCardTemplateConfig;
 }
 
 export interface DecisionGrantRecord {
@@ -420,6 +485,7 @@ export type ActiveTab =
   | 'exemption'
   | 'exemption_prediction'
   | 'reports'
+  | 'admin_grade_card'
   | 'certificate_template'
   | 'student_promotion'
   | 'backup'

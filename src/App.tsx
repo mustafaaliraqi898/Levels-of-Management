@@ -11,6 +11,7 @@ import { ResultsView } from './components/Results/ResultsView';
 import { ExemptionView } from './components/Exemption/ExemptionView';
 import { GeneralExemptionPredictionView } from './components/Exemption/GeneralExemptionPredictionView';
 import { ReportsView } from './components/Reports/ReportsView';
+import { AdminGradeCardView } from './components/AdminCard/AdminGradeCardView';
 import { YearsManagement } from './components/Management/YearsManagement';
 import { ClassesManagement } from './components/Management/ClassesManagement';
 import { StudentsManagement } from './components/Management/StudentsManagement';
@@ -341,6 +342,18 @@ export default function App() {
 
           {activeTab === 'reports' && (
             <ReportsView
+              academicYears={dbState.academicYears}
+              classes={dbState.classes}
+              sections={dbState.sections}
+              subjects={dbState.subjects}
+              students={dbState.students}
+              grades={dbState.grades}
+              settings={dbState.settings}
+            />
+          )}
+
+          {activeTab === 'admin_grade_card' && (
+            <AdminGradeCardView
               academicYears={dbState.academicYears}
               classes={dbState.classes}
               sections={dbState.sections}

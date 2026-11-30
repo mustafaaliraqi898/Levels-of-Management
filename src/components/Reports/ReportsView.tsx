@@ -9,6 +9,7 @@ import {
   AppSettings,
   PaperSize,
   StudentCardTemplateConfig,
+  StudentComprehensiveEvaluation,
 } from '../../types';
 import { buildGradeKey, db } from '../../services/storage';
 import { filterClassesByAcademicYear } from '../../utils/academicYearUtils';
@@ -24,12 +25,20 @@ import {
   School,
   Eye,
   PenTool,
+  ClipboardCheck,
+  RotateCcw,
+  Users,
 } from 'lucide-react';
 import { SchoolLogo } from '../Common/SchoolLogo';
 import { PrintPreviewModal } from '../Common/PrintPreviewModal';
 import { StudentStatusBadge } from '../Common/StudentStatusBadge';
 import { StudentGradeCard } from './StudentGradeCard';
 import { StudentCardDesigner } from './StudentCardDesigner';
+import { resolveStudentCardDesignMargins } from './StudentCardCanvas';
+import {
+  BatchGradePeriodScope,
+  ExportAllStudentCardsModal,
+} from './ExportAllStudentCardsModal';
 
 interface ReportsViewProps {
   academicYears: AcademicYear[];
@@ -42,6 +51,81 @@ interface ReportsViewProps {
 }
 
 type ReportType = 'master_sheet' | 'student_card' | 'honor_roll' | 'missing_audit';
+
+interface StudentCardFetchedSnapshot {
+  studentId: string;
+  academicYearId: string;
+  classId: string;
+  sectionId: string;
+  grades: Record<string, GradeRecord>;
+  evaluation: StudentComprehensiveEvaluation;
+  finalStatusSummary: {
+    isGeneralExempt: boolean;
+    finalStatusText: string;
+    finalStatusBadgeClass: string;
+  };
+  fetchedAt: string;
+}
+
+const buildCardSnapshotKey = (
+  academicYearId: string,
+  classId: string,
+  sectionId: string,
+  studentId: string
+): string => `${academicYearId}__${classId}__${sectionId}__${studentId}`;
+
+function applyGradePeriodScopeToSnapshot(
+  snapshot: StudentCardFetchedSnapshot,
+  periodScope: BatchGradePeriodScope
+): StudentCardFetchedSnapshot {
+  if (periodScope === 'all') return snapshot;
+
+  const maskedGrades: Record<string, GradeRecord> = {};
+  Object.entries(snapshot.grades).forEach(([key, rec]) => {
+    maskedGrades[key] =
+      periodScope === 'midyear'
+        ? {
+            ...rec,
+            term2Score: null,
+            termYearlyScore: null,
+            finalExamScore: null,
+            finalScore: null,
+          }
+        : {
+            ...rec,
+            finalExamScore: null,
+            finalScore: null,
+          };
+  });
+
+  const maskedSubjects: StudentComprehensiveEvaluation['subjects'] = {};
+  Object.entries(snapshot.evaluation.subjects).forEach(([subId, subEval]) => {
+    maskedSubjects[subId] = {
+      ...subEval,
+      termYearlyScore:
+        periodScope === 'midyear' ? null : subEval.termYearlyScore,
+      effectiveFinalScore: null,
+      rawFinalScore: null,
+      isExempt: false,
+      isGeneralExempt: false,
+      isIndividualExempt: false,
+    };
+  });
+
+  return {
+    ...snapshot,
+    grades: maskedGrades,
+    evaluation: {
+      ...snapshot.evaluation,
+      subjects: maskedSubjects,
+    },
+    finalStatusSummary: {
+      isGeneralExempt: false,
+      finalStatusText: '',
+      finalStatusBadgeClass: '',
+    },
+  };
+}
 
 export const ReportsView: React.FC<ReportsViewProps> = ({
   academicYears,
@@ -159,36 +243,195 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
     return db.getExemptionSettings(selectedYearId);
   }, [selectedYearId]);
 
-  const studentCardEvaluationData = useMemo(() => {
-    if (activeReport !== 'student_card' || !targetStudent) return null;
-    const targetStudentGradesBySubject: Record<string, GradeRecord | undefined> = {};
-    classSubjects.forEach((s) => {
-      const k = buildGradeKey(selectedYearId, selectedClassId, selectedSectionId, s.id, targetStudent.id);
-      targetStudentGradesBySubject[s.id] = grades[k];
+  const sectionsById = useMemo(() => {
+    const map: Record<string, Section> = {};
+    sections.forEach((sec) => {
+      map[sec.id] = sec;
     });
-    const evaluation = evaluateStudentAcademicYearDecisions(
-      targetStudent,
-      classSubjects,
-      targetStudentGradesBySubject,
-      decisionSettings,
-      settings.roundingRule,
-      db.getDecisionGrants(),
-      exemptionSettings
+    return map;
+  }, [sections]);
+
+  const allClassStudents = useMemo(() => {
+    return students
+      .filter(
+        (s) => s.classId === selectedClassId && s.academicYearId === selectedYearId
+      )
+      .slice()
+      .sort((a, b) => {
+        if (a.sectionId !== b.sectionId) {
+          const secA = sectionsById[a.sectionId]?.name || '';
+          const secB = sectionsById[b.sectionId]?.name || '';
+          if (secA !== secB) return secA.localeCompare(secB, 'ar');
+        }
+        return a.seatNumber - b.seatNumber;
+      });
+  }, [students, selectedClassId, selectedYearId, sectionsById]);
+
+  // Read-only explicit user-fetched snapshots per student (starts empty on open — zero auto-fetch)
+  const [cardFetchedSnapshotsByKey, setCardFetchedSnapshotsByKey] = useState<
+    Record<string, StudentCardFetchedSnapshot>
+  >({});
+
+  const activeSnapshotKey = targetStudent
+    ? buildCardSnapshotKey(selectedYearId, selectedClassId, selectedSectionId, targetStudent.id)
+    : '';
+
+  const activeCardGradesSnapshot = useMemo(() => {
+    if (!activeSnapshotKey) return null;
+    return cardFetchedSnapshotsByKey[activeSnapshotKey] || null;
+  }, [cardFetchedSnapshotsByKey, activeSnapshotKey]);
+
+  // Pure read-only snapshot builder from current system state (never mutates stored grades)
+  const fetchReadOnlyStudentCardSnapshot = React.useCallback(
+    (
+      stu: Student,
+      latestStateOverride?: ReturnType<typeof db.getState>
+    ): StudentCardFetchedSnapshot => {
+      const latestState = latestStateOverride || db.getState();
+      const latestGrades = latestState?.grades || {};
+      const stuYearId = stu.academicYearId || selectedYearId;
+      const stuClassId = stu.classId || selectedClassId;
+      const stuSectionId = stu.sectionId || '';
+      const latestDecisionSettings = db.getDecisionSettings(stuYearId);
+      const latestExemptionSettings = db.getExemptionSettings(stuYearId);
+      const latestGrants = db.getDecisionGrants();
+      const latestRoundingRule = latestState?.settings?.roundingRule || settings.roundingRule;
+
+      const snapshotGrades: Record<string, GradeRecord> = {};
+      const targetStudentGradesBySubject: Record<string, GradeRecord | undefined> = {};
+      classSubjects.forEach((s) => {
+        const k = buildGradeKey(stuYearId, stuClassId, stuSectionId, s.id, stu.id);
+        const rec = latestGrades[k];
+        if (rec) {
+          snapshotGrades[k] = { ...rec };
+        }
+        targetStudentGradesBySubject[s.id] = rec;
+      });
+
+      const evaluation = evaluateStudentAcademicYearDecisions(
+        stu,
+        classSubjects,
+        targetStudentGradesBySubject,
+        latestDecisionSettings,
+        latestRoundingRule,
+        latestGrants,
+        latestExemptionSettings
+      );
+      const finalStatusSummary = getStudentReportFinalStatus(stu, evaluation);
+
+      return {
+        studentId: stu.id,
+        academicYearId: stuYearId,
+        classId: stuClassId,
+        sectionId: stuSectionId,
+        grades: snapshotGrades,
+        evaluation,
+        finalStatusSummary,
+        fetchedAt: new Date().toISOString(),
+      };
+    },
+    [selectedYearId, selectedClassId, classSubjects, settings.roundingRule]
+  );
+
+  const handleFetchStudentCardGrades = React.useCallback(() => {
+    if (!targetStudent) return;
+    const snapshot = fetchReadOnlyStudentCardSnapshot(targetStudent);
+    const key = buildCardSnapshotKey(
+      selectedYearId,
+      selectedClassId,
+      selectedSectionId,
+      targetStudent.id
     );
-    const finalStatusSummary = getStudentReportFinalStatus(targetStudent, evaluation);
-    return { evaluation, finalStatusSummary };
+    setCardFetchedSnapshotsByKey((prev) => ({
+      ...prev,
+      [key]: snapshot,
+    }));
   }, [
-    activeReport,
     targetStudent,
-    classSubjects,
     selectedYearId,
     selectedClassId,
     selectedSectionId,
-    grades,
-    decisionSettings,
-    settings.roundingRule,
-    exemptionSettings,
+    fetchReadOnlyStudentCardSnapshot,
   ]);
+
+  const handleClearStudentCardGrades = React.useCallback(() => {
+    if (!activeSnapshotKey) return;
+    setCardFetchedSnapshotsByKey((prev) => {
+      const next = { ...prev };
+      delete next[activeSnapshotKey];
+      return next;
+    });
+  }, [activeSnapshotKey]);
+
+  const [showBatchExportModal, setShowBatchExportModal] = useState(false);
+  const [showBatchPrintPreview, setShowBatchPrintPreview] = useState(false);
+  const [batchExportSession, setBatchExportSession] = useState<{
+    refreshGradesBeforeExport: boolean;
+    gradePeriodScope: BatchGradePeriodScope;
+    entries: Array<{
+      student: Student;
+      sectionName?: string;
+      snapshot: StudentCardFetchedSnapshot | null;
+    }>;
+  } | null>(null);
+
+  const handleGenerateBatchCardsExport = React.useCallback(
+    ({
+      students: selectedStudents,
+      refreshGradesBeforeExport,
+      gradePeriodScope,
+    }: {
+      students: Student[];
+      refreshGradesBeforeExport: boolean;
+      gradePeriodScope: BatchGradePeriodScope;
+    }) => {
+      // Strictly read-only: only query db.getState() if user explicitly opted into refreshGradesBeforeExport
+      const latestState = refreshGradesBeforeExport ? db.getState() : undefined;
+
+      const entries = selectedStudents.map((stu) => {
+        const stuSectionName = sectionsById[stu.sectionId]?.name;
+        if (refreshGradesBeforeExport) {
+          const freshSnapshot = fetchReadOnlyStudentCardSnapshot(stu, latestState);
+          return {
+            student: stu,
+            sectionName: stuSectionName,
+            snapshot: applyGradePeriodScopeToSnapshot(freshSnapshot, gradePeriodScope),
+          };
+        }
+
+        // Disabled: strictly rely on previously fetched/selected grade data without refreshing
+        const key = buildCardSnapshotKey(
+          stu.academicYearId || selectedYearId,
+          stu.classId || selectedClassId,
+          stu.sectionId || '',
+          stu.id
+        );
+        const existingSnapshot = cardFetchedSnapshotsByKey[key] || null;
+        return {
+          student: stu,
+          sectionName: stuSectionName,
+          snapshot: existingSnapshot
+            ? applyGradePeriodScopeToSnapshot(existingSnapshot, gradePeriodScope)
+            : null,
+        };
+      });
+
+      setBatchExportSession({
+        refreshGradesBeforeExport,
+        gradePeriodScope,
+        entries,
+      });
+      setShowBatchExportModal(false);
+      setShowBatchPrintPreview(true);
+    },
+    [
+      sectionsById,
+      fetchReadOnlyStudentCardSnapshot,
+      cardFetchedSnapshotsByKey,
+      selectedYearId,
+      selectedClassId,
+    ]
+  );
 
   const reportTitle = useMemo(() => {
     if (activeReport === 'master_sheet') return 'شيت الدرجات الرسمي العام';
@@ -203,7 +446,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
 
   const renderPrintableReportDocument = () => {
     if (activeReport === 'student_card') {
-      if (!targetStudent || !studentCardEvaluationData) {
+      if (!targetStudent) {
         return (
           <div className="py-12 text-center text-sm font-bold text-slate-500">
             يرجى اختيار صف وشعبة تحتوي على طلاب لعرض بطاقة الدرجات.
@@ -221,9 +464,10 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           sectionId={selectedSectionId}
           sectionName={activeSection?.name}
           subjects={classSubjects}
-          grades={grades}
-          evaluation={studentCardEvaluationData.evaluation}
-          finalStatusSummary={studentCardEvaluationData.finalStatusSummary}
+          grades={activeCardGradesSnapshot?.grades}
+          evaluation={activeCardGradesSnapshot?.evaluation}
+          gradesLoaded={Boolean(activeCardGradesSnapshot)}
+          finalStatusSummary={activeCardGradesSnapshot?.finalStatusSummary}
           settings={settings}
           paperSize={studentCardPaperSize}
           orientation={studentCardOrientation}
@@ -516,6 +760,14 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
     studentCardOrientation === 'landscape'
   );
 
+  const activeCardDesignMargins = useMemo(
+    () =>
+      resolveStudentCardDesignMargins(
+        studentCardMode === 'designer' ? liveDesignerConfig : studentCardTemplate
+      ),
+    [studentCardMode, liveDesignerConfig, studentCardTemplate]
+  );
+
   return (
     <div className="flex flex-col gap-6 pb-16">
       {/* Configuration & Actions Bar (Hidden during print) */}
@@ -532,6 +784,19 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
+            {activeReport === 'student_card' && (
+              <button
+                type="button"
+                disabled={allClassStudents.length === 0}
+                onClick={() => setShowBatchExportModal(true)}
+                className="px-4 py-2.5 rounded-[10px] bg-[#0F766E] hover:bg-[#0D655E] disabled:opacity-45 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer"
+                title="إعداد وتصدير بطاقات جميع الطلاب دفعة واحدة مع خيار تحديث الدرجات قبل التصدير"
+              >
+                <Users className="w-4 h-4" />
+                <span>تصدير بطاقات جميع الطلاب</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => setShowPrintPreview(true)}
@@ -768,42 +1033,98 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
             settings={settings}
             paperSize={studentCardPaperSize}
             orientation={studentCardOrientation}
+            subjects={classSubjects}
+            grades={activeCardGradesSnapshot?.grades}
+            evaluation={activeCardGradesSnapshot?.evaluation}
+            gradesLoaded={Boolean(activeCardGradesSnapshot)}
+            onFetchGrades={handleFetchStudentCardGrades}
+            onClearFetchedGrades={handleClearStudentCardGrades}
+            finalStatusSummary={activeCardGradesSnapshot?.finalStatusSummary}
             onSaved={(saved) => {
               setStudentCardTemplate(saved);
               setLiveDesignerConfig(saved);
             }}
             onLiveConfigChange={setLiveDesignerConfig}
             onOpenPrintPreview={() => setShowPrintPreview(true)}
+            onOpenBatchExport={() => setShowBatchExportModal(true)}
             onExitEditor={() => setStudentCardMode('preview')}
           />
         ) : (
           <div className="flex flex-col items-center gap-3 w-full">
-            <div className="no-print text-[11px] font-bold text-[#64748B] dark:text-[#A8B5C7] flex flex-wrap items-center justify-center gap-3">
-              <span>
-                حجم المعاينة الحالي: {activeStudentCardDims.spec.label} — {studentCardOrientation === 'landscape' ? 'أفقي' : 'عمودي'}
-              </span>
-              {studentCardTemplate.elements.length === 0 && (
+            <div className="no-print w-full max-w-4xl bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[12px] px-4 py-2.5 shadow-xs flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-[#64748B] dark:text-[#A8B5C7]">
+                <span>
+                  حجم المعاينة الحالي: {activeStudentCardDims.spec.label} —{' '}
+                  {studentCardOrientation === 'landscape' ? 'أفقي' : 'عمودي'}
+                </span>
+                <span
+                  className={`px-2 py-0.5 rounded-md border ${
+                    activeCardGradesSnapshot
+                      ? 'bg-[#10B981]/10 border-[#10B981]/30 text-[#047857] dark:text-[#34D399]'
+                      : 'bg-slate-100 dark:bg-[#202E40] border-[#DCE3ED] dark:border-[#2D3B4D] text-[#475569] dark:text-[#A8B5C7]'
+                  }`}
+                >
+                  {activeCardGradesSnapshot
+                    ? 'الدرجات مجلوبة للعرض (قراءة فقط)'
+                    : 'الدرجات غير مجلوبة — خلايا الدرجات فارغة'}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2 flex-wrap">
                 <button
                   type="button"
-                  onClick={() => {
-                    setLiveDesignerConfig(studentCardTemplate);
-                    setStudentCardMode('designer');
-                  }}
-                  className="px-3 py-1 rounded-lg bg-[#C5A15A]/15 hover:bg-[#C5A15A]/25 text-[#8C6B2D] dark:text-[#E5C784] border border-[#C5A15A]/40 font-bold flex items-center gap-1.5 cursor-pointer"
+                  disabled={!targetStudent}
+                  onClick={handleFetchStudentCardGrades}
+                  className="px-3.5 py-1.5 rounded-[10px] bg-[#3156C9] hover:bg-[#2749B0] disabled:opacity-45 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors"
+                  title="جلب درجات الطالب الفعلية من النظام لعرضها في البطاقة"
                 >
-                  <PenTool className="w-3.5 h-3.5" />
-                  <span>الورقة فارغة — افتح محرر تصميم البطاقة للبدء</span>
+                  <ClipboardCheck className="w-3.5 h-3.5" />
+                  <span>{activeCardGradesSnapshot ? 'تحديد الدرجات (تحديث)' : 'تحديد الدرجات'}</span>
                 </button>
-              )}
+                {activeCardGradesSnapshot && (
+                  <button
+                    type="button"
+                    onClick={handleClearStudentCardGrades}
+                    className="px-2.5 py-1.5 rounded-[10px] bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#475569] dark:text-[#A8B5C7] text-xs font-bold flex items-center gap-1 cursor-pointer border border-[#DCE3ED] dark:border-[#2D3B4D]"
+                    title="إفراغ الدرجات المعروضة في البطاقة مؤقتاً دون المساس بالدرجات المحفوظة"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>إفراغ</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={allClassStudents.length === 0}
+                  onClick={() => setShowBatchExportModal(true)}
+                  className="px-3 py-1.5 rounded-[10px] bg-[#0F766E]/12 hover:bg-[#0F766E]/20 disabled:opacity-45 text-[#0F766E] dark:text-[#34D399] border border-[#0F766E]/35 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
+                  title="تصدير وطباعة بطاقات جميع الطلاب دفعة واحدة"
+                >
+                  <Users className="w-3.5 h-3.5" />
+                  <span>تصدير بطاقات جميع الطلاب</span>
+                </button>
+                {studentCardTemplate.elements.length === 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLiveDesignerConfig(studentCardTemplate);
+                      setStudentCardMode('designer');
+                    }}
+                    className="px-3 py-1.5 rounded-[10px] bg-[#C5A15A]/15 hover:bg-[#C5A15A]/25 text-[#8C6B2D] dark:text-[#E5C784] border border-[#C5A15A]/40 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <PenTool className="w-3.5 h-3.5" />
+                    <span>افتح محرر التصميم</span>
+                  </button>
+                )}
+              </div>
             </div>
             <div
               style={{
                 width: '100%',
                 maxWidth: `${activeStudentCardDims.widthMm}mm`,
                 minHeight: `${activeStudentCardDims.heightMm}mm`,
-                padding: `${activeStudentCardDims.previewPaddingMm}mm`,
+                padding: `${activeCardDesignMargins.top}mm ${activeCardDesignMargins.right}mm ${activeCardDesignMargins.bottom}mm ${activeCardDesignMargins.left}mm`,
               }}
-              className="bg-white text-slate-950 rounded-sm shadow-lg border border-slate-300 dark:border-slate-700 print:border-none print:shadow-none print:p-0 mx-auto font-sans flex flex-col transition-all"
+              className="bg-white text-slate-950 rounded-sm shadow-lg border border-slate-300 dark:border-slate-700 print:border-none print:shadow-none print:p-0 mx-auto font-sans flex flex-col box-border transition-all"
               dir="rtl"
             >
               {renderPrintableReportDocument()}
@@ -830,6 +1151,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
         onPageSizeChange={activeReport === 'student_card' ? setStudentCardPaperSize : undefined}
         availablePageSizes={activeReport === 'student_card' ? ['A5', 'A4'] : ['A4', 'A5']}
         showPageSizeSelector={activeReport === 'student_card'}
+        customPaddingMm={activeReport === 'student_card' ? activeCardDesignMargins : undefined}
         suggestedFileName={
           activeReport === 'student_card'
             ? `بطاقة_درجات_${targetStudent?.name || 'طالب'}_${activeClass?.name || ''}`
@@ -845,6 +1167,95 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
             {renderPrintableReportDocument()}
           </div>
         )}
+      </PrintPreviewModal>
+
+      {/* Batch Export Settings Modal (Export All Student Cards) */}
+      <ExportAllStudentCardsModal
+        isOpen={showBatchExportModal}
+        onClose={() => setShowBatchExportModal(false)}
+        academicYearName={activeYear?.name}
+        classNameStr={activeClass?.name}
+        sectionNameStr={activeSection?.name}
+        currentSectionId={selectedSectionId}
+        sectionStudents={sectionStudents}
+        allClassStudents={allClassStudents}
+        sectionsById={sectionsById}
+        hasFetchedSnapshot={(stu) => {
+          const key = buildCardSnapshotKey(
+            stu.academicYearId || selectedYearId,
+            stu.classId || selectedClassId,
+            stu.sectionId || '',
+            stu.id
+          );
+          return Boolean(cardFetchedSnapshotsByKey[key]);
+        }}
+        paperSize={studentCardPaperSize}
+        onPaperSizeChange={setStudentCardPaperSize}
+        orientation={studentCardOrientation}
+        onOrientationChange={setStudentCardOrientation}
+        onGenerateExport={handleGenerateBatchCardsExport}
+      />
+
+      {/* Batch Multi-Page Print / PDF Preview Modal */}
+      <PrintPreviewModal
+        isOpen={showBatchPrintPreview && Boolean(batchExportSession)}
+        onClose={() => setShowBatchPrintPreview(false)}
+        title={`تصدير بطاقات الطلاب (${batchExportSession?.entries.length || 0} بطاقة)`}
+        subtitle={`الصف: ${activeClass?.name || '—'} • العام الدراسي: ${activeYear?.name || '—'} • ${
+          batchExportSession?.refreshGradesBeforeExport
+            ? 'تم تحديث وجلب أحدث الدرجات من النظام (قراءة فقط)'
+            : 'اعتماد الدرجات المجلوبة مسبقاً فقط دون تحديث إضافي'
+        }`}
+        defaultOrientation="portrait"
+        orientation={studentCardOrientation}
+        onOrientationChange={setStudentCardOrientation}
+        defaultPageSize="A5"
+        pageSize={studentCardPaperSize}
+        onPageSizeChange={setStudentCardPaperSize}
+        availablePageSizes={['A5', 'A4']}
+        showPageSizeSelector={true}
+        isBatchMultiPage={true}
+        suggestedFileName={`بطاقات_درجات_${activeClass?.name || 'الصف'}_${activeYear?.name || ''}`}
+      >
+        <div
+          className="student-grade-card-batch flex flex-col gap-6 print:gap-0 print:block w-full"
+          dir="rtl"
+        >
+          {(batchExportSession?.entries || []).map((entry) => (
+            <div
+              key={entry.student.id}
+              style={{
+                width: '100%',
+                height: `${activeStudentCardDims.heightMm}mm`,
+                minHeight: `${activeStudentCardDims.heightMm}mm`,
+                padding: `${activeCardDesignMargins.top}mm ${activeCardDesignMargins.right}mm ${activeCardDesignMargins.bottom}mm ${activeCardDesignMargins.left}mm`,
+              }}
+              className="student-grade-card-batch-page bg-white text-slate-950 rounded-xs shadow-[0_12px_32px_rgba(15,23,42,0.16)] border border-slate-300 flex flex-col box-border print:shadow-none print:border-none print:p-0 print:rounded-none"
+              dir="rtl"
+            >
+              <StudentGradeCard
+                student={entry.student}
+                academicYearId={entry.student.academicYearId || selectedYearId}
+                academicYearName={activeYear?.name}
+                classId={entry.student.classId || selectedClassId}
+                className={activeClass?.name}
+                sectionId={entry.student.sectionId || selectedSectionId}
+                sectionName={entry.sectionName || activeSection?.name}
+                subjects={classSubjects}
+                grades={entry.snapshot?.grades}
+                evaluation={entry.snapshot?.evaluation}
+                gradesLoaded={Boolean(entry.snapshot)}
+                finalStatusSummary={entry.snapshot?.finalStatusSummary}
+                settings={settings}
+                paperSize={studentCardPaperSize}
+                orientation={studentCardOrientation}
+                templateConfig={
+                  studentCardMode === 'designer' ? liveDesignerConfig : studentCardTemplate
+                }
+              />
+            </div>
+          ))}
+        </div>
       </PrintPreviewModal>
     </div>
   );
