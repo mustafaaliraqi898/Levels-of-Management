@@ -585,6 +585,86 @@ export interface ActivityLogPageResult {
   actors: string[];
 }
 
+export type PassRateSortOption = 'order' | 'highest_pass' | 'lowest_pass';
+
+export type SubjectPassRateTier = 'high' | 'medium' | 'low' | 'no_data';
+
+export interface SubjectPassRateRow {
+  subject: Subject;
+  totalStudents: number;
+  completedCount: number;
+  passedCount: number;
+  failedCount: number;
+  incompleteCount: number;
+  passRate: number | null;
+  failRate: number | null;
+  averageScore: number | null;
+  tier: SubjectPassRateTier;
+}
+
+export interface PassRatesSummary {
+  totalStudents: number;
+  totalExpectedGrades: number;
+  totalCompletedGrades: number;
+  totalPassedGrades: number;
+  totalFailedGrades: number;
+  totalIncompleteGrades: number;
+  overallPassRate: number | null;
+  overallFailRate: number | null;
+  lowPassSubjectsCount: number;
+}
+
+export interface PassRatesReportResult {
+  rows: SubjectPassRateRow[];
+  summary: PassRatesSummary;
+}
+
+export type PeriodTrendStatus = 'improved' | 'declined' | 'stable' | 'insufficient';
+
+export interface TermComparisonPeriodCell {
+  period: ResultGradeType;
+  passRate: number | null;
+  failRate: number | null;
+  completedCount: number;
+  passedCount: number;
+  failedCount: number;
+  incompleteCount: number;
+}
+
+export interface TermTransitionDelta {
+  fromPeriod: ResultGradeType;
+  toPeriod: ResultGradeType;
+  deltaPoints: number;
+}
+
+export interface TermComparisonRow {
+  subject: Subject;
+  totalStudents: number;
+  cells: Record<ResultGradeType, TermComparisonPeriodCell>;
+  firstAvailablePeriod: ResultGradeType | null;
+  lastAvailablePeriod: ResultGradeType | null;
+  changePoints: number | null;
+  trendStatus: PeriodTrendStatus;
+  trendDescription: string;
+  transitions: TermTransitionDelta[];
+}
+
+export interface TermComparisonSummary {
+  totalSubjects: number;
+  improvedCount: number;
+  declinedCount: number;
+  stableCount: number;
+  insufficientCount: number;
+  topImprovedSubject: { name: string; points: number } | null;
+  topDeclinedSubject: { name: string; points: number } | null;
+}
+
+export interface TermComparisonResult {
+  selectedPeriods: ResultGradeType[];
+  rows: TermComparisonRow[];
+  summary: TermComparisonSummary;
+}
+
 export type ActiveTab = 
   | 'dashboard'
   | 'years'
@@ -594,6 +674,8 @@ export type ActiveTab =
   | 'grade_entry'
   | 'decision_marks'
   | 'results'
+  | 'subject_pass_rates'
+  | 'term_comparison'
   | 'exemption'
   | 'exemption_prediction'
   | 'reports'

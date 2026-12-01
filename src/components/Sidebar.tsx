@@ -24,6 +24,8 @@ import {
   LogOut,
   IdCard,
   History,
+  BarChart3,
+  GitCompare,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -73,6 +75,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'grade_entry', label: 'إدخال الدرجات', icon: FileSpreadsheet },
     { id: 'decision_marks', label: 'إضافة درجات القرار', icon: ShieldCheck },
     { id: 'results', label: 'عرض النتائج', icon: GraduationCap },
+    { id: 'subject_pass_rates', label: 'نسب النجاح حسب المادة والصف', icon: BarChart3 },
+    { id: 'term_comparison', label: 'مقارنة نسب النجاح بين الفصول', icon: GitCompare },
     { id: 'exemption', label: 'الإعفاء العام والفردي', icon: Award },
     { id: 'exemption_prediction', label: 'التنبؤ بالإعفاء العام', icon: TrendingUp },
     { id: 'reports', label: 'التقارير والطباعة', icon: Printer },

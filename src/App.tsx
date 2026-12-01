@@ -26,6 +26,8 @@ import { ForceChangePasswordModal } from './components/Auth/ForceChangePasswordM
 import { AccountSettingsModal } from './components/Auth/AccountSettingsModal';
 import { MinisterialEligibilityView } from './components/MinisterialEligibility/MinisterialEligibilityView';
 import { SystemActivityLogsView } from './components/ActivityLogs/SystemActivityLogsView';
+import { SubjectPassRatesView } from './components/Analytics/SubjectPassRatesView';
+import { TermComparisonView } from './components/Analytics/TermComparisonView';
 
 export default function App() {
   // Database reactive state
@@ -319,6 +321,36 @@ export default function App() {
               students={dbState.students}
               grades={dbState.grades}
               settings={dbState.settings}
+            />
+          )}
+
+          {activeTab === 'subject_pass_rates' && (
+            <SubjectPassRatesView
+              academicYears={dbState.academicYears}
+              classes={dbState.classes}
+              sections={dbState.sections}
+              subjects={dbState.subjects}
+              students={dbState.students}
+              grades={dbState.grades}
+              settings={dbState.settings}
+              decisionGrants={dbState.decisionGrants}
+              ministerialEligibilitySettings={dbState.ministerialEligibilitySettings}
+              ministerialAssistanceGrants={dbState.ministerialAssistanceGrants}
+            />
+          )}
+
+          {activeTab === 'term_comparison' && (
+            <TermComparisonView
+              academicYears={dbState.academicYears}
+              classes={dbState.classes}
+              sections={dbState.sections}
+              subjects={dbState.subjects}
+              students={dbState.students}
+              grades={dbState.grades}
+              settings={dbState.settings}
+              decisionGrants={dbState.decisionGrants}
+              ministerialEligibilitySettings={dbState.ministerialEligibilitySettings}
+              ministerialAssistanceGrants={dbState.ministerialAssistanceGrants}
             />
           )}
 
