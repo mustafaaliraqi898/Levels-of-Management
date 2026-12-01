@@ -24,6 +24,7 @@ import { LoginView } from './components/Auth/LoginView';
 import { SetupWizard } from './components/Auth/SetupWizard';
 import { ForceChangePasswordModal } from './components/Auth/ForceChangePasswordModal';
 import { AccountSettingsModal } from './components/Auth/AccountSettingsModal';
+import { MinisterialEligibilityView } from './components/MinisterialEligibility/MinisterialEligibilityView';
 
 export default function App() {
   // Database reactive state
@@ -288,6 +289,8 @@ export default function App() {
               students={dbState.students}
               grades={dbState.grades}
               settings={dbState.settings}
+              ministerialEligibilitySettings={dbState.ministerialEligibilitySettings}
+              ministerialAssistanceGrants={dbState.ministerialAssistanceGrants}
               onNavigateToReports={() => setActiveTab('reports')}
             />
           )}
@@ -384,6 +387,24 @@ export default function App() {
               grades={dbState.grades}
               settings={dbState.settings}
               onNavigateToStudents={() => setActiveTab('students')}
+            />
+          )}
+
+          {activeTab === 'ministerial_eligibility' && (
+            <MinisterialEligibilityView
+              academicYears={dbState.academicYears}
+              classes={dbState.classes}
+              sections={dbState.sections}
+              subjects={dbState.subjects}
+              students={dbState.students}
+              grades={dbState.grades}
+              settings={dbState.settings}
+              ministerialAssistanceGrants={dbState.ministerialAssistanceGrants || {}}
+              onNavigateToClasses={() => setActiveTab('classes')}
+              getMinisterialEligibilitySettings={(ay, cl) => db.getMinisterialEligibilitySettings(ay, cl)}
+              saveMinisterialEligibilitySettings={(s) => db.saveMinisterialEligibilitySettings(s)}
+              onApplyAssistance={(params) => db.applyMinisterialAssistanceGrant(params)}
+              onRevokeAssistance={(grantId) => db.revokeMinisterialAssistanceGrant(grantId)}
             />
           )}
 

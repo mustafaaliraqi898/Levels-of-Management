@@ -114,6 +114,35 @@ export interface AcademicYearDecisionSettings {
   updatedAt?: string;
 }
 
+export interface AssistanceMarkConfig {
+  id: string;
+  name: string; // اسم درجة المساعدة
+  marks: number; // مقدار الدرجة
+  isActive: boolean; // التفعيل والتعطيل
+  applyToGradeEntry: boolean; // تطبيق درجة المساعدة على السعي السنوي في قسم إدخال الدرجات
+  conditions?: Record<string, unknown>; // بنية قابلة للتوسع لإضافة شروط إضافية مستقبلاً
+}
+
+export interface MinisterialEligibilitySettings {
+  academicYearId: string;
+  classId: string;
+  maxAllowedMakeupSubjects: number; // عدد الدروس المسموح بالإكمال بها (الافتراضي: 3)
+  assistanceMarks: AssistanceMarkConfig[];
+  updatedAt?: string;
+}
+
+export interface MinisterialAssistanceGrant {
+  id: string; // `${academicYearId}_${classId}_${sectionId}_${studentId}_${subjectId}_${assistanceId}`
+  academicYearId: string;
+  classId: string;
+  sectionId: string;
+  studentId: string;
+  subjectId: string;
+  assistanceId: string;
+  marksApplied: number;
+  grantedAt: string;
+}
+
 export interface SubjectEvaluation {
   subject: Subject;
   term1Score: number | null;
@@ -491,6 +520,7 @@ export type ActiveTab =
   | 'admin_grade_card'
   | 'certificate_template'
   | 'student_promotion'
+  | 'ministerial_eligibility'
   | 'backup'
   | 'settings';
 

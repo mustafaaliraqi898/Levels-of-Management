@@ -35,6 +35,8 @@ interface GradeTableProps {
   classSubjects?: Subject[];
   studentModeSubjectLabel?: string;
   studentModeShowHeader?: boolean;
+  isFinalClass?: boolean;
+  gradeEntryAssistance?: number;
   onSaveGrade: (
     studentId: string,
     field: 'term1Score' | 'midtermScore' | 'term2Score' | 'finalExamScore' | 'secondRoundScore',
@@ -156,6 +158,8 @@ export const GradeTable: React.FC<GradeTableProps> = ({
   classSubjects,
   studentModeSubjectLabel,
   studentModeShowHeader = true,
+  isFinalClass = false,
+  gradeEntryAssistance = 0,
   onSaveGrade,
 }) => {
   // Filter students based on search query without breaking seat numbers or sorting
@@ -210,7 +214,8 @@ export const GradeTable: React.FC<GradeTableProps> = ({
         decisionSettings,
         settings.roundingRule,
         db.getDecisionGrants(),
-        exemptionSettings
+        exemptionSettings,
+        isFinalClass
       );
     });
     return map;
@@ -618,7 +623,7 @@ export const GradeTable: React.FC<GradeTableProps> = ({
       case 'term2Score':
         return 'درجة الفصل الثاني';
       case 'finalExamScore':
-        return 'درجة الامتحان النهائي';
+        return isFinalClass ? 'درجة الامتحان الوزاري' : 'درجة الامتحان النهائي';
       case 'secondRoundScore':
         return 'درجة الإكمال (الدور الثاني)';
     }
@@ -1289,8 +1294,8 @@ export const GradeTable: React.FC<GradeTableProps> = ({
                       : 'bg-[#EDF1F7] dark:bg-[#26364B] text-[#475569] dark:text-[#A8B5C7]'
                   }`}
                 >
-                  <span>درجة الامتحان النهائي</span>
-                  {currentStage === 'final' && <span className="block text-[10px] text-[#3156C9] dark:text-[#60A5FA] font-normal">قيد الإدخال</span>}
+                  <span>{isFinalClass ? 'درجة الامتحان الوزاري' : 'درجة الامتحان النهائي'}</span>
+                  {currentStage === 'final' && <span className="block text-[10px] text-[#3156C9] dark:text-[#60A5FA] font-normal">{isFinalClass ? 'وزاري' : 'قيد الإدخال'}</span>}
                   {renderResizeHandle('finalExam')}
                 </th>
               )}
@@ -1307,7 +1312,9 @@ export const GradeTable: React.FC<GradeTableProps> = ({
                 >
                   <div className="flex flex-col items-center">
                     <span>الدرجة النهائية</span>
-                    <span className="text-[10px] text-[#475569] dark:text-[#A8B5C7] font-normal">(محسوبة تلقائياً ÷2)</span>
+                    <span className="text-[10px] text-[#475569] dark:text-[#A8B5C7] font-normal">
+                      {isFinalClass ? '(تساوي الامتحان الوزاري)' : '(محسوبة تلقائياً ÷2)'}
+                    </span>
                   </div>
                   {renderResizeHandle('finalScore')}
                 </th>
@@ -1381,16 +1388,19 @@ export const GradeTable: React.FC<GradeTableProps> = ({
                 const subEval = subjectId ? evalData?.subjects[subjectId] : undefined;
                 const isIndividualExempt = !!subEval?.isIndividualExempt;
 
-                const computedYearly = gradeRecord?.termYearlyScore ?? calculateTermYearlyScore(
+                const baseYearly = gradeRecord?.termYearlyScore ?? calculateTermYearlyScore(
                   gradeRecord?.term1Score ?? null,
                   gradeRecord?.midtermScore ?? null,
                   gradeRecord?.term2Score ?? null,
                   settings.roundingRule
                 );
+                const computedYearly = baseYearly !== null && gradeEntryAssistance && gradeEntryAssistance > 0
+                  ? Math.min(maxScore, baseYearly + gradeEntryAssistance)
+                  : baseYearly;
 
                 const computedFinal = isIndividualExempt || isGeneralExempt
                   ? null
-                  : (subEval ? subEval.effectiveFinalScore : (gradeRecord?.finalScore ?? calculateFinalScore(computedYearly, gradeRecord?.finalExamScore ?? null, settings.roundingRule)));
+                  : (subEval ? subEval.effectiveFinalScore : (gradeRecord?.finalScore ?? calculateFinalScore(computedYearly, gradeRecord?.finalExamScore ?? null, settings.roundingRule, isFinalClass)));
 
                 const computedSecondRoundFinal = gradeRecord?.secondRoundFinalScore ?? calculateSecondRoundFinalScore(
                   computedYearly,

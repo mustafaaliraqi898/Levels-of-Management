@@ -37,6 +37,8 @@ interface StudentGradeTableProps {
   academicYearId: string;
   classId: string;
   sectionId: string;
+  isFinalClass?: boolean;
+  gradeEntryAssistance?: number;
   onSaveGrade: (
     subjectId: string,
     studentId: string,
@@ -86,6 +88,8 @@ export const StudentGradeTable: React.FC<StudentGradeTableProps> = ({
   academicYearId,
   classId,
   sectionId,
+  isFinalClass = false,
+  gradeEntryAssistance = 0,
   onSaveGrade,
 }) => {
   // Decision and exemption settings for the selected academic year
@@ -120,7 +124,8 @@ export const StudentGradeTable: React.FC<StudentGradeTableProps> = ({
       decisionSettings,
       settings.roundingRule,
       db.getDecisionGrants(),
-      exemptionSettings
+      exemptionSettings,
+      isFinalClass
     );
   }, [student, subjects, studentGradesBySubject, academicYearId, classId, sectionId, decisionSettings, settings.roundingRule, exemptionSettings]);
 
@@ -280,7 +285,7 @@ export const StudentGradeTable: React.FC<StudentGradeTableProps> = ({
       case 'term2Score':
         return 'درجة الفصل الثاني';
       case 'finalExamScore':
-        return 'درجة الامتحان النهائي';
+        return isFinalClass ? 'درجة الامتحان الوزاري' : 'درجة الامتحان النهائي';
       case 'secondRoundScore':
         return 'درجة الإكمال (الدور الثاني)';
     }
@@ -900,14 +905,19 @@ export const StudentGradeTable: React.FC<StudentGradeTableProps> = ({
                 </th>
               )}
 
-              {/* درجة الامتحان النهائي */}
+              {/* درجة الامتحان النهائي / الوزاري */}
               {showFinalExamAndFinalScore &&
-                renderStageHeader('finalExamScore', 'درجة الامتحان النهائي')}
+                renderStageHeader('finalExamScore', isFinalClass ? 'درجة الامتحان الوزاري' : 'درجة الامتحان النهائي')}
 
               {/* الدرجة النهائية */}
               {showFinalExamAndFinalScore && (
                 <th className="min-w-[120px] px-3 py-3.5 text-center border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#ECFDF5] dark:bg-[#142D28] text-[#1E293B] dark:text-[#6EE7B7] font-extrabold whitespace-nowrap">
-                  الدرجة النهائية
+                  <div className="flex flex-col items-center">
+                    <span>الدرجة النهائية</span>
+                    <span className="text-[10px] text-[#475569] dark:text-[#A8B5C7] font-normal">
+                      {isFinalClass ? '(تساوي الامتحان الوزاري)' : '(محسوبة تلقائياً ÷2)'}
+                    </span>
+                  </div>
                 </th>
               )}
 
@@ -956,7 +966,7 @@ export const StudentGradeTable: React.FC<StudentGradeTableProps> = ({
                 const subEval = studentEval?.subjects[subject.id];
                 const isIndividualExempt = !!subEval?.isIndividualExempt;
 
-                const computedYearly =
+                const baseYearly =
                   gradeRecord?.termYearlyScore ??
                   calculateTermYearlyScore(
                     gradeRecord?.term1Score ?? null,
@@ -964,6 +974,10 @@ export const StudentGradeTable: React.FC<StudentGradeTableProps> = ({
                     gradeRecord?.term2Score ?? null,
                     settings.roundingRule
                   );
+                const computedYearly =
+                  baseYearly !== null && gradeEntryAssistance && gradeEntryAssistance > 0
+                    ? Math.min(subject.maxScore || 100, baseYearly + gradeEntryAssistance)
+                    : baseYearly;
 
                 const computedFinal =
                   isIndividualExempt || isGeneralExempt
@@ -974,7 +988,8 @@ export const StudentGradeTable: React.FC<StudentGradeTableProps> = ({
                       calculateFinalScore(
                         computedYearly,
                         gradeRecord?.finalExamScore ?? null,
-                        settings.roundingRule
+                        settings.roundingRule,
+                        isFinalClass
                       );
 
                 const computedSecondRoundFinal =

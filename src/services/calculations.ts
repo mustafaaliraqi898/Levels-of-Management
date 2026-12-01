@@ -74,12 +74,16 @@ export function calculateTermYearlyScore(
 export function calculateFinalScore(
   yearlyScore: number | null,
   finalExam: number | null,
-  roundingRule: RoundingRule = 'standard'
+  roundingRule: RoundingRule = 'standard',
+  isFinalClass: boolean = false
 ): number | null {
-  if (yearlyScore === null || finalExam === null) {
+  if (finalExam === null || isNaN(finalExam)) {
     return null;
   }
-  if (isNaN(yearlyScore) || isNaN(finalExam)) {
+  if (isFinalClass) {
+    return applyRounding(finalExam, roundingRule);
+  }
+  if (yearlyScore === null || isNaN(yearlyScore)) {
     return null;
   }
 
@@ -114,7 +118,8 @@ export function calculateSecondRoundFinalScore(
  */
 export function recalculateGradeRecord(
   record: Partial<GradeRecord>,
-  roundingRule: RoundingRule = 'standard'
+  roundingRule: RoundingRule = 'standard',
+  isFinalClass: boolean = false
 ): {
   termYearlyScore: number | null;
   finalScore: number | null;
@@ -127,7 +132,7 @@ export function recalculateGradeRecord(
   const secondRound = record.secondRoundScore !== undefined ? record.secondRoundScore : null;
 
   const termYearlyScore = calculateTermYearlyScore(term1, midterm, term2, roundingRule);
-  const finalScore = calculateFinalScore(termYearlyScore, finalExam, roundingRule);
+  const finalScore = calculateFinalScore(termYearlyScore, finalExam, roundingRule, isFinalClass);
   const secondRoundFinalScore = calculateSecondRoundFinalScore(termYearlyScore, secondRound, roundingRule);
 
   return {
@@ -425,7 +430,8 @@ export function evaluateStudentAcademicYearDecisions(
   decisionSettings: AcademicYearDecisionSettings,
   roundingRule: RoundingRule = 'standard',
   persistedGrants?: Record<string, DecisionGrantRecord>,
-  exemptionSettings?: ExemptionSettings
+  exemptionSettings?: ExemptionSettings,
+  isFinalClass: boolean = false
 ): StudentComprehensiveEvaluation {
   // تقييم الإعفاء المركزي استناداً إلى إعدادات العام الدراسي المعتمدة
   let isGeneralExempt = student.isGeneralExempt === true;
@@ -474,7 +480,7 @@ export function evaluateStudentAcademicYearDecisions(
       rawFinalScore = null;
       passed1stRound = true;
     } else {
-      rawFinalScore = calculateFinalScore(termYearlyScore, finalExamScore, roundingRule);
+      rawFinalScore = calculateFinalScore(termYearlyScore, finalExamScore, roundingRule, isFinalClass);
       if (rawFinalScore !== null && rawFinalScore >= sub.passScore) {
         passed1stRound = true;
       }

@@ -16,7 +16,14 @@ import {
   AcademicYearDecisionSettings,
   DecisionGrantRecord,
   StudentPromotionBatchLog,
+  MinisterialEligibilitySettings,
+  MinisterialAssistanceGrant,
 } from '../types';
+import {
+  buildMinisterialGrantKey,
+  getOriginalYearlyScore,
+  MINISTERIAL_PASS_SCORE,
+} from './ministerialEligibility';
 import {
   saveTemplateImageToDB,
   loadTemplateImageFromDB,
@@ -73,6 +80,8 @@ export interface DatabaseState {
   settings: AppSettings;
   exemptionSettings?: Record<string, ExemptionSettings>;
   decisionSettings?: Record<string, AcademicYearDecisionSettings>;
+  ministerialEligibilitySettings?: Record<string, MinisterialEligibilitySettings>;
+  ministerialAssistanceGrants?: Record<string, MinisterialAssistanceGrant>;
   decisionGrants?: Record<string, DecisionGrantRecord>;
   certificateTemplate?: CertificateTemplateConfig;
   studentCardTemplate?: StudentCardTemplateConfig;
@@ -134,6 +143,8 @@ export class LocalStorageEngine {
       settings: INITIAL_SETTINGS,
       exemptionSettings: {},
       decisionSettings: {},
+      ministerialEligibilitySettings: {},
+      ministerialAssistanceGrants: {},
       decisionGrants: {},
       users: [],
       version: '1.0.0',
@@ -392,6 +403,24 @@ export class LocalStorageEngine {
           } catch (e) {
             console.warn('Failed parsing admin_card_template from SQLite', e);
           }
+        } else if (row.key === 'ministerial_eligibility_settings') {
+          try {
+            const parsed = JSON.parse(row.value);
+            if (parsed && typeof parsed === 'object') {
+              this.state.ministerialEligibilitySettings = parsed;
+            }
+          } catch (e) {
+            console.warn('Failed parsing ministerial_eligibility_settings from SQLite', e);
+          }
+        } else if (row.key === 'ministerial_assistance_grants') {
+          try {
+            const parsed = JSON.parse(row.value);
+            if (parsed && typeof parsed === 'object') {
+              this.state.ministerialAssistanceGrants = parsed;
+            }
+          } catch (e) {
+            console.warn('Failed parsing ministerial_assistance_grants from SQLite', e);
+          }
         }
       });
 
@@ -478,6 +507,12 @@ export class LocalStorageEngine {
       if (state.adminCardTemplate) {
         await db.saveSettings('admin_card_template', state.adminCardTemplate);
       }
+      if (state.ministerialEligibilitySettings) {
+        await db.saveSettings('ministerial_eligibility_settings', state.ministerialEligibilitySettings);
+      }
+      if (state.ministerialAssistanceGrants) {
+        await db.saveSettings('ministerial_assistance_grants', state.ministerialAssistanceGrants);
+      }
       for (const l of state.promotionLogs || []) await db.upsertPromotionLog(l);
     } catch (e) {
       console.error('SQLite persist error', e);
@@ -537,7 +572,15 @@ export class LocalStorageEngine {
   }
 
   public subscribe(cb: () => void) { this.listeners.add(cb); return () => this.listeners.delete(cb); }
-  public getState(): DatabaseState { return { ...this.state, grades: { ...this.state.grades }, decisionGrants: { ...(this.state.decisionGrants || {}) } }; }
+  public getState(): DatabaseState {
+    return {
+      ...this.state,
+      grades: { ...this.state.grades },
+      decisionGrants: { ...(this.state.decisionGrants || {}) },
+      ministerialEligibilitySettings: { ...(this.state.ministerialEligibilitySettings || {}) },
+      ministerialAssistanceGrants: { ...(this.state.ministerialAssistanceGrants || {}) },
+    };
+  }
 
   public checkWritePermission(): { allowed: boolean; error?: string } {
     try {
@@ -567,7 +610,9 @@ export class LocalStorageEngine {
     const oldVal = (existing as any)[field];
     const updated: GradeRecord = { ...existing, [field]: val, lastUpdated: new Date().toISOString(), auditHistory: existing.auditHistory ? [...existing.auditHistory] : [] };
     if (oldVal !== val) updated.auditHistory?.push({ field: field as any, fieldArabic: fieldAr, oldValue: oldVal, newValue: val, timestamp: new Date().toISOString(), reason });
-    const { termYearlyScore, finalScore, secondRoundFinalScore } = recalculateGradeRecord(updated, this.state.settings.roundingRule);
+    const targetClass = this.state.classes.find(c => c.id === cl);
+    const isFinalClass = targetClass?.classType === 'final';
+    const { termYearlyScore, finalScore, secondRoundFinalScore } = recalculateGradeRecord(updated, this.state.settings.roundingRule, isFinalClass);
     updated.termYearlyScore = termYearlyScore; updated.finalScore = finalScore; updated.secondRoundFinalScore = secondRoundFinalScore;
     
     // Safety check: Don't overwrite with invalid keys (sectionId can be empty string for classes without sections)
@@ -736,6 +781,185 @@ export class LocalStorageEngine {
       isConfigured: false,
     };
   }
+  public getMinisterialEligibilitySettings(ay: string, cl: string): MinisterialEligibilitySettings {
+    const key = `${ay}_${cl}`;
+    const s = this.state.ministerialEligibilitySettings?.[key];
+    if (!s) {
+      return {
+        academicYearId: ay,
+        classId: cl,
+        maxAllowedMakeupSubjects: 3,
+        assistanceMarks: [
+          { id: 'asst-1', name: 'درجة المساعدة الوزارية', marks: 5, isActive: false, applyToGradeEntry: false }
+        ],
+        updatedAt: new Date().toISOString(),
+      };
+    }
+    return {
+      ...s,
+      assistanceMarks: (s.assistanceMarks || []).map((a) => ({ ...a })),
+    };
+  }
+
+  public saveMinisterialEligibilitySettings(s: MinisterialEligibilitySettings) {
+    const perm = this.checkWritePermission();
+    if (!perm.allowed) return { success: false, error: perm.error };
+
+    if (!this.state.ministerialEligibilitySettings) this.state.ministerialEligibilitySettings = {};
+    const key = `${s.academicYearId}_${s.classId}`;
+    this.state.ministerialEligibilitySettings[key] = {
+      ...s,
+      assistanceMarks: (s.assistanceMarks || []).map((a) => ({ ...a })),
+      updatedAt: new Date().toISOString(),
+    };
+
+    // Clean up orphaned grants whose assistance config was deleted in this (ay, cl) scope
+    if (this.state.ministerialAssistanceGrants) {
+      const validIds = new Set((s.assistanceMarks || []).map((a) => a.id));
+      const updatedGrants: Record<string, MinisterialAssistanceGrant> = {};
+      Object.entries(this.state.ministerialAssistanceGrants).forEach(([gKey, grant]) => {
+        if (grant.academicYearId === s.academicYearId && grant.classId === s.classId) {
+          if (validIds.has(grant.assistanceId)) {
+            updatedGrants[gKey] = grant;
+          }
+        } else {
+          updatedGrants[gKey] = grant;
+        }
+      });
+      this.state.ministerialAssistanceGrants = updatedGrants;
+    }
+
+    this.notify(true);
+    return { success: true };
+  }
+
+  public getMinisterialAssistanceGrants(): Record<string, MinisterialAssistanceGrant> {
+    return this.state.ministerialAssistanceGrants || {};
+  }
+
+  public applyMinisterialAssistanceGrant(params: {
+    academicYearId: string;
+    classId: string;
+    sectionId: string;
+    studentId: string;
+    subjectId: string;
+    assistanceId: string;
+    marksToApply?: number;
+  }): { success: boolean; grant?: MinisterialAssistanceGrant; error?: string } {
+    const perm = this.checkWritePermission();
+    if (!perm.allowed) return { success: false, error: perm.error };
+
+    const { academicYearId, classId, studentId, subjectId, assistanceId } = params;
+    const sectionId = params.sectionId || '';
+
+    const targetClass = this.state.classes.find((c) => c.id === classId);
+    if (!targetClass || targetClass.classType !== 'final') {
+      return { success: false, error: 'درجات المساعدة الوزارية مخصصة للصفوف المنتهية فقط.' };
+    }
+
+    const settings = this.getMinisterialEligibilitySettings(academicYearId, classId);
+    const assistance = (settings.assistanceMarks || []).find((a) => a.id === assistanceId);
+    if (!assistance) {
+      return { success: false, error: 'درجة المساعدة المحددة غير موجودة.' };
+    }
+    if (!assistance.isActive) {
+      return { success: false, error: 'درجة المساعدة المحددة غير مفعلة حالياً.' };
+    }
+
+    const grantKey = buildMinisterialGrantKey(academicYearId, classId, sectionId, studentId, subjectId, assistanceId);
+    if (!this.state.ministerialAssistanceGrants) this.state.ministerialAssistanceGrants = {};
+
+    if (this.state.ministerialAssistanceGrants[grantKey]) {
+      return { success: false, error: 'تم تطبيق درجة المساعدة هذه مسبقاً على هذه المادة ولا يمكن تكرارها.' };
+    }
+
+    const gradeKey = buildGradeKey(academicYearId, classId, sectionId, subjectId, studentId);
+    const gradeRec = this.state.grades[gradeKey];
+    const origScore = getOriginalYearlyScore(gradeRec, this.state.settings.roundingRule);
+
+    if (origScore === null) {
+      return { success: false, error: 'درجة السعي السنوي الأصلي لهذه المادة غير مكتملة.' };
+    }
+    if (origScore >= MINISTERIAL_PASS_SCORE) {
+      return { success: false, error: 'الطالب ناجح في هذه المادة أصلاً ولا يحتاج إلى درجة مساعدة.' };
+    }
+
+    // Calculate already applied assistance marks on this subject from other active assistances
+    const alreadyAppliedToSubject = Object.values(this.state.ministerialAssistanceGrants)
+      .filter(
+        (g) =>
+          g.academicYearId === academicYearId &&
+          g.classId === classId &&
+          (g.sectionId || '') === sectionId &&
+          g.studentId === studentId &&
+          g.subjectId === subjectId &&
+          (settings.assistanceMarks || []).some((a) => a.id === g.assistanceId && a.isActive)
+      )
+      .reduce((sum, g) => sum + g.marksApplied, 0);
+
+    const remainingDeficit = Math.max(0, MINISTERIAL_PASS_SCORE - (origScore + alreadyAppliedToSubject));
+    if (remainingDeficit <= 0) {
+      return { success: false, error: 'المادة وصلت بالفعل إلى درجة النجاح (50) بالمساعدات المطبقة.' };
+    }
+
+    // Calculate student's remaining pool balance for this assistanceId
+    const usedFromPool = Object.values(this.state.ministerialAssistanceGrants)
+      .filter(
+        (g) =>
+          g.academicYearId === academicYearId &&
+          g.classId === classId &&
+          (g.sectionId || '') === sectionId &&
+          g.studentId === studentId &&
+          g.assistanceId === assistanceId
+      )
+      .reduce((sum, g) => sum + g.marksApplied, 0);
+
+    const remainingPool = Math.max(0, assistance.marks - usedFromPool);
+    if (remainingPool <= 0) {
+      return { success: false, error: `تم استنفاد كامل رصيد "${assistance.name}" (${assistance.marks} درجات) لهذا الطالب.` };
+    }
+
+    const requested = params.marksToApply !== undefined ? Number(params.marksToApply) : remainingDeficit;
+    const marksApplied = Math.max(0, Math.min(requested, remainingPool, remainingDeficit));
+    if (marksApplied <= 0) {
+      return { success: false, error: 'لا يمكن تطبيق درجة مساعدة بمقدار صفر.' };
+    }
+
+    const newGrant: MinisterialAssistanceGrant = {
+      id: grantKey,
+      academicYearId,
+      classId,
+      sectionId,
+      studentId,
+      subjectId,
+      assistanceId,
+      marksApplied,
+      grantedAt: new Date().toISOString(),
+    };
+
+    this.state.ministerialAssistanceGrants = {
+      ...this.state.ministerialAssistanceGrants,
+      [grantKey]: newGrant,
+    };
+    this.notify(true);
+    return { success: true, grant: newGrant };
+  }
+
+  public revokeMinisterialAssistanceGrant(grantId: string): { success: boolean; error?: string } {
+    const perm = this.checkWritePermission();
+    if (!perm.allowed) return { success: false, error: perm.error };
+
+    if (!this.state.ministerialAssistanceGrants?.[grantId]) {
+      return { success: false, error: 'سجل المساعدة غير موجود.' };
+    }
+
+    const updated = { ...this.state.ministerialAssistanceGrants };
+    delete updated[grantId];
+    this.state.ministerialAssistanceGrants = updated;
+    this.notify(true);
+    return { success: true };
+  }
+
   public getDecisionSettings(ay: string) { return this.state.decisionSettings?.[ay] || { academicYearId: ay, maxFailedSubjectsAllowed: 4, primaryAssistanceMarks: 10, secondRoundAdditionalAssistanceMarks: 0, notes: 'إعدادات القرار الوزاري', updatedAt: new Date().toISOString() }; }
   public saveDecisionSettings(s: AcademicYearDecisionSettings) { if (!this.state.decisionSettings) this.state.decisionSettings = {}; this.state.decisionSettings[s.academicYearId] = { ...s, updatedAt: new Date().toISOString() }; this.notify(); }
   
@@ -863,6 +1087,15 @@ export class LocalStorageEngine {
           if (g.studentId !== id) remainingGrants[k] = g;
         });
         this.state.decisionGrants = remainingGrants;
+      }
+
+      // 5. Memory update: remove linked ministerial assistance grants
+      if (this.state.ministerialAssistanceGrants) {
+        const remainingMinGrants: Record<string, MinisterialAssistanceGrant> = {};
+        Object.entries(this.state.ministerialAssistanceGrants).forEach(([k, g]) => {
+          if (g.studentId !== id) remainingMinGrants[k] = g;
+        });
+        this.state.ministerialAssistanceGrants = remainingMinGrants;
       }
 
       if (!this.isElectron) {

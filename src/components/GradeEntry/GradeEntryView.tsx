@@ -130,6 +130,16 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
   const activeClass = classes.find((c) => c.id === selectedClassId);
   const activeSection = sections.find((s) => s.id === selectedSectionId);
   const activeSubject = subjects.find((sub) => sub.id === selectedSubjectId);
+  const isFinalClass = activeClass?.classType === 'final';
+
+  const gradeEntryAssistanceMarks = useMemo(() => {
+    if (!selectedYearId || !selectedClassId || !isFinalClass) return 0;
+    const elSettings = db.getMinisterialEligibilitySettings(selectedYearId, selectedClassId);
+    if (!elSettings || !elSettings.assistanceMarks) return 0;
+    return elSettings.assistanceMarks
+      .filter((m) => m.isActive && m.applyToGradeEntry)
+      .reduce((sum, m) => sum + m.marks, 0);
+  }, [selectedYearId, selectedClassId, isFinalClass, grades]);
 
   // Students in this section
   const sectionStudents = useMemo(() => {
@@ -253,7 +263,7 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
       headers.push('درجة الفصل الثاني', 'درجة السعي السنوي');
     }
     if (selectedStage === 'final' || selectedStage === 'second_round') {
-      headers.push('درجة الامتحان النهائي', 'الدرجة النهائية');
+      headers.push(isFinalClass ? 'درجة الامتحان الوزاري' : 'درجة الامتحان النهائي', 'الدرجة النهائية');
     }
     if (selectedStage === 'second_round') {
       headers.push('درجة الإكمال (الدور الثاني)', 'الدرجة النهائية بعد الإكمال');
@@ -612,6 +622,8 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
         sectionId={selectedSectionId}
         subjectId={selectedSubjectId}
         classSubjects={availableSubjects}
+        isFinalClass={isFinalClass}
+        gradeEntryAssistance={gradeEntryAssistanceMarks}
         onSaveGrade={handleSaveGrade}
       />
       ) : (
@@ -649,6 +661,8 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
                     academicYearId={selectedYearId}
                     classId={selectedClassId}
                     sectionId={selectedSectionId}
+                    isFinalClass={isFinalClass}
+                    gradeEntryAssistance={gradeEntryAssistanceMarks}
                     onSaveGrade={(subjectId, studentId, field, fieldArabic, value) =>
                       db.saveGradeField(
                         selectedYearId,
