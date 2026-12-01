@@ -23,6 +23,7 @@ import {
   User,
   LogOut,
   IdCard,
+  History,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -79,6 +80,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'ministerial_eligibility', label: 'أهلية الدخول للامتحان الوزاري', icon: ShieldCheck },
     { id: 'student_promotion', label: 'ترحيل الطلاب', icon: GraduationCap },
     { id: 'certificate_template', label: 'ضبط قالب الشهادات', icon: Sparkles },
+    { id: 'activity_logs', label: 'سجلات النظام', icon: History },
     { id: 'backup', label: 'النسخ الاحتياطي واستعادة البيانات', icon: Database },
     { id: 'settings', label: 'الإعدادات', icon: Settings },
   ];

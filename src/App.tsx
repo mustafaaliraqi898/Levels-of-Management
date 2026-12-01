@@ -25,6 +25,7 @@ import { SetupWizard } from './components/Auth/SetupWizard';
 import { ForceChangePasswordModal } from './components/Auth/ForceChangePasswordModal';
 import { AccountSettingsModal } from './components/Auth/AccountSettingsModal';
 import { MinisterialEligibilityView } from './components/MinisterialEligibility/MinisterialEligibilityView';
+import { SystemActivityLogsView } from './components/ActivityLogs/SystemActivityLogsView';
 
 export default function App() {
   // Database reactive state
@@ -43,6 +44,7 @@ export default function App() {
   // Active Tab state (defaults to dashboard upon login)
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [activityLogsRevision, setActivityLogsRevision] = useState<number>(() => db.getActivityLogsRevision());
 
   // Sidebar collapse state with localStorage persistence
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
@@ -126,6 +128,7 @@ export default function App() {
         subjects: [...currentState.subjects],
         academicYears: [...currentState.academicYears],
       });
+      setActivityLogsRevision(db.getActivityLogsRevision());
     });
     return () => { unsubscribe(); };
   }, []);
@@ -438,6 +441,13 @@ export default function App() {
               subjects={dbState.subjects}
               classes={dbState.classes}
               academicYears={dbState.academicYears}
+            />
+          )}
+
+          {activeTab === 'activity_logs' && (
+            <SystemActivityLogsView
+              users={dbState.users || []}
+              refreshTrigger={activityLogsRevision}
             />
           )}
 

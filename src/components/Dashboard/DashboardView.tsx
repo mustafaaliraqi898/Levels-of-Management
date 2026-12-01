@@ -19,14 +19,11 @@ import {
   Layers,
   Users,
   BookOpen,
-  CheckCircle2,
   AlertCircle,
   ArrowLeft,
   ChevronDown,
   ChevronUp,
-  Clock,
   GraduationCap,
-  PieChart,
 } from 'lucide-react';
 
 interface DashboardViewProps {
@@ -48,102 +45,77 @@ const STAGE_LABELS: Record<GradeStage, string> = {
   second_round: 'الدور الثاني (الإكمال)',
 };
 
-type DonutChartProps = {
-  title: string;
-  subtitle: string;
-  value: number;
-  total: number;
-  primaryLabel: string;
-  secondaryLabel: string;
-  primaryColor: string;
-  secondaryColor: string;
-  icon: React.ReactNode;
-  valueLabel?: string;
+type ClassCardTheme = {
+  cardSurface: string;
+  buttonHover: string;
+  expandedSurface: string;
+  stageBadge: string;
 };
 
-const DonutChart: React.FC<DonutChartProps> = ({
-  title,
-  subtitle,
-  value,
-  total,
-  primaryLabel,
-  secondaryLabel,
-  primaryColor,
-  secondaryColor,
-  icon,
-  valueLabel,
-}) => {
-  const safeTotal = Math.max(0, total);
-  const safeValue = Math.min(Math.max(0, value), safeTotal);
-  const percentage = safeTotal > 0 ? Math.round((safeValue / safeTotal) * 100) : 0;
-  const remainder = Math.max(0, safeTotal - safeValue);
-  const circumference = 2 * Math.PI * 47;
-  const dashLength = circumference * (percentage / 100);
+const CLASS_CARD_THEMES: ClassCardTheme[] = [
+  // 0: أزرق فاتح (الرابع العلمي)
+  {
+    cardSurface: 'border-[#C9DDFB] bg-[#E8F1FE] dark:border-[#273C59] dark:bg-[#162336]',
+    buttonHover: 'hover:bg-[#DCEAFE]/60 dark:hover:bg-[#1B2C44]/70',
+    expandedSurface: 'border-[#C9DDFB]/80 bg-white/60 dark:border-[#273C59] dark:bg-[#121D2D]/60',
+    stageBadge: 'bg-[#3156C9]/12 text-[#2648B3] dark:bg-[#60A5FA]/15 dark:text-[#7EB7FF]',
+  },
+  // 1: أخضر فاتح (الخامس العلمي)
+  {
+    cardSurface: 'border-[#C3E7D6] bg-[#E6F6EE] dark:border-[#214239] dark:bg-[#12251F]',
+    buttonHover: 'hover:bg-[#D7F0E4]/65 dark:hover:bg-[#172E27]/75',
+    expandedSurface: 'border-[#C3E7D6]/80 bg-white/60 dark:border-[#214239] dark:bg-[#0F1F1A]/60',
+    stageBadge: 'bg-[#12805C]/12 text-[#0D6A4B] dark:bg-[#34D399]/15 dark:text-[#6EE7B7]',
+  },
+  // 2: بنفسجي فاتح (السادس العلمي)
+  {
+    cardSurface: 'border-[#DAD0FA] bg-[#F0EBFF] dark:border-[#362E52] dark:bg-[#1F1A31]',
+    buttonHover: 'hover:bg-[#E6DEFE]/65 dark:hover:bg-[#26203C]/75',
+    expandedSurface: 'border-[#DAD0FA]/80 bg-white/60 dark:border-[#362E52] dark:bg-[#191529]/60',
+    stageBadge: 'bg-[#6D3FD6]/12 text-[#572BB5] dark:bg-[#A78BFA]/15 dark:text-[#C4B5FD]',
+  },
+  // 3: عاجي دافئ
+  {
+    cardSurface: 'border-[#E8DCB8] bg-[#FAF4E4] dark:border-[#403824] dark:bg-[#231E14]',
+    buttonHover: 'hover:bg-[#F3EBD3]/65 dark:hover:bg-[#2C2518]/75',
+    expandedSurface: 'border-[#E8DCB8]/80 bg-white/60 dark:border-[#403824] dark:bg-[#1C1810]/60',
+    stageBadge: 'bg-[#A87515]/12 text-[#875B0B] dark:bg-[#FBBF24]/15 dark:text-[#FCD34D]',
+  },
+  // 4: خوخي فاتح
+  {
+    cardSurface: 'border-[#F1D2BC] bg-[#FDEFE5] dark:border-[#463125] dark:bg-[#281C16]',
+    buttonHover: 'hover:bg-[#F9E3D3]/65 dark:hover:bg-[#32231B]/75',
+    expandedSurface: 'border-[#F1D2BC]/80 bg-white/60 dark:border-[#463125] dark:bg-[#211712]/60',
+    stageBadge: 'bg-[#C45F24]/12 text-[#9B4716] dark:bg-[#FB923C]/15 dark:text-[#FDBA74]',
+  },
+  // 5: وردي فاتح
+  {
+    cardSurface: 'border-[#F1CCD9] bg-[#FCECF1] dark:border-[#472B38] dark:bg-[#291A22]',
+    buttonHover: 'hover:bg-[#F9DFEA]/65 dark:hover:bg-[#33202A]/75',
+    expandedSurface: 'border-[#F1CCD9]/80 bg-white/60 dark:border-[#472B38] dark:bg-[#22151C]/60',
+    stageBadge: 'bg-[#C2406A]/12 text-[#992A4F] dark:bg-[#F472B6]/15 dark:text-[#F9A8D4]',
+  },
+  // 6: سماوي فيروزي فاتح
+  {
+    cardSurface: 'border-[#C2E3EA] bg-[#E6F4F7] dark:border-[#223F47] dark:bg-[#132429]',
+    buttonHover: 'hover:bg-[#D8EDF2]/65 dark:hover:bg-[#182D34]/75',
+    expandedSurface: 'border-[#C2E3EA]/80 bg-white/60 dark:border-[#223F47] dark:bg-[#0F1D22]/60',
+    stageBadge: 'bg-[#14798A]/12 text-[#0D5D6B] dark:bg-[#22D3EE]/15 dark:text-[#67E8F9]',
+  },
+  // 7: زيتوني ناعم فاتح
+  {
+    cardSurface: 'border-[#D3E3BD] bg-[#EFF6E6] dark:border-[#304026] dark:bg-[#1B2416]',
+    buttonHover: 'hover:bg-[#E4EED6]/65 dark:hover:bg-[#222D1C]/75',
+    expandedSurface: 'border-[#D3E3BD]/80 bg-white/60 dark:border-[#304026] dark:bg-[#161D12]/60',
+    stageBadge: 'bg-[#587E29]/12 text-[#42621B] dark:bg-[#A3E635]/15 dark:text-[#BEF264]',
+  },
+];
 
-  return (
-    <section className="min-w-0 rounded-2xl border border-[#DCE3ED] bg-white p-4 shadow-sm transition-all duration-200 dark:border-[#2D3B4D] dark:bg-[#1C2939] dark:shadow-[0_8px_24px_rgba(0,0,0,0.16)] app-card-surface">
-      <div className="mb-3 flex items-start justify-between gap-2">
-        <div>
-          <h3 className="text-sm font-black text-[#1E293B] dark:text-[#E2E8F0]">{title}</h3>
-          <p className="mt-1 text-[11px] text-[#64748B] dark:text-[#A8B5C7]">{subtitle}</p>
-        </div>
-        <span className="rounded-xl bg-[#EDF1F7] p-2 text-[#3156C9] dark:bg-[#26364B] dark:text-[#60A5FA]">
-          {icon}
-        </span>
-      </div>
-
-      <div className="flex flex-col items-center gap-2">
-        <div className="relative h-32 w-32 shrink-0">
-          <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" role="img" aria-label={`نسبة ${title}: ${percentage}%`}>
-            <circle cx="60" cy="60" r="47" fill="none" stroke={safeTotal > 0 ? secondaryColor : "currentColor"} className={safeTotal > 0 ? "opacity-85" : "text-[#DCE3ED] dark:text-[#2D3B4D]"} strokeWidth="12" />
-            {safeTotal > 0 && (
-              <circle
-                cx="60"
-                cy="60"
-                r="47"
-                fill="none"
-                stroke={primaryColor}
-                strokeWidth="12"
-                strokeLinecap="round"
-                strokeDasharray={`${dashLength} ${circumference}`}
-              />
-            )}
-          </svg>
-          <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <strong className="font-mono tabular-nums text-2xl font-black text-[#1E293B] dark:text-[#E2E8F0]">{valueLabel ?? `${percentage}%`}</strong>
-            <span className="mt-0.5 text-[10px] font-semibold text-[#64748B] dark:text-[#A8B5C7]">{primaryLabel}</span>
-          </div>
-        </div>
-
-        <div className="grid w-full grid-cols-2 gap-2">
-          <div className="rounded-xl border border-[#DCE3ED] bg-[#F4F6FA] px-2.5 py-2 dark:border-[#2D3B4D] dark:bg-[#202E40]">
-            <div className="mb-1 flex items-center gap-1.5 text-[10px] text-[#64748B] dark:text-[#A8B5C7]">
-              <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: primaryColor }} />
-              <span>{primaryLabel}</span>
-            </div>
-            <div className="text-base font-black font-mono tabular-nums text-[#1E293B] dark:text-[#E2E8F0]" dir="ltr">
-              {safeValue.toLocaleString('en-US')}
-              <span className="mr-1 text-[10px] font-medium text-[#64748B] dark:text-[#8493A8]">({percentage}%)</span>
-            </div>
-          </div>
-          <div className="rounded-xl border border-[#DCE3ED] bg-[#F4F6FA] px-2.5 py-2 dark:border-[#2D3B4D] dark:bg-[#202E40]">
-            <div className="mb-1 flex items-center gap-1.5 text-[10px] text-[#64748B] dark:text-[#A8B5C7]">
-              <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: secondaryColor }} />
-              <span>{secondaryLabel}</span>
-            </div>
-            <div className="text-base font-black font-mono tabular-nums text-[#1E293B] dark:text-[#E2E8F0]" dir="ltr">
-              {remainder.toLocaleString('en-US')}
-              <span className="mr-1 text-[10px] font-medium text-[#64748B] dark:text-[#8493A8]">({100 - percentage}%)</span>
-            </div>
-          </div>
-        </div>
-        {safeTotal === 0 && (
-          <p className="text-center text-[11px] text-[#64748B] dark:text-[#A8B5C7]">لا توجد بيانات كافية لعرض المخطط حالياً.</p>
-        )}
-      </div>
-    </section>
-  );
-};
+const PINNED_CLASS_THEME_RULES: Array<{ patterns: string[]; themeIndex: number }> = [
+  { patterns: ['الرابع العلمي', 'رابع علمي'], themeIndex: 0 },
+  { patterns: ['الخامس العلمي', 'خامس علمي'], themeIndex: 1 },
+  { patterns: ['السادس العلمي', 'سادس علمي'], themeIndex: 2 },
+];
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
   academicYears,
@@ -346,17 +318,60 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     hierarchyStats.totalGradeSlotsExpected - hierarchyStats.totalGradeSlotsEntered
   );
 
+  const classThemesMap = useMemo(() => {
+    const map = new Map<string, ClassCardTheme>();
+    const usedIndices = new Set<number>();
+
+    hierarchyStats.classes.forEach(({ schoolClass }) => {
+      const normalizedName = schoolClass.name.trim().replace(/\s+/g, ' ');
+      const matchedRule = PINNED_CLASS_THEME_RULES.find((rule) =>
+        rule.patterns.some((pattern) => normalizedName.includes(pattern))
+      );
+      if (matchedRule && !usedIndices.has(matchedRule.themeIndex)) {
+        map.set(schoolClass.id, CLASS_CARD_THEMES[matchedRule.themeIndex]);
+        usedIndices.add(matchedRule.themeIndex);
+      }
+    });
+
+    const fallbackOrder = [3, 4, 5, 6, 7, 0, 1, 2];
+    let fallbackCursor = 0;
+
+    hierarchyStats.classes.forEach(({ schoolClass }) => {
+      if (map.has(schoolClass.id)) return;
+
+      let chosenIndex: number | undefined;
+      for (let attempt = 0; attempt < fallbackOrder.length; attempt++) {
+        const candidate = fallbackOrder[(fallbackCursor + attempt) % fallbackOrder.length];
+        if (!usedIndices.has(candidate)) {
+          chosenIndex = candidate;
+          fallbackCursor = (fallbackCursor + attempt + 1) % fallbackOrder.length;
+          break;
+        }
+      }
+
+      if (chosenIndex === undefined) {
+        chosenIndex = fallbackOrder[fallbackCursor % fallbackOrder.length];
+        fallbackCursor = (fallbackCursor + 1) % fallbackOrder.length;
+      }
+
+      usedIndices.add(chosenIndex);
+      map.set(schoolClass.id, CLASS_CARD_THEMES[chosenIndex]);
+    });
+
+    return map;
+  }, [hierarchyStats.classes]);
+
   const statCards = [
     {
       label: 'الصفوف الدراسية',
       value: activeClasses.length,
       detail: 'صفوف مسجلة',
       icon: <Layers className="h-5 w-5" />,
-      surfaceTone: 'border-[#CFE0FA] bg-gradient-to-br from-white via-[#F5F8FF] to-[#EAF1FF] dark:border-[#29496B] dark:from-[#17263A] dark:via-[#192B42] dark:to-[#142238]',
-      iconTone: 'bg-[#E3EDFF] text-[#2563EB] dark:bg-[#1D416D] dark:text-[#8ABEFF]',
-      valueTone: 'text-[#173B78] dark:text-[#E6F1FF]',
-      accentTone: 'bg-[#3B82F6]',
-      glowTone: 'bg-[#60A5FA]/20 dark:bg-[#3B82F6]/15',
+      surfaceTone: 'border-[#D5E6FC] bg-[#EDF5FF] hover:bg-[#E5F0FF] dark:border-[#263A57] dark:bg-[#172538] dark:hover:bg-[#1C2D44]',
+      iconTone: 'text-[#3366DC] dark:text-[#7FB2FF]',
+      labelTone: 'text-[#3E588C] dark:text-[#ADC6EC]',
+      valueTone: 'text-[#193F91] dark:text-[#E2EEFF]',
+      detailTone: 'text-[#6079A8] dark:text-[#849EC6]',
       action: 'classes' as ActiveTab,
     },
     {
@@ -364,11 +379,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       value: activeSections.length,
       detail: 'شعب مسجلة',
       icon: <GraduationCap className="h-5 w-5" />,
-      surfaceTone: 'border-[#E3D8FA] bg-gradient-to-br from-white via-[#FAF7FF] to-[#F1EAFE] dark:border-[#51406F] dark:from-[#251F36] dark:via-[#29213D] dark:to-[#211B32]',
-      iconTone: 'bg-[#F0E8FF] text-[#7C3AED] dark:bg-[#49346D] dark:text-[#C4A5FF]',
-      valueTone: 'text-[#51258E] dark:text-[#F0E7FF]',
-      accentTone: 'bg-[#8B5CF6]',
-      glowTone: 'bg-[#A78BFA]/20 dark:bg-[#8B5CF6]/15',
+      surfaceTone: 'border-[#E2D9FC] bg-[#F4F0FF] hover:bg-[#ECE5FF] dark:border-[#362E52] dark:bg-[#221D35] dark:hover:bg-[#292340]',
+      iconTone: 'text-[#7344DC] dark:text-[#BCA5FF]',
+      labelTone: 'text-[#624999] dark:text-[#C4B4EB]',
+      valueTone: 'text-[#4D259E] dark:text-[#EDE6FF]',
+      detailTone: 'text-[#7E68AD] dark:text-[#9C8AC7]',
       action: 'classes' as ActiveTab,
     },
     {
@@ -376,11 +391,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       value: activeStudents.length,
       detail: 'طالب مسجل',
       icon: <Users className="h-5 w-5" />,
-      surfaceTone: 'border-[#CDEFE3] bg-gradient-to-br from-white via-[#F2FCF8] to-[#E4F7EF] dark:border-[#285B4D] dark:from-[#152C2B] dark:via-[#17332F] dark:to-[#142A28]',
-      iconTone: 'bg-[#DDF8EC] text-[#059669] dark:bg-[#1D5145] dark:text-[#6EE7B7]',
-      valueTone: 'text-[#086B50] dark:text-[#D9FFF0]',
-      accentTone: 'bg-[#10B981]',
-      glowTone: 'bg-[#34D399]/20 dark:bg-[#10B981]/15',
+      surfaceTone: 'border-[#CEEBE0] bg-[#ECF9F3] hover:bg-[#E3F5EC] dark:border-[#22453D] dark:bg-[#142A25] dark:hover:bg-[#18332D]',
+      iconTone: 'text-[#158A63] dark:text-[#6EE0B4]',
+      labelTone: 'text-[#286B55] dark:text-[#A3DEC6]',
+      valueTone: 'text-[#0B6345] dark:text-[#DCFAEE]',
+      detailTone: 'text-[#4E8975] dark:text-[#7BB8A0]',
       action: 'students' as ActiveTab,
     },
     {
@@ -388,11 +403,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       value: hierarchyStats.completedCount,
       detail: 'مواد مكتملة حسب الشعب',
       icon: <BookOpen className="h-5 w-5" />,
-      surfaceTone: 'border-[#F4DFC2] bg-gradient-to-br from-white via-[#FFFAF2] to-[#FFF0D9] dark:border-[#70512D] dark:from-[#302719] dark:via-[#362B1C] dark:to-[#2B2319]',
-      iconTone: 'bg-[#FFF0D6] text-[#C77A13] dark:bg-[#65451F] dark:text-[#FFD08A]',
-      valueTone: 'text-[#9A570B] dark:text-[#FFE0AD]',
-      accentTone: 'bg-[#E99A32]',
-      glowTone: 'bg-[#F6B94F]/25 dark:bg-[#E99A32]/20',
+      surfaceTone: 'border-[#F4E1C6] bg-[#FFF6EB] hover:bg-[#FFEFDC] dark:border-[#463826] dark:bg-[#2B2318] dark:hover:bg-[#342A1D]',
+      iconTone: 'text-[#C47B1B] dark:text-[#F2C179]',
+      labelTone: 'text-[#8A5F28] dark:text-[#E4C28E]',
+      valueTone: 'text-[#8F5209] dark:text-[#FDE8C8]',
+      detailTone: 'text-[#A17B4A] dark:text-[#B9986A]',
       action: 'grade_entry' as ActiveTab,
     },
     {
@@ -400,156 +415,153 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       value: totalGradeSlotsMissing,
       detail: 'خانات تحتاج استكمال',
       icon: <AlertCircle className="h-5 w-5" />,
-      surfaceTone: 'border-[#F4D6DF] bg-gradient-to-br from-white via-[#FFF7FA] to-[#FCE8F0] dark:border-[#704054] dark:from-[#30202A] dark:via-[#38232F] dark:to-[#2D1D27]',
-      iconTone: 'bg-[#FCE5ED] text-[#D13F70] dark:bg-[#653047] dark:text-[#FFA5C2]',
-      valueTone: totalGradeSlotsMissing > 0 ? 'text-[#B42352] dark:text-[#FFA5C2]' : 'text-[#A83A66] dark:text-[#FFC0D4]',
-      accentTone: 'bg-[#E35D8A]',
-      glowTone: 'bg-[#FB8DB4]/25 dark:bg-[#E35D8A]/20',
+      surfaceTone: 'border-[#F5D6E0] bg-[#FDF0F4] hover:bg-[#FBE7EE] dark:border-[#4A2E3B] dark:bg-[#2D1C24] dark:hover:bg-[#36212B]',
+      iconTone: 'text-[#CC4470] dark:text-[#F49EB9]',
+      labelTone: 'text-[#8F415B] dark:text-[#EAB0C3]',
+      valueTone: totalGradeSlotsMissing > 0 ? 'text-[#9E214A] dark:text-[#FFE0EA]' : 'text-[#983458] dark:text-[#FBC4D6]',
+      detailTone: 'text-[#A66279] dark:text-[#BE879A]',
       action: 'grade_entry' as ActiveTab,
     },
   ];
 
   return (
     <div className="flex min-w-0 flex-col gap-5 pb-10">
-      {/* Unified Fluent KPI cards */}
+      {/* Pastel inner KPI cards without circles, gradients, or icon frames */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         {statCards.map((card) => (
           <button
             key={card.label}
             type="button"
             onClick={() => onNavigate(card.action)}
-            className={`group relative flex min-h-[126px] min-w-0 flex-col justify-between overflow-hidden rounded-[18px] border p-4 text-right shadow-[0_5px_18px_rgba(30,55,90,0.06)] transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_10px_26px_rgba(30,55,90,0.12)] focus:outline-none focus:ring-2 focus:ring-[#2785F5]/40 dark:shadow-[0_8px_22px_rgba(0,0,0,0.20)] dark:hover:shadow-[0_12px_28px_rgba(0,0,0,0.30)] cursor-pointer ${card.surfaceTone}`}
+            className={`group flex min-h-[122px] min-w-0 flex-col justify-between rounded-2xl border p-4 text-right shadow-[0_2px_8px_rgba(15,23,42,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_4px_12px_rgba(15,23,42,0.07)] focus:outline-none focus:ring-2 focus:ring-[#2785F5]/40 dark:shadow-[0_2px_10px_rgba(0,0,0,0.16)] dark:hover:shadow-[0_4px_14px_rgba(0,0,0,0.24)] cursor-pointer ${card.surfaceTone}`}
           >
-            <span aria-hidden="true" className={`pointer-events-none absolute -bottom-12 left-[-24px] h-28 w-28 rounded-full blur-2xl opacity-55 transition-all duration-500 ease-out group-hover:scale-[2.15] group-hover:translate-x-8 group-hover:-translate-y-7 group-hover:opacity-100 ${card.glowTone}`} />
-            <span aria-hidden="true" className={`pointer-events-none absolute -bottom-16 left-8 h-20 w-20 rounded-full blur-xl opacity-0 transition-all duration-700 ease-out group-hover:scale-[2.2] group-hover:-translate-y-10 group-hover:opacity-60 ${card.glowTone}`} />
-            <span aria-hidden="true" className={`absolute right-0 top-4 bottom-4 w-1 rounded-l-full ${card.accentTone}`} />
-            <div className="relative z-10 flex items-center justify-between gap-2">
-              <span className="text-[11px] font-bold text-[#526174] dark:text-[#B6C4D6]">{card.label}</span>
-              <span className={`rounded-2xl p-2.5 shadow-sm ring-1 ring-black/[0.03] dark:ring-white/[0.06] ${card.iconTone}`}>{card.icon}</span>
+            <div className="flex w-full items-center justify-between gap-2">
+              <span className={`text-xs font-bold ${card.labelTone}`}>{card.label}</span>
+              <span className={`shrink-0 ${card.iconTone}`}>{card.icon}</span>
             </div>
-            <div className={`relative z-10 text-2xl font-black font-mono tabular-nums tracking-tight sm:text-3xl ${card.valueTone}`} dir="auto">
+            <div className={`text-2xl font-black font-mono tabular-nums tracking-tight sm:text-3xl ${card.valueTone}`} dir="auto">
               {typeof card.value === 'number' ? card.value.toLocaleString('en-US') : card.value}
             </div>
-            <span className="relative z-10 text-[10px] font-semibold text-[#64748B] dark:text-[#9EADC0]">{card.detail}</span>
+            <span className={`text-[11px] font-semibold ${card.detailTone}`}>{card.detail}</span>
           </button>
         ))}
       </div>
 
-      {/* Main analytics area: class completion and two donut charts */}
-      <div className="grid min-w-0 grid-cols-1 gap-4 2xl:grid-cols-12">
-        <section className="min-w-0 rounded-2xl border border-[#DCE3ED] bg-white p-4 shadow-sm dark:border-[#2D3B4D] dark:bg-[#1C2939] dark:shadow-[0_8px_24px_rgba(0,0,0,0.16)] 2xl:col-span-8 app-card-surface">
-          <div className="mb-4 flex flex-col gap-3 border-b border-[#DCE3ED] pb-3 dark:border-[#2D3B4D] sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2">
-              <span className="rounded-xl bg-[#3156C9]/10 p-2 text-[#3156C9] dark:bg-[#26364B] dark:text-[#60A5FA]"><Layers className="h-5 w-5" /></span>
-              <div>
-                <h2 className="text-sm font-black text-[#1E293B] dark:text-[#E2E8F0]">متابعة اكتمال رصد الدرجات حسب الصفوف</h2>
-                <p className="mt-0.5 text-[10px] text-[#64748B] dark:text-[#A8B5C7]">اختر الفصل الدراسي لمتابعة الإنجاز</p>
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button type="button" onClick={expandAll} className="rounded-lg border border-[#DCE3ED] bg-[#EDF1F7] px-2.5 py-1.5 text-[10px] font-bold text-[#1E293B] hover:border-[#2785F5] dark:border-[#2D3B4D] dark:bg-[#26364B] dark:text-[#E2E8F0] cursor-pointer">توسيع الكل</button>
-              <button type="button" onClick={collapseAll} className="rounded-lg border border-[#DCE3ED] bg-[#EDF1F7] px-2.5 py-1.5 text-[10px] font-bold text-[#1E293B] hover:border-[#2785F5] dark:border-[#2D3B4D] dark:bg-[#26364B] dark:text-[#E2E8F0] cursor-pointer">طي الكل</button>
+      {/* Main class completion section (full width without donut charts) */}
+      <section className="min-w-0 rounded-2xl border border-[#DCE3ED] bg-white p-4 shadow-sm dark:border-[#2D3B4D] dark:bg-[#1C2939] dark:shadow-[0_8px_24px_rgba(0,0,0,0.16)] app-card-surface">
+        <div className="mb-4 flex flex-col gap-3 border-b border-[#DCE3ED] pb-3 dark:border-[#2D3B4D] sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-2">
+            <span className="rounded-xl bg-[#3156C9]/10 p-2 text-[#3156C9] dark:bg-[#26364B] dark:text-[#60A5FA]"><Layers className="h-5 w-5" /></span>
+            <div>
+              <h2 className="text-sm font-black text-[#1E293B] dark:text-[#E2E8F0]">متابعة اكتمال رصد الدرجات حسب الصفوف</h2>
+              <p className="mt-0.5 text-[10px] text-[#64748B] dark:text-[#A8B5C7]">اختر الفصل الدراسي لمتابعة الإنجاز</p>
             </div>
           </div>
-
-          <div className="mb-4 flex flex-wrap items-center gap-1.5">
-            {(Object.keys(STAGE_LABELS) as GradeStage[]).map((stage) => (
-              <button
-                key={stage}
-                type="button"
-                onClick={() => setSelectedStage(stage)}
-                className={`rounded-lg px-3 py-1.5 text-[10px] font-bold transition-colors cursor-pointer ${
-                  selectedStage === stage
-                    ? 'bg-[#3156C9] text-white shadow-sm'
-                    : 'bg-[#EDF1F7] text-[#64748B] hover:text-[#1E293B] border border-[#DCE3ED] dark:bg-[#26364B] dark:text-[#A8B5C7] dark:hover:text-[#E2E8F0] dark:border-[#2D3B4D]'
-                }`}
-              >
-                {STAGE_LABELS[stage]}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button type="button" onClick={expandAll} className="rounded-lg border border-[#DCE3ED] bg-[#EDF1F7] px-2.5 py-1.5 text-[10px] font-bold text-[#1E293B] hover:border-[#2785F5] dark:border-[#2D3B4D] dark:bg-[#26364B] dark:text-[#E2E8F0] cursor-pointer">توسيع الكل</button>
+            <button type="button" onClick={collapseAll} className="rounded-lg border border-[#DCE3ED] bg-[#EDF1F7] px-2.5 py-1.5 text-[10px] font-bold text-[#1E293B] hover:border-[#2785F5] dark:border-[#2D3B4D] dark:bg-[#26364B] dark:text-[#E2E8F0] cursor-pointer">طي الكل</button>
           </div>
+        </div>
 
-          {hierarchyStats.classes.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-[#DCE3ED] py-12 text-center text-xs text-[#64748B] dark:border-[#2D3B4D] dark:text-[#A8B5C7]">
-              لا توجد صفوف دراسية مسجلة في العام الدراسي الحالي.
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
-              {hierarchyStats.classes.map((classItem) => {
-                const isExpanded = expandedClassIds.has(classItem.schoolClass.id);
-                const statusTone = classItem.status === 'مكتمل'
-                  ? 'bg-[#10B981]/12 text-[#059669] dark:text-[#10B981]'
-                  : classItem.status === 'قيد الإنجاز'
-                    ? 'bg-[#D69B42]/12 text-[#B47A20] dark:text-[#D69B42]'
-                    : classItem.status === 'غير مكتمل'
-                      ? 'bg-[#E35D6A]/12 text-[#C83D4B] dark:text-[#E35D6A]'
-                      : 'bg-[#EDF1F7] text-[#64748B] dark:bg-[#26364B] dark:text-[#A8B5C7]';
+        <div className="mb-4 flex flex-wrap items-center gap-1.5">
+          {(Object.keys(STAGE_LABELS) as GradeStage[]).map((stage) => (
+            <button
+              key={stage}
+              type="button"
+              onClick={() => setSelectedStage(stage)}
+              className={`rounded-lg px-3 py-1.5 text-[10px] font-bold transition-colors cursor-pointer ${
+                selectedStage === stage
+                  ? 'bg-[#3156C9] text-white shadow-sm'
+                  : 'bg-[#EDF1F7] text-[#64748B] hover:text-[#1E293B] border border-[#DCE3ED] dark:bg-[#26364B] dark:text-[#A8B5C7] dark:hover:text-[#E2E8F0] dark:border-[#2D3B4D]'
+              }`}
+            >
+              {STAGE_LABELS[stage]}
+            </button>
+          ))}
+        </div>
 
-                return (
-                  <div key={classItem.schoolClass.id} className={`relative overflow-hidden rounded-2xl border border-[#DCE3ED] bg-[#F4F6FA] shadow-sm transition-all dark:border-[#2D3B4D] dark:bg-[#202E40] app-card-surface ${isExpanded ? 'md:col-span-2 2xl:col-span-3' : ''}`}>
-                    <button
-                      type="button"
-                      onClick={() => toggleClass(classItem.schoolClass.id)}
-                      aria-expanded={isExpanded}
-                      className="relative z-10 flex w-full flex-col gap-3 p-4 text-right transition-colors hover:bg-[#EDF1F7]/80 dark:hover:bg-[#26364B]/80 cursor-pointer"
-                    >
-                      <div className="flex w-full items-center justify-between gap-3">
-                        <div className="flex min-w-0 items-center gap-2.5">
-                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#3156C9] text-white shadow-xs"><GraduationCap className="h-5 w-5" /></span>
-                          <span className="min-w-0">
-                            <span className="flex flex-wrap items-center gap-2">
-                              <span className="text-sm font-black text-[#1E293B] dark:text-[#E2E8F0]">{classItem.schoolClass.name}</span>
-                              <span className="rounded-md bg-[#3156C9]/10 px-2 py-0.5 text-[9px] font-bold text-[#3156C9] dark:bg-[#60A5FA]/15 dark:text-[#60A5FA]">{classItem.schoolClass.stage}</span>
-                            </span>
-                            <span className="mt-1 block text-[10px] text-[#64748B] dark:text-[#A8B5C7]">اضغط لعرض الشعب والمواد</span>
-                          </span>
-                        </div>
-                        <div className="flex shrink-0 items-center gap-2">
-                          <span className={`rounded-lg px-2.5 py-1 text-[9px] font-bold ${statusTone}`}>{classItem.status}</span>
-                          {isExpanded ? <ChevronUp className="h-4 w-4 text-[#3156C9] dark:text-[#60A5FA]" /> : <ChevronDown className="h-4 w-4 text-[#64748B] dark:text-[#8493A8]" />}
-                        </div>
-                      </div>
+        {hierarchyStats.classes.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-[#DCE3ED] py-12 text-center text-xs text-[#64748B] dark:border-[#2D3B4D] dark:text-[#A8B5C7]">
+            لا توجد صفوف دراسية مسجلة في العام الدراسي الحالي.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {hierarchyStats.classes.map((classItem) => {
+              const isExpanded = expandedClassIds.has(classItem.schoolClass.id);
+              const classTheme = classThemesMap.get(classItem.schoolClass.id) ?? CLASS_CARD_THEMES[0];
+              const statusTone = classItem.status === 'مكتمل'
+                ? 'bg-[#10B981]/12 text-[#059669] dark:text-[#10B981]'
+                : classItem.status === 'قيد الإنجاز'
+                  ? 'bg-[#D69B42]/12 text-[#B47A20] dark:text-[#D69B42]'
+                  : classItem.status === 'غير مكتمل'
+                    ? 'bg-[#E35D6A]/12 text-[#C83D4B] dark:text-[#E35D6A]'
+                    : 'bg-[#EDF1F7] text-[#64748B] dark:bg-[#26364B] dark:text-[#A8B5C7]';
 
-                      <div className="grid w-full grid-cols-3 gap-2">
-                        <span className="app-card-surface relative overflow-hidden rounded-xl border border-[#DCE3ED] bg-[#EEF3FF] p-2.5 text-center dark:border-[#2D3B4D] dark:bg-[#263750]">
-                          <span className="relative z-10 flex flex-col items-center gap-1">
-                            <Layers className="h-4 w-4 text-[#4775D5] dark:text-[#78A5FF]" />
-                            <span className="font-mono text-lg font-black tabular-nums text-[#3156C9] dark:text-[#8DB4FF]">{classItem.totalSections}</span>
-                            <span className="text-[10px] font-semibold text-[#64748B] dark:text-[#A8B5C7]">الشعب</span>
+              return (
+                <div key={classItem.schoolClass.id} className={`relative overflow-hidden rounded-2xl border shadow-sm transition-all app-card-surface ${classTheme.cardSurface} ${isExpanded ? 'md:col-span-2 xl:col-span-3' : ''}`}>
+                  <button
+                    type="button"
+                    onClick={() => toggleClass(classItem.schoolClass.id)}
+                    aria-expanded={isExpanded}
+                    className={`relative z-10 flex w-full flex-col gap-3 p-4 text-right transition-colors cursor-pointer ${classTheme.buttonHover}`}
+                  >
+                    <div className="flex w-full items-center justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#3156C9] text-white shadow-xs"><GraduationCap className="h-5 w-5" /></span>
+                        <span className="min-w-0">
+                          <span className="flex flex-wrap items-center gap-2">
+                            <span className="text-sm font-black text-[#1E293B] dark:text-[#E2E8F0]">{classItem.schoolClass.name}</span>
+                            <span className={`rounded-md px-2 py-0.5 text-[9px] font-bold ${classTheme.stageBadge}`}>{classItem.schoolClass.stage}</span>
                           </span>
-                        </span>
-                        <span className="app-card-surface relative overflow-hidden rounded-xl border border-[#DCE3ED] bg-[#EAF8F2] p-2.5 text-center dark:border-[#2D3B4D] dark:bg-[#203B36]">
-                          <span className="relative z-10 flex flex-col items-center gap-1">
-                            <Users className="h-4 w-4 text-[#15966B] dark:text-[#4DD5A3]" />
-                            <span className="font-mono text-lg font-black tabular-nums text-[#0F8B63] dark:text-[#4DD5A3]">{classItem.totalStudents}</span>
-                            <span className="text-[10px] font-semibold text-[#64748B] dark:text-[#A8B5C7]">الطلاب</span>
-                          </span>
-                        </span>
-                        <span className="app-card-surface relative overflow-hidden rounded-xl border border-[#DCE3ED] bg-[#FFF5E5] p-2.5 text-center dark:border-[#2D3B4D] dark:bg-[#3B3327]">
-                          <span className="relative z-10 flex flex-col items-center gap-1">
-                            <BookOpen className="h-4 w-4 text-[#C58A2B] dark:text-[#E8B75D]" />
-                            <span className="font-mono text-lg font-black tabular-nums text-[#A86F17] dark:text-[#E8B75D]">{classItem.totalSubjects}</span>
-                            <span className="text-[10px] font-semibold text-[#64748B] dark:text-[#A8B5C7]">المواد</span>
-                          </span>
+                          <span className="mt-1 block text-[10px] text-[#526582] dark:text-[#A3B4CA]">اضغط لعرض الشعب والمواد</span>
                         </span>
                       </div>
-
-                      <div className="w-full">
-                        <div className="mb-1 flex items-center justify-between text-[10px]">
-                          <span className={`font-black font-mono tabular-nums ${classItem.percent === 100 ? 'text-[#059669] dark:text-[#10B981]' : classItem.percent > 0 ? 'text-[#B47A20] dark:text-[#D69B42]' : 'text-[#64748B] dark:text-[#8493A8]'}`}>{classItem.percent}%</span>
-                          <span className="text-[#64748B] dark:text-[#A8B5C7]">اكتمال الرصد</span>
-                        </div>
-                        <div className="h-2 overflow-hidden rounded-full bg-[#DCE3ED] dark:bg-[#111C2A]">
-                          <div className={`h-full rounded-full transition-all ${classItem.percent === 100 ? 'bg-[#10B981]' : classItem.percent > 0 ? 'bg-[#D69B42]' : 'bg-[#8493A8]'}`} style={{ width: `${classItem.percent}%` }} />
-                        </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <span className={`rounded-lg px-2.5 py-1 text-[9px] font-bold ${statusTone}`}>{classItem.status}</span>
+                        {isExpanded ? <ChevronUp className="h-4 w-4 text-[#3156C9] dark:text-[#60A5FA]" /> : <ChevronDown className="h-4 w-4 text-[#64748B] dark:text-[#8493A8]" />}
                       </div>
-                    </button>
+                    </div>
 
-                    {isExpanded && (
-                      <div className="relative z-10 border-t border-[#DCE3ED] bg-white/55 p-3 dark:border-[#2D3B4D] dark:bg-[#172333]/45">
-                        {classItem.sections.length === 0 ? (
-                          <p className="py-4 text-center text-xs text-[#64748B] dark:text-[#A8B5C7]">لا توجد شعب مسجلة لهذا الصف.</p>
-                        ) : (
+                    <div className="grid w-full grid-cols-3 gap-2">
+                      <span className="rounded-xl border border-[#D6E5FC] bg-[#EEF5FF] p-2.5 text-center shadow-[0_1px_3px_rgba(15,23,42,0.03)] dark:border-[#273E5C] dark:bg-[#19283D] dark:shadow-none">
+                        <span className="flex flex-col items-center gap-1">
+                          <Layers className="h-4 w-4 text-[#3162D6] dark:text-[#86B3FF]" />
+                          <span className="font-mono text-lg font-black tabular-nums text-[#1A4196] dark:text-[#DCEAFF]">{classItem.totalSections}</span>
+                          <span className="text-[10px] font-semibold text-[#476496] dark:text-[#9CB7E0]">الشعب</span>
+                        </span>
+                      </span>
+                      <span className="rounded-xl border border-[#CFECE0] bg-[#EDF9F3] p-2.5 text-center shadow-[0_1px_3px_rgba(15,23,42,0.03)] dark:border-[#23473F] dark:bg-[#152B26] dark:shadow-none">
+                        <span className="flex flex-col items-center gap-1">
+                          <Users className="h-4 w-4 text-[#14855F] dark:text-[#6EE0B4]" />
+                          <span className="font-mono text-lg font-black tabular-nums text-[#0A6245] dark:text-[#DCFAEE]">{classItem.totalStudents}</span>
+                          <span className="text-[10px] font-semibold text-[#2E6E58] dark:text-[#94CEB6]">الطلاب</span>
+                        </span>
+                      </span>
+                      <span className="rounded-xl border border-[#F4E1C5] bg-[#FFF6EA] p-2.5 text-center shadow-[0_1px_3px_rgba(15,23,42,0.03)] dark:border-[#473926] dark:bg-[#2C2419] dark:shadow-none">
+                        <span className="flex flex-col items-center gap-1">
+                          <BookOpen className="h-4 w-4 text-[#BE781B] dark:text-[#F2C27A]" />
+                          <span className="font-mono text-lg font-black tabular-nums text-[#8F530A] dark:text-[#FDE8C8]">{classItem.totalSubjects}</span>
+                          <span className="text-[10px] font-semibold text-[#8A612B] dark:text-[#D5B585]">المواد</span>
+                        </span>
+                      </span>
+                    </div>
+
+                    <div className="w-full">
+                      <div className="mb-1 flex items-center justify-between text-[10px]">
+                        <span className={`font-black font-mono tabular-nums ${classItem.percent === 100 ? 'text-[#059669] dark:text-[#10B981]' : classItem.percent > 0 ? 'text-[#B47A20] dark:text-[#D69B42]' : 'text-[#64748B] dark:text-[#8493A8]'}`}>{classItem.percent}%</span>
+                        <span className="text-[#526582] dark:text-[#A3B4CA]">اكتمال الرصد</span>
+                      </div>
+                      <div className="h-2 overflow-hidden rounded-full bg-black/[0.08] dark:bg-[#111C2A]">
+                        <div className={`h-full rounded-full transition-all ${classItem.percent === 100 ? 'bg-[#10B981]' : classItem.percent > 0 ? 'bg-[#D69B42]' : 'bg-[#8493A8]'}`} style={{ width: `${classItem.percent}%` }} />
+                      </div>
+                    </div>
+                  </button>
+
+                  {isExpanded && (
+                    <div className={`relative z-10 border-t p-3 ${classTheme.expandedSurface}`}>
+                      {classItem.sections.length === 0 ? (
+                        <p className="py-4 text-center text-xs text-[#64748B] dark:text-[#A8B5C7]">لا توجد شعب مسجلة لهذا الصف.</p>
+                      ) : (
                           <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                             {classItem.sections.map((sectionItem) => {
                               const sectionKey = `${classItem.schoolClass.id}_${sectionItem.section.id}`;
@@ -591,7 +603,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                                               type="button"
                                               onClick={() => onNavigate('grade_entry')}
                                               title="الانتقال إلى شاشة رصد الدرجات"
-                                              className="group relative overflow-hidden rounded-xl border border-[#DCE3ED] bg-[#F8FAFD] p-3 text-right shadow-sm transition-all hover:-translate-y-0.5 hover:border-[#9BB7EA] hover:shadow-md dark:border-[#2D3B4D] dark:bg-[#202E40] dark:hover:border-[#4D76B8] app-card-surface"
+                                              className="group rounded-xl border border-[#E2E8F0] bg-[#FAFBFD] p-3 text-right shadow-[0_1px_4px_rgba(15,23,42,0.03)] transition-all hover:-translate-y-0.5 hover:border-[#B6CCF0] hover:shadow-[0_3px_10px_rgba(15,23,42,0.06)] dark:border-[#2B3B4E] dark:bg-[#1D2B3D] dark:shadow-none dark:hover:border-[#4D76B8] cursor-pointer"
                                             >
                                               <span className="relative z-10 flex items-center justify-between gap-2">
                                                 <span className="min-w-0 text-xs font-black text-[#1E293B] dark:text-[#E2E8F0]">{subjectItem.subject.name}</span>
@@ -634,35 +646,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 );
               })}
             </div>
-          )}
-        </section>
-
-        <div className="grid min-w-0 grid-cols-1 gap-3 2xl:col-span-4 2xl:grid-cols-1">
-          <DonutChart
-            title="حالة رصد الدرجات"
-            subtitle={`حسب ${STAGE_LABELS[selectedStage]}`}
-            value={hierarchyStats.totalGradeSlotsEntered}
-            total={hierarchyStats.totalGradeSlotsExpected}
-            primaryLabel="درجات مرصودة"
-            secondaryLabel="درجات ناقصة"
-            primaryColor="#10B981"
-            secondaryColor="#E35D6A"
-            icon={<CheckCircle2 className="h-5 w-5" />}
-          />
-          <DonutChart
-            title="حالة المواد الدراسية"
-            subtitle="على مستوى الصفوف والشعب"
-            value={hierarchyStats.completedCount}
-            total={hierarchyStats.totalSectionSubjectPairs}
-            primaryLabel="مواد مكتملة"
-            secondaryLabel="مواد غير مكتملة"
-            primaryColor="#2785F5"
-            secondaryColor="#D69B42"
-            icon={<PieChart className="h-5 w-5" />}
-            valueLabel={`${hierarchyStats.completedCount}/${hierarchyStats.totalSectionSubjectPairs}`}
-          />
-        </div>
-      </div>
+        )}
+      </section>
     </div>
   );
 };

@@ -302,6 +302,11 @@ export const ClassesManagement: React.FC<ClassesManagementProps> = ({
       academicYearId: selectedYearId,
     });
 
+    if (!newClass || !newClass.id) {
+      showToast((newClass as any)?.error || 'تعذر إضافة الصف الدراسي لعدم توفر الصلاحية.', 'error');
+      return;
+    }
+
     // Create all sections safely
     for (const secName of combinedSections) {
       if (!db.isSectionNameTaken(newClass.id, secName)) {

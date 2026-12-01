@@ -8,8 +8,11 @@ import {
   GradeRecord,
   GradeStage,
   AppSettings,
+  MinisterialEligibilitySettings,
+  MinisterialAssistanceGrant,
 } from '../../types';
 import { db, buildGradeKey } from '../../services/storage';
+import { buildGradeEntryAssistanceMap } from '../../services/ministerialEligibility';
 import { authService } from '../../services/auth';
 import { filterClassesByAcademicYear } from '../../utils/academicYearUtils';
 import { StageSelector } from './StageSelector';
@@ -39,6 +42,8 @@ interface GradeEntryViewProps {
   students: Student[];
   grades: Record<string, GradeRecord>;
   settings: AppSettings;
+  ministerialEligibilitySettings?: Record<string, MinisterialEligibilitySettings>;
+  ministerialAssistanceGrants?: Record<string, MinisterialAssistanceGrant>;
   onNavigateToReports?: () => void;
 }
 
@@ -50,6 +55,8 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
   students,
   grades,
   settings,
+  ministerialEligibilitySettings,
+  ministerialAssistanceGrants,
   onNavigateToReports,
 }) => {
   // 1. Sequential selection states
@@ -132,15 +139,6 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
   const activeSubject = subjects.find((sub) => sub.id === selectedSubjectId);
   const isFinalClass = activeClass?.classType === 'final';
 
-  const gradeEntryAssistanceMarks = useMemo(() => {
-    if (!selectedYearId || !selectedClassId || !isFinalClass) return 0;
-    const elSettings = db.getMinisterialEligibilitySettings(selectedYearId, selectedClassId);
-    if (!elSettings || !elSettings.assistanceMarks) return 0;
-    return elSettings.assistanceMarks
-      .filter((m) => m.isActive && m.applyToGradeEntry)
-      .reduce((sum, m) => sum + m.marks, 0);
-  }, [selectedYearId, selectedClassId, isFinalClass, grades]);
-
   // Students in this section
   const sectionStudents = useMemo(() => {
     return students
@@ -152,6 +150,38 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
       )
       .sort((a, b) => a.seatNumber - b.seatNumber);
   }, [students, selectedClassId, selectedSectionId, selectedYearId]);
+
+  const gradeEntryAssistanceMap = useMemo(() => {
+    if (!selectedYearId || !selectedClassId || !isFinalClass) return {};
+    const key = `${selectedYearId}_${selectedClassId}`;
+    const elSettings =
+      ministerialEligibilitySettings?.[key] ??
+      db.getMinisterialEligibilitySettings(selectedYearId, selectedClassId);
+    const grants = ministerialAssistanceGrants ?? db.getMinisterialAssistanceGrants();
+    return buildGradeEntryAssistanceMap({
+      academicYearId: selectedYearId,
+      classId: selectedClassId,
+      sectionId: selectedSectionId,
+      isFinalClass,
+      students: sectionStudents,
+      subjects: availableSubjects,
+      grades,
+      settings: elSettings,
+      grants,
+      roundingRule: settings.roundingRule,
+    });
+  }, [
+    selectedYearId,
+    selectedClassId,
+    selectedSectionId,
+    isFinalClass,
+    ministerialEligibilitySettings,
+    ministerialAssistanceGrants,
+    sectionStudents,
+    availableSubjects,
+    grades,
+    settings.roundingRule,
+  ]);
 
   React.useEffect(() => {
     if (selectedStudentId && !sectionStudents.some((student) => student.id === selectedStudentId)) {
@@ -623,7 +653,7 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
         subjectId={selectedSubjectId}
         classSubjects={availableSubjects}
         isFinalClass={isFinalClass}
-        gradeEntryAssistance={gradeEntryAssistanceMarks}
+        gradeEntryAssistanceMap={gradeEntryAssistanceMap}
         onSaveGrade={handleSaveGrade}
       />
       ) : (
@@ -662,7 +692,7 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
                     classId={selectedClassId}
                     sectionId={selectedSectionId}
                     isFinalClass={isFinalClass}
-                    gradeEntryAssistance={gradeEntryAssistanceMarks}
+                    gradeEntryAssistanceMap={gradeEntryAssistanceMap}
                     onSaveGrade={(subjectId, studentId, field, fieldArabic, value) =>
                       db.saveGradeField(
                         selectedYearId,

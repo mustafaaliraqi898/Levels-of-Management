@@ -38,7 +38,7 @@ interface StudentGradeTableProps {
   classId: string;
   sectionId: string;
   isFinalClass?: boolean;
-  gradeEntryAssistance?: number;
+  gradeEntryAssistanceMap?: Record<string, number>;
   onSaveGrade: (
     subjectId: string,
     studentId: string,
@@ -89,7 +89,7 @@ export const StudentGradeTable: React.FC<StudentGradeTableProps> = ({
   classId,
   sectionId,
   isFinalClass = false,
-  gradeEntryAssistance = 0,
+  gradeEntryAssistanceMap,
   onSaveGrade,
 }) => {
   // Decision and exemption settings for the selected academic year
@@ -974,9 +974,12 @@ export const StudentGradeTable: React.FC<StudentGradeTableProps> = ({
                     gradeRecord?.term2Score ?? null,
                     settings.roundingRule
                   );
+                const appliedGradeEntryAssistance = gradeEntryAssistanceMap
+                  ? (gradeEntryAssistanceMap[`${student.id}_${subject.id}`] ?? 0)
+                  : 0;
                 const computedYearly =
-                  baseYearly !== null && gradeEntryAssistance && gradeEntryAssistance > 0
-                    ? Math.min(subject.maxScore || 100, baseYearly + gradeEntryAssistance)
+                  baseYearly !== null && appliedGradeEntryAssistance > 0
+                    ? Math.min(subject.maxScore || 100, baseYearly + appliedGradeEntryAssistance)
                     : baseYearly;
 
                 const computedFinal =
@@ -986,7 +989,7 @@ export const StudentGradeTable: React.FC<StudentGradeTableProps> = ({
                     ? subEval.effectiveFinalScore
                     : gradeRecord?.finalScore ??
                       calculateFinalScore(
-                        computedYearly,
+                        baseYearly,
                         gradeRecord?.finalExamScore ?? null,
                         settings.roundingRule,
                         isFinalClass
@@ -995,7 +998,7 @@ export const StudentGradeTable: React.FC<StudentGradeTableProps> = ({
                 const computedSecondRoundFinal =
                   gradeRecord?.secondRoundFinalScore ??
                   calculateSecondRoundFinalScore(
-                    computedYearly,
+                    baseYearly,
                     gradeRecord?.secondRoundScore ?? null,
                     settings.roundingRule
                   );

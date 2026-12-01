@@ -321,7 +321,12 @@ export const SubjectsManagement: React.FC<SubjectsManagementProps> = ({
   const confirmDelete = () => {
     if (!deletingSubject) return;
     const name = deletingSubject.name;
-    db.deleteSubject(deletingSubject.id);
+    const res = db.deleteSubject(deletingSubject.id);
+    if (res && res.success === false) {
+      setSaveSuccessNotification(res.error || res.message || `تعذر حذف مادة «${name}».`);
+      setDeletingSubject(null);
+      return;
+    }
     setSaveSuccessNotification(`تم حذف مادة «${name}» وتحديث تسلسل المواد تلقائياً.`);
     setDeletingSubject(null);
   };

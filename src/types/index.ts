@@ -505,6 +505,86 @@ export interface StudentPromotionBatchLog {
   executedBy?: string;
 }
 
+export type ActivityActionType = 'create' | 'update' | 'delete';
+
+export type ActivitySectionKey =
+  | 'students'
+  | 'classes'
+  | 'sections'
+  | 'subjects'
+  | 'grades'
+  | 'decision_marks'
+  | 'ministerial_eligibility'
+  | 'exemption'
+  | 'academic_years'
+  | 'student_promotion'
+  | 'templates'
+  | 'users'
+  | 'settings'
+  | 'backup';
+
+export interface ActivityChangeField {
+  field: string;
+  label: string;
+  oldValue?: string | number | boolean | null;
+  newValue?: string | number | boolean | null;
+}
+
+export interface SystemActivityLog {
+  id: string;
+  actorId?: string;
+  actorUsername: string;
+  actorRole?: UserRole | 'system';
+  actionType: ActivityActionType;
+  sectionKey: ActivitySectionKey;
+  sectionLabel: string;
+  entityType: string;
+  entityId?: string;
+  entityName: string;
+  description: string;
+  timestamp: string;
+  changes?: ActivityChangeField[];
+  metadata?: {
+    academicYearName?: string;
+    className?: string;
+    sectionName?: string;
+    subjectName?: string;
+    studentName?: string;
+    gradeFieldLabel?: string;
+    batchCount?: number;
+    count?: number;
+    [key: string]: unknown;
+  };
+}
+
+export type ActivityLogPageSize = 20 | 50 | 100;
+
+export interface ActivityLogQueryParams {
+  page?: number;
+  pageSize?: ActivityLogPageSize;
+  search?: string;
+  actorUsername?: string;
+  actionType?: 'all' | ActivityActionType;
+  sectionKey?: string;
+  dateFrom?: string;
+  dateTo?: string;
+}
+
+export interface ActivityLogPageResult {
+  items: SystemActivityLog[];
+  totalFiltered: number;
+  page: number;
+  pageSize: ActivityLogPageSize;
+  totalPages: number;
+  stats: {
+    total: number;
+    createCount: number;
+    updateCount: number;
+    deleteCount: number;
+  };
+  actors: string[];
+}
+
 export type ActiveTab = 
   | 'dashboard'
   | 'years'
@@ -521,6 +601,7 @@ export type ActiveTab =
   | 'certificate_template'
   | 'student_promotion'
   | 'ministerial_eligibility'
+  | 'activity_logs'
   | 'backup'
   | 'settings';
 
@@ -591,6 +672,8 @@ declare global {
         saveCertificateTemplate: (config: CertificateTemplateConfig, imageData?: string) => Promise<any>;
         upsertPromotionLog: (log: StudentPromotionBatchLog) => Promise<any>;
         executeStudentPromotionBatch: (students: Student[], promotionLog?: StudentPromotionBatchLog) => Promise<any>;
+        insertActivityLog: (log: SystemActivityLog) => Promise<any>;
+        queryActivityLogs: (params: ActivityLogQueryParams) => Promise<ActivityLogPageResult>;
         deleteEntity: (table: string, id: string) => Promise<any>;
         deleteStudentCascade: (studentId: string) => Promise<any>;
         deleteClassCascade: (classId: string) => Promise<any>;

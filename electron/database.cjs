@@ -363,6 +363,29 @@ async function initDb() {
     executedBy TEXT
   )`);
 
+  // Immutable system audit trail (no foreign keys so logs persist even after entities are deleted)
+  await run(`CREATE TABLE IF NOT EXISTS activity_logs (
+    id TEXT PRIMARY KEY,
+    actorId TEXT,
+    actorUsername TEXT NOT NULL,
+    actorRole TEXT,
+    actionType TEXT NOT NULL,
+    sectionKey TEXT NOT NULL,
+    sectionLabel TEXT NOT NULL,
+    entityType TEXT NOT NULL,
+    entityId TEXT,
+    entityName TEXT NOT NULL,
+    description TEXT NOT NULL,
+    timestamp TEXT NOT NULL,
+    changes TEXT,
+    metadata TEXT
+  )`);
+
+  await run(`CREATE INDEX IF NOT EXISTS idx_activity_logs_timestamp ON activity_logs(timestamp DESC)`);
+  await run(`CREATE INDEX IF NOT EXISTS idx_activity_logs_actionType ON activity_logs(actionType, timestamp DESC)`);
+  await run(`CREATE INDEX IF NOT EXISTS idx_activity_logs_sectionKey ON activity_logs(sectionKey, timestamp DESC)`);
+  await run(`CREATE INDEX IF NOT EXISTS idx_activity_logs_actorUsername ON activity_logs(actorUsername, timestamp DESC)`);
+
   // 2. Idempotent Schema Migrations
   const userCols = await query("PRAGMA table_info(users)");
   if (userCols && userCols.length > 0) {
@@ -593,6 +616,8 @@ const dbActions = {
     data.decisionGrants = await query('SELECT * FROM decision_grants');
     data.certificateTemplates = await query('SELECT * FROM certificate_templates');
     data.promotionLogs = await query('SELECT * FROM promotion_logs');
+    // Activity logs are queried lazily via LIMIT/OFFSET pagination to avoid loading all rows into memory
+    data.activityLogs = [];
     return data;
   },
 
@@ -966,6 +991,170 @@ const dbActions = {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, 
     [l.id, l.date, l.sourceYearId, l.sourceYearName, l.targetYearId, l.targetYearName, l.promotedCount, l.repeatingCount, l.graduatedCount, l.excludedCount, l.totalProcessedCount, l.executedBy]),
 
+  insertActivityLog: (log) => {
+    if (!log || !log.id || !log.actorUsername || !log.actionType || !log.sectionKey || !log.timestamp) {
+      throw new Error('بيانات سجل النشاط غير مكتملة');
+    }
+    return run(
+      `INSERT OR IGNORE INTO activity_logs (
+        id, actorId, actorUsername, actorRole, actionType, sectionKey, sectionLabel,
+        entityType, entityId, entityName, description, timestamp, changes, metadata
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        log.id,
+        log.actorId || null,
+        log.actorUsername,
+        log.actorRole || null,
+        log.actionType,
+        log.sectionKey,
+        log.sectionLabel,
+        log.entityType,
+        log.entityId || null,
+        log.entityName,
+        log.description,
+        log.timestamp,
+        log.changes ? JSON.stringify(log.changes) : null,
+        log.metadata ? JSON.stringify(log.metadata) : null,
+      ]
+    );
+  },
+
+  queryActivityLogs: async (rawParams = {}) => {
+    const allowedPageSizes = [20, 50, 100];
+    const requestedSize = Number(rawParams.pageSize);
+    const pageSize = allowedPageSizes.includes(requestedSize) ? requestedSize : 20;
+    const requestedPage = Number.parseInt(rawParams.page, 10);
+    const pageInput = Number.isFinite(requestedPage) && requestedPage >= 1 ? requestedPage : 1;
+
+    const whereClauses = [];
+    const whereParams = [];
+
+    if (typeof rawParams.actorUsername === 'string' && rawParams.actorUsername && rawParams.actorUsername !== 'all') {
+      whereClauses.push('actorUsername = ?');
+      whereParams.push(rawParams.actorUsername);
+    }
+
+    if (rawParams.actionType === 'create' || rawParams.actionType === 'update' || rawParams.actionType === 'delete') {
+      whereClauses.push('actionType = ?');
+      whereParams.push(rawParams.actionType);
+    }
+
+    if (typeof rawParams.sectionKey === 'string' && rawParams.sectionKey && rawParams.sectionKey !== 'all') {
+      if (rawParams.sectionKey === 'classes_group') {
+        whereClauses.push("sectionKey IN ('classes', 'sections')");
+      } else {
+        whereClauses.push('sectionKey = ?');
+        whereParams.push(rawParams.sectionKey);
+      }
+    }
+
+    if (typeof rawParams.dateFrom === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rawParams.dateFrom)) {
+      const fromDt = new Date(`${rawParams.dateFrom}T00:00:00`);
+      if (!Number.isNaN(fromDt.getTime())) {
+        whereClauses.push('timestamp >= ?');
+        whereParams.push(fromDt.toISOString());
+      }
+    }
+
+    if (typeof rawParams.dateTo === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rawParams.dateTo)) {
+      const toDt = new Date(`${rawParams.dateTo}T23:59:59.999`);
+      if (!Number.isNaN(toDt.getTime())) {
+        whereClauses.push('timestamp <= ?');
+        whereParams.push(toDt.toISOString());
+      }
+    }
+
+    if (typeof rawParams.search === 'string' && rawParams.search.trim().length > 0) {
+      const escaped = rawParams.search
+        .trim()
+        .toLowerCase()
+        .replace(/\\/g, '\\\\')
+        .replace(/%/g, '\\%')
+        .replace(/_/g, '\\_');
+      const pattern = `%${escaped}%`;
+      whereClauses.push(
+        "(LOWER(id) LIKE ? ESCAPE '\\' OR LOWER(entityName) LIKE ? ESCAPE '\\' OR LOWER(description) LIKE ? ESCAPE '\\' OR LOWER(actorUsername) LIKE ? ESCAPE '\\' OR LOWER(sectionLabel) LIKE ? ESCAPE '\\' OR LOWER(COALESCE(metadata, '')) LIKE ? ESCAPE '\\' OR LOWER(COALESCE(changes, '')) LIKE ? ESCAPE '\\')"
+      );
+      whereParams.push(pattern, pattern, pattern, pattern, pattern, pattern, pattern);
+    }
+
+    const whereSql = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : '';
+
+    const countRow = await get(`SELECT COUNT(*) AS totalFiltered FROM activity_logs ${whereSql}`, whereParams);
+    const totalFiltered = Number(countRow?.totalFiltered || 0);
+    const totalPages = Math.max(1, Math.ceil(totalFiltered / pageSize));
+    const safePage = Math.min(pageInput, totalPages);
+    const offset = (safePage - 1) * pageSize;
+
+    const rows = await query(
+      `SELECT id, actorId, actorUsername, actorRole, actionType, sectionKey, sectionLabel, entityType, entityId, entityName, description, timestamp, changes, metadata
+       FROM activity_logs
+       ${whereSql}
+       ORDER BY timestamp DESC, rowid DESC
+       LIMIT ? OFFSET ?`,
+      [...whereParams, pageSize, offset]
+    );
+
+    const statsRow = await get(
+      `SELECT
+        COUNT(*) AS total,
+        SUM(CASE WHEN actionType = 'create' THEN 1 ELSE 0 END) AS createCount,
+        SUM(CASE WHEN actionType = 'update' THEN 1 ELSE 0 END) AS updateCount,
+        SUM(CASE WHEN actionType = 'delete' THEN 1 ELSE 0 END) AS deleteCount
+       FROM activity_logs`
+    );
+
+    const actorRows = await query(
+      "SELECT DISTINCT actorUsername FROM activity_logs WHERE actorUsername IS NOT NULL AND actorUsername != '' ORDER BY actorUsername ASC"
+    );
+
+    const items = (rows || []).map((row) => {
+      let parsedChanges;
+      let parsedMetadata;
+      try {
+        if (row.changes) parsedChanges = typeof row.changes === 'string' ? JSON.parse(row.changes) : row.changes;
+      } catch {
+        parsedChanges = undefined;
+      }
+      try {
+        if (row.metadata) parsedMetadata = typeof row.metadata === 'string' ? JSON.parse(row.metadata) : row.metadata;
+      } catch {
+        parsedMetadata = undefined;
+      }
+      return {
+        id: row.id,
+        actorId: row.actorId || undefined,
+        actorUsername: row.actorUsername || 'النظام',
+        actorRole: row.actorRole || 'system',
+        actionType: row.actionType,
+        sectionKey: row.sectionKey,
+        sectionLabel: row.sectionLabel,
+        entityType: row.entityType,
+        entityId: row.entityId || undefined,
+        entityName: row.entityName,
+        description: row.description,
+        timestamp: row.timestamp,
+        changes: parsedChanges,
+        metadata: parsedMetadata,
+      };
+    });
+
+    return {
+      items,
+      totalFiltered,
+      page: safePage,
+      pageSize,
+      totalPages,
+      stats: {
+        total: Number(statsRow?.total || 0),
+        createCount: Number(statsRow?.createCount || 0),
+        updateCount: Number(statsRow?.updateCount || 0),
+        deleteCount: Number(statsRow?.deleteCount || 0),
+      },
+      actors: (actorRows || []).map((r) => r.actorUsername).filter(Boolean),
+    };
+  },
+
   executeStudentPromotionBatch: async (students, promotionLog) => {
     return new Promise((resolve, reject) => {
       db.serialize(() => {
@@ -1100,7 +1289,7 @@ const dbActions = {
       'users', 'academic_years', 'classes', 'sections', 'subjects', 
       'students', 'grades', 'settings', 'exemption_settings', 
       'decision_settings', 'decision_grants', 'certificate_templates', 
-      'promotion_logs'
+      'promotion_logs', 'activity_logs'
     ];
     let sql = `-- School Grades Database Export\n-- Generated: ${new Date().toISOString()}\n\nPRAGMA foreign_keys=OFF;\nBEGIN TRANSACTION;\n\n`;
     

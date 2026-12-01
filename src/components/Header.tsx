@@ -72,6 +72,7 @@ export const Header: React.FC<HeaderProps> = ({
     ministerial_eligibility: 'أهلية الدخول للامتحان الوزاري',
     certificate_template: 'ضبط وتصميم قالب الشهادات التكريمية',
     student_promotion: 'ترحيل الطلبة وترقيتهم للأعوام الدراسية',
+    activity_logs: 'سجلات النظام ومتابعة التغييرات',
     backup: 'النسخ الاحتياطي واستعادة البيانات',
     settings: 'إعدادات النظام والتقريب الحسابي',
   };

@@ -162,6 +162,12 @@ export const UserManagementSection: React.FC<UserManagementSectionProps> = ({
           pass: isEditingSmtpPass || !smtpIsConfigured ? smtpPass.trim() : undefined,
         });
         if (res.success) {
+          db.recordSmtpConfigUpdate({
+            host: smtpHost.trim(),
+            port: smtpPort.trim(),
+            updatedUser: isEditingSmtpUser || !smtpIsConfigured,
+            updatedPassword: isEditingSmtpPass || !smtpIsConfigured,
+          });
           setSmtpNotice({ type: 'success', message: 'تم حفظ إعدادات Gmail SMTP بنجاح!' });
           setSmtpIsConfigured(true);
           const status = await window.electronAPI.smtp.getSmtpStatus();
