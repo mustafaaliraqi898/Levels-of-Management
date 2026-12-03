@@ -93,7 +93,7 @@ export const CreateAccessCodeView: React.FC<CreateAccessCodeViewProps> = ({
 
   return (
     <div
-      className="min-h-screen w-full flex flex-col justify-between items-center transition-colors duration-200 p-4 sm:p-6 bg-[#F4F6FA] dark:bg-[#111C2A] text-[#1E293B] dark:text-[#E2E8F0]"
+      className="min-h-dvh w-full flex flex-col justify-between items-center transition-colors duration-200 p-4 sm:p-6 bg-[#F4F6FA] dark:bg-[#111C2A] text-[#1E293B] dark:text-[#E2E8F0]"
       dir="rtl"
     >
       {/* Top Bar with Brand & Theme Toggle */}

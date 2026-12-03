@@ -318,7 +318,7 @@ export const SubjectPassRatesView: React.FC<SubjectPassRatesViewProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
           {/* Academic Year */}
           <div>
             <label className="block text-[11px] font-bold text-[#64748B] dark:text-[#94A3B8] mb-1">

@@ -27,8 +27,12 @@ import {
   Users,
 } from 'lucide-react';
 import { PrintPreviewModal } from '../Common/PrintPreviewModal';
+import { InlineScaledPaperPreview } from '../Common/InlineScaledPaperPreview';
 import { StudentGradeCard } from '../Reports/StudentGradeCard';
-import { resolveStudentCardDesignMargins } from '../Reports/StudentCardCanvas';
+import {
+  detectCardDesignOverflow,
+  resolveStudentCardDesignMargins,
+} from '../Reports/StudentCardCanvas';
 import {
   BatchGradePeriodScope,
   ExportAllStudentCardsModal,
@@ -464,6 +468,24 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
     [adminCardMode, liveDesignerConfig, adminCardTemplate]
   );
 
+  const activeCardOverflowReport = useMemo(
+    () =>
+      detectCardDesignOverflow(
+        adminCardMode === 'designer' ? liveDesignerConfig : adminCardTemplate,
+        adminCardPaperSize,
+        adminCardOrientation,
+        classSubjects.map((s) => s.id)
+      ),
+    [
+      adminCardMode,
+      liveDesignerConfig,
+      adminCardTemplate,
+      adminCardPaperSize,
+      adminCardOrientation,
+      classSubjects,
+    ]
+  );
+
   const renderAdminCardDocument = () => {
     if (!targetStudent) {
       return (
@@ -581,7 +603,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
         </div>
 
         {/* Filters */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3 pt-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 pt-2">
           <div>
             <label className="block text-[11px] font-bold text-[#64748B] dark:text-[#A8B5C7] mb-1">
               العام الدراسي
@@ -710,6 +732,8 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
           settings={settings}
           paperSize={adminCardPaperSize}
           orientation={adminCardOrientation}
+          onPaperSizeChange={setAdminCardPaperSize}
+          onOrientationChange={setAdminCardOrientation}
           subjects={classSubjects}
           grades={activeCardGradesSnapshot?.grades}
           evaluation={activeCardGradesSnapshot?.evaluation}
@@ -728,7 +752,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
         />
       ) : (
         <div className="flex flex-col items-center gap-3 w-full">
-          <div className="no-print w-full max-w-4xl bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[12px] px-4 py-2.5 shadow-xs flex flex-wrap items-center justify-between gap-2.5">
+          <div className="no-print w-full max-w-6xl bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[12px] px-4 py-2.5 shadow-xs flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-[#64748B] dark:text-[#A8B5C7]">
               <span>
                 حجم المعاينة الحالي: {activeAdminCardDims.spec.label} —{' '}
@@ -823,18 +847,14 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
             </div>
           </div>
 
-          <div
-            style={{
-              width: '100%',
-              maxWidth: `${activeAdminCardDims.widthMm}mm`,
-              minHeight: `${activeAdminCardDims.heightMm}mm`,
-              padding: `${activeCardDesignMargins.top}mm ${activeCardDesignMargins.right}mm ${activeCardDesignMargins.bottom}mm ${activeCardDesignMargins.left}mm`,
-            }}
-            className="bg-white text-slate-950 rounded-sm shadow-lg border border-slate-300 dark:border-slate-700 print:border-none print:shadow-none print:p-0 mx-auto font-sans flex flex-col box-border transition-all"
-            dir="rtl"
+          <InlineScaledPaperPreview
+            paperSize={adminCardPaperSize}
+            orientation={adminCardOrientation}
+            designMargins={activeCardDesignMargins}
+            overflowReport={activeCardOverflowReport}
           >
             {renderAdminCardDocument()}
-          </div>
+          </InlineScaledPaperPreview>
         </div>
       )}
 

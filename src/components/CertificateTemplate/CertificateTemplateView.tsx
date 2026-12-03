@@ -457,9 +457,9 @@ export const CertificateTemplateView: React.FC<CertificateTemplateViewProps> = (
       )}
 
       {/* 2. Main Work Area: Control Panels + Live Canvas */}
-      <div className="no-print grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Side: Control Tools & Settings (5 cols on lg) */}
-        <div className="lg:col-span-5 flex flex-col gap-4">
+      <div className="no-print grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        {/* Left Side: Control Tools & Settings (5 cols on xl) */}
+        <div className="xl:col-span-5 flex flex-col gap-4">
           {/* Tabs for Sidebar Panel */}
           <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] p-1.5 rounded-[14px] flex items-center gap-1 shadow-xs app-card-surface">
             <button
@@ -1049,10 +1049,10 @@ export const CertificateTemplateView: React.FC<CertificateTemplateViewProps> = (
           )}
         </div>
 
-        {/* Right Side: Interactive Live A4 Canvas (7 cols on lg) */}
-        <div className="lg:col-span-7 flex flex-col gap-3">
+        {/* Right Side: Interactive Live A4 Canvas (7 cols on xl) */}
+        <div className="xl:col-span-7 flex flex-col gap-3">
           {/* Canvas Controls Header Bar (Zoom, Grid, Reset View) */}
-          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] px-4 py-2.5 rounded-[14px] flex items-center justify-between text-xs shadow-xs app-card-surface">
+          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] px-4 py-2.5 rounded-[14px] flex flex-wrap items-center justify-between gap-2 text-xs shadow-xs app-card-surface">
             <div className="flex items-center gap-2 text-[#1E293B] dark:text-[#E2E8F0] font-bold">
               <Move className="w-4 h-4 text-[#3156C9] dark:text-[#60A5FA]" />
               <span>المعاينة التفاعلية المباشرة (A4 أفقي)</span>
@@ -1096,7 +1096,7 @@ export const CertificateTemplateView: React.FC<CertificateTemplateViewProps> = (
           </div>
 
           {/* Canvas Scaled Wrapper */}
-          <div className="w-full overflow-auto bg-[#EDF1F7] dark:bg-[#111C2A] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[14px] p-4 sm:p-6 flex justify-center items-center shadow-inner min-h-[450px]">
+          <div className="w-full overflow-auto bg-[#EDF1F7] dark:bg-[#111C2A] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[14px] p-4 sm:p-6 flex justify-center items-center shadow-inner min-h-[320px] sm:min-h-[420px]">
             <div
               style={{
                 width: `${900 * zoomLevel}px`,
@@ -1127,7 +1127,7 @@ export const CertificateTemplateView: React.FC<CertificateTemplateViewProps> = (
             </div>
           </div>
 
-          <div className="flex items-center justify-between text-[11px] text-[#64748B] dark:text-[#A8B5C7] px-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#64748B] dark:text-[#A8B5C7] px-2">
             <span>
               نصيحة: يمكنك النقر فوق أي شعار أو اسم داخل المعاينة لسحبه مباشرة وضبط موضعه بدقة.
             </span>

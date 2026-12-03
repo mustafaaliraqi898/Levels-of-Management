@@ -560,7 +560,7 @@ export const ExportCertificatesPdfModal: React.FC<ExportCertificatesPdfModalProp
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[#111C2A]/75 backdrop-blur-sm select-none"
       dir="rtl"
     >
-      <div className="w-full max-w-2xl bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl shadow-2xl overflow-hidden text-[#1E293B] dark:text-[#E2E8F0] flex flex-col max-h-[92vh]">
+      <div className="w-full max-w-2xl bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl shadow-2xl overflow-hidden text-[#1E293B] dark:text-[#E2E8F0] flex flex-col max-h-[92dvh]">
         {/* Modal Header */}
         <div className="p-4 sm:p-5 border-b border-[#DCE3ED] dark:border-[#2D3B4D] flex items-center justify-between bg-[#F8FAFC] dark:bg-[#202E40]">
           <div className="flex items-center gap-3">

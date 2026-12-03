@@ -144,7 +144,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
 
       {isOpen && (
         <div
-          className="absolute top-full left-0 mt-2 w-[min(92vw,390px)] rounded-2xl border border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] shadow-[0_14px_38px_rgba(15,23,42,0.16)] dark:shadow-[0_16px_40px_rgba(0,0,0,0.45)] z-50 overflow-hidden"
+          className="absolute top-full left-0 mt-2 w-[min(92vw,390px)] max-h-[calc(100dvh-76px)] flex flex-col rounded-2xl border border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] shadow-[0_14px_38px_rgba(15,23,42,0.16)] dark:shadow-[0_16px_40px_rgba(0,0,0,0.45)] z-50 overflow-hidden"
           role="dialog"
           aria-label="قائمة إشعارات النظام"
         >
@@ -204,7 +204,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
           </div>
 
           {/* Notifications List */}
-          <div className="max-h-[360px] overflow-y-auto divide-y divide-[#DCE3ED] dark:divide-[#2D3B4D]">
+          <div className="flex-1 min-h-0 max-h-[min(360px,calc(100dvh-200px))] overflow-y-auto divide-y divide-[#DCE3ED] dark:divide-[#2D3B4D]">
             {displayedList.length === 0 ? (
               <div className="py-10 px-4 text-center space-y-1.5">
                 <CheckCircle2 className="w-8 h-8 text-[#10B981] mx-auto" />

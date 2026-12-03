@@ -25,7 +25,7 @@ export const EditConfirmationModal: React.FC<EditConfirmationModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#111C2A]/75 backdrop-blur-xs p-4 animate-in fade-in duration-150">
       <div
-        className="w-full max-w-lg bg-white dark:bg-[#1C2939] border border-[#D69B42]/40 rounded-2xl shadow-2xl p-6 text-[#1E293B] dark:text-[#E2E8F0] flex flex-col gap-5"
+        className="w-full max-w-lg max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#1C2939] border border-[#D69B42]/40 rounded-2xl shadow-2xl p-6 text-[#1E293B] dark:text-[#E2E8F0] flex flex-col gap-5"
         role="dialog"
         aria-modal="true"
       >

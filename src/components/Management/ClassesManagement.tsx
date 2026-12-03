@@ -658,7 +658,68 @@ export const ClassesManagement: React.FC<ClassesManagementProps> = ({
       </section>
 
       {selectedClass ? (
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px] gap-4 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[290px_minmax(0,1fr)] xl:grid-cols-[310px_minmax(0,1fr)] gap-4 items-start">
+          {/* الجهة اليمنى: معلومات الصف */}
+          <aside className="rounded-2xl border border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] p-4 shadow-sm app-card-surface">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-sm font-black text-[#1E293B] dark:text-[#E2E8F0]">معلومات الصف</h3>
+              <Layers className="w-5 h-5 text-[#3156C9] dark:text-[#60A5FA]" />
+            </div>
+            <div className="rounded-xl bg-[#EEF3FF] dark:bg-[#263B63]/60 border border-[#D5E0FF] dark:border-[#3B4D78] p-4 text-center">
+              <GraduationCap className="w-8 h-8 mx-auto mb-2 text-[#3156C9] dark:text-[#8DB5FF]" />
+              <h4 className="text-base font-black text-[#1E293B] dark:text-[#E2E8F0]">{selectedClass.name}</h4>
+              <div className="flex flex-wrap items-center justify-center gap-1.5 mt-2">
+                <span className="inline-flex px-3 py-1 rounded-full bg-white dark:bg-[#1C2939] text-[#3156C9] dark:text-[#8DB5FF] text-[11px] font-bold">
+                  {selectedClass.stage}
+                </span>
+                <span
+                  className={`inline-flex px-3 py-1 rounded-full text-[11px] font-bold border ${
+                    selectedClass.classType === 'final'
+                      ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+                      : selectedClass.classType === 'non_final'
+                      ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                      : 'bg-slate-100 dark:bg-[#1C2939] text-[#64748B] dark:text-[#94A3B8] border-[#DCE3ED] dark:border-[#3B4D66]'
+                  }`}
+                >
+                  {getClassTypeLabel(selectedClass.classType)}
+                </span>
+              </div>
+              <div className="mt-2.5 pt-2.5 border-t border-[#D5E0FF]/70 dark:border-[#3B4D78]/70 flex items-center justify-center gap-2 text-[11px]">
+                <span className="text-[#475569] dark:text-[#A8B5C7] font-bold">حالة الصف:</span>
+                <span
+                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-bold border ${
+                    selectedClass.isArchived
+                      ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+                      : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                  }`}
+                >
+                  {selectedClass.isArchived ? 'مؤرشف' : 'نشط'}
+                </span>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2 mt-3">
+              <div className="rounded-xl bg-violet-50 dark:bg-violet-950/30 border border-violet-100 dark:border-violet-900 p-3 text-center">
+                <FolderPlus className="w-4 h-4 mx-auto text-violet-600 dark:text-violet-400" />
+                <div className="text-xl font-black text-violet-700 dark:text-violet-300 tabular-nums mt-1">{selectedClassSections.length}</div>
+                <div className="text-[10px] text-violet-700 dark:text-violet-300 font-bold">عدد الشُعب</div>
+              </div>
+              <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-900 p-3 text-center">
+                <Users className="w-4 h-4 mx-auto text-emerald-600 dark:text-emerald-400" />
+                <div className="text-xl font-black text-emerald-700 dark:text-emerald-300 tabular-nums mt-1">{selectedClassStudents.length}</div>
+                <div className="text-[10px] text-emerald-700 dark:text-emerald-300 font-bold">عدد الطلاب</div>
+              </div>
+              <div className="col-span-2 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-100 dark:border-amber-900 p-3 flex items-center justify-between">
+                <span className="text-[11px] font-bold text-amber-700 dark:text-amber-300 flex items-center gap-1.5"><BookOpen className="w-4 h-4" /> عدد المواد الدراسية</span>
+                <strong className="text-lg font-black text-amber-700 dark:text-amber-300 tabular-nums">{selectedClassSubjects.length}</strong>
+              </div>
+            </div>
+            <div className="flex flex-col gap-2 mt-4 pt-3 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
+              <button type="button" onClick={() => openEditClassModal(selectedClass)} className="h-9 rounded-lg bg-[#3156C9]/10 hover:bg-[#3156C9]/15 text-[#3156C9] dark:text-[#60A5FA] border border-[#3156C9]/20 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition-colors disabled:cursor-not-allowed"><Edit3 className="w-4 h-4" /> تعديل بيانات الصف</button>
+              <button type="button" onClick={() => openDeleteClassModal(selectedClass)} className="h-9 rounded-lg bg-[#EDF1F7] hover:bg-red-50 dark:bg-[#26364B] dark:hover:bg-red-950/30 text-[#475569] dark:text-[#A8B5C7] hover:text-red-600 border border-[#DCE3ED] dark:border-[#2D3B4D] font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition-colors disabled:cursor-not-allowed"><Settings2 className="w-4 h-4" /> أرشفة أو حذف الصف</button>
+            </div>
+          </aside>
+
+          {/* الجهة اليسرى: الصفوف والشُعب المسجلة */}
           <section className="min-w-0 rounded-2xl border border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] p-4 sm:p-5 shadow-sm app-card-surface">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
               <div>
@@ -666,7 +727,7 @@ export const ClassesManagement: React.FC<ClassesManagementProps> = ({
                 <p className="text-[11px] text-[#64748B] dark:text-[#8493A8] mt-1">{selectedClassSections.length} شعبة تابعة لهذا الصف</p>
               </div>
               <button type="button" onClick={() => { setManagingClass(selectedClass); setNewSectionNameInput(''); setManageSectionError(null); }}
-                className="h-9 px-3 rounded-lg bg-[#3156C9]/10 hover:bg-[#3156C9]/15 dark:bg-[#2785F5]/15 dark:hover:bg-[#2785F5]/25 text-[#3156C9] dark:text-[#60A5FA] border border-[#3156C9]/25 dark:border-[#2785F5]/30 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:cursor-not-allowed">
+                className="h-9 px-3 rounded-lg bg-[#3156C9]/10 hover:bg-[#3156C9]/15 dark:bg-[#2785F5]/15 dark:hover:bg-[#2785F5]/25 text-[#3156C9] dark:text-[#60A5FA] border border-[#3156C9]/25 dark:border-[#2785F5]/30 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:cursor-not-allowed shrink-0">
                 <Plus className="w-4 h-4" /> إضافة شعبة جديدة
               </button>
             </div>
@@ -674,11 +735,11 @@ export const ClassesManagement: React.FC<ClassesManagementProps> = ({
             {selectedClassSections.length === 0 ? (
               <div className="text-center py-12 text-[#64748B] dark:text-[#8493A8] text-xs">
                 <FolderPlus className="w-9 h-9 mx-auto mb-3 opacity-60" />
-                لا توجد شعب لهذا الصف حالياً. يمكنك إضافة أول شعبة من الزر أعلاه.
+                <p>لا توجد شعب لهذا الصف حالياً. يمكنك إضافة أول شعبة من الزر أعلاه.</p>
               </div>
             ) : (
               <div className="overflow-x-auto mt-4">
-                <table className="w-full min-w-[650px] text-right border-collapse">
+                <table className="w-full min-w-[520px] text-right border-collapse">
                   <thead><tr className="bg-[#EAF0FC] dark:bg-[#26364B] text-xs font-black text-[#334B6D] dark:text-[#C1D0E3] border-b border-[#D5E0F0] dark:border-[#3B4D66]">
                     <th className="py-3 px-4 w-14 text-center rounded-tr-xl">ت</th>
                     <th className="py-3 px-4">اسم الشعبة</th>
@@ -706,53 +767,6 @@ export const ClassesManagement: React.FC<ClassesManagementProps> = ({
               </div>
             )}
           </section>
-
-          <aside className="rounded-2xl border border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] p-4 shadow-sm app-card-surface">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-black text-[#1E293B] dark:text-[#E2E8F0]">معلومات الصف</h3>
-              <Layers className="w-5 h-5 text-[#3156C9] dark:text-[#60A5FA]" />
-            </div>
-            <div className="rounded-xl bg-[#EEF3FF] dark:bg-[#263B63]/60 border border-[#D5E0FF] dark:border-[#3B4D78] p-4 text-center">
-              <GraduationCap className="w-8 h-8 mx-auto mb-2 text-[#3156C9] dark:text-[#8DB5FF]" />
-              <h4 className="text-base font-black text-[#1E293B] dark:text-[#E2E8F0]">{selectedClass.name}</h4>
-              <div className="flex flex-wrap items-center justify-center gap-1.5 mt-2">
-                <span className="inline-flex px-3 py-1 rounded-full bg-white dark:bg-[#1C2939] text-[#3156C9] dark:text-[#8DB5FF] text-[11px] font-bold">
-                  {selectedClass.stage}
-                </span>
-                <span
-                  className={`inline-flex px-3 py-1 rounded-full text-[11px] font-bold border ${
-                    selectedClass.classType === 'final'
-                      ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
-                      : selectedClass.classType === 'non_final'
-                      ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
-                      : 'bg-slate-100 dark:bg-[#1C2939] text-[#64748B] dark:text-[#94A3B8] border-[#DCE3ED] dark:border-[#3B4D66]'
-                  }`}
-                >
-                  {getClassTypeLabel(selectedClass.classType)}
-                </span>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-2 mt-3">
-              <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-900 p-3 text-center">
-                <Users className="w-4 h-4 mx-auto text-emerald-600 dark:text-emerald-400" />
-                <div className="text-xl font-black text-emerald-700 dark:text-emerald-300 tabular-nums mt-1">{selectedClassStudents.length}</div>
-                <div className="text-[10px] text-emerald-700 dark:text-emerald-300 font-bold">عدد الطلاب</div>
-              </div>
-              <div className="rounded-xl bg-violet-50 dark:bg-violet-950/30 border border-violet-100 dark:border-violet-900 p-3 text-center">
-                <FolderPlus className="w-4 h-4 mx-auto text-violet-600 dark:text-violet-400" />
-                <div className="text-xl font-black text-violet-700 dark:text-violet-300 tabular-nums mt-1">{selectedClassSections.length}</div>
-                <div className="text-[10px] text-violet-700 dark:text-violet-300 font-bold">عدد الشعب</div>
-              </div>
-              <div className="col-span-2 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-100 dark:border-amber-900 p-3 flex items-center justify-between">
-                <span className="text-[11px] font-bold text-amber-700 dark:text-amber-300 flex items-center gap-1.5"><BookOpen className="w-4 h-4" /> المواد الدراسية</span>
-                <strong className="text-lg font-black text-amber-700 dark:text-amber-300 tabular-nums">{selectedClassSubjects.length}</strong>
-              </div>
-            </div>
-            <div className="flex flex-col gap-2 mt-4 pt-3 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
-              <button type="button" onClick={() => openEditClassModal(selectedClass)} className="h-9 rounded-lg bg-[#3156C9]/10 hover:bg-[#3156C9]/15 text-[#3156C9] dark:text-[#60A5FA] border border-[#3156C9]/20 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition-colors disabled:cursor-not-allowed"><Edit3 className="w-4 h-4" /> تعديل بيانات الصف</button>
-              <button type="button" onClick={() => openDeleteClassModal(selectedClass)} className="h-9 rounded-lg bg-[#EDF1F7] hover:bg-red-50 dark:bg-[#26364B] dark:hover:bg-red-950/30 text-[#475569] dark:text-[#A8B5C7] hover:text-red-600 border border-[#DCE3ED] dark:border-[#2D3B4D] font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition-colors disabled:cursor-not-allowed"><Settings2 className="w-4 h-4" /> أرشفة أو حذف الصف</button>
-            </div>
-          </aside>
         </div>
       ) : (
         <section className="rounded-2xl border border-dashed border-[#CBD5E1] dark:border-[#3B4D66] bg-white dark:bg-[#1C2939] p-12 text-center text-sm text-[#64748B] dark:text-[#8493A8] app-card-surface">
@@ -762,7 +776,7 @@ export const ClassesManagement: React.FC<ClassesManagementProps> = ({
       {/* Add Class Modal */}
       {isAddClassModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[22px] w-full max-w-2xl p-5 sm:p-6 shadow-2xl flex flex-col gap-5 text-[#1E293B] dark:text-[#E2E8F0] max-h-[92vh] overflow-y-auto">
+          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[22px] w-full max-w-2xl p-5 sm:p-6 shadow-2xl flex flex-col gap-5 text-[#1E293B] dark:text-[#E2E8F0] max-h-[92dvh] overflow-y-auto">
             <div className="flex items-center justify-between pb-4 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
               <div className="flex items-center gap-3">
                 <div className="w-11 h-11 rounded-xl bg-[#E8EFFF] dark:bg-[#263B63] border border-[#D3DFFF] dark:border-[#3B4D78] text-[#3156C9] dark:text-[#8DB5FF] flex items-center justify-center">
@@ -938,7 +952,7 @@ export const ClassesManagement: React.FC<ClassesManagementProps> = ({
           ========================================================================= */}
       {managingClass && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] w-full max-w-lg p-6 shadow-2xl flex flex-col gap-4 text-[#1E293B] dark:text-[#E2E8F0] max-h-[90vh] overflow-y-auto">
+          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] w-full max-w-lg p-6 shadow-2xl flex flex-col gap-4 text-[#1E293B] dark:text-[#E2E8F0] max-h-[92dvh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
               <div className="flex items-center gap-2">
                 <div className="p-2 rounded-lg bg-[#3156C9]/10 dark:bg-[#2785F5]/15 border border-[#3156C9]/25 dark:border-[#2785F5]/30 text-[#3156C9] dark:text-[#60A5FA]">
@@ -1064,7 +1078,7 @@ export const ClassesManagement: React.FC<ClassesManagementProps> = ({
           ========================================================================= */}
       {editingClass && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] w-full max-w-md p-6 shadow-2xl flex flex-col gap-4 text-[#1E293B] dark:text-[#E2E8F0]">
+          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] w-full max-w-md max-h-[92dvh] overflow-y-auto p-6 shadow-2xl flex flex-col gap-4 text-[#1E293B] dark:text-[#E2E8F0]">
             <div className="flex items-center justify-between pb-3 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
               <div className="flex items-center gap-2">
                 <div className="p-2 rounded-lg bg-[#D69B42]/10 dark:bg-[#D69B42]/15 border border-[#D69B42]/30 text-[#B45309] dark:text-[#D69B42]">
@@ -1191,7 +1205,7 @@ export const ClassesManagement: React.FC<ClassesManagementProps> = ({
           ========================================================================= */}
       {deletingClass && deletingClassDetails && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] w-full max-w-lg p-6 shadow-2xl flex flex-col gap-4 text-[#1E293B] dark:text-[#E2E8F0]">
+          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] w-full max-w-lg max-h-[92dvh] overflow-y-auto p-6 shadow-2xl flex flex-col gap-4 text-[#1E293B] dark:text-[#E2E8F0]">
             <div className="flex items-center justify-between pb-3 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
               <div className="flex items-center gap-2">
                 <div
@@ -1332,7 +1346,7 @@ export const ClassesManagement: React.FC<ClassesManagementProps> = ({
           ========================================================================= */}
       {editingSection && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] w-full max-w-md p-6 shadow-2xl flex flex-col gap-4 text-[#1E293B] dark:text-[#E2E8F0]">
+          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] w-full max-w-md max-h-[92dvh] overflow-y-auto p-6 shadow-2xl flex flex-col gap-4 text-[#1E293B] dark:text-[#E2E8F0]">
             <div className="flex items-center justify-between pb-3 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
               <div className="flex items-center gap-2">
                 <div className="p-2 rounded-lg bg-[#D69B42]/10 dark:bg-[#D69B42]/15 border border-[#D69B42]/30 text-[#B45309] dark:text-[#D69B42]">
@@ -1400,7 +1414,7 @@ export const ClassesManagement: React.FC<ClassesManagementProps> = ({
           ========================================================================= */}
       {deletingSection && deletingSectionDetails && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] w-full max-w-lg p-6 shadow-2xl flex flex-col gap-4 text-[#1E293B] dark:text-[#E2E8F0]">
+          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] w-full max-w-lg max-h-[92dvh] overflow-y-auto p-6 shadow-2xl flex flex-col gap-4 text-[#1E293B] dark:text-[#E2E8F0]">
             <div className="flex items-center justify-between pb-3 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
               <div className="flex items-center gap-2">
                 <div

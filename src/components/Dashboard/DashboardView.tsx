@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   AcademicYear,
   ActiveTab,
-  ActivityActionType,
   AppSettings,
   DecisionGrantRecord,
   GradeRecord,
@@ -13,7 +12,6 @@ import {
   Section,
   Student,
   Subject,
-  SystemActivityLog,
 } from '../../types';
 import { buildGradeKey, db } from '../../services/storage';
 import {
@@ -24,14 +22,11 @@ import {
 import {
   computeDashboardMinisterialSummary,
   computeDashboardPerformanceSummary,
-  getLatestImportantActivityLogs,
 } from '../../services/dashboardAnalytics';
 import {
   formatPassRatePercent,
   formatPointsValue,
 } from '../../services/passRateAnalytics';
-import { ACTIVITY_ACTION_LABELS } from '../../services/activityLogger';
-import { formatExactArabicDateTime } from '../ActivityLogs/ActivityLogDetailModal';
 import { TermComparisonChart } from '../Analytics/TermComparisonChart';
 import {
   AlertCircle,
@@ -41,22 +36,16 @@ import {
   Award,
   BarChart3,
   BookOpen,
-  Calendar,
   ChevronDown,
   ChevronUp,
-  Edit3,
   GitCompare,
   GraduationCap,
-  History,
   Layers,
   LayoutGrid,
-  PlusCircle,
   ShieldCheck,
-  Trash2,
   TrendingDown,
   TrendingUp,
   Trophy,
-  User,
   Users,
 } from 'lucide-react';
 
@@ -155,27 +144,6 @@ const PINNED_CLASS_THEME_RULES: Array<{ patterns: string[]; themeIndex: number }
   { patterns: ['السادس العلمي', 'سادس علمي'], themeIndex: 2 },
 ];
 
-const LOG_ACTION_STYLES: Record<
-  ActivityActionType,
-  {
-    badge: string;
-    Icon: React.ComponentType<{ className?: string }>;
-  }
-> = {
-  create: {
-    badge: 'bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-500/12 dark:border-emerald-500/30 dark:text-emerald-300',
-    Icon: PlusCircle,
-  },
-  update: {
-    badge: 'bg-amber-50 border-amber-200 text-amber-700 dark:bg-amber-500/12 dark:border-amber-500/30 dark:text-amber-300',
-    Icon: Edit3,
-  },
-  delete: {
-    badge: 'bg-rose-50 border-rose-200 text-rose-700 dark:bg-rose-500/12 dark:border-rose-500/30 dark:text-rose-300',
-    Icon: Trash2,
-  },
-};
-
 export const DashboardView: React.FC<DashboardViewProps> = ({
   academicYears,
   classes,
@@ -187,7 +155,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   decisionGrants,
   ministerialEligibilitySettings,
   ministerialAssistanceGrants,
-  activityLogsRevision = 0,
   onNavigate,
 }) => {
   const currentYear = academicYears.find((year) => year.isCurrent) || academicYears[0];
@@ -506,31 +473,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     ]
   );
 
-  // Latest 3 important mutation logs from system activity logs
-  const [recentLogs, setRecentLogs] = useState<SystemActivityLog[]>(() =>
-    getLatestImportantActivityLogs(db.getActivityLogs(), 3)
-  );
-
-  useEffect(() => {
-    let active = true;
-    const loadLatestLogs = async () => {
-      try {
-        const res = await db.queryActivityLogs({ page: 1, pageSize: 20 });
-        if (active) {
-          setRecentLogs(getLatestImportantActivityLogs(res.items, 3));
-        }
-      } catch {
-        if (active) {
-          setRecentLogs(getLatestImportantActivityLogs(db.getActivityLogs(), 3));
-        }
-      }
-    };
-    loadLatestLogs();
-    return () => {
-      active = false;
-    };
-  }, [activityLogsRevision, grades, students, classes, sections, subjects]);
-
   const classThemesMap = useMemo(() => {
     const map = new Map<string, ClassCardTheme>();
     const usedIndices = new Set<number>();
@@ -588,74 +530,71 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       }`
     : 'لم يُحدد صف';
 
-  // Five standard KPI cards + 6th Ministerial Summary card (ordered: الصفوف، الشعب، الطلاب، المواد المكتملة، درجات ناقصة، الملخص الوزاري)
+  // Five standard KPI cards + 6th Ministerial Summary card (matching the exact palette of 'ملخص الأداء الدراسي')
   const standardStatCards = [
     {
       label: 'الصفوف الدراسية',
       value: activeClasses.length,
       detail: 'صفوف مسجلة',
-      icon: <Layers className="h-5 w-5" />,
+      icon: <Layers className="h-4 w-4" />,
       surfaceTone:
-        'border-[#D5E6FC] bg-[#EDF5FF] hover:bg-[#E5F0FF] dark:border-[#263A57] dark:bg-[#172538] dark:hover:bg-[#1C2D44]',
-      iconTone: 'text-[#3366DC] dark:text-[#7FB2FF]',
-      labelTone: 'text-[#3E588C] dark:text-[#ADC6EC]',
-      valueTone: 'text-[#193F91] dark:text-[#E2EEFF]',
-      detailTone: 'text-[#6079A8] dark:text-[#849EC6]',
+        'border-blue-200/90 bg-blue-50/75 hover:bg-blue-50 dark:border-blue-500/30 dark:bg-blue-950/30 dark:hover:bg-blue-950/45',
+      iconTone: 'bg-blue-500/15 text-[#2563EB] dark:text-[#60A5FA]',
+      labelTone: 'text-blue-800/80 dark:text-blue-300/90',
+      valueTone: 'text-[#2563EB] dark:text-[#93C5FD]',
+      detailTone: 'text-blue-950/70 dark:text-blue-100/75',
       action: 'classes' as ActiveTab,
     },
     {
       label: 'الشعب الدراسية',
       value: activeSections.length,
       detail: 'شعب مسجلة',
-      icon: <GraduationCap className="h-5 w-5" />,
+      icon: <GraduationCap className="h-4 w-4" />,
       surfaceTone:
-        'border-[#E2D9FC] bg-[#F4F0FF] hover:bg-[#ECE5FF] dark:border-[#362E52] dark:bg-[#221D35] dark:hover:bg-[#292340]',
-      iconTone: 'text-[#7344DC] dark:text-[#BCA5FF]',
-      labelTone: 'text-[#624999] dark:text-[#C4B4EB]',
-      valueTone: 'text-[#4D259E] dark:text-[#EDE6FF]',
-      detailTone: 'text-[#7E68AD] dark:text-[#9C8AC7]',
+        'border-purple-200/90 bg-purple-50/75 hover:bg-purple-50 dark:border-purple-500/30 dark:bg-purple-950/30 dark:hover:bg-purple-950/45',
+      iconTone: 'bg-purple-500/15 text-purple-700 dark:text-purple-300',
+      labelTone: 'text-purple-800/80 dark:text-purple-300/90',
+      valueTone: 'text-purple-700 dark:text-purple-300',
+      detailTone: 'text-purple-950/70 dark:text-purple-100/75',
       action: 'classes' as ActiveTab,
     },
     {
       label: 'إجمالي الطلاب',
       value: activeStudents.length,
       detail: 'طالب مسجل',
-      icon: <Users className="h-5 w-5" />,
+      icon: <Users className="h-4 w-4" />,
       surfaceTone:
-        'border-[#CEEBE0] bg-[#ECF9F3] hover:bg-[#E3F5EC] dark:border-[#22453D] dark:bg-[#142A25] dark:hover:bg-[#18332D]',
-      iconTone: 'text-[#158A63] dark:text-[#6EE0B4]',
-      labelTone: 'text-[#286B55] dark:text-[#A3DEC6]',
-      valueTone: 'text-[#0B6345] dark:text-[#DCFAEE]',
-      detailTone: 'text-[#4E8975] dark:text-[#7BB8A0]',
+        'border-emerald-200/90 bg-emerald-50/75 hover:bg-emerald-50 dark:border-emerald-500/30 dark:bg-emerald-950/30 dark:hover:bg-emerald-950/45',
+      iconTone: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
+      labelTone: 'text-emerald-800/80 dark:text-emerald-300/90',
+      valueTone: 'text-emerald-700 dark:text-emerald-300',
+      detailTone: 'text-emerald-950/70 dark:text-emerald-100/75',
       action: 'students' as ActiveTab,
     },
     {
       label: 'المواد المكتملة',
       value: hierarchyStats.completedCount,
       detail: 'مواد مكتملة حسب الشعب',
-      icon: <BookOpen className="h-5 w-5" />,
+      icon: <BookOpen className="h-4 w-4" />,
       surfaceTone:
-        'border-[#F4E1C6] bg-[#FFF6EB] hover:bg-[#FFEFDC] dark:border-[#463826] dark:bg-[#2B2318] dark:hover:bg-[#342A1D]',
-      iconTone: 'text-[#C47B1B] dark:text-[#F2C179]',
-      labelTone: 'text-[#8A5F28] dark:text-[#E4C28E]',
-      valueTone: 'text-[#8F5209] dark:text-[#FDE8C8]',
-      detailTone: 'text-[#A17B4A] dark:text-[#B9986A]',
+        'border-emerald-200/90 bg-emerald-50/75 hover:bg-emerald-50 dark:border-emerald-500/30 dark:bg-emerald-950/30 dark:hover:bg-emerald-950/45',
+      iconTone: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
+      labelTone: 'text-emerald-800/80 dark:text-emerald-300/90',
+      valueTone: 'text-emerald-700 dark:text-emerald-300',
+      detailTone: 'text-emerald-950/70 dark:text-emerald-100/75',
       action: 'grade_entry' as ActiveTab,
     },
     {
       label: 'درجات ناقصة',
       value: totalGradeSlotsMissing,
       detail: 'خانات تحتاج استكمال',
-      icon: <AlertCircle className="h-5 w-5" />,
+      icon: <AlertCircle className="h-4 w-4" />,
       surfaceTone:
-        'border-[#F5D6E0] bg-[#FDF0F4] hover:bg-[#FBE7EE] dark:border-[#4A2E3B] dark:bg-[#2D1C24] dark:hover:bg-[#36212B]',
-      iconTone: 'text-[#CC4470] dark:text-[#F49EB9]',
-      labelTone: 'text-[#8F415B] dark:text-[#EAB0C3]',
-      valueTone:
-        totalGradeSlotsMissing > 0
-          ? 'text-[#9E214A] dark:text-[#FFE0EA]'
-          : 'text-[#983458] dark:text-[#FBC4D6]',
-      detailTone: 'text-[#A66279] dark:text-[#BE879A]',
+        'border-rose-200/90 bg-rose-50/75 hover:bg-rose-50 dark:border-rose-500/30 dark:bg-rose-950/30 dark:hover:bg-rose-950/45',
+      iconTone: 'bg-rose-500/15 text-rose-700 dark:text-rose-300',
+      labelTone: 'text-rose-800/80 dark:text-rose-300/90',
+      valueTone: 'text-rose-700 dark:text-rose-300',
+      detailTone: 'text-rose-950/70 dark:text-rose-100/75',
       action: 'grade_entry' as ActiveTab,
     },
   ];
@@ -693,11 +632,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               key={card.label}
               type="button"
               onClick={() => onNavigate(card.action)}
-              className={`group flex h-full min-h-[120px] min-w-0 flex-col justify-between rounded-2xl border p-3.5 text-right shadow-[0_2px_8px_rgba(15,23,42,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_4px_12px_rgba(15,23,42,0.07)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2785F5]/50 dark:shadow-[0_2px_10px_rgba(0,0,0,0.16)] dark:hover:shadow-[0_4px_14px_rgba(0,0,0,0.24)] cursor-pointer ${card.surfaceTone}`}
+              className={`group flex h-full min-h-[120px] min-w-0 flex-col justify-between rounded-xl border p-3.5 text-right transition-all duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2785F5]/50 cursor-pointer ${card.surfaceTone}`}
             >
               <div className="flex w-full items-center justify-between gap-2">
                 <span className={`text-xs font-bold ${card.labelTone}`}>{card.label}</span>
-                <span className={`shrink-0 ${card.iconTone}`}>{card.icon}</span>
+                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${card.iconTone}`}>
+                  {card.icon}
+                </span>
               </div>
               <div
                 className={`text-2xl font-black font-mono tabular-nums tracking-tight sm:text-3xl ${card.valueTone}`}
@@ -709,58 +650,60 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </button>
           ))}
 
-          {/* 6th Card: Ministerial Summary */}
+          {/* 6th Card: Ministerial Summary (Blue palette matching reference card 3) */}
           <button
             type="button"
             onClick={() => onNavigate('ministerial_eligibility')}
-            className="group flex h-full min-h-[120px] min-w-0 flex-col justify-between rounded-2xl border border-[#C2E3EA] bg-[#E8F6F9] hover:bg-[#DCF1F6] p-3.5 text-right shadow-[0_2px_8px_rgba(15,23,42,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_4px_12px_rgba(15,23,42,0.07)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2785F5]/50 dark:border-[#24434E] dark:bg-[#13262D] dark:hover:bg-[#172F38] dark:shadow-[0_2px_10px_rgba(0,0,0,0.16)] cursor-pointer"
+            className="group flex h-full min-h-[120px] min-w-0 flex-col justify-between rounded-xl border border-blue-200/90 bg-blue-50/75 hover:bg-blue-50 p-3.5 text-right transition-all duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2785F5]/50 dark:border-blue-500/30 dark:bg-blue-950/30 dark:hover:bg-blue-950/45 cursor-pointer"
           >
             <div className="flex w-full items-center justify-between gap-2">
-              <span className="text-xs font-bold text-[#116475] dark:text-[#8BE3F5]">
+              <span className="text-xs font-bold text-blue-800/80 dark:text-blue-300/90">
                 الملخص الوزاري
               </span>
-              <ShieldCheck className="h-5 w-5 shrink-0 text-[#0E7490] dark:text-[#5EEAD4]" />
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-blue-500/15 text-[#2563EB] dark:text-[#60A5FA]">
+                <ShieldCheck className="h-4 w-4" />
+              </span>
             </div>
 
             {ministerialSummary.finalClassesCount === 0 ? (
               <div className="my-auto py-1">
-                <div className="text-sm font-black text-[#0F4F5C] dark:text-[#CFFAFE]">
+                <div className="text-sm font-black text-blue-950 dark:text-blue-100">
                   لا توجد صفوف منتهية
                 </div>
-                <span className="text-[10px] font-semibold text-[#3C7987] dark:text-[#8AC5D2]">
+                <span className="text-[10px] font-semibold text-blue-950/70 dark:text-blue-100/75">
                   اضغط لإدارة الأهلية الوزارية
                 </span>
               </div>
             ) : (
               <div className="grid grid-cols-3 gap-1.5 w-full pt-1">
                 <div className="flex flex-col">
-                  <span className="text-[10px] font-bold text-[#059669] dark:text-[#34D399]">
+                  <span className="text-[10px] font-bold text-emerald-800/80 dark:text-emerald-300/90">
                     مؤهلون
                   </span>
-                  <span className="text-lg font-black font-mono tabular-nums text-[#065F46] dark:text-[#A7F3D0]">
+                  <span className="text-lg font-black font-mono tabular-nums text-emerald-700 dark:text-emerald-300">
                     {ministerialSummary.eligibleCount.toLocaleString('en-US')}
                   </span>
                 </div>
                 <div className="flex flex-col">
-                  <span className="text-[10px] font-bold text-[#C83D4B] dark:text-[#FDA4AF]">
+                  <span className="text-[10px] font-bold text-rose-800/80 dark:text-rose-300/90">
                     غير مؤهلين
                   </span>
-                  <span className="text-lg font-black font-mono tabular-nums text-[#9F1239] dark:text-[#FECDD3]">
+                  <span className="text-lg font-black font-mono tabular-nums text-rose-700 dark:text-rose-300">
                     {ministerialSummary.ineligibleCount.toLocaleString('en-US')}
                   </span>
                 </div>
                 <div className="flex flex-col">
-                  <span className="text-[10px] font-bold text-[#B45309] dark:text-[#FCD34D]">
+                  <span className="text-[10px] font-bold text-purple-800/80 dark:text-purple-300/90">
                     استكمال
                   </span>
-                  <span className="text-lg font-black font-mono tabular-nums text-[#92400E] dark:text-[#FDE68A]">
+                  <span className="text-lg font-black font-mono tabular-nums text-purple-700 dark:text-purple-300">
                     {ministerialSummary.needsCompletionCount.toLocaleString('en-US')}
                   </span>
                 </div>
               </div>
             )}
 
-            <span className="text-[11px] font-semibold text-[#3C7987] dark:text-[#8AC5D2]">
+            <span className="text-[11px] font-semibold text-blue-950/70 dark:text-blue-100/75">
               {ministerialSummary.finalClassesCount > 0
                 ? `${ministerialSummary.totalFinalStudents.toLocaleString('en-US')} طالب في الصفوف المنتهية`
                 : 'تصنيف الصفوف المنتهية'}
@@ -772,10 +715,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       {/* Row 2: Two-column Analytics (Right: Academic Performance Summary · Left: Term Comparison Chart) */}
       <section
         aria-label="التحليلات ومقارنة نسب النجاح"
-        className="grid grid-cols-1 gap-5 md:grid-cols-12 items-stretch"
+        className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-stretch"
       >
         {/* RIGHT CARD (First in RTL DOM): ملخص الأداء الدراسي */}
-        <div className="min-w-0 md:col-span-5 xl:col-span-4 h-full flex flex-col rounded-2xl border border-[#DCE3ED] bg-white p-4 sm:p-5 shadow-xs dark:border-[#2D3B4D] dark:bg-[#1C2939]">
+        <div className="min-w-0 lg:col-span-5 xl:col-span-4 h-full flex flex-col rounded-2xl border border-[#DCE3ED] bg-white p-4 sm:p-5 shadow-xs dark:border-[#2D3B4D] dark:bg-[#1C2939]">
           <div className="mb-4 flex items-center justify-between gap-2 border-b border-[#DCE3ED] pb-3 dark:border-[#2D3B4D]">
             <div className="flex items-center gap-2 min-w-0">
               <span className="rounded-xl bg-[#3156C9]/10 p-2 text-[#3156C9] dark:bg-[#26364B] dark:text-[#60A5FA] shrink-0">
@@ -902,8 +845,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
 
         {/* LEFT CARD (Second in RTL DOM): مقارنة نسب النجاح بين الفصول الدراسية */}
-        <div className="min-w-0 md:col-span-7 xl:col-span-8 h-full flex flex-col rounded-2xl border border-[#DCE3ED] bg-white p-4 sm:p-5 shadow-xs dark:border-[#2D3B4D] dark:bg-[#1C2939]">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5 border-b border-[#DCE3ED] pb-3 dark:border-[#2D3B4D]">
+        <div className="min-w-0 lg:col-span-7 xl:col-span-8 h-full flex flex-col rounded-2xl border border-[#DCE3ED] bg-white p-4 sm:p-5 shadow-xs dark:border-[#2D3B4D] dark:bg-[#1C2939]">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5 border-b border-[#DCE3ED] pb-3 dark:border-[#2D3B4D] shrink-0">
             <div className="flex items-center gap-2 min-w-0">
               <span className="rounded-xl bg-[#3156C9]/10 p-2 text-[#3156C9] dark:bg-[#26364B] dark:text-[#60A5FA] shrink-0">
                 <GitCompare className="h-5 w-5" />
@@ -990,8 +933,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
           </div>
 
-          <div className="flex-1 flex flex-col justify-center">
-            {performanceSummary.termComparison.rows.length === 0 ? (
+          {performanceSummary.termComparison.rows.length === 0 ? (
+            <div className="flex-1 flex flex-col justify-center">
               <div className="rounded-xl border border-dashed border-[#DCE3ED] py-12 px-4 text-center space-y-2 dark:border-[#2D3B4D]">
                 <AlertTriangle className="h-7 w-7 text-amber-500 mx-auto" />
                 <p className="text-xs font-bold text-[#1E293B] dark:text-[#E2E8F0]">
@@ -1005,117 +948,23 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <span>إدارة المواد الدراسية</span>
                 </button>
               </div>
-            ) : (
-              <TermComparisonChart
-                rows={performanceSummary.termComparison.rows}
-                selectedPeriods={performanceSummary.termComparison.selectedPeriods}
-                compact
-              />
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* Row 3: Latest 3 Important System Changes */}
-      <section className="min-w-0 rounded-2xl border border-[#DCE3ED] bg-white p-4 sm:p-5 shadow-xs dark:border-[#2D3B4D] dark:bg-[#1C2939]">
-        <div className="mb-3 flex flex-col gap-2.5 border-b border-[#DCE3ED] pb-3 dark:border-[#2D3B4D] sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2">
-            <span className="rounded-xl bg-[#3156C9]/10 p-2 text-[#3156C9] dark:bg-[#26364B] dark:text-[#60A5FA]">
-              <History className="h-5 w-5" />
-            </span>
-            <div>
-              <h2 className="text-sm font-black text-[#1E293B] dark:text-[#E2E8F0]">
-                آخر التغييرات المهمة
-              </h2>
-              <p className="mt-0.5 text-[11px] text-[#64748B] dark:text-[#A8B5C7]">
-                توثيق آخر 3 عمليات فعلية على بيانات البرنامج
-              </p>
             </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => onNavigate('activity_logs')}
-            className="inline-flex items-center gap-1.5 self-start sm:self-center rounded-xl border border-[#DCE3ED] bg-[#EDF1F7] px-3 py-1.5 text-xs font-bold text-[#3156C9] hover:border-[#3156C9] dark:border-[#2D3B4D] dark:bg-[#26364B] dark:text-[#60A5FA] whitespace-nowrap cursor-pointer transition-colors"
-          >
-            <span>عرض سجل النظام</span>
-            <ArrowLeft className="h-3.5 w-3.5" />
-          </button>
+          ) : (
+            <div className="flex-1 min-h-0 lg:min-h-[180px] lg:relative">
+              <div className="lg:absolute lg:inset-0 flex flex-col justify-center">
+                <TermComparisonChart
+                  rows={performanceSummary.termComparison.rows}
+                  selectedPeriods={performanceSummary.termComparison.selectedPeriods}
+                  compact
+                  scrollable
+                />
+              </div>
+            </div>
+          )}
         </div>
-
-        {recentLogs.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-[#DCE3ED] py-8 text-center text-xs text-[#64748B] dark:border-[#2D3B4D] dark:text-[#A8B5C7]">
-            لا توجد عمليات إضافة أو تعديل أو حذف مسجلة حتى الآن.
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-right border-collapse">
-              <thead>
-                <tr className="border-b border-[#DCE3ED] bg-[#F8FAFC] text-[11px] font-bold text-[#475569] dark:border-[#2D3B4D] dark:bg-[#16202D] dark:text-[#94A3B8]">
-                  <th className="py-2.5 px-3 whitespace-nowrap w-44">التاريخ والوقت</th>
-                  <th className="py-2.5 px-3 whitespace-nowrap w-32">نوع العملية</th>
-                  <th className="py-2.5 px-3 whitespace-nowrap w-36">المستخدم</th>
-                  <th className="py-2.5 px-3">تفاصيل مختصرة عن العملية</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#DCE3ED] dark:divide-[#2D3B4D]">
-                {recentLogs.map((log) => {
-                  const visual = LOG_ACTION_STYLES[log.actionType] || LOG_ACTION_STYLES.update;
-                  const ActionIcon = visual.Icon;
-                  const dt = formatExactArabicDateTime(log.timestamp);
-                  const detailText = log.description || log.entityName;
-
-                  return (
-                    <tr
-                      key={log.id}
-                      onClick={() => onNavigate('activity_logs')}
-                      className="hover:bg-[#F8FAFF] dark:hover:bg-[#223144]/70 transition-colors cursor-pointer"
-                    >
-                      <td className="py-2.5 px-3 whitespace-nowrap text-[11px] text-[#475569] dark:text-[#CBD5E1]">
-                        <div className="inline-flex items-center gap-1.5 font-mono tabular-nums">
-                          <Calendar className="h-3.5 w-3.5 text-[#64748B] dark:text-[#94A3B8] shrink-0" />
-                          <span className="font-bold">{dt.compactDateText}</span>
-                          {dt.timeText && (
-                            <span className="text-[#64748B] dark:text-[#94A3B8]">
-                              · {dt.timeText}
-                            </span>
-                          )}
-                        </div>
-                      </td>
-
-                      <td className="py-2.5 px-3 whitespace-nowrap">
-                        <span
-                          className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-bold ${visual.badge}`}
-                        >
-                          <ActionIcon className="h-3 w-3 shrink-0" />
-                          <span>{ACTIVITY_ACTION_LABELS[log.actionType]}</span>
-                        </span>
-                      </td>
-
-                      <td className="py-2.5 px-3 whitespace-nowrap text-xs font-bold text-[#1E293B] dark:text-[#E2E8F0]">
-                        <div className="inline-flex items-center gap-1.5">
-                          <User className="h-3.5 w-3.5 text-[#3156C9] dark:text-[#60A5FA] shrink-0" />
-                          <span className="truncate max-w-[120px]" title={log.actorUsername}>
-                            {log.actorUsername}
-                          </span>
-                        </div>
-                      </td>
-
-                      <td className="py-2.5 px-3 text-xs text-[#334155] dark:text-[#CBD5E1] max-w-[460px]">
-                        <div className="truncate font-semibold" title={detailText}>
-                          {detailText}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
       </section>
 
-      {/* Row 4: Preserved Class Grade-Entry Completion Tracking */}
+      {/* Row 3: Preserved Class Grade-Entry Completion Tracking */}
       <section className="min-w-0 rounded-2xl border border-[#DCE3ED] bg-white p-4 shadow-sm dark:border-[#2D3B4D] dark:bg-[#1C2939] dark:shadow-[0_8px_24px_rgba(0,0,0,0.16)] app-card-surface">
         <div className="mb-4 flex flex-col gap-3 border-b border-[#DCE3ED] pb-3 dark:border-[#2D3B4D] sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">

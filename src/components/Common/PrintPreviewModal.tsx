@@ -1,9 +1,8 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   Printer,
   FileDown,
   X,
-  RotateCw,
   ZoomIn,
   ZoomOut,
   Maximize2,
@@ -22,6 +21,8 @@ import {
   PAPER_SIZE_SPECS,
   getPaperDimensionsMm
 } from '../../services/printService';
+import { usePaperAutoFit } from '../../hooks/usePaperAutoFit';
+import { computeScaledPaperBox } from '../../utils/paperScale';
 
 interface PrintPreviewModalProps {
   isOpen: boolean;
@@ -62,16 +63,36 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
 }) => {
   const [internalOrientation, setInternalOrientation] = useState<'landscape' | 'portrait'>(defaultOrientation);
   const [internalPageSize, setInternalPageSize] = useState<PaperSize>(defaultPageSize);
-  const [zoom, setZoom] = useState<number>(0.9);
   const [printers, setPrinters] = useState<PrinterDevice[]>([]);
   const [selectedPrinter, setSelectedPrinter] = useState<string>('');
   const [isLoadingPrinters, setIsLoadingPrinters] = useState(false);
   const [isPrinting, setIsPrinting] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
+  const [measuredPaperHeightPx, setMeasuredPaperHeightPx] = useState<number>(0);
 
   const orientation = controlledOrientation ?? internalOrientation;
   const activePageSize = controlledPageSize ?? internalPageSize;
+  const paperDims = getPaperDimensionsMm(activePageSize, orientation === 'landscape');
+
+  const {
+    viewportRef: previewViewportRef,
+    fitMode,
+    activeScale,
+    zoomPercent,
+    zoomIn,
+    zoomOut,
+    fitToScreen,
+  } = usePaperAutoFit({
+    paperWidthMm: paperDims.widthMm,
+    paperHeightMm: paperDims.heightMm,
+    extraPaddingX: 24,
+    extraPaddingY: 24,
+    minScale: 0.25,
+    maxScale: 2,
+    allowUpscale: false,
+    resetKey: isOpen ? `${activePageSize}-${orientation}` : 'closed',
+  });
 
   const handleSetOrientation = (next: 'landscape' | 'portrait') => {
     setInternalOrientation(next);
@@ -92,11 +113,39 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
     if (isOpen && !wasOpenRef.current) {
       if (!controlledOrientation) setInternalOrientation(defaultOrientation);
       if (!controlledPageSize) setInternalPageSize(defaultPageSize);
-      setZoom(0.9);
+      fitToScreen();
       loadPrinters();
     }
     wasOpenRef.current = isOpen;
-  }, [isOpen, defaultOrientation, defaultPageSize, controlledOrientation, controlledPageSize]);
+  }, [isOpen, defaultOrientation, defaultPageSize, controlledOrientation, controlledPageSize, fitToScreen]);
+
+  // Track rendered paper sheet height (supports multi-page & batch exports cleanly)
+  useEffect(() => {
+    if (!isOpen || !paperRef.current) return;
+    const el = paperRef.current;
+    const updateHeight = () => {
+      const next = el.scrollHeight || el.offsetHeight || 0;
+      setMeasuredPaperHeightPx((prev) => (Math.abs(prev - next) >= 1 ? next : prev));
+    };
+    updateHeight();
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(updateHeight);
+      observer.observe(el);
+    }
+    return () => observer?.disconnect();
+  }, [isOpen, activePageSize, orientation, isBatchMultiPage, children]);
+
+  const scaledPaperBox = useMemo(
+    () =>
+      computeScaledPaperBox(
+        paperDims.widthMm,
+        paperDims.heightMm,
+        activeScale,
+        measuredPaperHeightPx > 0 ? measuredPaperHeightPx : undefined
+      ),
+    [paperDims.widthMm, paperDims.heightMm, activeScale, measuredPaperHeightPx]
+  );
 
   // Handle ESC key to close
   useEffect(() => {
@@ -127,8 +176,6 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
   };
 
   if (!isOpen) return null;
-
-  const paperDims = getPaperDimensionsMm(activePageSize, orientation === 'landscape');
 
   const handleDirectPrint = async (silent: boolean = true) => {
     setIsPrinting(true);
@@ -292,34 +339,44 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
             </button>
           </div>
 
-          {/* Zoom Controls */}
-          <div className="hidden sm:flex items-center bg-[#EDF1F7] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl p-1 text-xs text-[#1E293B] dark:text-[#E2E8F0]">
+          {/* Zoom & Auto-Fit Controls */}
+          <div className="flex items-center bg-[#EDF1F7] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl p-1 text-xs text-[#1E293B] dark:text-[#E2E8F0]">
             <button
               type="button"
-              onClick={() => setZoom((z) => Math.max(0.4, Number((z - 0.1).toFixed(2))))}
-              className="p-1.5 rounded-md hover:bg-[#DCE3ED] dark:hover:bg-[#26364B] text-[#64748B] dark:text-[#A8B5C7] hover:text-[#1E293B] dark:hover:text-[#E2E8F0] transition-colors cursor-pointer"
-              title="تصغير"
+              onClick={zoomOut}
+              disabled={activeScale <= 0.25}
+              className="p-1.5 rounded-md hover:bg-[#DCE3ED] dark:hover:bg-[#26364B] text-[#64748B] dark:text-[#A8B5C7] hover:text-[#1E293B] dark:hover:text-[#E2E8F0] disabled:opacity-35 transition-colors cursor-pointer"
+              title="تصغير المعاينة"
             >
               <ZoomOut className="w-3.5 h-3.5" />
             </button>
-            <span className="px-2 font-mono tabular-nums text-[11px] font-bold min-w-[42px] text-center">
-              {Math.round(zoom * 100)}%
+            <span
+              className="px-2 font-mono tabular-nums text-[11px] font-bold min-w-[44px] text-center"
+              title={fitMode === 'auto' ? 'ملاءمة تلقائية للورقة' : 'مقياس عرض يدوي'}
+            >
+              {zoomPercent}%
             </span>
             <button
               type="button"
-              onClick={() => setZoom((z) => Math.min(1.5, Number((z + 0.1).toFixed(2))))}
-              className="p-1.5 rounded-md hover:bg-[#DCE3ED] dark:hover:bg-[#26364B] text-[#64748B] dark:text-[#A8B5C7] hover:text-[#1E293B] dark:hover:text-[#E2E8F0] transition-colors cursor-pointer"
-              title="تكبير"
+              onClick={zoomIn}
+              disabled={activeScale >= 2}
+              className="p-1.5 rounded-md hover:bg-[#DCE3ED] dark:hover:bg-[#26364B] text-[#64748B] dark:text-[#A8B5C7] hover:text-[#1E293B] dark:hover:text-[#E2E8F0] disabled:opacity-35 transition-colors cursor-pointer"
+              title="تكبير المعاينة"
             >
               <ZoomIn className="w-3.5 h-3.5" />
             </button>
             <button
               type="button"
-              onClick={() => setZoom(0.9)}
-              className="p-1.5 rounded-md hover:bg-[#DCE3ED] dark:hover:bg-[#26364B] text-[#64748B] dark:text-[#A8B5C7] hover:text-[#1E293B] dark:hover:text-[#E2E8F0] transition-colors cursor-pointer ml-0.5"
-              title="إعادة تعيين الحجم الطبيعي"
+              onClick={fitToScreen}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer mr-0.5 ${
+                fitMode === 'auto'
+                  ? 'bg-[#3156C9] text-white shadow-xs'
+                  : 'bg-white dark:bg-[#1C2939] text-[#3156C9] dark:text-[#60A5FA] border border-[#3156C9]/30 hover:bg-[#3156C9]/10'
+              }`}
+              title="ضبط الورقة تلقائياً لتظهر كاملة داخل مساحة المعاينة"
             >
               <Maximize2 className="w-3.5 h-3.5" />
+              <span>ملاءمة الورقة</span>
             </button>
           </div>
 
@@ -430,29 +487,54 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
       )}
 
       {/* Interactive Paper Canvas Viewport */}
-      <div className="print-preview-viewport flex-1 overflow-auto p-4 sm:p-8 flex justify-center items-start bg-[#E2E8F0] dark:bg-[#111C2A] print:bg-transparent print:p-0 print:m-0 print:overflow-visible print:block">
+      <div
+        ref={previewViewportRef}
+        className="print-preview-viewport flex-1 min-h-0 overflow-auto p-4 sm:p-6 flex bg-[#E2E8F0] dark:bg-[#111C2A] print:bg-transparent print:p-0 print:m-0 print:overflow-visible print:block"
+        dir="ltr"
+      >
         <div
-          ref={paperRef}
           style={{
-            width: `${paperDims.widthMm}mm`,
-            minHeight: isBatchMultiPage ? 'auto' : `${paperDims.heightMm}mm`,
-            padding: isBatchMultiPage
-              ? 0
-              : customPaddingMm
-              ? `${customPaddingMm.top}mm ${customPaddingMm.right}mm ${customPaddingMm.bottom}mm ${customPaddingMm.left}mm`
-              : `${paperDims.previewPaddingMm}mm`,
-            transform: `scale(${zoom})`,
-            transformOrigin: 'top center',
-            transition: 'transform 0.15s ease-out, width 0.2s ease-in-out, min-height 0.2s ease-in-out',
+            width: `${scaledPaperBox.scaledWidthPx}px`,
+            height: `${scaledPaperBox.scaledHeightPx}px`,
+            margin: 'auto',
+            position: 'relative',
+            flexShrink: 0,
           }}
-          className={
-            isBatchMultiPage
-              ? 'printable-paper-sheet bg-transparent text-slate-950 font-sans select-text transition-all print:transform-none print:shadow-none print:border-none print:m-0 print:p-0 print:w-full flex flex-col'
-              : 'printable-paper-sheet bg-white text-slate-950 rounded-xs shadow-[0_20px_50px_rgba(15,23,42,0.18)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.65)] font-sans select-text border border-slate-300 transition-all print:transform-none print:shadow-none print:border-none print:m-0 print:p-0 print:w-full print:rounded-none flex flex-col'
-          }
-          dir="rtl"
+          className="print:static print:w-full print:h-auto print:m-0"
         >
-          {children}
+          <div
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              width: `${paperDims.widthMm}mm`,
+              transform: `scale(${activeScale})`,
+              transformOrigin: 'top left',
+              transition: 'transform 0.15s ease-out',
+            }}
+            className="print:static print:transform-none print:w-full"
+          >
+            <div
+              ref={paperRef}
+              style={{
+                width: `${paperDims.widthMm}mm`,
+                minHeight: isBatchMultiPage ? 'auto' : `${paperDims.heightMm}mm`,
+                padding: isBatchMultiPage
+                  ? 0
+                  : customPaddingMm
+                  ? `${customPaddingMm.top}mm ${customPaddingMm.right}mm ${customPaddingMm.bottom}mm ${customPaddingMm.left}mm`
+                  : `${paperDims.previewPaddingMm}mm`,
+              }}
+              className={
+                isBatchMultiPage
+                  ? 'printable-paper-sheet bg-transparent text-slate-950 font-sans select-text transition-all print:transform-none print:shadow-none print:border-none print:m-0 print:p-0 print:w-full flex flex-col'
+                  : 'printable-paper-sheet bg-white text-slate-950 rounded-xs shadow-[0_20px_50px_rgba(15,23,42,0.18)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.65)] font-sans select-text border border-slate-300 transition-all print:transform-none print:shadow-none print:border-none print:m-0 print:p-0 print:w-full print:rounded-none flex flex-col box-border'
+              }
+              dir="rtl"
+            >
+              {children}
+            </div>
+          </div>
         </div>
       </div>
 

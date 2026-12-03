@@ -400,6 +400,31 @@ export interface StudentCardElement {
   borderRadius?: number; // px
 }
 
+export type StudentCardColumnDataSource =
+  | 'subject'
+  | 'term1'
+  | 'midterm'
+  | 'term2'
+  | 'yearly'
+  | 'finalExam'
+  | 'final'
+  | 'makeup'
+  | 'finalAfterMakeup'
+  | 'result'
+  | 'notes';
+
+export interface StudentCardDynamicColumn {
+  id: string;
+  dataSource: StudentCardColumnDataSource;
+  label: string;
+  widthMm: number;
+  isVerticalHeader?: boolean;
+  align?: 'right' | 'center' | 'left';
+  fontSizePt?: number;
+  bgColor?: string;
+  textColor?: string;
+}
+
 export type StudentCardTableColumnKey =
   | 'subject'
   | 'term1'
@@ -411,6 +436,7 @@ export type StudentCardTableColumnKey =
   | 'notes';
 
 export interface StudentCardTableConfig {
+  columns?: StudentCardDynamicColumn[];
   columnWidthsMm?: Partial<Record<StudentCardTableColumnKey, number>>;
   tableWidthPercent?: number | null; // 40 to 100 (% of available paper width), default 100
   tableHorizontalAlign?: 'center' | 'right' | 'left'; // default 'center'

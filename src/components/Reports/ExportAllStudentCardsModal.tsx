@@ -127,7 +127,7 @@ export const ExportAllStudentCardsModal: React.FC<ExportAllStudentCardsModalProp
       className="fixed inset-0 z-[9998] flex items-center justify-center bg-[#0F172A]/70 backdrop-blur-xs p-3 sm:p-5"
       dir="rtl"
     >
-      <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl shadow-2xl w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl shadow-2xl w-full max-w-3xl max-h-[92dvh] flex flex-col overflow-hidden">
         {/* Header */}
         <div className="px-5 py-4 border-b border-[#DCE3ED] dark:border-[#2D3B4D] flex items-center justify-between gap-3 bg-[#F8FAFC] dark:bg-[#162130]">
           <div className="flex items-center gap-3">

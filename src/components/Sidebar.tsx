@@ -100,7 +100,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       )}
 
       <aside
-        className={`no-print fixed top-0 right-0 z-50 h-screen bg-white dark:bg-[#202D3E] border-l border-[#DCE3ED] dark:border-[#2D3B4D] flex flex-col justify-between transition-all duration-200 ease-in-out md:translate-x-0 select-none ${
+        className={`no-print fixed top-0 right-0 z-50 h-dvh bg-white dark:bg-[#202D3E] border-l border-[#DCE3ED] dark:border-[#2D3B4D] flex flex-col justify-between transition-all duration-200 ease-in-out md:translate-x-0 select-none ${
           isMobileOpen
             ? 'translate-x-0 shadow-2xl w-72'
             : isCollapsed

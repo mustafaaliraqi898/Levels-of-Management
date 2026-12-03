@@ -12,9 +12,11 @@ import {
   StudentCardTemplateConfig,
   StudentComprehensiveEvaluation,
   Subject,
+  StudentCardColumnDataSource,
+  StudentCardDynamicColumn,
 } from '../../types';
 import { buildElementFontFamilyCss } from '../../services/fontService';
-import { buildGradeKey, db } from '../../services/storage';
+import { buildGradeKey, db, DEFAULT_STUDENT_CARD_COLUMNS } from '../../services/storage';
 import { getPaperDimensionsMm } from '../../services/printService';
 import { School } from 'lucide-react';
 
@@ -90,10 +92,10 @@ export interface ResolvedStudentCardTableMetrics {
   effectiveTableWidthMm: number;
   tableHorizontalAlign: 'center' | 'right' | 'left';
   middleZoneHeightMm: number;
-  requestedColumnWidthsMm: Record<StudentCardTableColumnKey, number>;
-  effectiveColumnWidthsMm: Record<StudentCardTableColumnKey, number>;
+  columns: StudentCardDynamicColumn[];
+  effectiveColumnWidthsMm: Record<string, number>;
   totalRequestedWidthMm: number;
-  columnWidthsPercent: Record<StudentCardTableColumnKey, number>;
+  columnWidthsPercent: Record<string, number>;
   isWidthOverflowScaled: boolean;
   desiredHeaderMm: number;
   effectiveHeaderMm: number;
@@ -128,18 +130,13 @@ export function resolveStudentCardTableMetrics(
     Math.round(Math.max(20, innerSheetHeightMm * (middleHeightPercent / 100)) * 10) / 10;
 
   const tc = config?.tableConfig;
-  const baseDefaults = getDefaultColumnWidthsForPaper(paperSize, orientation, config);
-  const requestedColumnWidthsMm = {} as Record<StudentCardTableColumnKey, number>;
-  let totalRequestedWidthMm = 0;
+  const columns = Array.isArray(tc?.columns) && tc.columns.length > 0
+    ? tc.columns
+    : DEFAULT_STUDENT_CARD_COLUMNS;
 
-  STUDENT_CARD_TABLE_COLUMNS.forEach((col) => {
-    const raw = tc?.columnWidthsMm?.[col.key];
-    const val =
-      typeof raw === 'number' && Number.isFinite(raw)
-        ? Math.max(col.minMm, Math.min(col.maxMm, raw))
-        : baseDefaults[col.key];
-    requestedColumnWidthsMm[col.key] = Math.round(val * 10) / 10;
-    totalRequestedWidthMm += requestedColumnWidthsMm[col.key];
+  let totalRequestedWidthMm = 0;
+  columns.forEach((col) => {
+    totalRequestedWidthMm += Math.max(5, Number(col.widthMm) || 15);
   });
   totalRequestedWidthMm = Math.round(totalRequestedWidthMm * 10) / 10;
 
@@ -156,15 +153,14 @@ export function resolveStudentCardTableMetrics(
     Math.round(availableWidthMm * (tableWidthPercent / 100) * 10) / 10;
 
   const isWidthOverflowScaled = totalRequestedWidthMm > availableWidthMm + 0.5;
-  const columnWidthsPercent = {} as Record<StudentCardTableColumnKey, number>;
-  const effectiveColumnWidthsMm = {} as Record<StudentCardTableColumnKey, number>;
-  STUDENT_CARD_TABLE_COLUMNS.forEach((col) => {
-    columnWidthsPercent[col.key] =
-      totalRequestedWidthMm > 0
-        ? (requestedColumnWidthsMm[col.key] / totalRequestedWidthMm) * 100
-        : 100 / STUDENT_CARD_TABLE_COLUMNS.length;
-    effectiveColumnWidthsMm[col.key] =
-      Math.round(effectiveTableWidthMm * (columnWidthsPercent[col.key] / 100) * 10) / 10;
+  const columnWidthsPercent: Record<string, number> = {};
+  const effectiveColumnWidthsMm: Record<string, number> = {};
+  columns.forEach((col) => {
+    const w = Math.max(5, Number(col.widthMm) || 15);
+    columnWidthsPercent[col.id] =
+      totalRequestedWidthMm > 0 ? (w / totalRequestedWidthMm) * 100 : 100 / columns.length;
+    effectiveColumnWidthsMm[col.id] =
+      Math.round(effectiveTableWidthMm * (columnWidthsPercent[col.id] / 100) * 10) / 10;
   });
 
   const rawHeaderMm = tc?.headerRowHeightMm;
@@ -243,7 +239,7 @@ export function resolveStudentCardTableMetrics(
     effectiveTableWidthMm,
     tableHorizontalAlign,
     middleZoneHeightMm,
-    requestedColumnWidthsMm,
+    columns,
     effectiveColumnWidthsMm,
     totalRequestedWidthMm,
     columnWidthsPercent,
@@ -259,6 +255,106 @@ export function resolveStudentCardTableMetrics(
     isRowHeightOverflowScaled,
     totalTableHeightMm,
   };
+}
+
+export interface CardDesignOverflowReport {
+  hasOverflow: boolean;
+  overflowingElementIds: string[];
+  tableWidthOverflow: boolean;
+  tableHeightOverflow: boolean;
+  reasons: string[];
+}
+
+export function detectCardDesignOverflow(
+  config: Partial<StudentCardTemplateConfig> | null | undefined,
+  paperSize: PaperSize = 'A5',
+  orientation: 'portrait' | 'landscape' = 'portrait',
+  subjectIds: string[] = []
+): CardDesignOverflowReport {
+  const visibleElements = (config?.elements || []).filter((el) => el.visible !== false);
+  const overflowingElementIds = visibleElements
+    .filter(
+      (el) =>
+        el.x < -0.1 ||
+        el.y < -0.1 ||
+        el.x + el.width > 100.1 ||
+        el.y + el.height > 100.1
+    )
+    .map((el) => el.id);
+
+  const tableMetrics = resolveStudentCardTableMetrics(
+    config,
+    paperSize,
+    orientation,
+    subjectIds
+  );
+
+  const tableWidthOverflow = tableMetrics.isWidthOverflowScaled;
+  const tableHeightOverflow =
+    tableMetrics.isHeaderOverflowScaled || tableMetrics.isRowHeightOverflowScaled;
+
+  const reasons: string[] = [];
+  if (overflowingElementIds.length > 0) {
+    reasons.push(
+      `يوجد ${overflowingElementIds.length} ${overflowingElementIds.length === 1 ? 'عنصر يتجاوز' : 'عناصر تتجاوز'} حدود الورقة الحالية`
+    );
+  }
+  if (tableWidthOverflow) {
+    reasons.push(
+      `مجموع عرض أعمدة الجدول (${tableMetrics.totalRequestedWidthMm} مم) يتجاوز عرض الورقة المتاح (${tableMetrics.availableWidthMm} مم)`
+    );
+  }
+  if (tableHeightOverflow) {
+    reasons.push('ارتفاع ترويسة أو صفوف الجدول يتجاوز مساحة المنطقة الوسطى المحددة في الورقة');
+  }
+
+  return {
+    hasOverflow: overflowingElementIds.length > 0 || tableWidthOverflow || tableHeightOverflow,
+    overflowingElementIds,
+    tableWidthOverflow,
+    tableHeightOverflow,
+    reasons,
+  };
+}
+
+export function resolveColumnCellValue(
+  dataSource: StudentCardColumnDataSource,
+  subject: Subject,
+  grade: GradeRecord | undefined,
+  mergedNotesText: string,
+  gradesLoaded: boolean
+): string {
+  switch (dataSource) {
+    case 'subject':
+      return subject.name || '';
+    case 'term1':
+      return gradesLoaded ? formatCardScore(grade?.term1Score) : '';
+    case 'midterm':
+      return gradesLoaded ? formatCardScore(grade?.midtermScore) : '';
+    case 'term2':
+      return gradesLoaded ? formatCardScore(grade?.term2Score) : '';
+    case 'yearly':
+      return gradesLoaded ? formatCardScore(grade?.termYearlyScore) : '';
+    case 'finalExam':
+      return gradesLoaded ? formatCardScore(grade?.finalExamScore) : '';
+    case 'final':
+      return gradesLoaded ? formatCardScore(grade?.finalScore) : '';
+    case 'makeup':
+      return gradesLoaded ? formatCardScore(grade?.secondRoundScore) : '';
+    case 'finalAfterMakeup':
+      return gradesLoaded ? formatCardScore(grade?.secondRoundFinalScore ?? grade?.finalScore) : '';
+    case 'result':
+      if (!gradesLoaded) return '';
+      const finalVal = grade?.finalScore;
+      if (finalVal !== undefined && finalVal !== null) {
+        return finalVal >= 50 ? 'ناجح' : 'راسب';
+      }
+      return '';
+    case 'notes':
+      return mergedNotesText;
+    default:
+      return '';
+  }
 }
 
 export function resolveCardZoneHeights(config?: Partial<StudentCardTemplateConfig> | null): {
@@ -662,7 +758,7 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
           flex: '1 1 0%',
           minHeight: 0,
           direction: 'ltr',
-          overflow: 'hidden',
+          overflow: isEditor ? 'visible' : 'hidden',
           userSelect: isEditor ? 'none' : 'text',
         }}
       >
@@ -1010,399 +1106,202 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
                           : `${tableMetrics.effectiveHeaderMm}mm`,
                       }}
                     >
-                      <th
-                        style={{
-                          border: '1px solid #0F172A',
-                          padding: '2px 4px',
-                          textAlign: 'center',
-                          verticalAlign: 'middle',
-                          fontWeight: 800,
-                          fontSize: `${horizontalHeaderFontSizePt}pt`,
-                          color: headerTextColor,
-                          width: `${tableMetrics.columnWidthsPercent.subject}%`,
-                          ...horizontalHeaderStyle,
-                        }}
-                      >
-                        المادة
-                      </th>
-                      <th
-                        style={{
-                          border: '1px solid #0F172A',
-                          padding: '2px 1px',
-                          textAlign: 'center',
-                          verticalAlign: 'middle',
-                          fontWeight: 700,
-                          fontSize: `${effectiveVerticalHeaderFontPt}pt`,
-                          color: headerTextColor,
-                          width: `${tableMetrics.columnWidthsPercent.term1}%`,
-                        }}
-                      >
-                        <div style={verticalHeaderWrapperStyle}>
-                          <span style={verticalHeaderSpanStyle}>معدل الفصل الأول</span>
-                        </div>
-                      </th>
-                      <th
-                        style={{
-                          border: '1px solid #0F172A',
-                          padding: '2px 1px',
-                          textAlign: 'center',
-                          verticalAlign: 'middle',
-                          fontWeight: 700,
-                          fontSize: `${effectiveVerticalHeaderFontPt}pt`,
-                          color: headerTextColor,
-                          width: `${tableMetrics.columnWidthsPercent.midterm}%`,
-                        }}
-                      >
-                        <div style={verticalHeaderWrapperStyle}>
-                          <span style={verticalHeaderSpanStyle}>درجة نصف السنة</span>
-                        </div>
-                      </th>
-                      <th
-                        style={{
-                          border: '1px solid #0F172A',
-                          padding: '2px 1px',
-                          textAlign: 'center',
-                          verticalAlign: 'middle',
-                          fontWeight: 700,
-                          fontSize: `${effectiveVerticalHeaderFontPt}pt`,
-                          color: headerTextColor,
-                          width: `${tableMetrics.columnWidthsPercent.term2}%`,
-                        }}
-                      >
-                        <div style={verticalHeaderWrapperStyle}>
-                          <span style={verticalHeaderSpanStyle}>معدل الفصل الثاني</span>
-                        </div>
-                      </th>
-                      <th
-                        style={{
-                          border: '1px solid #0F172A',
-                          padding: '2px 1px',
-                          textAlign: 'center',
-                          verticalAlign: 'middle',
-                          fontWeight: 700,
-                          fontSize: `${effectiveVerticalHeaderFontPt}pt`,
-                          color: headerTextColor,
-                          width: `${tableMetrics.columnWidthsPercent.yearly}%`,
-                        }}
-                      >
-                        <div style={verticalHeaderWrapperStyle}>
-                          <span style={verticalHeaderSpanStyle}>معدل السعي السنوي</span>
-                        </div>
-                      </th>
-                      <th
-                        style={{
-                          border: '1px solid #0F172A',
-                          padding: '2px 1px',
-                          textAlign: 'center',
-                          verticalAlign: 'middle',
-                          fontWeight: 700,
-                          fontSize: `${effectiveVerticalHeaderFontPt}pt`,
-                          color: headerTextColor,
-                          width: `${tableMetrics.columnWidthsPercent.finalExam}%`,
-                        }}
-                      >
-                        <div style={verticalHeaderWrapperStyle}>
-                          <span style={verticalHeaderSpanStyle}>درجة الامتحان النهائي</span>
-                        </div>
-                      </th>
-                      <th
-                        style={{
-                          border: '1px solid #0F172A',
-                          padding: '2px 1px',
-                          textAlign: 'center',
-                          verticalAlign: 'middle',
-                          fontWeight: 700,
-                          fontSize: `${effectiveVerticalHeaderFontPt}pt`,
-                          color: headerTextColor,
-                          width: `${tableMetrics.columnWidthsPercent.final}%`,
-                        }}
-                      >
-                        <div style={verticalHeaderWrapperStyle}>
-                          <span style={verticalHeaderSpanStyle}>الدرجة النهائية</span>
-                        </div>
-                      </th>
-                    <th
-                      style={{
-                        border: '1px solid #0F172A',
-                        padding: '2px 4px',
-                        textAlign: 'center',
-                        verticalAlign: 'middle',
-                        fontWeight: 800,
-                        fontSize: `${horizontalHeaderFontSizePt}pt`,
-                        color: headerTextColor,
-                        width: `${tableMetrics.columnWidthsPercent.notes}%`,
-                        ...horizontalHeaderStyle,
-                      }}
-                    >
-                      الملاحظات
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {effectiveSubjects.length === 0 ? (
-                    <tr
-                      style={{
-                        height: tableMetrics.fillsFullMiddleZone
-                          ? `${tableMetrics.rowHeightsPercentOfTable[0] ?? 100}%`
-                          : `${tableMetrics.rowHeightsMm[0] ?? 12}mm`,
-                      }}
-                    >
-                      <td
-                        colSpan={8}
-                        style={{
-                          border: '1px solid #0F172A',
-                          padding: '8px',
-                          textAlign: 'center',
-                          verticalAlign: 'middle',
-                          fontWeight: 700,
-                          fontSize: '8.5pt',
-                          color: '#64748B',
-                        }}
-                      >
-                        لا توجد مواد دراسية مسجلة لهذا الصف في قسم إدارة المواد الدراسية
-                      </td>
-                    </tr>
-                  ) : (
-                    effectiveSubjects.map((sub, idx) => {
-                      const gradeKey =
-                        gradesLoaded && student
-                          ? buildGradeKey(
-                              student.academicYearId || '',
-                              student.classId || '',
-                              student.sectionId || '',
-                              sub.id,
-                              student.id
-                            )
-                          : '';
-                      const gradeRec =
-                        gradesLoaded && student
-                          ? grades
-                            ? grades[gradeKey]
-                            : db.getState()?.grades?.[gradeKey]
-                          : undefined;
-                      const subEval = gradesLoaded ? evaluation?.subjects?.[sub.id] : undefined;
+                      {tableMetrics.columns.map((col) => {
+                        const isVert = col.isVerticalHeader;
+                        const colWidthPct = tableMetrics.columnWidthsPercent[col.id] || (100 / tableMetrics.columns.length);
+                        const colAlign = col.align || 'center';
+                        const cellBg = col.bgColor || headerBgColor;
+                        const cellText = col.textColor || headerTextColor;
 
-                      const rowMm = tableMetrics.rowHeightsMm[idx] ?? 7;
-                      const defaultBodyPt = rowMm < 5 ? 6.8 : rowMm < 6.2 ? 7.5 : 8.2;
-                      const maxRowSafePt = Math.max(
-                        5.5,
-                        Math.min(16, Math.round(rowMm * 2.1 * 10) / 10)
-                      );
-                      const desiredSubjectPt =
-                        resolveValidFontPt(config.tableConfig?.subjectFontSizePt, 5.5, 16) ??
-                        baseTableFontPt ??
-                        defaultBodyPt;
-                      const desiredGradePt =
-                        resolveValidFontPt(config.tableConfig?.gradeFontSizePt, 5.5, 16) ??
-                        baseTableFontPt ??
-                        defaultBodyPt;
-                      const effectiveSubjectPt = Math.min(desiredSubjectPt, maxRowSafePt);
-                      const effectiveGradePt = Math.min(desiredGradePt, maxRowSafePt);
-                      const effectiveExemptPt = Math.max(5.5, Math.round((effectiveGradePt - 0.8) * 10) / 10);
-
-                      const term1 = gradesLoaded ? formatCardScore(gradeRec?.term1Score) : '';
-                      const midterm = gradesLoaded ? formatCardScore(gradeRec?.midtermScore) : '';
-                      const term2 = gradesLoaded ? formatCardScore(gradeRec?.term2Score) : '';
-                      const yearly = gradesLoaded
-                        ? formatCardScore(subEval?.termYearlyScore ?? gradeRec?.termYearlyScore)
-                        : '';
-                      const finalExam = !gradesLoaded
-                        ? ''
-                        : subEval?.isGeneralExempt
-                        ? 'إعفاء عام'
-                        : subEval?.isIndividualExempt
-                        ? 'معفى'
-                        : formatCardScore(gradeRec?.finalExamScore);
-                      const finalDisplay = !gradesLoaded
-                        ? ''
-                        : subEval?.isGeneralExempt
-                        ? 'إعفاء عام'
-                        : subEval?.isIndividualExempt
-                        ? 'معفى'
-                        : formatCardScore(subEval?.effectiveFinalScore ?? gradeRec?.finalScore);
-
-                      const rowHeightStyle = tableMetrics.fillsFullMiddleZone
-                        ? `${tableMetrics.rowHeightsPercentOfTable[idx]}%`
-                        : `${rowMm}mm`;
-
-                      const cellBoxMaxMm = Math.max(3, Math.round((rowMm - 0.4) * 10) / 10);
-                      const gradeInnerWrapperStyle: React.CSSProperties = {
-                        width: '100%',
-                        maxHeight: `${cellBoxMaxMm}mm`,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        overflow: 'hidden',
-                        whiteSpace: 'normal',
-                        overflowWrap: 'anywhere',
-                        wordBreak: 'break-word',
-                        lineHeight: 1.15,
-                      };
-
-                      return (
-                        <tr key={sub.id} style={{ height: rowHeightStyle }}>
-                          <td
+                        return (
+                          <th
+                            key={col.id}
                             style={{
                               border: '1px solid #0F172A',
-                              padding: '0 3px',
-                              textAlign: 'right',
+                              padding: isVert ? '2px 1px' : '2px 4px',
+                              textAlign: colAlign,
                               verticalAlign: 'middle',
-                              fontWeight: 800,
-                              color: '#0F172A',
-                              fontSize: `${effectiveSubjectPt}pt`,
-                              fontFamily: tableFontCss,
-                              overflow: 'hidden',
+                              fontWeight: col.dataSource === 'subject' ? 800 : 700,
+                              fontSize: `${isVert ? effectiveVerticalHeaderFontPt : horizontalHeaderFontSizePt}pt`,
+                              backgroundColor: cellBg,
+                              color: cellText,
+                              width: `${colWidthPct}%`,
+                              ...(isVert ? {} : horizontalHeaderStyle),
                             }}
                           >
-                            <div
-                              style={{
-                                width: '100%',
-                                maxHeight: `${cellBoxMaxMm}mm`,
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'flex-start',
-                                overflow: 'hidden',
-                                whiteSpace: 'normal',
-                                overflowWrap: 'anywhere',
-                                wordBreak: 'break-word',
-                                lineHeight: 1.15,
-                              }}
-                            >
-                              {sub.name}
-                            </div>
-                          </td>
-                          <td
-                            style={{
-                              border: '1px solid #0F172A',
-                              padding: '0 2px',
-                              textAlign: 'center',
-                              verticalAlign: 'middle',
-                              fontWeight: 600,
-                              fontFamily: tableFontCss,
-                              fontVariantNumeric: 'tabular-nums',
-                              fontSize: `${effectiveGradePt}pt`,
-                              color: '#0F172A',
-                              overflow: 'hidden',
-                            }}
-                          >
-                            <div style={gradeInnerWrapperStyle}>{term1}</div>
-                          </td>
-                          <td
-                            style={{
-                              border: '1px solid #0F172A',
-                              padding: '0 2px',
-                              textAlign: 'center',
-                              verticalAlign: 'middle',
-                              fontWeight: 600,
-                              fontFamily: tableFontCss,
-                              fontVariantNumeric: 'tabular-nums',
-                              fontSize: `${effectiveGradePt}pt`,
-                              color: '#0F172A',
-                              overflow: 'hidden',
-                            }}
-                          >
-                            <div style={gradeInnerWrapperStyle}>{midterm}</div>
-                          </td>
-                          <td
-                            style={{
-                              border: '1px solid #0F172A',
-                              padding: '0 2px',
-                              textAlign: 'center',
-                              verticalAlign: 'middle',
-                              fontWeight: 600,
-                              fontFamily: tableFontCss,
-                              fontVariantNumeric: 'tabular-nums',
-                              fontSize: `${effectiveGradePt}pt`,
-                              color: '#0F172A',
-                              overflow: 'hidden',
-                            }}
-                          >
-                            <div style={gradeInnerWrapperStyle}>{term2}</div>
-                          </td>
-                          <td
-                            style={{
-                              border: '1px solid #0F172A',
-                              padding: '0 2px',
-                              textAlign: 'center',
-                              verticalAlign: 'middle',
-                              fontWeight: 600,
-                              fontFamily: tableFontCss,
-                              fontVariantNumeric: 'tabular-nums',
-                              fontSize: `${effectiveGradePt}pt`,
-                              color: '#0F172A',
-                              overflow: 'hidden',
-                            }}
-                          >
-                            <div style={gradeInnerWrapperStyle}>{yearly}</div>
-                          </td>
-                          <td
-                            style={{
-                              border: '1px solid #0F172A',
-                              padding: '0 2px',
-                              textAlign: 'center',
-                              verticalAlign: 'middle',
-                              fontWeight: subEval?.isExempt ? 700 : 600,
-                              fontFamily: tableFontCss,
-                              fontVariantNumeric: subEval?.isExempt ? undefined : 'tabular-nums',
-                              fontSize: subEval?.isExempt ? `${effectiveExemptPt}pt` : `${effectiveGradePt}pt`,
-                              color: subEval?.isExempt ? '#065F46' : '#0F172A',
-                              overflow: 'hidden',
-                            }}
-                          >
-                            <div style={gradeInnerWrapperStyle}>{finalExam}</div>
-                          </td>
-                          <td
-                            style={{
-                              border: '1px solid #0F172A',
-                              padding: '0 2px',
-                              textAlign: 'center',
-                              verticalAlign: 'middle',
-                              fontWeight: 800,
-                              fontFamily: tableFontCss,
-                              fontVariantNumeric: subEval?.isExempt ? undefined : 'tabular-nums',
-                              fontSize: subEval?.isExempt ? `${effectiveExemptPt}pt` : `${effectiveGradePt}pt`,
-                              color: subEval?.isExempt ? '#065F46' : '#0F172A',
-                              overflow: 'hidden',
-                            }}
-                          >
-                            <div style={gradeInnerWrapperStyle}>{finalDisplay}</div>
-                          </td>
-                          {idx === 0 && (
-                            <td
-                              rowSpan={effectiveSubjects.length}
-                              style={{
-                                border: '1px solid #0F172A',
-                                padding: '3px',
-                                textAlign: 'center',
-                                verticalAlign: 'middle',
-                                fontWeight: 700,
-                                fontFamily: tableFontCss,
-                                fontSize: `${effectiveNotesPt}pt`,
-                                lineHeight: 1.3,
-                                color: '#0F172A',
-                                backgroundColor: '#FFFFFF',
-                                overflow: 'hidden',
-                              }}
-                            >
-                              <div
-                                style={{
-                                  width: '100%',
-                                  maxHeight: `${Math.max(8, totalBodyHeightMm - 1)}mm`,
-                                  overflow: 'hidden',
-                                  whiteSpace: 'pre-wrap',
-                                  overflowWrap: 'anywhere',
-                                  wordBreak: 'break-word',
-                                }}
-                              >
-                                {mergedNotesText}
+                            {isVert ? (
+                              <div style={verticalHeaderWrapperStyle}>
+                                <span style={verticalHeaderSpanStyle}>{col.label}</span>
                               </div>
-                            </td>
-                          )}
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
+                            ) : (
+                              col.label
+                            )}
+                          </th>
+                        );
+                      })}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {effectiveSubjects.length === 0 ? (
+                      <tr
+                        style={{
+                          height: tableMetrics.fillsFullMiddleZone
+                            ? `${tableMetrics.rowHeightsPercentOfTable[0] ?? 100}%`
+                            : `${tableMetrics.rowHeightsMm[0] ?? 12}mm`,
+                        }}
+                      >
+                        <td
+                          colSpan={tableMetrics.columns.length}
+                          style={{
+                            border: '1px solid #0F172A',
+                            padding: '8px',
+                            textAlign: 'center',
+                            verticalAlign: 'middle',
+                            fontWeight: 700,
+                            fontSize: '8.5pt',
+                            color: '#64748B',
+                          }}
+                        >
+                          لا توجد مواد دراسية مسجلة لهذا الصف في قسم إدارة المواد الدراسية
+                        </td>
+                      </tr>
+                    ) : (
+                      effectiveSubjects.map((sub, idx) => {
+                        const gradeKey =
+                          gradesLoaded && student
+                            ? buildGradeKey(
+                                student.academicYearId || '',
+                                student.classId || '',
+                                student.sectionId || '',
+                                sub.id,
+                                student.id
+                              )
+                            : '';
+                        const gradeRec =
+                          gradesLoaded && student
+                            ? grades
+                              ? grades[gradeKey]
+                              : db.getState()?.grades?.[gradeKey]
+                            : undefined;
+                        const subEval = gradesLoaded ? evaluation?.subjects?.[sub.id] : undefined;
+
+                        const rowMm = tableMetrics.rowHeightsMm[idx] ?? 7;
+                        const defaultBodyPt = rowMm < 5 ? 6.8 : rowMm < 6.2 ? 7.5 : 8.2;
+                        const maxRowSafePt = Math.max(
+                          5.5,
+                          Math.min(16, Math.round(rowMm * 2.1 * 10) / 10)
+                        );
+                        const desiredSubjectPt =
+                          resolveValidFontPt(config.tableConfig?.subjectFontSizePt, 5.5, 16) ??
+                          baseTableFontPt ??
+                          defaultBodyPt;
+                        const desiredGradePt =
+                          resolveValidFontPt(config.tableConfig?.gradeFontSizePt, 5.5, 16) ??
+                          baseTableFontPt ??
+                          defaultBodyPt;
+                        const effectiveSubjectPt = Math.min(desiredSubjectPt, maxRowSafePt);
+                        const effectiveGradePt = Math.min(desiredGradePt, maxRowSafePt);
+
+                        const rowHeightStyle = tableMetrics.fillsFullMiddleZone
+                          ? `${tableMetrics.rowHeightsPercentOfTable[idx]}%`
+                          : `${rowMm}mm`;
+
+                        const cellBoxMaxMm = Math.max(3, Math.round((rowMm - 0.4) * 10) / 10);
+                        const gradeInnerWrapperStyle: React.CSSProperties = {
+                          width: '100%',
+                          maxHeight: `${cellBoxMaxMm}mm`,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          overflow: 'hidden',
+                          whiteSpace: 'normal',
+                          overflowWrap: 'anywhere',
+                          wordBreak: 'break-word',
+                          lineHeight: 1.15,
+                        };
+
+                        return (
+                          <tr key={sub.id} style={{ height: rowHeightStyle }}>
+                            {tableMetrics.columns.map((col) => {
+                              const isSubj = col.dataSource === 'subject';
+                              const cellFont = isSubj ? effectiveSubjectPt : effectiveGradePt;
+                              const cellAlign = col.align || 'center';
+                              const cellBg = col.bgColor || '#FFFFFF';
+                              const cellTextCol = col.textColor || '#0F172A';
+
+                              const cellVal = resolveColumnCellValue(
+                                col.dataSource,
+                                sub,
+                                gradeRec,
+                                mergedNotesText,
+                                gradesLoaded
+                              );
+                              const isNotesCol = col.dataSource === 'notes';
+
+                              if (isNotesCol && idx === 0) {
+                                return (
+                                  <td
+                                    key={col.id}
+                                    rowSpan={effectiveSubjects.length}
+                                    style={{
+                                      border: '1px solid #0F172A',
+                                      padding: '3px',
+                                      textAlign: cellAlign as any,
+                                      verticalAlign: 'middle',
+                                      fontWeight: 700,
+                                      fontFamily: tableFontCss,
+                                      fontSize: `${effectiveNotesPt}pt`,
+                                      lineHeight: 1.3,
+                                      color: cellTextCol,
+                                      backgroundColor: cellBg,
+                                      overflow: 'hidden',
+                                    }}
+                                  >
+                                    <div
+                                      style={{
+                                        width: '100%',
+                                        maxHeight: `${Math.max(8, totalBodyHeightMm - 1)}mm`,
+                                        overflow: 'hidden',
+                                        whiteSpace: 'pre-wrap',
+                                        overflowWrap: 'anywhere',
+                                        wordBreak: 'break-word',
+                                      }}
+                                    >
+                                      {cellVal}
+                                    </div>
+                                  </td>
+                                );
+                              }
+                              if (isNotesCol && idx > 0) {
+                                return null;
+                              }
+
+                              return (
+                                <td
+                                  key={col.id}
+                                  style={{
+                                    border: '1px solid #0F172A',
+                                    padding: '0 2px',
+                                    textAlign: cellAlign as any,
+                                    verticalAlign: 'middle',
+                                    fontWeight: isSubj ? 800 : 600,
+                                    fontFamily: tableFontCss,
+                                    fontVariantNumeric: isSubj ? undefined : 'tabular-nums',
+                                    fontSize: `${cellFont}pt`,
+                                    color: cellTextCol,
+                                    backgroundColor: cellBg,
+                                    overflow: 'hidden',
+                                  }}
+                                >
+                                  <div style={gradeInnerWrapperStyle}>{cellVal}</div>
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
               </table>
               </div>
             </div>
@@ -1649,6 +1548,13 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
             effectiveFrameFillMode === 'transparent';
           const frameEdgeHitThickness = Math.max(10, (el.strokeWidth ?? 2) + 8);
 
+          const isOverflowingBounds =
+            isEditor &&
+            (el.x < -0.1 ||
+              el.y < -0.1 ||
+              el.x + el.width > 100.1 ||
+              el.y + el.height > 100.1);
+
           return (
             <div
               key={el.id}
@@ -1683,7 +1589,9 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
                     ? 'text'
                     : 'move'
                   : 'default',
-                outline: isSelected
+                outline: isOverflowingBounds
+                  ? '2px dashed #E11D48'
+                  : isSelected
                   ? '1.5px solid #2785F5'
                   : isEditor && !isTransparentFrameInEditor
                   ? '1px dashed rgba(148, 163, 184, 0.35)'
@@ -1694,6 +1602,27 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
                 outlineOffset: isTransparentFrameInEditor ? '0px' : '1px',
               }}
             >
+              {isOverflowingBounds && (
+                <div
+                  className="no-print pointer-events-none"
+                  dir="rtl"
+                  style={{
+                    position: 'absolute',
+                    top: '-16px',
+                    right: 0,
+                    backgroundColor: '#E11D48',
+                    color: '#FFFFFF',
+                    fontSize: '9px',
+                    fontWeight: 800,
+                    padding: '1px 5px',
+                    borderRadius: '4px',
+                    whiteSpace: 'nowrap',
+                    zIndex: 1005,
+                  }}
+                >
+                  خارج حدود الورقة
+                </div>
+              )}
               {innerNode}
 
               {/* Slim border edge hit-strips for transparent frames so interior clicks pass through */}

@@ -43,7 +43,7 @@ export const SetupWizard: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F4F6FA] dark:bg-[#111C2A] text-[#1E293B] dark:text-[#E2E8F0] flex items-center justify-center p-4 transition-colors duration-200" dir="rtl">
+    <div className="min-h-dvh bg-[#F4F6FA] dark:bg-[#111C2A] text-[#1E293B] dark:text-[#E2E8F0] flex items-center justify-center p-4 transition-colors duration-200" dir="rtl">
       <div className="max-w-md w-full bg-white dark:bg-[#1C2939] rounded-2xl border border-[#DCE3ED] dark:border-[#2D3B4D] shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-500">
         <div className="p-8">
           <div className="flex justify-center mb-6">

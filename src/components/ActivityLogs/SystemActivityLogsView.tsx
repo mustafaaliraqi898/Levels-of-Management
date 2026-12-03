@@ -387,9 +387,9 @@ export const SystemActivityLogsView: React.FC<SystemActivityLogsViewProps> = ({
           )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3">
           {/* Search */}
-          <div className="lg:col-span-2">
+          <div className="sm:col-span-2 lg:col-span-2 xl:col-span-2">
             <label className="block text-[11px] font-bold text-[#64748B] dark:text-[#94A3B8] mb-1">
               بحث بالاسم أو الوصف أو المادة
             </label>
@@ -442,7 +442,7 @@ export const SystemActivityLogsView: React.FC<SystemActivityLogsViewProps> = ({
           </div>
 
           {/* Section Filter */}
-          <div>
+          <div className="lg:col-span-2 xl:col-span-1">
             <label className="block text-[11px] font-bold text-[#64748B] dark:text-[#94A3B8] mb-1">
               القسم
             </label>
@@ -461,7 +461,7 @@ export const SystemActivityLogsView: React.FC<SystemActivityLogsViewProps> = ({
           </div>
 
           {/* Date Range */}
-          <div className="grid grid-cols-2 gap-2">
+          <div className="sm:col-span-2 lg:col-span-2 xl:col-span-2 grid grid-cols-2 gap-2">
             <div>
               <label className="block text-[11px] font-bold text-[#64748B] dark:text-[#94A3B8] mb-1">
                 من تاريخ

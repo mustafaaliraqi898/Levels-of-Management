@@ -571,7 +571,7 @@ export const SubjectsManagement: React.FC<SubjectsManagementProps> = ({
       {/* Edit Subject Modal */}
       {editingSubject && (
         <div className="fixed inset-0 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] p-6 max-w-md w-full shadow-2xl animate-scale-up text-[#1E293B] dark:text-[#E2E8F0]">
+          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] p-6 max-w-md w-full max-h-[92dvh] overflow-y-auto shadow-2xl animate-scale-up text-[#1E293B] dark:text-[#E2E8F0]">
             <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
               <h3 className="font-bold text-base text-[#1E293B] dark:text-[#E2E8F0] flex items-center gap-2">
                 <Edit3 className="w-5 h-5 text-[#3156C9] dark:text-[#60A5FA]" />
@@ -647,7 +647,7 @@ export const SubjectsManagement: React.FC<SubjectsManagementProps> = ({
       {/* Delete Subject Confirmation Modal */}
       {deletingSubject && (
         <div className="fixed inset-0 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] p-6 max-w-md w-full shadow-2xl animate-scale-up text-[#1E293B] dark:text-[#E2E8F0]">
+          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] p-6 max-w-md w-full max-h-[92dvh] overflow-y-auto shadow-2xl animate-scale-up text-[#1E293B] dark:text-[#E2E8F0]">
             <div className="flex items-center gap-3 mb-4">
               <div className="w-10 h-10 rounded-full bg-[#E35D6A]/10 dark:bg-[#E35D6A]/15 border border-[#E35D6A]/30 text-[#C83D4B] dark:text-[#E35D6A] flex items-center justify-center shrink-0">
                 <AlertTriangle className="w-5 h-5" />

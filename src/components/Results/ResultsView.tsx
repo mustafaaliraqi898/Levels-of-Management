@@ -882,7 +882,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
       </div>
 
       {/* Summary KPI Cards for the chosen Grade Type */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 no-print">
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3 no-print">
         <div className="min-h-[88px] rounded-2xl border border-blue-200 dark:border-blue-900/70 bg-gradient-to-br from-blue-50 to-blue-100/70 dark:from-blue-950/45 dark:to-blue-900/20 p-3.5 flex flex-col justify-between shadow-sm app-card-surface">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-blue-800 dark:text-blue-300">إجمالي طلاب الشعبة</span>
@@ -939,7 +939,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
       {/* Top 5 Honors Cards for this Selected Grade Type */}
       {topStudents.length > 0 && (
         <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[14px] p-5 shadow-xs no-print app-card-surface">
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div className="flex items-center gap-2">
               <Award className="w-5 h-5 text-[#3156C9] dark:text-[#60A5FA]" />
               <h3 className="font-bold text-base text-[#1E293B] dark:text-[#E2E8F0]">
@@ -951,7 +951,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
             </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
             {topStudents.slice(0, 5).map((rankItem, idx) => (
               <div
                 key={rankItem.student.id}

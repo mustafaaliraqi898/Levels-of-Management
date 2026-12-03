@@ -98,32 +98,32 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   return (
-    <header className="no-print h-16 bg-white/95 dark:bg-[#1C2939]/95 backdrop-blur-md border-b border-[#DCE3ED] dark:border-[#2D3B4D] px-4 md:px-8 flex items-center justify-between sticky top-0 z-30 transition-colors duration-200">
+    <header className="no-print h-16 bg-white/95 dark:bg-[#1C2939]/95 backdrop-blur-md border-b border-[#DCE3ED] dark:border-[#2D3B4D] px-4 lg:px-6 xl:px-8 flex items-center justify-between gap-2 sticky top-0 z-30 transition-colors duration-200">
       {/* Right side: Mobile Menu Button & Title */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2.5 lg:gap-3 min-w-0 flex-1">
         <button
           type="button"
           onClick={onToggleMobileMenu}
-          className="p-2 rounded-lg bg-[#EDF1F7] dark:bg-[#26364B] text-[#64748B] dark:text-[#A8B5C7] md:hidden hover:text-[#1E293B] dark:hover:text-[#E2E8F0] border border-[#DCE3ED] dark:border-[#2D3B4D] cursor-pointer"
+          className="p-2 rounded-lg bg-[#EDF1F7] dark:bg-[#26364B] text-[#64748B] dark:text-[#A8B5C7] md:hidden hover:text-[#1E293B] dark:hover:text-[#E2E8F0] border border-[#DCE3ED] dark:border-[#2D3B4D] cursor-pointer shrink-0"
           aria-label="القائمة الجانبية"
         >
           <Menu className="w-5 h-5" />
         </button>
 
-        <div className="flex flex-col">
-          <span className="text-xs text-[#64748B] dark:text-[#A8B5C7] hidden sm:block">
+        <div className="flex flex-col min-w-0">
+          <span className="text-xs text-[#64748B] dark:text-[#A8B5C7] hidden sm:block truncate">
             {settings.schoolName}
           </span>
-          <h2 className="text-sm md:text-base font-black text-[#1E293B] dark:text-[#E2E8F0]">
+          <h2 className="text-sm md:text-base font-black text-[#1E293B] dark:text-[#E2E8F0] truncate">
             {tabTitles[activeTab]}
           </h2>
         </div>
       </div>
 
       {/* Left side: System status & quick actions */}
-      <div className="flex items-center gap-2.5 sm:gap-3.5">
+      <div className="flex items-center gap-2 xl:gap-3 shrink-0">
         {/* Offline Badge */}
-        <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#10B981]/10 border border-[#10B981]/25 text-[11px] text-[#059669] dark:text-[#10B981] font-bold">
+        <div className="hidden xl:flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#10B981]/10 border border-[#10B981]/25 text-[11px] text-[#059669] dark:text-[#10B981] font-bold whitespace-nowrap">
           <ShieldCheck className="w-3.5 h-3.5 text-[#10B981]" />
           <span>محفوظ محلياً ومؤمن</span>
         </div>
@@ -132,15 +132,15 @@ export const Header: React.FC<HeaderProps> = ({
         <button
           type="button"
           onClick={handleQuickBackup}
-          className="px-3 py-1.5 rounded-[10px] bg-[#EDF1F7] dark:bg-[#26364B] hover:border-[#2785F5] text-[#1E293B] dark:text-[#E2E8F0] border border-[#DCE3ED] dark:border-[#2D3B4D] text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
+          className="px-2.5 xl:px-3 py-1.5 rounded-[10px] bg-[#EDF1F7] dark:bg-[#26364B] hover:border-[#2785F5] text-[#1E293B] dark:text-[#E2E8F0] border border-[#DCE3ED] dark:border-[#2D3B4D] text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
           title="تنزيل نسخة احتياطية سريعة لملف JSON"
         >
           <Download className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#60A5FA]" />
-          <span className="hidden sm:inline">حفظ نسخة احتياطية</span>
+          <span className="hidden xl:inline whitespace-nowrap">حفظ نسخة احتياطية</span>
         </button>
 
         {/* Live Clock */}
-        <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-[10px] bg-[#F4F6FA] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] text-xs font-mono tabular-nums text-[#64748B] dark:text-[#A8B5C7]">
+        <div className="hidden xl:flex items-center gap-1.5 px-2.5 py-1.5 rounded-[10px] bg-[#F4F6FA] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] text-xs font-mono tabular-nums text-[#64748B] dark:text-[#A8B5C7]">
           <Clock className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#60A5FA]" />
           <span>{timeStr}</span>
         </div>
@@ -182,15 +182,15 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={onOpenAccountSettings}
-              className="flex items-center gap-2 px-2.5 py-1.5 rounded-[10px] border border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#EDF1F7] dark:bg-[#26364B] hover:border-[#2785F5] text-[#1E293B] dark:text-[#E2E8F0] transition-colors cursor-pointer text-xs font-bold"
+              className="flex items-center gap-2 px-2 xl:px-2.5 py-1.5 rounded-[10px] border border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#EDF1F7] dark:bg-[#26364B] hover:border-[#2785F5] text-[#1E293B] dark:text-[#E2E8F0] transition-colors cursor-pointer text-xs font-bold"
               title="إعدادات الحساب وتغيير كلمة المرور"
             >
               <div className="w-5 h-5 rounded-md flex items-center justify-center font-bold text-[10px] bg-[#3156C9]/12 dark:bg-[#60A5FA]/15 text-[#3156C9] dark:text-[#60A5FA]">
                 <User className="w-3.5 h-3.5" />
               </div>
-              <span className="hidden sm:inline max-w-[100px] truncate">{currentUser.username}</span>
+              <span className="hidden sm:inline max-w-[90px] xl:max-w-[110px] truncate">{currentUser.username}</span>
               <span
-                className={`text-[10px] px-1.5 py-0.5 rounded font-bold hidden md:inline border ${
+                className={`text-[10px] px-1.5 py-0.5 rounded font-bold hidden xl:inline border whitespace-nowrap ${
                   currentUser.role === 'admin'
                     ? 'bg-[#3156C9]/10 dark:bg-[#60A5FA]/15 text-[#3156C9] dark:text-[#60A5FA] border-[#3156C9]/25 dark:border-[#60A5FA]/30'
                     : 'bg-[#A78BFA]/15 text-[#7C3AED] dark:text-[#A78BFA] border-[#A78BFA]/30'

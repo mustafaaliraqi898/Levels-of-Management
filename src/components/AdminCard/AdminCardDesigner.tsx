@@ -17,8 +17,10 @@ import {
   StudentCardZone,
   StudentComprehensiveEvaluation,
   Subject,
+  StudentCardColumnDataSource,
+  StudentCardDynamicColumn,
 } from '../../types';
-import { db } from '../../services/storage';
+import { db, DEFAULT_STUDENT_CARD_COLUMNS } from '../../services/storage';
 import { getPaperDimensionsMm } from '../../services/printService';
 import {
   buildElementFontFamilyCss,
@@ -39,6 +41,7 @@ import {
   STUDENT_CARD_TABLE_COLUMNS,
   StudentCardCanvas,
   buildGradientCss,
+  detectCardDesignOverflow,
   getDefaultColumnWidthsForPaper,
   resolveCardZoneHeights,
   resolveStudentCardDesignMargins,
@@ -46,6 +49,8 @@ import {
   resolveStudentCardTableMetrics,
   resolveTextWithDynamicTokens,
 } from '../Reports/StudentCardCanvas';
+import { usePaperAutoFit } from '../../hooks/usePaperAutoFit';
+import { computeScaledPaperBox } from '../../utils/paperScale';
 import {
   Save,
   RotateCcw,
@@ -87,6 +92,7 @@ import {
   ClipboardCheck,
   Users,
   Frame,
+  Maximize2,
 } from 'lucide-react';
 
 interface AdminCardDesignerProps {
@@ -98,6 +104,8 @@ interface AdminCardDesignerProps {
   settings: AppSettings;
   paperSize: PaperSize;
   orientation: 'portrait' | 'landscape';
+  onPaperSizeChange?: (size: PaperSize) => void;
+  onOrientationChange?: (orientation: 'portrait' | 'landscape') => void;
   onSaved?: (config: StudentCardTemplateConfig) => void;
   onLiveConfigChange?: (config: StudentCardTemplateConfig) => void;
   onOpenPrintPreview?: () => void;
@@ -640,6 +648,8 @@ export const AdminCardDesigner: React.FC<AdminCardDesignerProps> = ({
   settings,
   paperSize,
   orientation,
+  onPaperSizeChange,
+  onOrientationChange,
   onSaved,
   onLiveConfigChange,
   onOpenPrintPreview,
@@ -678,7 +688,28 @@ export const AdminCardDesigner: React.FC<AdminCardDesignerProps> = ({
     () => initialConfig?.elements?.[0]?.id || null
   );
   const [insertionZone, setInsertionZone] = useState<StudentCardZone>('header');
-  const [zoom, setZoom] = useState<number>(1);
+  const dims = getPaperDimensionsMm(paperSize, orientation === 'landscape');
+  const {
+    viewportRef: paperViewportRef,
+    fitMode,
+    activeScale,
+    zoomPercent,
+    zoomIn,
+    zoomOut,
+    fitToScreen,
+  } = usePaperAutoFit({
+    paperWidthMm: dims.widthMm,
+    paperHeightMm: dims.heightMm,
+    extraPaddingX: 20,
+    extraPaddingY: 20,
+    minScale: 0.25,
+    maxScale: 2,
+    allowUpscale: false,
+  });
+  const scaledPaperBox = useMemo(
+    () => computeScaledPaperBox(dims.widthMm, dims.heightMm, activeScale),
+    [dims.widthMm, dims.heightMm, activeScale]
+  );
   const [showMiddleGuide, setShowMiddleGuide] = useState<boolean>(true);
   const [showCenterSnapX, setShowCenterSnapX] = useState<boolean>(false);
 
@@ -1840,10 +1871,19 @@ export const AdminCardDesigner: React.FC<AdminCardDesignerProps> = ({
     setTimeout(() => setStatusFeedback(null), 6500);
   };
 
-  const dims = getPaperDimensionsMm(paperSize, orientation === 'landscape');
   const designMargins = useMemo(() => resolveStudentCardDesignMargins(config), [config]);
   const designAreaWidthMm = Math.max(20, dims.widthMm - designMargins.left - designMargins.right);
   const designAreaHeightMm = Math.max(20, dims.heightMm - designMargins.top - designMargins.bottom);
+  const designOverflowReport = useMemo(
+    () =>
+      detectCardDesignOverflow(
+        config,
+        paperSize,
+        orientation,
+        effectiveDesignerSubjects.map((s) => s.id)
+      ),
+    [config, paperSize, orientation, effectiveDesignerSubjects]
+  );
 
   return (
     <div className="no-print flex flex-col gap-4 w-full" dir="rtl">
@@ -1861,13 +1901,57 @@ export const AdminCardDesigner: React.FC<AdminCardDesignerProps> = ({
             </button>
           )}
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-base font-black text-[#1E293B] dark:text-[#E2E8F0]">
                 محرر تصميم بطاقة درجات الإدارة الحر
               </h2>
               <span className="px-2 py-0.5 rounded-md bg-[#C5A15A]/15 text-[#8C6B2D] dark:text-[#E5C784] border border-[#C5A15A]/40 text-[11px] font-bold">
                 {dims.spec.label} — {orientation === 'landscape' ? 'أفقي' : 'عمودي'}
               </span>
+              {onPaperSizeChange && (
+                <div className="flex items-center gap-0.5 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg p-0.5">
+                  {(['A5', 'A4'] as PaperSize[]).map((size) => (
+                    <button
+                      key={size}
+                      type="button"
+                      onClick={() => onPaperSizeChange(size)}
+                      className={`px-2 py-0.5 rounded-md text-[11px] font-bold cursor-pointer transition-colors ${
+                        paperSize === size
+                          ? 'bg-[#3156C9] text-white'
+                          : 'text-[#64748B] dark:text-[#A8B5C7] hover:text-[#1E293B] dark:hover:text-[#E2E8F0]'
+                      }`}
+                    >
+                      {size}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {onOrientationChange && (
+                <div className="flex items-center gap-0.5 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => onOrientationChange('portrait')}
+                    className={`px-2 py-0.5 rounded-md text-[11px] font-bold cursor-pointer transition-colors ${
+                      orientation === 'portrait'
+                        ? 'bg-[#3156C9] text-white'
+                        : 'text-[#64748B] dark:text-[#A8B5C7] hover:text-[#1E293B] dark:hover:text-[#E2E8F0]'
+                    }`}
+                  >
+                    عمودي
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onOrientationChange('landscape')}
+                    className={`px-2 py-0.5 rounded-md text-[11px] font-bold cursor-pointer transition-colors ${
+                      orientation === 'landscape'
+                        ? 'bg-[#3156C9] text-white'
+                        : 'text-[#64748B] dark:text-[#A8B5C7] hover:text-[#1E293B] dark:hover:text-[#E2E8F0]'
+                    }`}
+                  >
+                    أفقي
+                  </button>
+                </div>
+              )}
               {hasUnsavedChanges && (
                 <span className="px-2 py-0.5 rounded-md bg-[#D69B42]/15 text-[#B45309] dark:text-[#FBBF24] text-[11px] font-bold">
                   تغييرات غير محفوظة
@@ -1904,31 +1988,44 @@ export const AdminCardDesigner: React.FC<AdminCardDesignerProps> = ({
             </button>
           </div>
 
-          {/* Zoom Controls */}
+          {/* Zoom & Auto-Fit Controls */}
           <div className="flex items-center gap-1 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[10px] p-1">
             <button
               type="button"
-              onClick={() => setZoom((z) => Math.max(0.6, Math.round((z - 0.1) * 10) / 10))}
-              className="p-1.5 rounded-lg text-[#475569] dark:text-[#A8B5C7] hover:bg-[#EDF1F7] dark:hover:bg-[#26364B] cursor-pointer"
-              title="تصغير مساحة التصميم"
+              onClick={zoomOut}
+              disabled={activeScale <= 0.25}
+              className="p-1.5 rounded-lg text-[#475569] dark:text-[#A8B5C7] hover:bg-[#EDF1F7] dark:hover:bg-[#26364B] disabled:opacity-35 cursor-pointer"
+              title="تصغير معاينة الورقة"
             >
               <ZoomOut className="w-4 h-4" />
             </button>
+            <span
+              className="px-2 text-[11px] font-mono tabular-nums font-bold text-[#1E293B] dark:text-[#E2E8F0] min-w-[44px] text-center"
+              title={fitMode === 'auto' ? 'مقياس الملاءمة التلقائية' : 'مقياس عرض يدوي'}
+            >
+              {zoomPercent}%
+            </span>
             <button
               type="button"
-              onClick={() => setZoom(1)}
-              className="px-2 text-[11px] font-mono font-bold text-[#1E293B] dark:text-[#E2E8F0] cursor-pointer"
-              title="إعادة الحجم إلى 100%"
+              onClick={zoomIn}
+              disabled={activeScale >= 2}
+              className="p-1.5 rounded-lg text-[#475569] dark:text-[#A8B5C7] hover:bg-[#EDF1F7] dark:hover:bg-[#26364B] disabled:opacity-35 cursor-pointer"
+              title="تكبير معاينة الورقة"
             >
-              {Math.round(zoom * 100)}%
+              <ZoomIn className="w-4 h-4" />
             </button>
             <button
               type="button"
-              onClick={() => setZoom((z) => Math.min(1.5, Math.round((z + 0.1) * 10) / 10))}
-              className="p-1.5 rounded-lg text-[#475569] dark:text-[#A8B5C7] hover:bg-[#EDF1F7] dark:hover:bg-[#26364B] cursor-pointer"
-              title="تكبير مساحة التصميم"
+              onClick={fitToScreen}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors ${
+                fitMode === 'auto'
+                  ? 'bg-[#3156C9] text-white shadow-xs'
+                  : 'bg-white dark:bg-[#1C2939] text-[#3156C9] dark:text-[#60A5FA] border border-[#3156C9]/30 hover:bg-[#3156C9]/10'
+              }`}
+              title="ضبط الورقة تلقائياً لتظهر كاملة داخل مساحة المعاينة"
             >
-              <ZoomIn className="w-4 h-4" />
+              <Maximize2 className="w-3.5 h-3.5" />
+              <span>ملاءمة الورقة</span>
             </button>
           </div>
 
@@ -2741,14 +2838,14 @@ export const AdminCardDesigner: React.FC<AdminCardDesignerProps> = ({
                     </div>
                   </div>
 
-                  {/* Section 1: أبعاد الأعمدة */}
+                  {/* Section 1: محرر أعمدة الجدول الديناميكي */}
                   <div className="rounded-lg border border-[#DCE3ED] dark:border-[#2D3B4D] overflow-hidden">
                     <button
                       type="button"
                       onClick={() => setTableColsSectionOpen((v) => !v)}
                       className="w-full px-2.5 py-2 bg-[#F8FAFC] dark:bg-[#202E40] flex items-center justify-between text-xs font-black text-[#1E293B] dark:text-[#E2E8F0] cursor-pointer"
                     >
-                      <span>أبعاد الأعمدة (مم)</span>
+                      <span>إدارة أعمدة الجدول الديناميكي ({tableMetrics.columns.length})</span>
                       <div className="flex items-center gap-1.5">
                         <span className="text-[10px] font-mono font-bold text-[#64748B]">
                           {tableMetrics.totalRequestedWidthMm} / {tableMetrics.availableWidthMm} مم
@@ -2762,108 +2859,229 @@ export const AdminCardDesigner: React.FC<AdminCardDesignerProps> = ({
                     </button>
 
                     {tableColsSectionOpen && (
-                      <div className="p-2.5 flex flex-col gap-2">
+                      <div className="p-2.5 flex flex-col gap-2.5">
                         <div className="flex flex-wrap items-center justify-between gap-1.5 pb-1.5 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
                           <span className="text-[10px] font-bold text-[#64748B] dark:text-[#A8B5C7]">
-                            العرض المتاح للورقة: {tableMetrics.availableWidthMm} مم
+                            أضف أعمدة، خصص العناوين، الأبعاد، واتجاه العناوين
                           </span>
                           <div className="flex items-center gap-1">
                             <button
                               type="button"
                               onClick={() => {
-                                const defaults = getDefaultColumnWidthsForPaper(paperSize, orientation);
                                 updateTableConfig((prev) => ({
                                   ...prev,
-                                  columnWidthsMm: defaults,
+                                  columns: JSON.parse(JSON.stringify(DEFAULT_STUDENT_CARD_COLUMNS)),
                                 }));
                               }}
-                              className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#26364B] text-[#1E293B] dark:text-[#E2E8F0] cursor-pointer"
-                              title="ضبط عروض الأعمدة تلقائياً بما يتناسب مع الورقة الحالية"
-                            >
-                              موازنة تلقائية
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                updateTableConfig((prev) => ({
-                                  ...prev,
-                                  columnWidthsMm: undefined,
-                                }))
-                              }
                               className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
                             >
-                              افتراضي
+                              إعادة تعيين الافتراضي
                             </button>
                           </div>
                         </div>
 
                         {tableMetrics.isWidthOverflowScaled && (
                           <div className="px-2 py-1.5 rounded-md bg-amber-50 dark:bg-amber-900/20 border border-amber-300 dark:border-amber-700 text-[10px] font-bold text-amber-800 dark:text-amber-200">
-                            مجموع العروض ({tableMetrics.totalRequestedWidthMm} مم) يتجاوز عرض الورقة ({tableMetrics.availableWidthMm} مم) — يتم التناسب تلقائياً لعدم تجاوز الحدود.
+                            مجموع عروض الأعمدة ({tableMetrics.totalRequestedWidthMm} مم) يتجاوز العرض المتاح ({tableMetrics.availableWidthMm} مم) — يتم التناسب تلقائياً.
                           </div>
                         )}
 
-                        <div className="flex flex-col gap-2">
-                          {STUDENT_CARD_TABLE_COLUMNS.map((col) => {
-                            const valMm = tableMetrics.requestedColumnWidthsMm[col.key];
+                        <div className="flex flex-col gap-2.5">
+                          {tableMetrics.columns.map((col, index) => {
                             return (
-                              <div key={col.key} className="flex flex-col gap-1">
+                              <div
+                                key={col.id}
+                                className="p-2 rounded-md border border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#F8FAFC] dark:bg-[#202E40] flex flex-col gap-2"
+                              >
                                 <div className="flex items-center justify-between gap-2">
-                                  <span className="text-[11px] font-bold text-[#334155] dark:text-[#CBD5E1]">
-                                    {col.label}
-                                  </span>
-                                  <div className="flex items-center gap-1">
+                                  <div className="flex items-center gap-1.5 flex-1">
+                                    <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300">
+                                      #{index + 1}
+                                    </span>
                                     <input
-                                      type="number"
-                                      min={col.minMm}
-                                      max={col.maxMm}
-                                      step={0.5}
-                                      value={valMm}
+                                      type="text"
+                                      value={col.label}
                                       onChange={(e) => {
-                                        const parsed = parseFloat(e.target.value);
-                                        if (!Number.isFinite(parsed)) return;
-                                        const clamped = Math.max(col.minMm, Math.min(col.maxMm, parsed));
-                                        updateTableConfig((prev) => ({
-                                          ...prev,
-                                          columnWidthsMm: {
-                                            ...(prev.columnWidthsMm || {}),
-                                            [col.key]: Math.round(clamped * 10) / 10,
-                                          },
-                                        }));
+                                        const val = e.target.value;
+                                        const nextCols = [...tableMetrics.columns];
+                                        nextCols[index] = { ...col, label: val };
+                                        updateTableConfig((prev) => ({ ...prev, columns: nextCols }));
                                       }}
-                                      className="w-14 h-6 px-1 text-[11px] font-mono font-bold text-center bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded"
+                                      className="flex-1 h-7 px-2 text-xs font-bold bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded text-[#1E293B] dark:text-white"
+                                      placeholder="عنوان العمود"
                                     />
-                                    <span className="text-[10px] text-[#64748B]">مم</span>
+                                  </div>
+                                  <div className="flex items-center gap-1">
+                                    <button
+                                      type="button"
+                                      disabled={index === 0}
+                                      onClick={() => {
+                                        if (index === 0) return;
+                                        const nextCols = [...tableMetrics.columns];
+                                        const temp = nextCols[index];
+                                        nextCols[index] = nextCols[index - 1];
+                                        nextCols[index - 1] = temp;
+                                        updateTableConfig((prev) => ({ ...prev, columns: nextCols }));
+                                      }}
+                                      className="w-6 h-6 flex items-center justify-center rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 disabled:opacity-40 cursor-pointer"
+                                      title="تحريك للأعلى"
+                                    >
+                                      <ArrowUp className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={index === tableMetrics.columns.length - 1}
+                                      onClick={() => {
+                                        if (index === tableMetrics.columns.length - 1) return;
+                                        const nextCols = [...tableMetrics.columns];
+                                        const temp = nextCols[index];
+                                        nextCols[index] = nextCols[index + 1];
+                                        nextCols[index + 1] = temp;
+                                        updateTableConfig((prev) => ({ ...prev, columns: nextCols }));
+                                      }}
+                                      className="w-6 h-6 flex items-center justify-center rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 disabled:opacity-40 cursor-pointer"
+                                      title="تحريك للأسفل"
+                                    >
+                                      <ArrowDown className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={tableMetrics.columns.length <= 1}
+                                      onClick={() => {
+                                        if (tableMetrics.columns.length <= 1) return;
+                                        const nextCols = tableMetrics.columns.filter((_, i) => i !== index);
+                                        updateTableConfig((prev) => ({ ...prev, columns: nextCols }));
+                                      }}
+                                      className="w-6 h-6 flex items-center justify-center rounded bg-rose-100 hover:bg-rose-200 dark:bg-rose-950 text-rose-700 dark:text-rose-300 disabled:opacity-40 cursor-pointer"
+                                      title="حذف العمود"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
                                   </div>
                                 </div>
-                                <input
-                                  type="range"
-                                  min={col.minMm}
-                                  max={col.maxMm}
-                                  step={0.5}
-                                  value={valMm}
-                                  onMouseDown={beginTableSliderDrag}
-                                  onMouseUp={endTableSliderDrag}
-                                  onTouchStart={beginTableSliderDrag}
-                                  onTouchEnd={endTableSliderDrag}
-                                  onChange={(e) => {
-                                    const parsed = parseFloat(e.target.value);
-                                    updateTableConfig(
-                                      (prev) => ({
-                                        ...prev,
-                                        columnWidthsMm: {
-                                          ...(prev.columnWidthsMm || {}),
-                                          [col.key]: parsed,
-                                        },
-                                      }),
-                                      false
-                                    );
-                                  }}
-                                  className="w-full accent-[#3156C9] cursor-pointer h-1.5"
-                                />
+
+                                <div className="grid grid-cols-2 gap-2 pt-1 border-t border-[#DCE3ED]/60 dark:border-[#2D3B4D]/60 text-[11px]">
+                                  <div className="flex flex-col gap-1">
+                                    <span className="text-[10px] text-[#64748B]">مصدر البيانات</span>
+                                    <select
+                                      value={col.dataSource}
+                                      onChange={(e) => {
+                                        const ds = e.target.value as StudentCardColumnDataSource;
+                                        const nextCols = [...tableMetrics.columns];
+                                        nextCols[index] = { ...col, dataSource: ds };
+                                        updateTableConfig((prev) => ({ ...prev, columns: nextCols }));
+                                      }}
+                                      className="h-7 px-1.5 text-[11px] font-bold bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded text-[#1E293B] dark:text-white"
+                                    >
+                                      <option value="subject">المواد الدراسية</option>
+                                      <option value="term1">معدل الفصل الأول</option>
+                                      <option value="midterm">درجة نصف السنة</option>
+                                      <option value="term2">معدل الفصل الثاني</option>
+                                      <option value="yearly">معدل السعي السنوي</option>
+                                      <option value="finalExam">درجة الامتحان النهائي</option>
+                                      <option value="final">الدرجة النهائية</option>
+                                      <option value="makeup">درجة الإكمال</option>
+                                      <option value="finalAfterMakeup">النهائية بعد الإكمال</option>
+                                      <option value="result">النتيجة النهائية</option>
+                                      <option value="notes">الملاحظات</option>
+                                    </select>
+                                  </div>
+
+                                  <div className="flex flex-col gap-1">
+                                    <span className="text-[10px] text-[#64748B]">العرض (مم): {col.widthMm} مم</span>
+                                    <div className="flex items-center gap-1">
+                                      <input
+                                        type="range"
+                                        min={6}
+                                        max={70}
+                                        step={0.5}
+                                        value={col.widthMm}
+                                        onChange={(e) => {
+                                          const parsed = parseFloat(e.target.value);
+                                          if (!Number.isFinite(parsed)) return;
+                                          const nextCols = [...tableMetrics.columns];
+                                          nextCols[index] = { ...col, widthMm: parsed };
+                                          updateTableConfig((prev) => ({ ...prev, columns: nextCols }));
+                                        }}
+                                        className="flex-1 accent-[#3156C9] cursor-pointer h-1.5"
+                                      />
+                                      <input
+                                        type="number"
+                                        min={6}
+                                        max={70}
+                                        step={0.5}
+                                        value={col.widthMm}
+                                        onChange={(e) => {
+                                          const parsed = parseFloat(e.target.value);
+                                          if (!Number.isFinite(parsed)) return;
+                                          const nextCols = [...tableMetrics.columns];
+                                          nextCols[index] = { ...col, widthMm: Math.max(6, Math.min(70, parsed)) };
+                                          updateTableConfig((prev) => ({ ...prev, columns: nextCols }));
+                                        }}
+                                        className="w-12 h-7 px-1 text-[11px] font-mono font-bold text-center bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded"
+                                      />
+                                    </div>
+                                  </div>
+
+                                  <div className="flex items-center justify-between col-span-2 pt-1">
+                                    <label className="flex items-center gap-1.5 cursor-pointer text-[11px] text-[#475569] dark:text-[#CBD5E1]">
+                                      <input
+                                        type="checkbox"
+                                        checked={col.isVerticalHeader === true}
+                                        onChange={(e) => {
+                                          const checked = e.target.checked;
+                                          const nextCols = [...tableMetrics.columns];
+                                          nextCols[index] = { ...col, isVerticalHeader: checked };
+                                          updateTableConfig((prev) => ({ ...prev, columns: nextCols }));
+                                        }}
+                                        className="w-3.5 h-3.5 accent-[#3156C9]"
+                                      />
+                                      <span>عنوان عمودي (مائل)</span>
+                                    </label>
+
+                                    <div className="flex items-center gap-1">
+                                      <span className="text-[10px] text-[#64748B]">المحاذاة:</span>
+                                      <select
+                                        value={col.align || 'center'}
+                                        onChange={(e) => {
+                                          const alg = e.target.value as 'right' | 'center' | 'left';
+                                          const nextCols = [...tableMetrics.columns];
+                                          nextCols[index] = { ...col, align: alg };
+                                          updateTableConfig((prev) => ({ ...prev, columns: nextCols }));
+                                        }}
+                                        className="h-6 px-1 text-[10px] font-bold bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded"
+                                      >
+                                        <option value="right">يمين</option>
+                                        <option value="center">وسط</option>
+                                        <option value="left">يسار</option>
+                                      </select>
+                                    </div>
+                                  </div>
+                                </div>
                               </div>
                             );
                           })}
+
+                          {/* Add Column Button */}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const newCol: StudentCardDynamicColumn = {
+                                id: `col-${Date.now()}`,
+                                dataSource: 'term1',
+                                label: 'عمود جديد',
+                                widthMm: 14,
+                                isVerticalHeader: true,
+                                align: 'center',
+                              };
+                              const nextCols = [...tableMetrics.columns, newCol];
+                              updateTableConfig((prev) => ({ ...prev, columns: nextCols }));
+                            }}
+                            className="w-full py-2 px-3 rounded-lg border-2 border-dashed border-[#3156C9]/40 hover:border-[#3156C9] bg-[#3156C9]/5 text-[#3156C9] dark:text-[#60A5FA] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                          >
+                            <Plus className="w-4 h-4" />
+                            <span>إضافة عمود جديد للجدول</span>
+                          </button>
                         </div>
                       </div>
                     )}
@@ -5297,62 +5515,104 @@ export const AdminCardDesigner: React.FC<AdminCardDesignerProps> = ({
         </div>
 
         {/* Interactive Paper Sheet Canvas (7 cols on xl) */}
-        <div className="xl:col-span-7 bg-[#E2E8F0] dark:bg-[#111C2A] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] p-4 sm:p-6 overflow-auto flex flex-col items-center">
+        <div className="xl:col-span-7 xl:sticky xl:top-3 bg-[#E2E8F0] dark:bg-[#111C2A] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] flex flex-col overflow-hidden h-[72dvh] min-h-[440px] max-h-[820px] xl:h-[calc(100dvh-140px)] xl:min-h-[480px] xl:max-h-[920px]">
+          {/* Paper Dimensions & Scale Status Strip */}
+          <div className="shrink-0 px-3.5 py-2 bg-white/90 dark:bg-[#1C2939]/95 border-b border-[#DCE3ED] dark:border-[#2D3B4D] flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <div className="flex flex-wrap items-center gap-2 font-bold text-[#475569] dark:text-[#A8B5C7]">
+              <span className="text-[#1E293B] dark:text-[#E2E8F0]">
+                مقاس الطباعة الحقيقي: {dims.spec.shortLabel} ({dims.widthMm} × {dims.heightMm} مم — {orientation === 'landscape' ? 'أفقي' : 'عمودي'})
+              </span>
+              <span className="px-2 py-0.5 rounded-md bg-[#3156C9]/10 dark:bg-[#60A5FA]/15 text-[#3156C9] dark:text-[#60A5FA] font-mono tabular-nums">
+                {fitMode === 'auto' ? `ملاءمة تلقائية: ${zoomPercent}%` : `عرض يدوي: ${zoomPercent}%`}
+              </span>
+            </div>
+            {fitMode === 'manual' && (
+              <button
+                type="button"
+                onClick={fitToScreen}
+                className="px-2 py-0.5 rounded-md bg-[#3156C9] hover:bg-[#2749B0] text-white font-bold flex items-center gap-1 cursor-pointer"
+              >
+                <Maximize2 className="w-3 h-3" />
+                <span>ملاءمة الورقة</span>
+              </button>
+            )}
+          </div>
+
+          {/* Boundary Overflow Alert Banner (never alters paper size) */}
+          {designOverflowReport.hasOverflow && (
+            <div className="shrink-0 px-3.5 py-2 bg-rose-50 dark:bg-rose-950/60 border-b border-rose-200 dark:border-rose-800/70 text-[11px] font-bold text-rose-800 dark:text-rose-200 flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+              <span>
+                تنبيه تجاوز حدود الورقة (يبقى المقاس الحقيقي {dims.widthMm} × {dims.heightMm} مم ثابتاً):{' '}
+                {designOverflowReport.reasons.join(' • ')}
+              </span>
+            </div>
+          )}
+
+          {/* Auto-Fit Centered Scrollable Paper Viewport */}
           <div
-            style={{
-              minHeight: `calc(${dims.heightMm}mm * ${zoom} + 16px)`,
-              display: 'flex',
-              justifyContent: 'center',
-              alignItems: 'flex-start',
-              width: '100%',
-            }}
+            ref={paperViewportRef}
+            className="flex-1 min-h-0 w-full overflow-auto p-4 sm:p-6 flex"
+            dir="ltr"
           >
             <div
               style={{
-                width: `${dims.widthMm}mm`,
-                height: `${dims.heightMm}mm`,
-                padding: `${designMargins.top}mm ${designMargins.right}mm ${designMargins.bottom}mm ${designMargins.left}mm`,
-                transform: `scale(${zoom})`,
-                transformOrigin: 'top center',
-                transition: 'transform 0.15s ease-out',
+                width: `${scaledPaperBox.scaledWidthPx}px`,
+                height: `${scaledPaperBox.scaledHeightPx}px`,
+                margin: 'auto',
+                position: 'relative',
                 flexShrink: 0,
               }}
-              className="bg-white text-slate-950 rounded-xs shadow-[0_18px_45px_rgba(15,23,42,0.18)] border border-slate-300 flex flex-col box-border"
-              dir="rtl"
             >
-              <StudentCardCanvas
-                config={config}
-                student={student}
-                academicYearName={academicYearName}
-                className={className}
-                sectionName={sectionName}
-                settings={settings}
-                paperSize={paperSize}
-                orientation={orientation}
-                isEditor={true}
-                selectedElementId={selectedId}
-                showMiddleGuide={showMiddleGuide}
-                showCenterSnapX={showCenterSnapX}
-                canvasRef={canvasRef}
-                onCanvasBackgroundClick={() => setSelectedId(null)}
-                onElementMouseDown={handleElementMouseDown}
-                onResizeMouseDown={handleResizeMouseDown}
-                onZoneDividerMouseDown={handleZoneDividerMouseDown}
-                onInlineTextChange={(elId, newText) => {
-                  setConfig((prev) => ({
-                    ...prev,
-                    elements: (prev.elements || []).map((el) =>
-                      el.id === elId ? { ...el, text: newText } : el
-                    ),
-                  }));
-                  setHasUnsavedChanges(true);
+              <div
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  width: `${dims.widthMm}mm`,
+                  height: `${dims.heightMm}mm`,
+                  padding: `${designMargins.top}mm ${designMargins.right}mm ${designMargins.bottom}mm ${designMargins.left}mm`,
+                  transform: `scale(${activeScale})`,
+                  transformOrigin: 'top left',
+                  transition: 'transform 0.15s ease-out',
                 }}
-                subjects={subjects}
-                grades={grades}
-                evaluation={evaluation}
-                gradesLoaded={effectiveGradesLoaded}
-                finalStatusSummary={finalStatusSummary}
-              />
+                className="bg-white text-slate-950 rounded-xs shadow-[0_18px_45px_rgba(15,23,42,0.18)] border border-slate-300 flex flex-col box-border"
+                dir="rtl"
+              >
+                <StudentCardCanvas
+                  config={config}
+                  student={student}
+                  academicYearName={academicYearName}
+                  className={className}
+                  sectionName={sectionName}
+                  settings={settings}
+                  paperSize={paperSize}
+                  orientation={orientation}
+                  isEditor={true}
+                  selectedElementId={selectedId}
+                  showMiddleGuide={showMiddleGuide}
+                  showCenterSnapX={showCenterSnapX}
+                  canvasRef={canvasRef}
+                  onCanvasBackgroundClick={() => setSelectedId(null)}
+                  onElementMouseDown={handleElementMouseDown}
+                  onResizeMouseDown={handleResizeMouseDown}
+                  onZoneDividerMouseDown={handleZoneDividerMouseDown}
+                  onInlineTextChange={(elId, newText) => {
+                    setConfig((prev) => ({
+                      ...prev,
+                      elements: (prev.elements || []).map((el) =>
+                        el.id === elId ? { ...el, text: newText } : el
+                      ),
+                    }));
+                    setHasUnsavedChanges(true);
+                  }}
+                  subjects={subjects}
+                  grades={grades}
+                  evaluation={evaluation}
+                  gradesLoaded={effectiveGradesLoaded}
+                  finalStatusSummary={finalStatusSummary}
+                />
+              </div>
             </div>
           </div>
         </div>
@@ -5364,8 +5624,8 @@ export const AdminCardDesigner: React.FC<AdminCardDesignerProps> = ({
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4"
           dir="rtl"
         >
-          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] shadow-2xl w-full max-w-lg overflow-hidden">
-            <div className="px-5 py-4 border-b border-[#DCE3ED] dark:border-[#2D3B4D] flex items-center justify-between bg-[#F8FAFC] dark:bg-[#202E40]">
+          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] shadow-2xl w-full max-w-lg max-h-[92dvh] flex flex-col overflow-hidden">
+            <div className="px-5 py-4 border-b border-[#DCE3ED] dark:border-[#2D3B4D] flex items-center justify-between bg-[#F8FAFC] dark:bg-[#202E40] shrink-0">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-600 dark:text-amber-400">
                   <AlertTriangle className="w-5 h-5" />
@@ -5388,7 +5648,7 @@ export const AdminCardDesigner: React.FC<AdminCardDesignerProps> = ({
               </button>
             </div>
 
-            <div className="p-5 flex flex-col gap-3.5 text-xs">
+            <div className="p-5 flex flex-col gap-3.5 text-xs overflow-y-auto flex-1 min-h-0">
               <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700/60 text-amber-900 dark:text-amber-200 font-bold leading-relaxed">
                 سيؤدي استيراد هذا القالب إلى استبدال التصميم الحالي لبطاقة الدرجات (العناصر والأبعاد وتنسيق الجدول) بالتصميم الموجود في الملف. يمكنك دائماً التراجع عبر زر التراجع بعد الاستيراد.
               </div>

@@ -290,7 +290,7 @@ export const MinisterialEligibilityView: React.FC<MinisterialEligibilityViewProp
         <>
           {/* Selection Panel */}
           <section className="relative isolate overflow-hidden rounded-[24px] border border-[#72B9D2] bg-gradient-to-br from-[#F1FBFF] via-[#EAF6FC] to-[#E2F0FA] p-4 shadow-sm dark:border-[#326B83] dark:from-[#142B3D] dark:via-[#153247] dark:to-[#14283D] sm:p-5">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {/* Academic Year */}
               <div className="rounded-xl border border-[#B7D2ED] bg-white/90 p-3 shadow-sm dark:border-[#385B7C] dark:bg-[#1B3550]">
                 <label className="mb-2 flex items-center gap-2 text-xs font-bold text-[#64748B] dark:text-[#A8B5C7]">

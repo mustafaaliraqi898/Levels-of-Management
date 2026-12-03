@@ -71,6 +71,17 @@ export const DEFAULT_CERTIFICATE_CONFIG: CertificateTemplateConfig = {
   },
 };
 
+export const DEFAULT_STUDENT_CARD_COLUMNS = [
+  { id: 'col-subj', dataSource: 'subject' as const, label: 'المادة', widthMm: 28, isVerticalHeader: false, align: 'center' as const },
+  { id: 'col-t1', dataSource: 'term1' as const, label: 'معدل الفصل الأول', widthMm: 13.5, isVerticalHeader: true, align: 'center' as const },
+  { id: 'col-mid', dataSource: 'midterm' as const, label: 'درجة نصف السنة', widthMm: 13.5, isVerticalHeader: true, align: 'center' as const },
+  { id: 'col-t2', dataSource: 'term2' as const, label: 'معدل الفصل الثاني', widthMm: 14, isVerticalHeader: true, align: 'center' as const },
+  { id: 'col-yr', dataSource: 'yearly' as const, label: 'معدل السعي السنوي', widthMm: 14, isVerticalHeader: true, align: 'center' as const },
+  { id: 'col-finEx', dataSource: 'finalExam' as const, label: 'درجة الامتحان النهائي', widthMm: 14, isVerticalHeader: true, align: 'center' as const },
+  { id: 'col-fin', dataSource: 'final' as const, label: 'الدرجة النهائية', widthMm: 13, isVerticalHeader: true, align: 'center' as const },
+  { id: 'col-notes', dataSource: 'notes' as const, label: 'الملاحظات', widthMm: 28, isVerticalHeader: false, align: 'center' as const },
+];
+
 export const DEFAULT_STUDENT_CARD_TEMPLATE: StudentCardTemplateConfig = {
   elements: [],
   designMarginsMm: { top: 0, right: 0, bottom: 0, left: 0 },
@@ -83,6 +94,7 @@ export const DEFAULT_STUDENT_CARD_TEMPLATE: StudentCardTemplateConfig = {
     headerTextWrap: true,
     tableWidthPercent: 100,
     tableHorizontalAlign: 'center',
+    columns: DEFAULT_STUDENT_CARD_COLUMNS,
   },
   version: 1,
 };
@@ -3416,6 +3428,7 @@ export class LocalStorageEngine {
         headerTextWrap: true,
         tableWidthPercent: 100,
         tableHorizontalAlign: 'center',
+        columns: JSON.parse(JSON.stringify(DEFAULT_STUDENT_CARD_COLUMNS)),
       };
     } else {
       if (copy.tableConfig.headerTextWrap === undefined) {
@@ -3433,6 +3446,9 @@ export class LocalStorageEngine {
         copy.tableConfig.tableHorizontalAlign !== 'left'
       ) {
         copy.tableConfig.tableHorizontalAlign = 'center';
+      }
+      if (!Array.isArray(copy.tableConfig.columns) || copy.tableConfig.columns.length === 0) {
+        copy.tableConfig.columns = JSON.parse(JSON.stringify(DEFAULT_STUDENT_CARD_COLUMNS));
       }
     }
     return copy;
@@ -3562,6 +3578,7 @@ export class LocalStorageEngine {
         headerTextWrap: true,
         tableWidthPercent: 100,
         tableHorizontalAlign: 'center',
+        columns: JSON.parse(JSON.stringify(DEFAULT_STUDENT_CARD_COLUMNS)),
       };
     } else {
       if (copy.tableConfig.headerTextWrap === undefined) {
@@ -3579,6 +3596,9 @@ export class LocalStorageEngine {
         copy.tableConfig.tableHorizontalAlign !== 'left'
       ) {
         copy.tableConfig.tableHorizontalAlign = 'center';
+      }
+      if (!Array.isArray(copy.tableConfig.columns) || copy.tableConfig.columns.length === 0) {
+        copy.tableConfig.columns = JSON.parse(JSON.stringify(DEFAULT_STUDENT_CARD_COLUMNS));
       }
     }
     return copy;

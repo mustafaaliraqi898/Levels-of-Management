@@ -217,18 +217,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   return (
     <div className="flex flex-col gap-6 pb-16">
-      <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] p-5 rounded-2xl shadow-sm dark:shadow-xl flex items-center justify-between app-card-surface">
-        <div>
-          <h1 className="text-2xl font-black text-[#1E293B] dark:text-[#E2E8F0] flex items-center gap-2">
-            <Settings className="w-6 h-6 text-[#3156C9] dark:text-[#60A5FA]" />
-            {activeSection === 'home' ? 'إعدادات النظام' : ({ school: 'بيانات المدرسة والهوية', grades: 'إعدادات الدرجات والتقريب', ministerial: 'الضوابط الوزارية والإكمال', users: 'إدارة المستخدمين والصلاحيات', security: 'الأمان ورمز الدخول', email: 'البريد الإلكتروني والاستعادة' } as const)[activeSection]}
-          </h1>
-          {activeSection !== 'home' && (
-            <button type="button" onClick={() => setActiveSection('home')} className="px-4 py-2 rounded-xl bg-[#EDF1F7] dark:bg-[#26364B] hover:bg-[#E2E8F0] dark:hover:bg-[#2D3B4D] border border-[#DCE3ED] dark:border-[#2D3B4D] text-[#3156C9] dark:text-[#60A5FA] text-xs font-bold flex items-center gap-2 shrink-0">
-              <ArrowRight className="w-4 h-4" /> العودة إلى الإعدادات
-            </button>
-          )}
-        </div>
+      <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] p-5 rounded-2xl shadow-sm dark:shadow-xl flex flex-wrap items-center justify-between gap-3 app-card-surface">
+        <h1 className="text-xl sm:text-2xl font-black text-[#1E293B] dark:text-[#E2E8F0] flex items-center gap-2">
+          <Settings className="w-6 h-6 text-[#3156C9] dark:text-[#60A5FA] shrink-0" />
+          <span>{activeSection === 'home' ? 'إعدادات النظام' : ({ school: 'بيانات المدرسة والهوية', grades: 'إعدادات الدرجات والتقريب', ministerial: 'الضوابط الوزارية والإكمال', users: 'إدارة المستخدمين والصلاحيات', security: 'الأمان ورمز الدخول', email: 'البريد الإلكتروني والاستعادة' } as const)[activeSection]}</span>
+        </h1>
+        {activeSection !== 'home' && (
+          <button type="button" onClick={() => setActiveSection('home')} className="px-4 py-2 rounded-xl bg-[#EDF1F7] dark:bg-[#26364B] hover:bg-[#E2E8F0] dark:hover:bg-[#2D3B4D] border border-[#DCE3ED] dark:border-[#2D3B4D] text-[#3156C9] dark:text-[#60A5FA] text-xs font-bold flex items-center gap-2 shrink-0 cursor-pointer">
+            <ArrowRight className="w-4 h-4" /> العودة إلى الإعدادات
+          </button>
+        )}
       </div>
 
       {activeSection === 'home' && (
@@ -685,7 +683,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {/* Access Code Update Modal */}
       {isAccessCodeModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs" dir="rtl">
-          <div className="w-full max-w-md bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] p-6 shadow-2xl text-[#1E293B] dark:text-[#E2E8F0]">
+          <div className="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] p-6 shadow-2xl text-[#1E293B] dark:text-[#E2E8F0]">
             <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
               <div className="flex items-center gap-2.5">
                 <div className="p-2.5 rounded-xl bg-[#3156C9]/10 dark:bg-[#2785F5]/15 text-[#3156C9] dark:text-[#60A5FA] border border-[#3156C9]/25 dark:border-[#2785F5]/30">

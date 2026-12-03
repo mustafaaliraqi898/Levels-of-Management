@@ -179,7 +179,7 @@ export default function App() {
   // Database Error View
   if (dbError) {
     return (
-      <div className="min-h-screen bg-[#F4F6FA] dark:bg-[#111C2A] text-[#1E293B] dark:text-[#E2E8F0] flex items-center justify-center p-6 text-center transition-colors duration-200" dir="rtl">
+      <div className="min-h-dvh bg-[#F4F6FA] dark:bg-[#111C2A] text-[#1E293B] dark:text-[#E2E8F0] flex items-center justify-center p-6 text-center transition-colors duration-200" dir="rtl">
         <div className="max-w-md w-full bg-white dark:bg-[#1C2939] border border-[#E35D6A]/40 p-8 rounded-2xl shadow-xl">
           <div className="w-16 h-16 bg-[#E35D6A]/10 border border-[#E35D6A]/30 rounded-full flex items-center justify-center mx-auto mb-6 text-[#E35D6A] text-2xl font-bold">!</div>
           <h1 className="text-xl font-bold text-[#1E293B] dark:text-[#E2E8F0] mb-4">خطأ في تهيئة قاعدة البيانات</h1>
@@ -198,7 +198,7 @@ export default function App() {
   // Loading state
   if (setupRequired === null) {
     return (
-      <div className="min-h-screen bg-[#F4F6FA] dark:bg-[#111C2A] flex items-center justify-center transition-colors duration-200">
+      <div className="min-h-dvh bg-[#F4F6FA] dark:bg-[#111C2A] flex items-center justify-center transition-colors duration-200">
         <div className="w-10 h-10 border-4 border-[#3156C9] dark:border-[#60A5FA] border-t-transparent rounded-full animate-spin"></div>
       </div>
     );
@@ -226,7 +226,7 @@ export default function App() {
 
   return (
     <div
-      className="min-h-screen bg-[#F4F6FA] dark:bg-[#111C2A] text-[#1E293B] dark:text-[#E2E8F0] flex flex-row-reverse transition-colors duration-200 print:bg-white print:text-black print:block"
+      className="min-h-dvh bg-[#F4F6FA] dark:bg-[#111C2A] text-[#1E293B] dark:text-[#E2E8F0] flex flex-row-reverse transition-colors duration-200 print:bg-white print:text-black print:block"
       dir="rtl"
     >
       {/* Forced Password Change Modal for initial admin login */}
@@ -277,7 +277,7 @@ export default function App() {
       <div
         className={`flex-1 flex flex-col transition-all duration-200 ease-in-out ${
           isSidebarCollapsed ? 'md:mr-20' : 'md:mr-72'
-        } min-h-screen overflow-x-hidden print:m-0 print:p-0 print:w-full print:max-w-none print:overflow-visible`}
+        } min-h-dvh overflow-x-hidden print:m-0 print:p-0 print:w-full print:max-w-none print:overflow-visible`}
       >
         <Header
           activeTab={activeTab}
@@ -296,7 +296,7 @@ export default function App() {
           onLogout={handleLogout}
         />
 
-        <main className="flex-1 p-4 sm:p-6 md:p-8 max-w-7xl w-full mx-auto min-w-0 print:m-0 print:p-0 print:max-w-none print:w-full print:overflow-visible">
+        <main className="flex-1 p-4 sm:p-5 md:p-5 lg:p-6 xl:p-8 max-w-7xl w-full mx-auto min-w-0 print:m-0 print:p-0 print:max-w-none print:w-full print:overflow-visible">
           {activeTab === 'dashboard' && (
             <DashboardView
               academicYears={dbState.academicYears}

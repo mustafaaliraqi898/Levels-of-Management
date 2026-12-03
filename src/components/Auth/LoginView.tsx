@@ -63,7 +63,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
 
   return (
     <div
-      className="min-h-screen w-full flex flex-col justify-between items-center transition-colors duration-200 p-4 sm:p-6 bg-[#F4F6FA] dark:bg-[#111C2A] text-[#1E293B] dark:text-[#E2E8F0]"
+      className="min-h-dvh w-full flex flex-col justify-between items-center transition-colors duration-200 p-4 sm:p-6 bg-[#F4F6FA] dark:bg-[#111C2A] text-[#1E293B] dark:text-[#E2E8F0]"
       dir="rtl"
     >
       {/* Top Bar with Theme Toggle */}
@@ -210,7 +210,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
       {/* Password Recovery Modal */}
       {isRecoveryOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#111C2A]/75 backdrop-blur-sm" dir="rtl">
-          <div className="w-full max-w-md bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl p-6 sm:p-7 shadow-2xl text-[#1E293B] dark:text-[#E2E8F0] relative">
+          <div className="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl p-6 sm:p-7 shadow-2xl text-[#1E293B] dark:text-[#E2E8F0] relative">
             <button
               type="button"
               onClick={() => setIsRecoveryOpen(false)}

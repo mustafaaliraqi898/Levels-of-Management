@@ -995,7 +995,7 @@ export const GeneralExemptionPredictionView: React.FC<
             role="dialog"
             aria-modal="true"
             aria-labelledby="prediction-simulator-title"
-            className="w-full max-w-5xl max-h-[92vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#172235] border border-[#DCE5F2] dark:border-[#2B3B52] shadow-2xl app-card-surface"
+            className="w-full max-w-5xl max-h-[92dvh] overflow-y-auto rounded-2xl bg-white dark:bg-[#172235] border border-[#DCE5F2] dark:border-[#2B3B52] shadow-2xl app-card-surface"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}

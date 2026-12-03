@@ -95,10 +95,10 @@ export const StudentEligibilityDetailModal: React.FC<StudentEligibilityDetailMod
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#111C2A]/70 backdrop-blur-xs p-4 overflow-y-auto select-none">
-      <div className="relative w-full max-w-4xl rounded-2xl bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#111C2A]/70 backdrop-blur-xs p-4 select-none">
+      <div className="relative w-full max-w-4xl max-h-[92dvh] flex flex-col rounded-2xl bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#F8FAFC] dark:bg-[#162231] px-5 py-4">
+        <div className="flex items-center justify-between border-b border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#F8FAFC] dark:bg-[#162231] px-5 py-4 shrink-0">
           <div className="flex items-center gap-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#3156C9] text-white font-black text-sm shadow-sm">
               {student.seatNumber}
@@ -126,7 +126,7 @@ export const StudentEligibilityDetailModal: React.FC<StudentEligibilityDetailMod
         </div>
 
         {/* Content */}
-        <div className="p-5 space-y-5 max-h-[75vh] overflow-y-auto">
+        <div className="p-5 space-y-5 flex-1 min-h-0 overflow-y-auto">
           {actionError && (
             <div className="rounded-xl bg-[#E35D6A]/10 border border-[#E35D6A]/30 p-3 text-xs font-bold text-[#C83D4B] dark:text-[#E35D6A]">
               {actionError}
@@ -363,7 +363,7 @@ export const StudentEligibilityDetailModal: React.FC<StudentEligibilityDetailMod
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end border-t border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#F8FAFC] dark:bg-[#162231] px-5 py-3.5">
+        <div className="flex items-center justify-end border-t border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#F8FAFC] dark:bg-[#162231] px-5 py-3.5 shrink-0">
           <button
             type="button"
             onClick={onClose}

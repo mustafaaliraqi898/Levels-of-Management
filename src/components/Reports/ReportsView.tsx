@@ -31,10 +31,14 @@ import {
 } from 'lucide-react';
 import { SchoolLogo } from '../Common/SchoolLogo';
 import { PrintPreviewModal } from '../Common/PrintPreviewModal';
+import { InlineScaledPaperPreview } from '../Common/InlineScaledPaperPreview';
 import { StudentStatusBadge } from '../Common/StudentStatusBadge';
 import { StudentGradeCard } from './StudentGradeCard';
 import { StudentCardDesigner } from './StudentCardDesigner';
-import { resolveStudentCardDesignMargins } from './StudentCardCanvas';
+import {
+  detectCardDesignOverflow,
+  resolveStudentCardDesignMargins,
+} from './StudentCardCanvas';
 import {
   BatchGradePeriodScope,
   ExportAllStudentCardsModal,
@@ -768,6 +772,24 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
     [studentCardMode, liveDesignerConfig, studentCardTemplate]
   );
 
+  const activeCardOverflowReport = useMemo(
+    () =>
+      detectCardDesignOverflow(
+        studentCardMode === 'designer' ? liveDesignerConfig : studentCardTemplate,
+        studentCardPaperSize,
+        studentCardOrientation,
+        classSubjects.map((s) => s.id)
+      ),
+    [
+      studentCardMode,
+      liveDesignerConfig,
+      studentCardTemplate,
+      studentCardPaperSize,
+      studentCardOrientation,
+      classSubjects,
+    ]
+  );
+
   return (
     <div className="flex flex-col gap-6 pb-16">
       {/* Configuration & Actions Bar (Hidden during print) */}
@@ -895,7 +917,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
         </div>
 
         {/* Filters */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 pt-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 pt-2">
           <div>
             <label className="block text-[11px] font-bold text-[#64748B] dark:text-[#A8B5C7] mb-1">العام الدراسي</label>
             <div className="relative">
@@ -1033,6 +1055,8 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
             settings={settings}
             paperSize={studentCardPaperSize}
             orientation={studentCardOrientation}
+            onPaperSizeChange={setStudentCardPaperSize}
+            onOrientationChange={setStudentCardOrientation}
             subjects={classSubjects}
             grades={activeCardGradesSnapshot?.grades}
             evaluation={activeCardGradesSnapshot?.evaluation}
@@ -1051,7 +1075,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           />
         ) : (
           <div className="flex flex-col items-center gap-3 w-full">
-            <div className="no-print w-full max-w-4xl bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[12px] px-4 py-2.5 shadow-xs flex flex-wrap items-center justify-between gap-2.5">
+            <div className="no-print w-full max-w-6xl bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[12px] px-4 py-2.5 shadow-xs flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-[#64748B] dark:text-[#A8B5C7]">
                 <span>
                   حجم المعاينة الحالي: {activeStudentCardDims.spec.label} —{' '}
@@ -1071,6 +1095,31 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
               </div>
 
               <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex items-center gap-1 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[10px] p-1">
+                  <button
+                    type="button"
+                    onClick={() => setStudentCardOrientation('portrait')}
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-bold cursor-pointer transition-colors ${
+                      studentCardOrientation === 'portrait'
+                        ? 'bg-[#3156C9] text-white'
+                        : 'text-[#64748B] dark:text-[#A8B5C7]'
+                    }`}
+                  >
+                    عمودي
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStudentCardOrientation('landscape')}
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-bold cursor-pointer transition-colors ${
+                      studentCardOrientation === 'landscape'
+                        ? 'bg-[#3156C9] text-white'
+                        : 'text-[#64748B] dark:text-[#A8B5C7]'
+                    }`}
+                  >
+                    أفقي
+                  </button>
+                </div>
+
                 <button
                   type="button"
                   disabled={!targetStudent}
@@ -1117,18 +1166,14 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                 )}
               </div>
             </div>
-            <div
-              style={{
-                width: '100%',
-                maxWidth: `${activeStudentCardDims.widthMm}mm`,
-                minHeight: `${activeStudentCardDims.heightMm}mm`,
-                padding: `${activeCardDesignMargins.top}mm ${activeCardDesignMargins.right}mm ${activeCardDesignMargins.bottom}mm ${activeCardDesignMargins.left}mm`,
-              }}
-              className="bg-white text-slate-950 rounded-sm shadow-lg border border-slate-300 dark:border-slate-700 print:border-none print:shadow-none print:p-0 mx-auto font-sans flex flex-col box-border transition-all"
-              dir="rtl"
+            <InlineScaledPaperPreview
+              paperSize={studentCardPaperSize}
+              orientation={studentCardOrientation}
+              designMargins={activeCardDesignMargins}
+              overflowReport={activeCardOverflowReport}
             >
               {renderPrintableReportDocument()}
-            </div>
+            </InlineScaledPaperPreview>
           </div>
         )
       ) : (

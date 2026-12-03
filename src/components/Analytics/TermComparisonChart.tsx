@@ -1,15 +1,99 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ResultGradeType, TermComparisonRow } from '../../types';
 import {
   GRADE_PERIOD_META,
   formatPassRatePercent,
 } from '../../services/passRateAnalytics';
+import {
+  Atom,
+  BookMarked,
+  BookOpen,
+  Calculator,
+  FileText,
+  FlaskConical,
+  Globe,
+  Languages,
+  Microscope,
+  Monitor,
+} from 'lucide-react';
 
 interface TermComparisonChartProps {
   rows: TermComparisonRow[];
   selectedPeriods: ResultGradeType[];
   forPrint?: boolean;
   compact?: boolean;
+  scrollable?: boolean;
+}
+
+const PERIOD_BAR_STYLES: Record<
+  ResultGradeType,
+  { bar: string; printBar: string; dot: string; printDot: string }
+> = {
+  term1Score: {
+    bar: 'bg-[#3B82F6] dark:bg-[#60A5FA]',
+    printBar: 'bg-[#3B82F6]',
+    dot: 'bg-[#3B82F6] dark:bg-[#60A5FA]',
+    printDot: 'bg-[#3B82F6]',
+  },
+  midtermScore: {
+    bar: 'bg-[#F59E0B] dark:bg-[#FBBF24]',
+    printBar: 'bg-[#F59E0B]',
+    dot: 'bg-[#F59E0B] dark:bg-[#FBBF24]',
+    printDot: 'bg-[#F59E0B]',
+  },
+  term2Score: {
+    bar: 'bg-[#10B981] dark:bg-[#34D399]',
+    printBar: 'bg-[#10B981]',
+    dot: 'bg-[#10B981] dark:bg-[#34D399]',
+    printDot: 'bg-[#10B981]',
+  },
+  termYearlyScore: {
+    bar: 'bg-[#8B5CF6] dark:bg-[#A78BFA]',
+    printBar: 'bg-[#8B5CF6]',
+    dot: 'bg-[#8B5CF6] dark:bg-[#A78BFA]',
+    printDot: 'bg-[#8B5CF6]',
+  },
+  finalExamScore: {
+    bar: 'bg-[#EC4899] dark:bg-[#F472B6]',
+    printBar: 'bg-[#EC4899]',
+    dot: 'bg-[#EC4899] dark:bg-[#F472B6]',
+    printDot: 'bg-[#EC4899]',
+  },
+  finalScore: {
+    bar: 'bg-[#0D9488] dark:bg-[#2DD4BF]',
+    printBar: 'bg-[#0D9488]',
+    dot: 'bg-[#0D9488] dark:bg-[#2DD4BF]',
+    printDot: 'bg-[#0D9488]',
+  },
+  secondRoundFinalScore: {
+    bar: 'bg-[#6366F1] dark:bg-[#818CF8]',
+    printBar: 'bg-[#6366F1]',
+    dot: 'bg-[#6366F1] dark:bg-[#818CF8]',
+    printDot: 'bg-[#6366F1]',
+  },
+};
+
+const SUBJECT_PASTEL_BADGES = [
+  'bg-blue-50 text-blue-600 border-blue-100/80 dark:bg-blue-950/35 dark:text-blue-300 dark:border-blue-500/20',
+  'bg-emerald-50 text-emerald-600 border-emerald-100/80 dark:bg-emerald-950/35 dark:text-emerald-300 dark:border-emerald-500/20',
+  'bg-purple-50 text-purple-600 border-purple-100/80 dark:bg-purple-950/35 dark:text-purple-300 dark:border-purple-500/20',
+  'bg-amber-50 text-amber-600 border-amber-100/80 dark:bg-amber-950/35 dark:text-amber-300 dark:border-amber-500/20',
+  'bg-rose-50 text-rose-600 border-rose-100/80 dark:bg-rose-950/35 dark:text-rose-300 dark:border-rose-500/20',
+  'bg-sky-50 text-sky-600 border-sky-100/80 dark:bg-sky-950/35 dark:text-sky-300 dark:border-sky-500/20',
+];
+
+function getSubjectIcon(subjectName: string): React.ComponentType<{ className?: string }> {
+  const name = subjectName.trim();
+  if (/رياضيات|حساب|هندسة|جبر/.test(name)) return Calculator;
+  if (/إنجليز|انكليز|انجليز|فرنس|لغات/.test(name)) return Languages;
+  if (/فيزياء|علوم/.test(name)) return Atom;
+  if (/كيمياء/.test(name)) return FlaskConical;
+  if (/أحياء|احياء|نبات/.test(name)) return Microscope;
+  if (/حاسوب|برمجة|حاسب|معلوماتية/.test(name)) return Monitor;
+  if (/إسلامية|اسلامية|قرآن|تفسير|فقه|دين/.test(name)) return BookMarked;
+  if (/تاريخ|جغراف|اجتماع|وطنية/.test(name)) return Globe;
+  if (/عرب|أدب|ادب|قراءة|إملاء|قواعد/.test(name)) return BookOpen;
+  return FileText;
 }
 
 export const TermComparisonChart: React.FC<TermComparisonChartProps> = ({
@@ -17,6 +101,7 @@ export const TermComparisonChart: React.FC<TermComparisonChartProps> = ({
   selectedPeriods,
   forPrint = false,
   compact = false,
+  scrollable = false,
 }) => {
   const [hoveredInfo, setHoveredInfo] = useState<{
     subjectName: string;
@@ -26,46 +111,135 @@ export const TermComparisonChart: React.FC<TermComparisonChartProps> = ({
     completed: number;
   } | null>(null);
 
+  const isScrollableMode = Boolean(scrollable && !forPrint);
+
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const legendRef = useRef<HTMLDivElement | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const rowRefs = useRef<Array<HTMLDivElement | null>>([]);
+
+  const [snappedHeight, setSnappedHeight] = useState<number | null>(null);
+  const [hasOverflow, setHasOverflow] = useState(false);
+
+  const updateScrollState = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el || !isScrollableMode) {
+      setHasOverflow(false);
+      return;
+    }
+    setHasOverflow(el.scrollHeight > el.clientHeight + 2);
+  }, [isScrollableMode]);
+
+  const recalculateLayout = useCallback(() => {
+    if (!isScrollableMode) {
+      setSnappedHeight(null);
+      setHasOverflow(false);
+      return;
+    }
+
+    const hostEl = hostRef.current;
+    const scrollEl = scrollRef.current;
+    if (!hostEl || !scrollEl) return;
+
+    const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 1024;
+    const legendH = legendRef.current?.offsetHeight ?? 24;
+    const chromeH = legendH + 22;
+
+    const maxAvailable = isDesktop
+      ? Math.max(140, hostEl.clientHeight - chromeH)
+      : 300;
+
+    const measuredHeights = rows.map(
+      (_, idx) => rowRefs.current[idx]?.offsetHeight ?? 68
+    );
+
+    const totalRowsHeight = measuredHeights.reduce((sum, h) => sum + h, 0);
+
+    if (totalRowsHeight <= maxAvailable + 2) {
+      setSnappedHeight(null);
+    } else {
+      let fitSum = 0;
+      for (const h of measuredHeights) {
+        if (fitSum === 0 || fitSum + h <= maxAvailable) {
+          fitSum += h;
+        } else {
+          break;
+        }
+      }
+      setSnappedHeight(fitSum);
+    }
+
+    requestAnimationFrame(updateScrollState);
+  }, [isScrollableMode, rows, updateScrollState]);
+
+  useEffect(() => {
+    if (!isScrollableMode) {
+      setSnappedHeight(null);
+      setHasOverflow(false);
+      return;
+    }
+
+    // Measure after DOM settles so container-query widths and row heights are accurate
+    const rafId = requestAnimationFrame(() => recalculateLayout());
+
+    const observer =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => {
+            recalculateLayout();
+          })
+        : null;
+
+    if (observer && hostRef.current) {
+      observer.observe(hostRef.current);
+    }
+
+    const onWinResize = () => recalculateLayout();
+    window.addEventListener('resize', onWinResize);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      observer?.disconnect();
+      window.removeEventListener('resize', onWinResize);
+    };
+  }, [isScrollableMode, recalculateLayout, rows.length, selectedPeriods.length]);
+
+  useEffect(() => {
+    if (isScrollableMode) {
+      requestAnimationFrame(updateScrollState);
+    }
+  }, [isScrollableMode, snappedHeight, updateScrollState]);
+
   if (rows.length === 0 || selectedPeriods.length === 0) {
     return null;
   }
 
-  // Geometry computed cleanly for crisp RTL-friendly SVG rendering
-  const barWidth = selectedPeriods.length <= 3 ? (compact ? 18 : 20) : selectedPeriods.length <= 5 ? 14 : 11;
-  const barGap = compact ? 4 : 5;
-  const groupWidth = selectedPeriods.length * barWidth + (selectedPeriods.length - 1) * barGap;
-  const groupGap = compact ? 24 : 34;
-  const padLeft = 40;
-  const padRight = 20;
-  const padTop = compact ? 28 : 32;
-  const padBottom = compact ? 54 : 62;
-  const plotHeight = compact ? 185 : 220;
-
-  const contentWidth = Math.max(
-    compact ? 460 : 640,
-    padLeft + padRight + rows.length * (groupWidth + groupGap)
-  );
-  const svgHeight = padTop + plotHeight + padBottom;
-  const yTicks = [0, 25, 50, 75, 100];
-
-  const yPos = (pct: number) => padTop + plotHeight - (pct / 100) * plotHeight;
-
   return (
-    <div className="space-y-3" dir="rtl">
-      {/* Legend */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-4 text-xs">
+    <div
+      ref={hostRef}
+      className={isScrollableMode ? 'flex h-full min-h-0 flex-col justify-center gap-2.5' : 'space-y-3'}
+      dir="rtl"
+    >
+      {/* Legend & Interactive Hover Summary */}
+      <div
+        ref={legendRef}
+        className="flex flex-wrap items-center justify-between gap-2 shrink-0"
+      >
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
           {selectedPeriods.map((period) => {
             const meta = GRADE_PERIOD_META[period];
+            const style = PERIOD_BAR_STYLES[period];
             return (
-              <div key={period} className="inline-flex items-center gap-2 font-bold">
+              <div key={period} className="inline-flex items-center gap-1.5 font-bold">
                 <span
-                  className="w-3 h-3 rounded-xs shrink-0 inline-block"
-                  style={{ backgroundColor: meta.color }}
+                  className={`h-2.5 w-2.5 rounded-full shrink-0 inline-block ${
+                    forPrint ? style.printDot : style.dot
+                  }`}
                 />
                 <span
                   className={
-                    forPrint ? 'text-slate-900' : 'text-[#1E293B] dark:text-[#E2E8F0]'
+                    forPrint
+                      ? 'text-slate-900'
+                      : 'text-[var(--app-text)]'
                   }
                 >
                   {meta.label}
@@ -76,7 +250,7 @@ export const TermComparisonChart: React.FC<TermComparisonChartProps> = ({
         </div>
 
         {!forPrint && hoveredInfo && (
-          <div className="text-xs font-bold text-[#3156C9] dark:text-[#60A5FA] font-mono tabular-nums">
+          <div className="text-[11px] font-bold text-[var(--app-primary)] dark:text-[var(--app-icon-blue)] font-mono tabular-nums truncate max-w-full">
             {hoveredInfo.subjectName} · {hoveredInfo.periodLabel}:{' '}
             {hoveredInfo.passRate !== null
               ? `${formatPassRatePercent(hoveredInfo.passRate)} (${hoveredInfo.passed}/${hoveredInfo.completed})`
@@ -85,241 +259,228 @@ export const TermComparisonChart: React.FC<TermComparisonChartProps> = ({
         )}
       </div>
 
-      {/* Responsive SVG Container */}
+      {/* Responsive Container-Queried Subject Comparison List */}
       <div
-        className={`w-full overflow-x-auto rounded-xl border ${
+        className={`@container w-full min-w-0 rounded-xl border ${
           forPrint
-            ? 'border-slate-300 bg-white p-2'
-            : 'border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#F8FAFC] dark:bg-[#16202D] p-3'
+            ? 'border-slate-300 bg-white px-3 py-1'
+            : 'border-[var(--app-border)]/75 bg-[var(--app-card-sub)]/65 px-2.5 sm:px-3.5 py-1'
         }`}
       >
-        <svg
-          viewBox={`0 0 ${contentWidth} ${svgHeight}`}
-          className={`w-full h-auto ${
-            compact
-              ? rows.length > 7
-                ? 'min-w-[540px]'
-                : ''
-              : 'min-w-[600px]'
-          }`}
-          role="img"
-          aria-label="مخطط أعمدة مقارنة نسب النجاح بين الفصول الدراسية"
+        <div
+          ref={scrollRef}
+          onScroll={isScrollableMode ? updateScrollState : undefined}
+          style={
+            isScrollableMode && snappedHeight
+              ? { maxHeight: `${snappedHeight}px` }
+              : undefined
+          }
+          className={
+            isScrollableMode
+              ? `overflow-y-auto overflow-x-hidden snap-y snap-proximity scroll-smooth [scrollbar-width:thin] [scrollbar-color:var(--app-border)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[var(--app-border)] hover:[&::-webkit-scrollbar-thumb]:bg-[var(--app-text-muted)]/60 ${
+                  hasOverflow ? 'pe-2.5' : ''
+                }`
+              : ''
+          }
+          role="list"
+          aria-label="مقارنة نسب النجاح لكل مادة بين الفصول الدراسية"
         >
-          {/* Horizontal Gridlines & Y-Axis Labels */}
-          {yTicks.map((tick) => {
-            const y = yPos(tick);
-            const isPassThreshold = tick === 50;
-            return (
-              <g key={tick}>
-                <line
-                  x1={padLeft}
-                  y1={y}
-                  x2={contentWidth - padRight}
-                  y2={y}
-                  stroke={
-                    isPassThreshold
-                      ? forPrint
-                        ? '#64748B'
-                        : '#94A3B8'
-                      : forPrint
-                      ? '#E2E8F0'
-                      : 'rgba(148, 163, 184, 0.25)'
-                  }
-                  strokeWidth={isPassThreshold ? 1.25 : 1}
-                  strokeDasharray={isPassThreshold ? '4 4' : undefined}
-                />
-                <text
-                  x={padLeft - 8}
-                  y={y + 4}
-                  textAnchor="end"
-                  fontSize="11"
-                  fontWeight={isPassThreshold ? '700' : '600'}
-                  fill={forPrint ? '#334155' : '#64748B'}
-                  style={{ fontVariantNumeric: 'tabular-nums' }}
+          <div
+            className={`divide-y ${
+              forPrint
+                ? 'divide-slate-200'
+                : 'divide-[var(--app-border)]/65'
+            }`}
+          >
+            {rows.map((row, rowIdx) => {
+              const SubjectIcon = getSubjectIcon(row.subject.name);
+              const badgeClass = forPrint
+                ? 'bg-slate-100 text-slate-700 border-slate-200'
+                : SUBJECT_PASTEL_BADGES[rowIdx % SUBJECT_PASTEL_BADGES.length];
+
+              return (
+                <div
+                  key={row.subject.id}
+                  ref={(el) => {
+                    rowRefs.current[rowIdx] = el;
+                  }}
+                  role="listitem"
+                  className={`flex flex-col gap-2 @[400px]:flex-row @[400px]:items-center @[400px]:gap-3 @[560px]:gap-4 ${
+                    isScrollableMode ? 'snap-start' : ''
+                  } ${compact ? 'py-2 @[400px]:min-h-[68px]' : 'py-3'}`}
                 >
-                  {tick}%
-                </text>
-              </g>
-            );
-          })}
-
-          {/* Baseline */}
-          <line
-            x1={padLeft}
-            y1={padTop + plotHeight}
-            x2={contentWidth - padRight}
-            y2={padTop + plotHeight}
-            stroke={forPrint ? '#475569' : '#94A3B8'}
-            strokeWidth={1.25}
-          />
-
-          {/* Subject Groups (rendered RTL-visually from right to left across X axis) */}
-          {rows.map((row, rowIdx) => {
-            const rtlIndex = rows.length - 1 - rowIdx;
-            const totalGroupsSpan =
-              rows.length * groupWidth + (rows.length - 1) * groupGap;
-            const availableW = contentWidth - padLeft - padRight;
-            const startOffset =
-              padLeft + Math.max(0, (availableW - totalGroupsSpan) / 2);
-            const groupX = startOffset + rtlIndex * (groupWidth + groupGap);
-            const groupCenterX = groupX + groupWidth / 2;
-
-            const shortSubject =
-              row.subject.name.length > 15
-                ? `${row.subject.name.slice(0, 14)}…`
-                : row.subject.name;
-
-            return (
-              <g key={row.subject.id}>
-                {/* Subtle alternating column backdrop */}
-                {rowIdx % 2 === 0 && (
-                  <rect
-                    x={groupX - 8}
-                    y={padTop}
-                    width={groupWidth + 16}
-                    height={plotHeight}
-                    rx={6}
-                    fill={
-                      forPrint
-                        ? 'rgba(241, 245, 249, 0.55)'
-                        : 'rgba(148, 163, 184, 0.06)'
-                    }
-                  />
-                )}
-
-                {selectedPeriods.map((period, pIdx) => {
-                  const cell = row.cells[period];
-                  const meta = GRADE_PERIOD_META[period];
-                  // In RTL visual order, place the first period on the right of the group
-                  const barIndexRtl = selectedPeriods.length - 1 - pIdx;
-                  const bx = groupX + barIndexRtl * (barWidth + barGap);
-                  const rate = cell?.passRate ?? null;
-
-                  if (rate === null) {
-                    return (
-                      <g
-                        key={period}
-                        onMouseEnter={() =>
-                          setHoveredInfo({
-                            subjectName: row.subject.name,
-                            periodLabel: meta.label,
-                            passRate: null,
-                            passed: 0,
-                            completed: 0,
-                          })
-                        }
-                        onMouseLeave={() => setHoveredInfo(null)}
+                  {/* Subject Identity (Icon + Name + Optional Delta) */}
+                  <div className="flex w-full @[400px]:w-32 @[480px]:w-36 @[580px]:w-44 shrink-0 items-center justify-between @[400px]:justify-start gap-2.5 min-w-0">
+                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                      <span
+                        className={`flex shrink-0 items-center justify-center rounded-xl border ${
+                          compact ? 'h-8 w-8' : 'h-9 w-9'
+                        } ${badgeClass}`}
                       >
-                        <rect
-                          x={bx}
-                          y={padTop + plotHeight - 16}
-                          width={barWidth}
-                          height={16}
-                          rx={3}
-                          fill="transparent"
-                          stroke={forPrint ? '#94A3B8' : '#64748B'}
-                          strokeDasharray="2 2"
-                          strokeWidth={1}
-                        />
-                        <text
-                          x={bx + barWidth / 2}
-                          y={padTop + plotHeight - 4}
-                          textAnchor="middle"
-                          fontSize="9"
-                          fill={forPrint ? '#64748B' : '#94A3B8'}
+                        <SubjectIcon className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div
+                          className={`font-bold leading-snug break-words ${
+                            compact ? 'text-xs' : 'text-xs sm:text-[13px]'
+                          } ${forPrint ? 'text-slate-900' : 'text-[var(--app-text)]'}`}
+                          title={row.subject.name}
                         >
-                          —
-                        </text>
-                      </g>
-                    );
-                  }
+                          {row.subject.name}
+                        </div>
+                        {row.changePoints !== null && (
+                          <div
+                            className={`hidden @[400px]:block mt-0.5 text-[10px] font-bold font-mono tabular-nums ${
+                              row.changePoints > 0
+                                ? forPrint
+                                  ? 'text-emerald-700'
+                                  : 'text-emerald-600 dark:text-emerald-400'
+                                : row.changePoints < 0
+                                  ? forPrint
+                                    ? 'text-rose-700'
+                                    : 'text-rose-600 dark:text-rose-400'
+                                  : forPrint
+                                    ? 'text-slate-500'
+                                    : 'text-[var(--app-text-muted)]'
+                            }`}
+                          >
+                            {row.changePoints > 0
+                              ? `+${row.changePoints}`
+                              : row.changePoints < 0
+                                ? `${row.changePoints}`
+                                : '0'}{' '}
+                            نقطة
+                          </div>
+                        )}
+                      </div>
+                    </div>
 
-                  const clamped = Math.max(0, Math.min(100, rate));
-                  const barHeight = Math.max(3, (clamped / 100) * plotHeight);
-                  const by = padTop + plotHeight - barHeight;
-                  const labelStr = Number.isInteger(rate)
-                    ? `${rate}%`
-                    : `${rate.toFixed(1)}%`;
-
-                  return (
-                    <g
-                      key={period}
-                      className="cursor-pointer"
-                      onMouseEnter={() =>
-                        setHoveredInfo({
-                          subjectName: row.subject.name,
-                          periodLabel: meta.label,
-                          passRate: rate,
-                          passed: cell.passedCount,
-                          completed: cell.completedCount,
-                        })
-                      }
-                      onMouseLeave={() => setHoveredInfo(null)}
-                    >
-                      <rect
-                        x={bx}
-                        y={by}
-                        width={barWidth}
-                        height={barHeight}
-                        rx={4}
-                        fill={meta.color}
-                      />
-                      <text
-                        x={bx + barWidth / 2}
-                        y={Math.max(12, by - 5)}
-                        textAnchor="middle"
-                        fontSize={selectedPeriods.length <= 3 ? '10' : '9'}
-                        fontWeight="700"
-                        className={forPrint ? undefined : 'fill-[#334155] dark:fill-[#CBD5E1]'}
-                        fill={forPrint ? '#0F172A' : undefined}
-                        style={{ fontVariantNumeric: 'tabular-nums' }}
+                    {/* Compact Delta shown on the left side when stacked on narrow screens */}
+                    {row.changePoints !== null && (
+                      <div
+                        className={`@[400px]:hidden shrink-0 text-[10px] font-bold font-mono tabular-nums ${
+                          row.changePoints > 0
+                            ? forPrint
+                              ? 'text-emerald-700'
+                              : 'text-emerald-600 dark:text-emerald-400'
+                            : row.changePoints < 0
+                              ? forPrint
+                                ? 'text-rose-700'
+                                : 'text-rose-600 dark:text-rose-400'
+                              : forPrint
+                                ? 'text-slate-500'
+                                : 'text-[var(--app-text-muted)]'
+                        }`}
                       >
-                        {labelStr}
-                      </text>
-                    </g>
-                  );
-                })}
+                        {row.changePoints > 0
+                          ? `+${row.changePoints}`
+                          : row.changePoints < 0
+                            ? `${row.changePoints}`
+                            : '0'}{' '}
+                        نقطة
+                      </div>
+                    )}
+                  </div>
 
-                {/* Subject Axis Label */}
-                <text
-                  x={groupCenterX}
-                  y={padTop + plotHeight + 22}
-                  textAnchor="middle"
-                  fontSize="11.5"
-                  fontWeight="700"
-                  className={forPrint ? undefined : 'fill-[#1E293B] dark:fill-[#E2E8F0]'}
-                  fill={forPrint ? '#0F172A' : undefined}
-                >
-                  {shortSubject}
-                </text>
-                {row.changePoints !== null && (
-                  <text
-                    x={groupCenterX}
-                    y={padTop + plotHeight + 40}
-                    textAnchor="middle"
-                    fontSize="10"
-                    fontWeight="700"
-                    fill={
-                      row.changePoints > 0
-                        ? '#059669'
-                        : row.changePoints < 0
-                        ? '#E11D48'
-                        : '#64748B'
-                    }
-                    style={{ fontVariantNumeric: 'tabular-nums' }}
-                  >
-                    {row.changePoints > 0
-                      ? `+${row.changePoints}`
-                      : row.changePoints < 0
-                      ? `${row.changePoints}`
-                      : '0'}{' '}
-                    نقطة
-                  </text>
-                )}
-              </g>
-            );
-          })}
-        </svg>
+                  {/* Horizontal Period Bars Stack */}
+                  <div className="flex flex-1 min-w-0 flex-col gap-1">
+                    {selectedPeriods.map((period) => {
+                      const cell = row.cells[period];
+                      const meta = GRADE_PERIOD_META[period];
+                      const barStyle = PERIOD_BAR_STYLES[period];
+                      const rate = cell?.passRate ?? null;
+                      const clamped = rate !== null ? Math.max(0, Math.min(100, rate)) : 0;
+
+                      const barTooltip =
+                        rate !== null
+                          ? `${row.subject.name} · ${meta.label}: ${formatPassRatePercent(rate)} (${cell.passedCount}/${cell.completedCount})`
+                          : `${row.subject.name} · ${meta.label}: لا توجد بيانات مكتملة`;
+
+                      return (
+                        <div
+                          key={period}
+                          title={barTooltip}
+                          onMouseEnter={() => {
+                            if (!forPrint) {
+                              setHoveredInfo({
+                                subjectName: row.subject.name,
+                                periodLabel: meta.label,
+                                passRate: rate,
+                                passed: cell?.passedCount ?? 0,
+                                completed: cell?.completedCount ?? 0,
+                              });
+                            }
+                          }}
+                          onMouseLeave={() => {
+                            if (!forPrint) setHoveredInfo(null);
+                          }}
+                          className="flex items-center gap-2.5 min-w-0"
+                        >
+                          {/* Bar Track */}
+                          <div
+                            className={`relative flex-1 min-w-0 overflow-hidden rounded-full ${
+                              compact ? 'h-2' : 'h-2.5'
+                            } ${
+                              rate === null
+                                ? forPrint
+                                  ? 'border border-dashed border-slate-300 bg-slate-50'
+                                  : 'border border-dashed border-slate-300/85 bg-slate-100/60 dark:border-slate-600/60 dark:bg-slate-800/35'
+                                : forPrint
+                                  ? 'bg-slate-200/80'
+                                  : 'bg-[#E9EEF5] dark:bg-[#233245]'
+                            }`}
+                            aria-label={barTooltip}
+                          >
+                            {rate !== null && clamped > 0 && (
+                              <div
+                                className={`h-full rounded-full transition-all duration-300 ${
+                                  forPrint ? barStyle.printBar : barStyle.bar
+                                }`}
+                                style={{ width: `${clamped}%` }}
+                              />
+                            )}
+                          </div>
+
+                          {/* Fixed-Width End Column for Percentages / Missing Data */}
+                          <div className="w-[72px] @[480px]:w-[78px] shrink-0 text-left whitespace-nowrap leading-none">
+                            {rate === null ? (
+                              <span
+                                className={`text-[10px] font-semibold leading-none ${
+                                  forPrint
+                                    ? 'text-slate-500'
+                                    : 'text-[var(--app-text-muted)]'
+                                }`}
+                              >
+                                لا توجد بيانات
+                              </span>
+                            ) : (
+                              <span
+                                dir="ltr"
+                                className={`inline-block font-mono tabular-nums font-bold leading-none ${
+                                  compact ? 'text-[11px]' : 'text-xs'
+                                } ${
+                                  rate === 0
+                                    ? forPrint
+                                      ? 'text-slate-500'
+                                      : 'text-[var(--app-text-muted)]'
+                                    : forPrint
+                                      ? 'text-slate-900'
+                                      : 'text-[var(--app-text)]'
+                                }`}
+                              >
+                                {formatPassRatePercent(rate)}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
       </div>
     </div>
   );

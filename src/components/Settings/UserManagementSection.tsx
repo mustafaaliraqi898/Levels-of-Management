@@ -758,7 +758,7 @@ export const UserManagementSection: React.FC<UserManagementSectionProps> = ({
       {/* MODAL 1: Add User */}
       {isAddModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs" dir="rtl">
-          <div className="w-full max-w-md bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] p-6 shadow-2xl text-[#1E293B] dark:text-[#E2E8F0]">
+          <div className="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] p-6 shadow-2xl text-[#1E293B] dark:text-[#E2E8F0]">
             <div className="flex items-center justify-between pb-3 border-b border-[#DCE3ED] dark:border-[#2D3B4D] mb-4">
               <h4 className="text-base font-bold flex items-center gap-2 text-[#1E293B] dark:text-[#E2E8F0]">
                 <UserPlus className="w-5 h-5 text-[#3156C9] dark:text-[#60A5FA]" />
@@ -859,7 +859,7 @@ export const UserManagementSection: React.FC<UserManagementSectionProps> = ({
       {/* MODAL 2: Edit User */}
       {isEditModalOpen && selectedUser && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs" dir="rtl">
-          <div className="w-full max-w-md bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] p-6 shadow-2xl text-[#1E293B] dark:text-[#E2E8F0]">
+          <div className="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] p-6 shadow-2xl text-[#1E293B] dark:text-[#E2E8F0]">
             <div className="flex items-center justify-between pb-3 border-b border-[#DCE3ED] dark:border-[#2D3B4D] mb-4">
               <h4 className="text-base font-bold flex items-center gap-2 text-[#1E293B] dark:text-[#E2E8F0]">
                 <Edit2 className="w-5 h-5 text-[#3156C9] dark:text-[#60A5FA]" />
@@ -937,7 +937,7 @@ export const UserManagementSection: React.FC<UserManagementSectionProps> = ({
       {/* MODAL 3: Reset Password */}
       {isResetPasswordModalOpen && selectedUser && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs" dir="rtl">
-          <div className="w-full max-w-md bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] p-6 shadow-2xl text-[#1E293B] dark:text-[#E2E8F0]">
+          <div className="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] p-6 shadow-2xl text-[#1E293B] dark:text-[#E2E8F0]">
             <div className="flex items-center justify-between pb-3 border-b border-[#DCE3ED] dark:border-[#2D3B4D] mb-4">
               <h4 className="text-base font-bold flex items-center gap-2 text-[#3156C9] dark:text-[#60A5FA]">
                 <KeyRound className="w-5 h-5" />
@@ -1002,7 +1002,7 @@ export const UserManagementSection: React.FC<UserManagementSectionProps> = ({
       {/* MODAL 4: Delete User Confirmation */}
       {isDeleteModalOpen && selectedUser && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs" dir="rtl">
-          <div className="w-full max-w-md bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] p-6 shadow-2xl text-[#1E293B] dark:text-[#E2E8F0]">
+          <div className="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] p-6 shadow-2xl text-[#1E293B] dark:text-[#E2E8F0]">
             <div className="flex items-center gap-3 text-[#C83D4B] dark:text-[#E35D6A] mb-4">
               <div className="p-2.5 rounded-2xl bg-[#E35D6A]/10 dark:bg-[#E35D6A]/15 border border-[#E35D6A]/30">
                 <Trash2 className="w-6 h-6" />
@@ -1048,7 +1048,7 @@ export const UserManagementSection: React.FC<UserManagementSectionProps> = ({
           onClick={() => setIsSmtpHelpOpen(false)}
         >
           <div 
-            className="w-full max-w-lg bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] p-6 sm:p-8 shadow-2xl text-[#1E293B] dark:text-[#E2E8F0] relative animate-in zoom-in-95 duration-200"
+            className="w-full max-w-lg max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] p-6 sm:p-8 shadow-2xl text-[#1E293B] dark:text-[#E2E8F0] relative animate-in zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
             onKeyDown={(e) => { if (e.key === 'Escape') setIsSmtpHelpOpen(false); }}
             tabIndex={-1}

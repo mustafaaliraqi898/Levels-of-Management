@@ -1161,7 +1161,7 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
       </div>
 
       {/* SECTION 2: Summary KPI Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
         <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] p-3.5 rounded-xl flex flex-col shadow-xs">
           <span className="text-[11px] text-[#64748B] dark:text-[#8493A8]">إجمالي طلاب الشُعب</span>
           <span className="text-xl font-bold font-mono tabular-nums text-[#1E293B] dark:text-[#E2E8F0] mt-1">{stats.total}</span>
@@ -1269,7 +1269,7 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
             <span className="text-xs font-bold text-[#475569] dark:text-[#A8B5C7]">
               توزيع أعداد الناجحين على شُعب الصف الجديد ({targetClassObj?.name}):
             </span>
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5">
               {activeTargetSections.map((sec) => {
                 const count = targetSectionCounts.counts[sec.id] || 0;
                 return (
@@ -1584,7 +1584,7 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
       {/* SECTION 5: Review & Confirmation Modal */}
       {isReviewModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in" dir="rtl">
-          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl text-[#1E293B] dark:text-[#E2E8F0]">
+          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] max-w-2xl w-full max-h-[92dvh] flex flex-col shadow-2xl text-[#1E293B] dark:text-[#E2E8F0]">
             {/* Modal Header */}
             <div className="p-5 border-b border-[#DCE3ED] dark:border-[#2D3B4D] flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -1681,7 +1681,7 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
       {/* Modal: Inline Add Academic Year */}
       {isAddYearModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in" dir="rtl">
-          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] max-w-md w-full p-6 shadow-2xl flex flex-col gap-4 text-[#1E293B] dark:text-[#E2E8F0]">
+          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] max-w-md w-full max-h-[92dvh] overflow-y-auto p-6 shadow-2xl flex flex-col gap-4 text-[#1E293B] dark:text-[#E2E8F0]">
             <div className="flex items-center justify-between pb-3 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
               <h3 className="text-base font-bold flex items-center gap-2">
                 <Calendar className="w-4 h-4 text-[#3156C9] dark:text-[#60A5FA]" />
@@ -1737,7 +1737,7 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
       {/* Modal: Inline Add Section to Target Class */}
       {isAddSectionModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in" dir="rtl">
-          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] max-w-md w-full p-6 shadow-2xl flex flex-col gap-4 text-[#1E293B] dark:text-[#E2E8F0]">
+          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] max-w-md w-full max-h-[92dvh] overflow-y-auto p-6 shadow-2xl flex flex-col gap-4 text-[#1E293B] dark:text-[#E2E8F0]">
             <div className="flex items-center justify-between pb-3 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
               <h3 className="text-base font-bold flex items-center gap-2">
                 <Layers className="w-4 h-4 text-[#3156C9] dark:text-[#60A5FA]" />

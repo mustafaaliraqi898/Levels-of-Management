@@ -522,7 +522,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
             role="dialog"
             aria-modal="true"
             aria-labelledby="exemption-settings-title"
-            className="w-full max-w-5xl max-h-[92vh] overflow-y-auto rounded-2xl shadow-2xl"
+            className="w-full max-w-5xl max-h-[92dvh] overflow-y-auto rounded-2xl shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
 
@@ -911,7 +911,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
       </div>
 
       {/* 6. Tabs to Switch Between General Exemption & Individual Exemption */}
-      <div className="flex items-center gap-2 border-b border-[#DCE5F2] dark:border-[#2B3B52] pb-2">
+      <div className="flex flex-wrap items-center gap-2 border-b border-[#DCE5F2] dark:border-[#2B3B52] pb-2">
         <button
           onClick={() => setActiveTab('general')}
           className={`px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all cursor-pointer ${

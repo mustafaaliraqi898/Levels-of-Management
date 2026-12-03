@@ -570,7 +570,7 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
       )}
 
       {/* Filter Controls Bar */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl p-4 shadow-sm app-card-surface">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl p-4 shadow-sm app-card-surface">
         {/* 1. Academic Year */}
         <div className="flex flex-col gap-1.5">
           <label className="text-xs font-bold text-[#475569] dark:text-[#A8B5C7] flex items-center gap-1.5">
@@ -827,7 +827,7 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
       {/* Bulk automatic distribution preview */}
       {bulkPreview && (
         <div className="no-print fixed inset-0 z-50 flex items-center justify-center bg-[#111C2A]/75 p-3 backdrop-blur-xs">
-          <div className="flex max-h-[92vh] w-full max-w-4xl flex-col gap-4 overflow-y-auto rounded-2xl border border-[#DCE3ED] bg-white p-4 sm:p-5 shadow-2xl dark:border-[#2D3B4D] dark:bg-[#1C2939]">
+          <div className="flex max-h-[92dvh] w-full max-w-4xl flex-col gap-4 overflow-y-auto rounded-2xl border border-[#DCE3ED] bg-white p-4 sm:p-5 shadow-2xl dark:border-[#2D3B4D] dark:bg-[#1C2939]">
             <div className="flex items-center justify-between border-b border-[#DCE3ED] pb-3 dark:border-[#2D3B4D]"><div><h3 className="font-black text-[#1E293B] dark:text-[#E2E8F0]">معاينة التوزيع التلقائي للكل</h3><p className="mt-1 text-xs text-[#64748B] dark:text-[#A8B5C7]">راجع توزيع درجات القرار على الطلبة قبل اعتماد التنفيذ</p></div><button type="button" onClick={()=>setBulkPreview(null)} className="rounded-lg p-2 text-[#64748B] hover:bg-[#EDF1F7] dark:text-[#A8B5C7] dark:hover:bg-[#26364B]"><X className="h-5 w-5"/></button></div>
             <div className="rounded-xl border border-[#DCE3ED] dark:border-[#2D3B4D] p-3"><p className="text-sm font-bold mb-2 text-[#1E293B] dark:text-[#E2E8F0]">طريقة المفاضلة عند تساوي المواد</p><div className="flex flex-wrap gap-2">
               <button type="button" onClick={()=>handleBuildBulkPreview('manual')} className={`rounded-xl px-3 py-2 text-xs font-bold border transition-colors ${bulkPreview.preference==='manual'?'bg-[#3156C9] text-white border-[#3156C9] shadow-sm':'bg-white dark:bg-[#202E40] text-[#475569] dark:text-[#A8B5C7] border-[#DCE3ED] dark:border-[#2D3B4D]'}`}>تحديد المادة يدوياً</button>
@@ -845,7 +845,7 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
       {/* Automatic distribution preview */}
       {autoGrantPreview && (
         <div className="no-print fixed inset-0 z-50 flex items-center justify-center bg-[#111C2A]/75 p-4 backdrop-blur-xs">
-          <div className="flex max-h-[90vh] w-full max-w-2xl flex-col gap-4 overflow-y-auto rounded-2xl border border-[#DCE3ED] bg-white p-5 shadow-2xl dark:border-[#2D3B4D] dark:bg-[#1C2939]">
+          <div className="flex max-h-[92dvh] w-full max-w-2xl flex-col gap-4 overflow-y-auto rounded-2xl border border-[#DCE3ED] bg-white p-5 shadow-2xl dark:border-[#2D3B4D] dark:bg-[#1C2939]">
             <div className="flex items-center justify-between border-b border-[#DCE3ED] pb-3 dark:border-[#2D3B4D]">
               <div>
                 <h3 className="font-black text-[#1E293B] dark:text-[#E2E8F0]">معاينة توزيع القرار تلقائياً</h3>
@@ -915,7 +915,7 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
       {/* Confirmation Modal */}
       {grantModalData && (
         <div className="no-print fixed inset-0 z-50 bg-[#111C2A]/75 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
-          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl w-full max-w-lg p-6 shadow-2xl flex flex-col gap-5">
+          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl w-full max-w-lg max-h-[92dvh] overflow-y-auto p-6 shadow-2xl flex flex-col gap-5">
             <div className="flex items-center justify-between pb-4 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-[#3156C9]/10 dark:bg-[#2785F5]/15 border border-[#3156C9]/25 dark:border-[#2785F5]/30 flex items-center justify-center text-[#3156C9] dark:text-[#60A5FA]">

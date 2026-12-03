@@ -69,7 +69,7 @@ export const ForceChangePasswordModal: React.FC<ForceChangePasswordModalProps> =
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#111C2A]/75 backdrop-blur-sm"
       dir="rtl"
     >
-      <div className="w-full max-w-lg rounded-2xl border border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] text-[#1E293B] dark:text-[#E2E8F0] p-6 sm:p-8 shadow-2xl transition-all duration-200">
+      <div className="w-full max-w-lg max-h-[92dvh] overflow-y-auto rounded-2xl border border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] text-[#1E293B] dark:text-[#E2E8F0] p-6 sm:p-8 shadow-2xl transition-all duration-200">
         <div className="flex items-center gap-3 mb-4">
           <div className="p-3 rounded-2xl bg-[#D69B42]/15 border border-[#D69B42]/35 text-[#B47A20] dark:text-[#D69B42]">
             <ShieldAlert className="w-6 h-6" />
