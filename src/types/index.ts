@@ -265,11 +265,12 @@ export interface GeneralExemptionResult {
   isNearEligible?: boolean;         // True if meets average condition with strictly 1 or 2 subjects < minScore
 }
 
-export type UserRole = 'admin' | 'user';
+export type UserRole = 'admin' | 'teacher' | 'user';
 
 export interface UserAccount {
   id: string;
   username: string;
+  fullName?: string; // اسم المدرس أو المستخدم الكامل
   passwordHash?: string;
   salt?: string;
   role: UserRole;
@@ -278,6 +279,16 @@ export interface UserAccount {
   mustChangePassword?: boolean;
   createdAt: string;
   lastLogin?: string;
+}
+
+export interface TeacherAssignment {
+  id: string;
+  teacherId: string;
+  classId: string;
+  sectionId: string; // can be empty string if no section
+  subjectId: string;
+  academicYearId: string;
+  createdAt: string;
 }
 
 export interface AuthSession {
@@ -714,6 +725,7 @@ export type ActiveTab =
   | 'classes'
   | 'students'
   | 'subjects'
+  | 'teachers_management'
   | 'grade_entry'
   | 'decision_marks'
   | 'results'
