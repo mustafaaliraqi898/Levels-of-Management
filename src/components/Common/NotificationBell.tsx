@@ -1,0 +1,310 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ActiveTab, NotificationSeverity, SystemNotification } from '../../types';
+import {
+  AlertCircle,
+  AlertTriangle,
+  Bell,
+  Check,
+  CheckCheck,
+  CheckCircle2,
+  ChevronLeft,
+  History,
+  Info,
+} from 'lucide-react';
+
+interface NotificationBellProps {
+  notifications: SystemNotification[];
+  onMarkAsRead: (id: string) => void;
+  onMarkAllAsRead: () => void;
+  onNavigate: (tab: ActiveTab) => void;
+}
+
+const SEVERITY_META: Record<
+  NotificationSeverity,
+  {
+    iconBg: string;
+    iconText: string;
+    Icon: React.ComponentType<{ className?: string }>;
+  }
+> = {
+  warning: {
+    iconBg: 'bg-amber-50 dark:bg-amber-500/15 border-amber-200 dark:border-amber-500/30',
+    iconText: 'text-amber-600 dark:text-amber-400',
+    Icon: AlertTriangle,
+  },
+  danger: {
+    iconBg: 'bg-rose-50 dark:bg-rose-500/15 border-rose-200 dark:border-rose-500/30',
+    iconText: 'text-rose-600 dark:text-rose-400',
+    Icon: AlertCircle,
+  },
+  success: {
+    iconBg: 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-200 dark:border-emerald-500/30',
+    iconText: 'text-emerald-600 dark:text-emerald-400',
+    Icon: CheckCircle2,
+  },
+  info: {
+    iconBg: 'bg-sky-50 dark:bg-sky-500/15 border-sky-200 dark:border-sky-500/30',
+    iconText: 'text-[#3156C9] dark:text-[#60A5FA]',
+    Icon: Info,
+  },
+};
+
+function formatCompactTimestamp(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleString('ar-EG', {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+export const NotificationBell: React.FC<NotificationBellProps> = ({
+  notifications,
+  onMarkAsRead,
+  onMarkAllAsRead,
+  onNavigate,
+}) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<'active' | 'history'>('active');
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen]);
+
+  const activeNotifications = useMemo(
+    () => notifications.filter((n) => !n.isResolved),
+    [notifications]
+  );
+
+  const unreadCount = useMemo(
+    () => activeNotifications.filter((n) => !n.isRead).length,
+    [activeNotifications]
+  );
+
+  const displayedList = useMemo(
+    () => (viewMode === 'active' ? activeNotifications : notifications),
+    [viewMode, activeNotifications, notifications]
+  );
+
+  const handleNotificationClick = (item: SystemNotification) => {
+    if (!item.isRead) {
+      onMarkAsRead(item.id);
+    }
+    setIsOpen(false);
+    onNavigate(item.targetTab);
+  };
+
+  return (
+    <div ref={containerRef} className="relative flex items-center" dir="rtl">
+      <button
+        type="button"
+        onClick={() => setIsOpen((prev) => !prev)}
+        className={`relative w-9 h-9 rounded-[10px] border transition-colors duration-200 flex items-center justify-center cursor-pointer shadow-xs ${
+          isOpen
+            ? 'border-[#2785F5] bg-[#E8F1FE] dark:bg-[#22344D] text-[#3156C9] dark:text-[#60A5FA]'
+            : 'border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#EDF1F7] dark:bg-[#26364B] hover:border-[#2785F5] text-[#1E293B] dark:text-[#E2E8F0]'
+        }`}
+        aria-label={
+          unreadCount > 0
+            ? `الإشعارات (${unreadCount} غير مقروء)`
+            : 'الإشعارات'
+        }
+        aria-expanded={isOpen}
+        title="إشعارات النظام ومتابعة التنبيهات"
+      >
+        <Bell className="w-4 h-4 text-[#3156C9] dark:text-[#60A5FA]" />
+        {unreadCount > 0 && (
+          <span
+            className="absolute -top-1.5 -left-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#E11D48] text-white text-[10px] font-black font-mono tabular-nums flex items-center justify-center shadow-xs border border-white dark:border-[#1C2939]"
+            aria-hidden="true"
+          >
+            {unreadCount > 99 ? '99+' : unreadCount}
+          </span>
+        )}
+      </button>
+
+      {isOpen && (
+        <div
+          className="absolute top-full left-0 mt-2 w-[min(92vw,390px)] rounded-2xl border border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] shadow-[0_14px_38px_rgba(15,23,42,0.16)] dark:shadow-[0_16px_40px_rgba(0,0,0,0.45)] z-50 overflow-hidden"
+          role="dialog"
+          aria-label="قائمة إشعارات النظام"
+        >
+          {/* Header */}
+          <div className="px-4 py-3 border-b border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#F8FAFC] dark:bg-[#172332] flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <Bell className="w-4 h-4 text-[#3156C9] dark:text-[#60A5FA] shrink-0" />
+              <h3 className="text-xs font-black text-[#1E293B] dark:text-[#E2E8F0] truncate">
+                إشعارات النظام
+              </h3>
+              {unreadCount > 0 && (
+                <span className="text-[11px] font-bold font-mono tabular-nums text-[#E11D48] dark:text-[#FDA4AF] whitespace-nowrap">
+                  ({unreadCount} جديد)
+                </span>
+              )}
+            </div>
+
+            {unreadCount > 0 && (
+              <button
+                type="button"
+                onClick={onMarkAllAsRead}
+                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-[#3156C9] dark:text-[#60A5FA] hover:bg-[#3156C9]/10 dark:hover:bg-[#60A5FA]/15 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <CheckCheck className="w-3.5 h-3.5" />
+                <span>تحديد الكل كمقروء</span>
+              </button>
+            )}
+          </div>
+
+          {/* Segmented View Toggle (Active vs History) */}
+          <div className="px-3 py-2 border-b border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939]">
+            <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-[#EDF1F7] dark:bg-[#16202D]">
+              <button
+                type="button"
+                onClick={() => setViewMode('active')}
+                className={`py-1.5 px-2 rounded-md text-[11px] font-bold transition-colors whitespace-nowrap cursor-pointer ${
+                  viewMode === 'active'
+                    ? 'bg-white dark:bg-[#26364B] text-[#1E293B] dark:text-[#E2E8F0] shadow-xs'
+                    : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#1E293B] dark:hover:text-[#E2E8F0]'
+                }`}
+              >
+                الإشعارات الحالية ({activeNotifications.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('history')}
+                className={`py-1.5 px-2 rounded-md text-[11px] font-bold transition-colors whitespace-nowrap inline-flex items-center justify-center gap-1 cursor-pointer ${
+                  viewMode === 'history'
+                    ? 'bg-white dark:bg-[#26364B] text-[#1E293B] dark:text-[#E2E8F0] shadow-xs'
+                    : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#1E293B] dark:hover:text-[#E2E8F0]'
+                }`}
+              >
+                <History className="w-3 h-3" />
+                <span>السجل الكامل ({notifications.length})</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Notifications List */}
+          <div className="max-h-[360px] overflow-y-auto divide-y divide-[#DCE3ED] dark:divide-[#2D3B4D]">
+            {displayedList.length === 0 ? (
+              <div className="py-10 px-4 text-center space-y-1.5">
+                <CheckCircle2 className="w-8 h-8 text-[#10B981] mx-auto" />
+                <p className="text-xs font-bold text-[#1E293B] dark:text-[#E2E8F0]">
+                  {viewMode === 'active'
+                    ? 'لا توجد تنبيهات نشطة حالياً'
+                    : 'سجل الإشعارات فارغ حالياً'}
+                </p>
+                <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
+                  يتم تحديث الإشعارات تلقائياً عند وجود درجات ناقصة أو حالات تحتاج للمتابعة.
+                </p>
+              </div>
+            ) : (
+              displayedList.map((item) => {
+                const meta = SEVERITY_META[item.severity] || SEVERITY_META.info;
+                const SevIcon = meta.Icon;
+                const isUnread = !item.isRead && !item.isResolved;
+
+                return (
+                  <div
+                    key={item.id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => handleNotificationClick(item)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleNotificationClick(item);
+                      }
+                    }}
+                    className={`w-full p-3.5 text-right transition-colors cursor-pointer flex items-start gap-3 ${
+                      isUnread
+                        ? 'bg-[#EFF6FF]/90 hover:bg-[#E4EEFE] dark:bg-[#1E324A]/70 dark:hover:bg-[#233A55]'
+                        : 'bg-white dark:bg-[#1C2939] hover:bg-[#F8FAFC] dark:hover:bg-[#223144]/70 opacity-85'
+                    }`}
+                  >
+                    <div
+                      className={`w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 mt-0.5 ${meta.iconBg} ${meta.iconText}`}
+                    >
+                      <SevIcon className="w-4 h-4" />
+                    </div>
+
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <span
+                          className={`text-xs leading-snug ${
+                            isUnread
+                              ? 'font-black text-[#0F172A] dark:text-white'
+                              : 'font-bold text-[#334155] dark:text-[#CBD5E1]'
+                          }`}
+                        >
+                          {item.title}
+                        </span>
+
+                        <span className="text-[10px] font-bold whitespace-nowrap shrink-0 text-[#64748B] dark:text-[#94A3B8]">
+                          {item.isResolved
+                            ? 'تمت المعالجة'
+                            : isUnread
+                            ? 'جديد'
+                            : 'مقروء'}
+                        </span>
+                      </div>
+
+                      <p className="text-[11px] leading-relaxed text-[#475569] dark:text-[#94A3B8]">
+                        {item.message}
+                      </p>
+
+                      <div className="flex items-center justify-between gap-2 pt-1 text-[10px]">
+                        <span className="font-mono tabular-nums text-[#64748B] dark:text-[#94A3B8]">
+                          {formatCompactTimestamp(item.updatedAt)}
+                        </span>
+
+                        <div className="flex items-center gap-2">
+                          {isUnread && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onMarkAsRead(item.id);
+                              }}
+                              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-bold text-[#3156C9] dark:text-[#60A5FA] hover:bg-[#3156C9]/10 dark:hover:bg-[#60A5FA]/15 transition-colors cursor-pointer"
+                            >
+                              <Check className="w-3 h-3" />
+                              <span>تحديد كمقروء</span>
+                            </button>
+                          )}
+                          <span className="inline-flex items-center gap-0.5 font-bold text-[#3156C9] dark:text-[#60A5FA]">
+                            <span>انتقال</span>
+                            <ChevronLeft className="w-3 h-3" />
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

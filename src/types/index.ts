@@ -585,6 +585,23 @@ export interface ActivityLogPageResult {
   actors: string[];
 }
 
+export type NotificationSeverity = 'warning' | 'info' | 'success' | 'danger';
+
+export interface SystemNotification {
+  id: string;
+  issueKey: string;
+  title: string;
+  message: string;
+  severity: NotificationSeverity;
+  targetTab: ActiveTab;
+  isRead: boolean;
+  isResolved?: boolean;
+  fingerprint: string;
+  createdAt: string;
+  updatedAt: string;
+  readAt?: string;
+}
+
 export type PassRateSortOption = 'order' | 'highest_pass' | 'lowest_pass';
 
 export type SubjectPassRateTier = 'high' | 'medium' | 'low' | 'no_data';

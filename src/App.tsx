@@ -129,11 +129,32 @@ export default function App() {
         sections: [...currentState.sections],
         subjects: [...currentState.subjects],
         academicYears: [...currentState.academicYears],
+        systemNotifications: [...(currentState.systemNotifications || [])],
       });
       setActivityLogsRevision(db.getActivityLogsRevision());
     });
     return () => { unsubscribe(); };
   }, []);
+
+  // Keep live system notifications synchronized with database changes without creating duplicates
+  useEffect(() => {
+    if (setupRequired === null) return;
+    const timer = setTimeout(() => {
+      db.syncSystemNotifications(true);
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [
+    setupRequired,
+    dbState.academicYears,
+    dbState.classes,
+    dbState.sections,
+    dbState.subjects,
+    dbState.students,
+    dbState.grades,
+    dbState.settings,
+    dbState.ministerialEligibilitySettings,
+    dbState.ministerialAssistanceGrants,
+  ]);
 
   // Subscribe to auth session changes
   useEffect(() => {
@@ -264,6 +285,10 @@ export default function App() {
           currentYearName={currentYear?.name}
           onToggleMobileMenu={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
           onNavigateToBackup={() => setActiveTab('backup')}
+          onNavigate={(tab) => setActiveTab(tab)}
+          notifications={dbState.systemNotifications || []}
+          onMarkNotificationRead={(id) => db.markNotificationAsRead(id)}
+          onMarkAllNotificationsRead={() => db.markAllNotificationsAsRead()}
           theme={theme}
           onToggleTheme={handleToggleTheme}
           currentUser={authSession.user}
@@ -281,6 +306,10 @@ export default function App() {
               students={dbState.students}
               grades={dbState.grades}
               settings={dbState.settings}
+              decisionGrants={dbState.decisionGrants}
+              ministerialEligibilitySettings={dbState.ministerialEligibilitySettings}
+              ministerialAssistanceGrants={dbState.ministerialAssistanceGrants}
+              activityLogsRevision={activityLogsRevision}
               onNavigate={(tab) => setActiveTab(tab)}
             />
           )}

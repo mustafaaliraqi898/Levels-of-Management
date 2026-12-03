@@ -1,11 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { ActiveTab, AppSettings } from '../types';
+import { ActiveTab, AppSettings, SystemNotification } from '../types';
 import { db } from '../services/storage';
+import { NotificationBell } from './Common/NotificationBell';
 import {
   Menu,
-  HardDrive,
   Download,
-  Calendar,
   Clock,
   ShieldCheck,
   Sun,
@@ -20,6 +19,10 @@ interface HeaderProps {
   currentYearName?: string;
   onToggleMobileMenu: () => void;
   onNavigateToBackup: () => void;
+  onNavigate: (tab: ActiveTab) => void;
+  notifications: SystemNotification[];
+  onMarkNotificationRead: (id: string) => void;
+  onMarkAllNotificationsRead: () => void;
   theme: 'dark' | 'light';
   onToggleTheme: () => void;
   currentUser?: { id: string; username: string; role: 'admin' | 'user' };
@@ -30,9 +33,11 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({
   activeTab,
   settings,
-  currentYearName,
   onToggleMobileMenu,
-  onNavigateToBackup,
+  onNavigate,
+  notifications,
+  onMarkNotificationRead,
+  onMarkAllNotificationsRead,
   theme,
   onToggleTheme,
   currentUser,
@@ -140,7 +145,15 @@ export const Header: React.FC<HeaderProps> = ({
           <span>{timeStr}</span>
         </div>
 
-        {/* Theme Toggle Button (Far Left in RTL) */}
+        {/* Notification Bell */}
+        <NotificationBell
+          notifications={notifications}
+          onMarkAsRead={onMarkNotificationRead}
+          onMarkAllAsRead={onMarkAllNotificationsRead}
+          onNavigate={onNavigate}
+        />
+
+        {/* Theme Toggle Button */}
         <div className="relative group/theme flex items-center">
           <button
             type="button"

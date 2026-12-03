@@ -9,12 +9,14 @@ interface TermComparisonChartProps {
   rows: TermComparisonRow[];
   selectedPeriods: ResultGradeType[];
   forPrint?: boolean;
+  compact?: boolean;
 }
 
 export const TermComparisonChart: React.FC<TermComparisonChartProps> = ({
   rows,
   selectedPeriods,
   forPrint = false,
+  compact = false,
 }) => {
   const [hoveredInfo, setHoveredInfo] = useState<{
     subjectName: string;
@@ -29,18 +31,18 @@ export const TermComparisonChart: React.FC<TermComparisonChartProps> = ({
   }
 
   // Geometry computed cleanly for crisp RTL-friendly SVG rendering
-  const barWidth = selectedPeriods.length <= 3 ? 20 : selectedPeriods.length <= 5 ? 14 : 11;
-  const barGap = 5;
+  const barWidth = selectedPeriods.length <= 3 ? (compact ? 18 : 20) : selectedPeriods.length <= 5 ? 14 : 11;
+  const barGap = compact ? 4 : 5;
   const groupWidth = selectedPeriods.length * barWidth + (selectedPeriods.length - 1) * barGap;
-  const groupGap = 34;
-  const padLeft = 42;
-  const padRight = 24;
-  const padTop = 32;
-  const padBottom = 62;
-  const plotHeight = 220;
+  const groupGap = compact ? 24 : 34;
+  const padLeft = 40;
+  const padRight = 20;
+  const padTop = compact ? 28 : 32;
+  const padBottom = compact ? 54 : 62;
+  const plotHeight = compact ? 185 : 220;
 
   const contentWidth = Math.max(
-    640,
+    compact ? 460 : 640,
     padLeft + padRight + rows.length * (groupWidth + groupGap)
   );
   const svgHeight = padTop + plotHeight + padBottom;
@@ -93,7 +95,13 @@ export const TermComparisonChart: React.FC<TermComparisonChartProps> = ({
       >
         <svg
           viewBox={`0 0 ${contentWidth} ${svgHeight}`}
-          className="w-full h-auto min-w-[600px]"
+          className={`w-full h-auto ${
+            compact
+              ? rows.length > 7
+                ? 'min-w-[540px]'
+                : ''
+              : 'min-w-[600px]'
+          }`}
           role="img"
           aria-label="مخطط أعمدة مقارنة نسب النجاح بين الفصول الدراسية"
         >
@@ -262,7 +270,8 @@ export const TermComparisonChart: React.FC<TermComparisonChartProps> = ({
                         textAnchor="middle"
                         fontSize={selectedPeriods.length <= 3 ? '10' : '9'}
                         fontWeight="700"
-                        fill={forPrint ? '#0F172A' : '#64748B'}
+                        className={forPrint ? undefined : 'fill-[#334155] dark:fill-[#CBD5E1]'}
+                        fill={forPrint ? '#0F172A' : undefined}
                         style={{ fontVariantNumeric: 'tabular-nums' }}
                       >
                         {labelStr}
@@ -278,7 +287,8 @@ export const TermComparisonChart: React.FC<TermComparisonChartProps> = ({
                   textAnchor="middle"
                   fontSize="11.5"
                   fontWeight="700"
-                  fill={forPrint ? '#0F172A' : '#475569'}
+                  className={forPrint ? undefined : 'fill-[#1E293B] dark:fill-[#E2E8F0]'}
+                  fill={forPrint ? '#0F172A' : undefined}
                 >
                   {shortSubject}
                 </text>

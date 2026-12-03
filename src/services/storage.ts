@@ -25,6 +25,7 @@ import {
   ActivityLogPageSize,
   ActivityLogQueryParams,
   ActivityLogPageResult,
+  SystemNotification,
 } from '../types';
 import {
   buildActivityLog,
@@ -36,6 +37,10 @@ import {
   getOriginalYearlyScore,
   MINISTERIAL_PASS_SCORE,
 } from './ministerialEligibility';
+import {
+  generateLiveNotificationCandidates,
+  reconcileNotifications,
+} from './notifications';
 import {
   saveTemplateImageToDB,
   loadTemplateImageFromDB,
@@ -101,6 +106,7 @@ export interface DatabaseState {
   users?: UserAccount[];
   promotionLogs?: StudentPromotionBatchLog[];
   activityLogs?: SystemActivityLog[];
+  systemNotifications?: SystemNotification[];
   version: string;
   lastBackupDate?: string;
   backupsCount?: number;
@@ -163,6 +169,7 @@ export class LocalStorageEngine {
       decisionGrants: {},
       users: [],
       activityLogs: [],
+      systemNotifications: [],
       version: '1.0.0',
       lastBackupDate: new Date().toISOString(),
     };
@@ -203,6 +210,7 @@ export class LocalStorageEngine {
     }
     await this.migrateClassesToAcademicYears();
     this.isReady = true;
+    this.syncSystemNotifications(true);
     this.notify(false);
   }
 
@@ -437,6 +445,15 @@ export class LocalStorageEngine {
           } catch (e) {
             console.warn('Failed parsing ministerial_assistance_grants from SQLite', e);
           }
+        } else if (row.key === 'system_notifications') {
+          try {
+            const parsed = JSON.parse(row.value);
+            if (Array.isArray(parsed)) {
+              this.state.systemNotifications = parsed;
+            }
+          } catch (e) {
+            console.warn('Failed parsing system_notifications from SQLite', e);
+          }
         }
       });
 
@@ -575,6 +592,9 @@ export class LocalStorageEngine {
       if (state.ministerialAssistanceGrants) {
         await db.saveSettings('ministerial_assistance_grants', state.ministerialAssistanceGrants);
       }
+      if (state.systemNotifications) {
+        await db.saveSettings('system_notifications', state.systemNotifications);
+      }
       for (const l of state.promotionLogs || []) await db.upsertPromotionLog(l);
       if (db.insertActivityLog) {
         for (const actLog of state.activityLogs || []) {
@@ -604,6 +624,9 @@ export class LocalStorageEngine {
           }
           if (!Array.isArray(parsed.activityLogs)) {
             parsed.activityLogs = [];
+          }
+          if (!Array.isArray(parsed.systemNotifications)) {
+            parsed.systemNotifications = [];
           }
           if (Array.isArray(parsed.students)) {
             parsed.students = parsed.students.map((s: any) => ({
@@ -808,6 +831,91 @@ export class LocalStorageEngine {
     };
   }
 
+  public getSystemNotifications(): SystemNotification[] {
+    return (this.state.systemNotifications || []).map((n) => ({ ...n }));
+  }
+
+  private persistNotificationsOnly(): void {
+    const list = this.state.systemNotifications || [];
+    if (this.isElectron && this.isReady) {
+      if (window.electronAPI?.db?.saveSettings) {
+        window.electronAPI.db
+          .saveSettings('system_notifications', list)
+          .catch((e) => console.warn('Failed persisting system_notifications:', e));
+      }
+    } else if (typeof localStorage !== 'undefined') {
+      try {
+        localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({
+            ...this.state,
+            certificateTemplate: this.state.certificateTemplate
+              ? { ...this.state.certificateTemplate, templateImage: undefined }
+              : undefined,
+          })
+        );
+      } catch (e) {
+        console.warn('Failed saving systemNotifications to localStorage:', e);
+      }
+    }
+  }
+
+  public syncSystemNotifications(persist = true): boolean {
+    const candidates = generateLiveNotificationCandidates({
+      academicYears: this.state.academicYears || [],
+      classes: this.state.classes || [],
+      sections: this.state.sections || [],
+      subjects: this.state.subjects || [],
+      students: this.state.students || [],
+      grades: this.state.grades || {},
+      settings: this.state.settings,
+      ministerialEligibilitySettings: this.state.ministerialEligibilitySettings,
+      ministerialAssistanceGrants: this.state.ministerialAssistanceGrants,
+    });
+
+    const { notifications, changed } = reconcileNotifications(
+      this.state.systemNotifications || [],
+      candidates
+    );
+
+    if (!changed) {
+      return false;
+    }
+
+    this.state.systemNotifications = notifications;
+    if (persist) {
+      this.persistNotificationsOnly();
+    }
+    this.notify(false);
+    return true;
+  }
+
+  public markNotificationAsRead(notificationId: string): void {
+    const list = this.state.systemNotifications || [];
+    const target = list.find((n) => n.id === notificationId);
+    if (!target || target.isRead) return;
+
+    const nowIso = new Date().toISOString();
+    this.state.systemNotifications = list.map((n) =>
+      n.id === notificationId ? { ...n, isRead: true, readAt: n.readAt || nowIso } : n
+    );
+    this.persistNotificationsOnly();
+    this.notify(false);
+  }
+
+  public markAllNotificationsAsRead(): void {
+    const list = this.state.systemNotifications || [];
+    const hasUnread = list.some((n) => !n.isRead);
+    if (!hasUnread) return;
+
+    const nowIso = new Date().toISOString();
+    this.state.systemNotifications = list.map((n) =>
+      n.isRead ? n : { ...n, isRead: true, readAt: n.readAt || nowIso }
+    );
+    this.persistNotificationsOnly();
+    this.notify(false);
+  }
+
   public subscribe(cb: () => void) { this.listeners.add(cb); return () => this.listeners.delete(cb); }
   public getState(): DatabaseState {
     return {
@@ -817,6 +925,7 @@ export class LocalStorageEngine {
       ministerialEligibilitySettings: { ...(this.state.ministerialEligibilitySettings || {}) },
       ministerialAssistanceGrants: { ...(this.state.ministerialAssistanceGrants || {}) },
       activityLogs: [...(this.state.activityLogs || [])],
+      systemNotifications: [...(this.state.systemNotifications || [])],
     };
   }
 
