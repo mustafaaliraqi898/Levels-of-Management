@@ -32,7 +32,7 @@ async function run() {
     'Loopback Pseudo-Interface': [{ address: '127.0.0.1', family: 'IPv4', internal: true }],
     'Public Adapter': [{ address: '8.8.8.8', family: 'IPv4', internal: false }],
   });
-  assert.deepEqual(discovered.map(item => item.kind), ['hotspot', 'wifi', 'ethernet']);
+  assert.deepEqual(discovered.map((item: { kind: string }) => item.kind), ['hotspot', 'wifi', 'ethernet']);
   assert.equal(discovered[0].url, 'http://192.168.137.1:4177/teacher');
   assert.equal(discovered[1].url, 'http://192.168.1.12:4177/teacher');
   assert.equal(discovered[2].url, 'http://10.0.0.12:4177/teacher');
