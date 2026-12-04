@@ -36,6 +36,18 @@ async function run() {
       assert.equal(id, 'teacher-1');
       return teacherWorkspace;
     },
+    getTeacherClassRoster: async (teacherId: string, assignmentId: string) => {
+      assert.equal(teacherId, 'teacher-1');
+      assert.equal(assignmentId, 'assignment-1');
+      return { assignment: teacherWorkspace.assignments[0], students: [{ id: 'student-1', name: 'طالب', term1Score: null }], gradeEntryControl: { activeField: 'term1Score' } };
+    },
+    saveTeacherGrade: async (teacherId: string, assignmentId: string, studentId: string, field: string, value: number | null) => {
+      assert.equal(teacherId, 'teacher-1');
+      assert.equal(assignmentId, 'assignment-1');
+      assert.equal(studentId, 'student-1');
+      assert.equal(field, 'term1Score');
+      return { id: 'grade-1', term1Score: value };
+    },
   };
 
   const portal = createLanTeacherServer({ db: fakeDb, appPath: process.cwd(), port: 0, host: '127.0.0.1' });
@@ -71,6 +83,22 @@ async function run() {
     const payload = await me.json();
     assert.equal(payload.workspace.teacher.id, 'teacher-1');
     assert.equal(payload.workspace.assignments.length, 1);
+
+    const roster = await fetch(`${baseUrl}/api/teacher/assignments/assignment-1/roster`, {
+      headers: { cookie: `school_teacher_session=${token}` },
+    });
+    assert.equal(roster.status, 200);
+    const rosterPayload = await roster.json();
+    assert.equal(rosterPayload.students[0].name, 'طالب');
+    assert.equal(rosterPayload.gradeEntryControl.activeField, 'term1Score');
+
+    const gradeSave = await fetch(`${baseUrl}/api/teacher/assignments/assignment-1/grades/student-1`, {
+      method: 'PUT',
+      headers: { cookie: `school_teacher_session=${token}`, origin: baseUrl, 'content-type': 'application/json' },
+      body: JSON.stringify({ field: 'term1Score', value: 85 }),
+    });
+    assert.equal(gradeSave.status, 200);
+    assert.equal((await gradeSave.json()).record.term1Score, 85);
 
     const noSession = await fetch(`${baseUrl}/api/teacher/me`);
     assert.equal(noSession.status, 401);
