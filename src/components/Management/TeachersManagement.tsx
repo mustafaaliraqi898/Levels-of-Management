@@ -325,7 +325,7 @@ export const TeachersManagement: React.FC<Props> = ({ classes, sections, subject
       <div className="mt-4 flex flex-wrap gap-2">
         <button type="button" onClick={openWindowsHotspotSettings} disabled={hotspotOpening} className="inline-flex items-center gap-2 rounded-xl bg-[#3156C9] px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">
           {hotspotOpening ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Wifi className="h-4 w-4" />}
-          {hotspotOpening ? 'جارٍ فتح الإعدادات...' : 'تشغيل نقطة اتصال الحاسبة'}
+          {hotspotOpening ? 'جارٍ فتح الإعدادات...' : 'إعداد نقطة اتصال الحاسبة'}
         </button>
         <button type="button" onClick={() => void refreshLanStatus()} disabled={lanRefreshing} className="inline-flex items-center gap-2 rounded-xl border border-[#DCE3ED] dark:border-[#40516A] px-4 py-2.5 text-xs font-bold text-[#334155] dark:text-[#D6E0EE] disabled:opacity-50">
           <RefreshCw className={`h-4 w-4 ${lanRefreshing ? 'animate-spin' : ''}`} /> تحديث الشبكة
