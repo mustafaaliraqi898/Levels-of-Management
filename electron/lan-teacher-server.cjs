@@ -205,6 +205,38 @@ function createLanTeacherServer({ db, appPath, port = Number(process.env.SCHOOL_
     }
   });
 
+  web.get('/api/teacher/assignments/:assignmentId/roster', requireTeacher, async (req, res) => {
+    try {
+      const roster = await db.getTeacherClassRoster(req.teacherSession.user.id, req.params.assignmentId);
+      res.json({ success: true, ...roster });
+    } catch (error) {
+      res.status(403).json({ error: error.message || 'تعذر تحميل سجل الشعبة.' });
+    }
+  });
+
+  web.put('/api/teacher/assignments/:assignmentId/grades/:studentId', requireSameOrigin, requireTeacher, async (req, res) => {
+    try {
+      const rawValue = req.body?.value;
+      let value = null;
+      if (rawValue !== null && rawValue !== '') {
+        value = typeof rawValue === 'number' ? rawValue : Number(rawValue);
+        if (!Number.isFinite(value)) return res.status(400).json({ error: 'الدرجة المدخلة غير صالحة.' });
+      }
+      const field = typeof req.body?.field === 'string' ? req.body.field : '';
+      const record = await db.saveTeacherGrade(
+        req.teacherSession.user.id,
+        req.params.assignmentId,
+        req.params.studentId,
+        field,
+        value
+      );
+      res.json({ success: true, record });
+    } catch (error) {
+      const status = /مغلق|غير موجود ضمن صلاحيات|لا ينتمي|غير مسموح/.test(error.message || '') ? 403 : 400;
+      res.status(status).json({ error: error.message || 'تعذر حفظ الدرجة.' });
+    }
+  });
+
   web.get('/api/health', (_req, res) => res.json({ status: 'ok', service: 'teacher-portal' }));
 
   if (fs.existsSync(distPath)) {
