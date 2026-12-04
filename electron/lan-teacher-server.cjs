@@ -37,13 +37,28 @@ function isPrivateLanAddress(address) {
 function getLanAddresses(port) {
   const addresses = [];
   const interfaces = os.networkInterfaces();
-  for (const entries of Object.values(interfaces)) {
+  for (const [interfaceName, entries] of Object.entries(interfaces)) {
     for (const entry of entries || []) {
       if (entry.internal || (entry.family !== 'IPv4' && entry.family !== 4) || !isPrivateLanAddress(entry.address)) continue;
-      addresses.push({ address: entry.address, url: `http://${entry.address}:${port}/teacher` });
+      const normalizedName = String(interfaceName || '').toLowerCase();
+      const isHotspot = /local area connection\\*/.test(normalizedName) ||
+        /wi-?fi direct|wireless direct/.test(normalizedName) ||
+        entry.address.startsWith('192.168.137.');
+      const isWifi = /wi-?fi|wireless|wlan/.test(normalizedName);
+      const isEthernet = /ethernet|lan/.test(normalizedName);
+      const kind = isHotspot ? 'hotspot' : isWifi ? 'wifi' : isEthernet ? 'ethernet' : 'network';
+      const label = isHotspot ? 'نقطة اتصال Windows' : isWifi ? 'شبكة Wi-Fi / راوتر' : isEthernet ? 'اتصال سلكي / راوتر' : interfaceName;
+      addresses.push({
+        interfaceName,
+        kind,
+        label,
+        address: entry.address,
+        url: `http://${entry.address}:${port}/teacher`,
+      });
     }
   }
-  return addresses;
+  const priority = { hotspot: 0, wifi: 1, ethernet: 2, network: 3 };
+  return addresses.sort((a, b) => (priority[a.kind] ?? 9) - (priority[b.kind] ?? 9));
 }
 
 function parseCookies(header = '') {
