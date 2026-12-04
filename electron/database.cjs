@@ -214,7 +214,10 @@ async function initDb() {
     lastLogin TEXT
   )`);
 
-  try { await run('ALTER TABLE users ADD COLUMN fullName TEXT'); } catch (e) { /* existing column */ }
+  const userColumns = await query('PRAGMA table_info(users)');
+  if (!userColumns.some((column) => column.name === 'fullName')) {
+    await run('ALTER TABLE users ADD COLUMN fullName TEXT');
+  }
 
   await run(`CREATE TABLE IF NOT EXISTS teacher_assignments (
     id TEXT PRIMARY KEY,
@@ -227,6 +230,8 @@ async function initDb() {
     UNIQUE(teacherId, classId, sectionId, subjectId, academicYearId),
     FOREIGN KEY(teacherId) REFERENCES users(id) ON DELETE CASCADE
   )`);
+  await run('CREATE INDEX IF NOT EXISTS idx_teacher_assignments_teacher ON teacher_assignments(teacherId)');
+  await run('CREATE INDEX IF NOT EXISTS idx_teacher_assignments_class ON teacher_assignments(classId, sectionId)');
 
   await run(`CREATE TABLE IF NOT EXISTS academic_years (
     id TEXT PRIMARY KEY,
