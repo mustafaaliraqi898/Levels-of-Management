@@ -968,7 +968,7 @@ const dbActions = {
       salt,
       role: 'teacher',
       isActive: true,
-      mustChangePassword: true,
+      mustChangePassword: false,
       createdAt: new Date().toISOString(),
     });
     return { success: true, id };
