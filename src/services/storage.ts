@@ -229,6 +229,7 @@ export class LocalStorageEngine {
   public async reloadDataFromSqlite(): Promise<void> {
     if (!this.isElectron) return;
     await this.loadFromSqlite();
+    await this.syncBackupInfo();
     this.notify(false);
   }
 
@@ -363,6 +364,8 @@ export class LocalStorageEngine {
   private async syncBackupInfo() {
     if (!this.isElectron) return;
     try {
+      const currentUser = await window.electronAPI!.auth.getCurrentUser();
+      if (currentUser?.role !== 'admin') return;
       const info = await window.electronAPI!.db.getBackupsInfo();
       this.state.lastAutoBackupDate = info.lastBackup || undefined;
       this.state.backupsCount = info.backupsCount;
@@ -372,6 +375,12 @@ export class LocalStorageEngine {
   private async loadFromSqlite() {
     const db = window.electronAPI!.db;
     try {
+      const currentUser = await window.electronAPI!.auth.getCurrentUser();
+      if (!currentUser || currentUser.role === 'teacher') {
+        // No authenticated user or a teacher session: keep all administrator records out of renderer memory.
+        this.state = this.getInitialEmptyState();
+        return;
+      }
       const data = await db.loadAll();
       if (data.users?.length) {
         this.state.users = data.users.map((u: any) => ({ ...u, isActive: !!u.isActive, mustChangePassword: !!u.mustChangePassword }));
