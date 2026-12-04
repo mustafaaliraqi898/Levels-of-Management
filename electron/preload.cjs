@@ -4,6 +4,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   isElectron: true,
   platform: process.platform,
   version: process.versions.electron,
+  license: {
+    getStatus: () => ipcRenderer.invoke('license:getStatus'),
+    activate: (serial) => ipcRenderer.invoke('license:activate', serial),
+  },
   auth: {
     login: (username, password) => ipcRenderer.invoke('auth:login', username, password),
     setupFirstAdmin: (data) => ipcRenderer.invoke('auth:setupFirstAdmin', data),
