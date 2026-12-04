@@ -151,7 +151,10 @@ const inputClass = 'w-full rounded-xl border border-slate-200 bg-white px-4 py-3
 const cardClass = 'rounded-2xl border border-slate-200 bg-white shadow-sm';
 
 export default function TeacherPortalApp({ previewMode = false }: { previewMode?: boolean } = {}) {
-  const [workspace, setWorkspace] = useState<Workspace | null>(null);
+  const [workspace, setWorkspace] = useState<Workspace | null>(() => previewMode ? {
+    teacher: { id: 'demo-teacher', username: 'demo.teacher', fullName: 'المدرس التجريبي', mustChangePassword: false },
+    assignments: demoAssignments,
+  } : null);
   const [loading, setLoading] = useState(!previewMode);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -184,15 +187,11 @@ export default function TeacherPortalApp({ previewMode = false }: { previewMode?
 
   useEffect(() => {
     if (previewMode) {
-      setWorkspace({
-        teacher: { id: 'demo-teacher', username: 'demo.teacher', fullName: 'المدرس التجريبي', mustChangePassword: false },
-        assignments: demoAssignments,
-      });
       setSelectedYearId('demo-year-2026');
       setSelectedClassId('demo-class-5');
       setSelectedSubjectId('demo-class-5-subject-3');
       setLoading(false);
-      setSaveNotice('أنت الآن تستخدم الحساب التجريبي. كل البيانات المعروضة افتراضية ولا تُحفظ في قاعدة بيانات المدرسة.');
+      setSaveNotice('أنت الآن تستخدم الحساب التجريبي demo.teacher. كل البيانات المعروضة افتراضية ولا تُحفظ في قاعدة بيانات المدرسة.');
     } else {
       void loadWorkspace();
     }
@@ -295,11 +294,25 @@ export default function TeacherPortalApp({ previewMode = false }: { previewMode?
       if (previewMode) {
         setRoster((current) => current ? {
           ...current,
-          students: current.students.map((student) => student.id === studentId
-            ? { ...student, [field]: value }
-            : student),
+          students: current.students.map((student) => {
+            if (student.id !== studentId) return student;
+            const updated = { ...student, [field]: value } as RosterStudent;
+            const terms = [updated.term1Score, updated.midtermScore, updated.term2Score];
+            if (terms.every((score) => score !== null && score !== undefined && score !== '')) {
+              const average = terms.reduce<number>((sum, score) => sum + Number(score), 0) / 3;
+              updated.termYearlyScore = Math.floor(average + 0.5);
+            } else {
+              updated.termYearlyScore = null;
+            }
+            if (updated.termYearlyScore !== null && updated.finalExamScore !== null) {
+              updated.finalScore = Math.floor((updated.termYearlyScore + updated.finalExamScore) / 2 + 0.5);
+            } else {
+              updated.finalScore = null;
+            }
+            return updated;
+          }),
         } : current);
-        setSaveNotice('تم تحديث الدرجة داخل المعاينة فقط — لم يتم حفظ أي بيانات فعلية.');
+        setSaveNotice('تم تحديث الدرجة والحسابات المشتقة داخل المعاينة فقط — لم يتم حفظ أي بيانات فعلية.');
         return;
       }
       const result = await api<{ success: boolean; record: Record<string, any> }>(
