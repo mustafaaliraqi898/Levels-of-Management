@@ -298,7 +298,7 @@ export default function TeacherPortalApp({ previewMode = false }: { previewMode?
             if (student.id !== studentId) return student;
             const updated = { ...student, [field]: value } as RosterStudent;
             const terms = [updated.term1Score, updated.midtermScore, updated.term2Score];
-            if (terms.every((score) => score !== null && score !== undefined && score !== '')) {
+            if (terms.every((score) => score !== null && score !== undefined)) {
               const average = terms.reduce<number>((sum, score) => sum + Number(score), 0) / 3;
               updated.termYearlyScore = Math.floor(average + 0.5);
             } else {
