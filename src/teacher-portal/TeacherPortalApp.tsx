@@ -59,6 +59,83 @@ const gradeColumns: GradeValueField[] = [
   'finalExamScore', 'finalScore', 'secondRoundScore', 'secondRoundFinalScore',
 ];
 
+const demoClassCatalog = [
+  { id: 'demo-class-1', name: 'الأول المتوسط', subjects: ['اللغة العربية', 'التربية الإسلامية', 'اللغة الإنجليزية', 'الرياضيات', 'العلوم'] },
+  { id: 'demo-class-2', name: 'الثاني المتوسط', subjects: ['اللغة العربية', 'التربية الإسلامية', 'اللغة الإنجليزية', 'الرياضيات', 'العلوم'] },
+  { id: 'demo-class-3', name: 'الثالث المتوسط', subjects: ['اللغة العربية', 'التربية الإسلامية', 'اللغة الإنجليزية', 'الرياضيات', 'الفيزياء', 'الكيمياء', 'الأحياء'] },
+  { id: 'demo-class-4', name: 'الرابع العلمي', subjects: ['اللغة العربية', 'التربية الإسلامية', 'اللغة الإنجليزية', 'الرياضيات', 'الفيزياء', 'الكيمياء', 'الأحياء'] },
+  { id: 'demo-class-5', name: 'الخامس العلمي', subjects: ['اللغة العربية', 'التربية الإسلامية', 'اللغة الإنجليزية', 'الرياضيات', 'الفيزياء', 'الكيمياء', 'الأحياء'] },
+  { id: 'demo-class-6', name: 'السادس العلمي', subjects: ['اللغة العربية', 'التربية الإسلامية', 'اللغة الإنجليزية', 'الرياضيات', 'الفيزياء', 'الكيمياء', 'الأحياء'] },
+  { id: 'demo-class-7', name: 'الرابع الأدبي', subjects: ['اللغة العربية', 'التربية الإسلامية', 'اللغة الإنجليزية', 'التاريخ', 'الجغرافية', 'الرياضيات'] },
+  { id: 'demo-class-8', name: 'الخامس الأدبي', subjects: ['اللغة العربية', 'التربية الإسلامية', 'اللغة الإنجليزية', 'التاريخ', 'الجغرافية', 'الاقتصاد'] },
+  { id: 'demo-class-9', name: 'السادس الأدبي', subjects: ['اللغة العربية', 'التربية الإسلامية', 'اللغة الإنجليزية', 'التاريخ', 'الجغرافية', 'الفلسفة'] },
+];
+
+const demoSections = [
+  { id: 'demo-section-a', name: 'أ' },
+  { id: 'demo-section-b', name: 'ب' },
+  { id: 'demo-section-c', name: 'ج' },
+];
+
+const demoAssignments: Assignment[] = demoClassCatalog.flatMap((classItem) =>
+  classItem.subjects.flatMap((subjectName, subjectIndex) =>
+    demoSections.map((section) => ({
+      id: `demo-${classItem.id}-subject-${subjectIndex}-${section.id}`,
+      academicYearId: 'demo-year-2026',
+      academicYearName: '2026-2027 (تجريبي)',
+      classId: classItem.id,
+      className: classItem.name,
+      sectionId: section.id,
+      sectionName: section.name,
+      subjectId: `${classItem.id}-subject-${subjectIndex}`,
+      subjectName,
+      maxScore: 100,
+      passScore: 50,
+    })),
+  ),
+);
+
+const demoStudentNames = [
+  'أحمد محمد علي', 'حسين كريم عباس', 'مصطفى سعد جاسم', 'علي قاسم محمود',
+  'محمد فاضل حسن', 'يوسف ناصر عبد', 'عباس حيدر مهدي', 'سجاد أحمد خليل',
+  'كرار صباح جبار', 'مرتضى سالم كاظم', 'حيدر وليد حسين', 'منتظر عادل رزاق',
+];
+
+function createDemoRoster(assignment: Assignment): RosterData {
+  const students: RosterStudent[] = demoStudentNames.map((name, index) => {
+    const term1Score = index % 4 === 0 ? null : 62 + ((index * 7) % 35);
+    const midtermScore = index % 5 === 0 ? null : 60 + ((index * 9) % 38);
+    const term2Score = index % 3 === 0 ? null : 58 + ((index * 11) % 40);
+    const completedTerms = [term1Score, midtermScore, term2Score].filter((value): value is number => value !== null);
+    const termYearlyScore = completedTerms.length === 3
+      ? Math.round(completedTerms.reduce((sum, value) => sum + value, 0) / 3)
+      : null;
+    const finalExamScore = index % 4 === 1 ? null : 55 + ((index * 5) % 44);
+    const finalScore = termYearlyScore !== null && finalExamScore !== null
+      ? Math.round((termYearlyScore + finalExamScore) / 2)
+      : null;
+    const secondRoundScore = index % 6 === 0 ? 65 + (index % 20) : null;
+    return {
+      id: `demo-student-${index + 1}`,
+      name,
+      seatNumber: index + 1,
+      term1Score,
+      midtermScore,
+      term2Score,
+      termYearlyScore,
+      finalExamScore,
+      finalScore,
+      secondRoundScore,
+      secondRoundFinalScore: null,
+    };
+  });
+  return {
+    assignment,
+    students,
+    gradeEntryControl: { activeField: 'term1Score', updatedAt: null },
+  };
+}
+
 async function api<T>(url: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(url, {
     ...options,
@@ -106,7 +183,19 @@ export default function TeacherPortalApp({ previewMode = false }: { previewMode?
   };
 
   useEffect(() => {
-    if (!previewMode) void loadWorkspace();
+    if (previewMode) {
+      setWorkspace({
+        teacher: { id: 'demo-teacher', username: 'demo.teacher', fullName: 'المدرس التجريبي', mustChangePassword: false },
+        assignments: demoAssignments,
+      });
+      setSelectedYearId('demo-year-2026');
+      setSelectedClassId('demo-class-5');
+      setSelectedSubjectId('demo-class-5-subject-3');
+      setLoading(false);
+      setSaveNotice('أنت الآن تستخدم الحساب التجريبي. كل البيانات المعروضة افتراضية ولا تُحفظ في قاعدة بيانات المدرسة.');
+    } else {
+      void loadWorkspace();
+    }
   }, [previewMode]);
 
   const assignments = workspace?.assignments || [];
@@ -171,8 +260,15 @@ export default function TeacherPortalApp({ previewMode = false }: { previewMode?
     setSaveNotice('');
     setSelectedAssignmentId(assignmentId);
     try {
-      const result = await api<RosterData & { success: boolean }>(`/api/teacher/assignments/${encodeURIComponent(assignmentId)}/roster`);
-      setRoster(result);
+      if (previewMode) {
+        const assignment = demoAssignments.find((item) => item.id === assignmentId);
+        if (!assignment) throw new Error('التكليف التجريبي غير موجود.');
+        setRoster(createDemoRoster(assignment));
+        setSaveNotice('سجل تجريبي للعرض فقط — أي تعديل يبقى داخل المعاينة ولا يُرسل إلى قاعدة البيانات.');
+      } else {
+        const result = await api<RosterData & { success: boolean }>(`/api/teacher/assignments/${encodeURIComponent(assignmentId)}/roster`);
+        setRoster(result);
+      }
     } catch (e) {
       setRoster(null);
       setRosterError(e instanceof Error ? e.message : 'تعذر تحميل سجل الطلاب.');
@@ -196,6 +292,16 @@ export default function TeacherPortalApp({ previewMode = false }: { previewMode?
     setRosterError('');
     setSaveNotice('');
     try {
+      if (previewMode) {
+        setRoster((current) => current ? {
+          ...current,
+          students: current.students.map((student) => student.id === studentId
+            ? { ...student, [field]: value }
+            : student),
+        } : current);
+        setSaveNotice('تم تحديث الدرجة داخل المعاينة فقط — لم يتم حفظ أي بيانات فعلية.');
+        return;
+      }
       const result = await api<{ success: boolean; record: Record<string, any> }>(
         `/api/teacher/assignments/${encodeURIComponent(roster.assignment.id)}/grades/${encodeURIComponent(studentId)}`,
         { method: 'PUT', body: JSON.stringify({ field, value }) },
@@ -235,6 +341,12 @@ export default function TeacherPortalApp({ previewMode = false }: { previewMode?
   };
 
   const logout = async () => {
+    if (previewMode) {
+      setRoster(null);
+      setSelectedAssignmentId('');
+      setSaveNotice('تم إغلاق سجل المعاينة. يمكنك اختيار شعبة أخرى.');
+      return;
+    }
     setBusy(true);
     try { await api('/api/teacher/logout', { method: 'POST', body: '{}' }); }
     catch { /* local screen is cleared even if the network drops */ }
@@ -295,7 +407,7 @@ export default function TeacherPortalApp({ previewMode = false }: { previewMode?
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-3">
             <div className="grid h-11 w-11 place-items-center rounded-xl bg-blue-600 text-white"><GraduationCap size={25} /></div>
-            <div><h1 className="font-black">بوابة المدرّس</h1><p className="text-xs text-slate-500 dark:text-slate-400">نظام إدارة الدرجات المدرسية</p></div>
+            <div><h1 className="font-black">بوابة المدرّس</h1><p className="text-xs text-slate-500 dark:text-slate-400">{previewMode ? 'حساب تجريبي — عرض جميع المواد والشعب' : 'نظام إدارة الدرجات المدرسية'}</p></div>
           </div>
           <div className="flex items-center gap-2">
             <button onClick={() => setDark(!dark)} className="rounded-xl border border-slate-200 p-2 dark:border-slate-700" aria-label="تبديل المظهر">{dark ? <Sun size={18} /> : <Moon size={18} />}</button>
@@ -306,9 +418,9 @@ export default function TeacherPortalApp({ previewMode = false }: { previewMode?
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-7">
         <section className="rounded-3xl bg-gradient-to-l from-blue-900 via-blue-700 to-blue-500 p-6 text-white shadow-lg shadow-blue-900/10 sm:p-8">
-          <div className="flex items-center gap-2 text-xs font-bold text-blue-100"><UserRound size={15} /> حساب مدرس مستقل</div>
+          <div className="flex items-center gap-2 text-xs font-bold text-blue-100"><UserRound size={15} /> {previewMode ? 'حساب تجريبي شامل' : 'حساب مدرس مستقل'}</div>
           <h2 className="mt-3 text-2xl font-black sm:text-3xl">أهلاً وسهلاً، {workspace.teacher.fullName || workspace.teacher.username}</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-7 text-blue-100">اختر العام والصف والمادة من تكليفاتك لعرض الشعب التابعة لها. لا تظهر لك إلا المواد والصفوف المسندة إلى حسابك.</p>
+          <p className="mt-2 max-w-2xl text-sm leading-7 text-blue-100">{previewMode ? 'هذا حساب تجريبي يتيح استعراض جميع الصفوف والمواد والشعب. بيانات الطلاب والدرجات افتراضية.' : 'اختر العام والصف والمادة من تكليفاتك لعرض الشعب التابعة لها. لا تظهر لك إلا المواد والصفوف المسندة إلى حسابك.'}</p>
         </section>
 
         <section className={`${cardClass} grid gap-4 p-5 sm:grid-cols-3 dark:border-slate-700 dark:bg-slate-800`}>
@@ -353,6 +465,8 @@ export default function TeacherPortalApp({ previewMode = false }: { previewMode?
             ))}
           </section>
         )}
+
+        {previewMode && <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-bold leading-6 text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">وضع المعاينة التجريبية: يمكنك فتح الشعب وتغيير الدرجات لمشاهدة التفاعل، لكن جميع التغييرات مؤقتة وتختفي عند إغلاق المعاينة.</div>}
 
         {rosterError && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-bold text-rose-700 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-300">{rosterError}</div>}
         {saveNotice && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-bold text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300">{saveNotice}</div>}
@@ -415,7 +529,7 @@ export default function TeacherPortalApp({ previewMode = false }: { previewMode?
               </table>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-5 py-3 text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">
-              <span><Users size={14} className="ml-1 inline" /> الحقول الزرقاء فقط قابلة للتعديل عند فتح الفترة.</span>
+              <span><Users size={14} className="ml-1 inline" /> {previewMode ? 'الحقول الزرقاء تجريبية — لا تحفظ في قاعدة البيانات.' : 'الحقول الزرقاء فقط قابلة للتعديل عند فتح الفترة.'}</span>
               <span>السعي السنوي والدرجات النهائية تُحسب تلقائياً.</span>
             </div>
           </section>
