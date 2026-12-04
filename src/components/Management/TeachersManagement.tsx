@@ -31,6 +31,7 @@ export const TeachersManagement: React.FC<Props> = ({ classes, sections, subject
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [editName, setEditName] = useState('');
   const [editUsername, setEditUsername] = useState('');
   const [resetPassword, setResetPassword] = useState('');
@@ -79,6 +80,7 @@ export const TeachersManagement: React.FC<Props> = ({ classes, sections, subject
       setError('أدخل اسم المدرس واسم المستخدم وكلمة مرور لا تقل عن 6 أحرف.');
       return;
     }
+    if (password !== confirmPassword) { setError('كلمتا المرور غير متطابقتين.'); return; }
     if (users.some(user => user.username.trim().toLowerCase() === username.trim().toLowerCase())) {
       setError('اسم المستخدم مستخدم مسبقاً.');
       return;
@@ -115,7 +117,7 @@ export const TeachersManagement: React.FC<Props> = ({ classes, sections, subject
         const result = db.addUser(account);
         if (!result.success) throw new Error(result.error || 'تعذر إنشاء الحساب');
       }
-      setName(''); setUsername(''); setPassword(''); setDraft(makeDraft(activeYear));
+      setName(''); setUsername(''); setPassword(''); setConfirmPassword(''); setDraft(makeDraft(activeYear));
       setNotice('تم إنشاء حساب المدرس بنجاح.');
     } catch (e) { notifyError(e); }
     finally { setBusy(false); }
@@ -231,14 +233,13 @@ export const TeachersManagement: React.FC<Props> = ({ classes, sections, subject
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <label className="text-xs font-bold text-[#334155] dark:text-[#CBD5E1]">اسم المدرس<input className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#40516A] p-2.5 bg-transparent" value={name} onChange={e=>setName(e.target.value)} required /></label>
           <label className="text-xs font-bold text-[#334155] dark:text-[#CBD5E1]">اسم المستخدم<input dir="ltr" className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#40516A] p-2.5 bg-transparent" value={username} onChange={e=>setUsername(e.target.value)} required /></label>
-          <label className="text-xs font-bold text-[#334155] dark:text-[#CBD5E1]">كلمة المرور الأولية<input dir="ltr" type="password" minLength={6} className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#40516A] p-2.5 bg-transparent" value={password} onChange={e=>setPassword(e.target.value)} required /></label>
+          <label className="text-xs font-bold text-[#334155] dark:text-[#CBD5E1]">كلمة المرور<input dir="ltr" type="password" minLength={6} className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#40516A] p-2.5 bg-transparent" value={password} onChange={e=>setPassword(e.target.value)} required /></label>
+          <label className="text-xs font-bold text-[#334155] dark:text-[#CBD5E1]">تأكيد كلمة المرور<input dir="ltr" type="password" minLength={6} className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#40516A] p-2.5 bg-transparent" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} required /></label>
         </div>
         <div className="rounded-xl border border-[#DCE3ED] dark:border-[#2D3B4D] p-4 space-y-3">
           <h3 className="font-black text-sm">تكليفات أولية (اختياري)</h3>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
-            <label className="text-xs font-bold">العام الدراسي<select className="mt-1 w-full rounded-lg border p-2 bg-transparent" value={draft.academicYearId} onChange={e=>setDraft({...draft,academicYearId:e.target.value})}><option value="">اختر العام</option>{academicYears.map(y=><option key={y.id} value={y.id}>{y.name}</option>)}</select></label>
             <label className="text-xs font-bold">الصف<select className="mt-1 w-full rounded-lg border p-2 bg-transparent" value={draft.classId} onChange={e=>setDraft({...draft,classId:e.target.value,sectionIds:[],subjectId:''})}><option value="">اختر الصف</option>{classes.filter(c=>!c.isArchived).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-            <label className="text-xs font-bold">المادة<select className="mt-1 w-full rounded-lg border p-2 bg-transparent" value={draft.subjectId} onChange={e=>setDraft({...draft,subjectId:e.target.value})}><option value="">اختر المادة</option>{subjectsForDraft.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
             <div className="text-xs font-bold">الشعب
               <div className="mt-1 max-h-28 overflow-y-auto rounded-lg border border-[#DCE3ED] dark:border-[#40516A] p-2 space-y-1">
                 <label className="flex items-center gap-2"><input type="checkbox" checked={allSelected} disabled={!sectionsForDraft.length} onChange={e=>setDraft({...draft,sectionIds:e.target.checked?sectionsForDraft.map(s=>s.id):[]})}/> تحديد جميع الشعب</label>
@@ -246,6 +247,8 @@ export const TeachersManagement: React.FC<Props> = ({ classes, sections, subject
                 {!sectionsForDraft.length && <span className="text-[#94A3B8]">اختر الصف لعرض شعبه</span>}
               </div>
             </div>
+            <label className="text-xs font-bold">المادة<select className="mt-1 w-full rounded-lg border p-2 bg-transparent" value={draft.subjectId} onChange={e=>setDraft({...draft,subjectId:e.target.value})}><option value="">اختر المادة</option>{subjectsForDraft.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+            <label className="text-xs font-bold">العام الدراسي<select className="mt-1 w-full rounded-lg border p-2 bg-transparent" value={draft.academicYearId} onChange={e=>setDraft({...draft,academicYearId:e.target.value})}><option value="">اختر العام</option>{academicYears.map(y=><option key={y.id} value={y.id}>{y.name}</option>)}</select></label>
           </div>
         </div>
         <button disabled={busy} className="rounded-xl bg-[#3156C9] px-5 py-3 text-sm font-black text-white disabled:opacity-50">{busy?'جارٍ الحفظ...':'إنشاء حساب المدرس'}</button>
@@ -273,15 +276,15 @@ export const TeachersManagement: React.FC<Props> = ({ classes, sections, subject
       <div className="border-t border-[#DCE3ED] dark:border-[#40516A] pt-4 space-y-3">
         <h4 className="font-black text-sm">إضافة تكليف جديد</h4>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
-          <label className="text-xs font-bold">العام<select className="mt-1 w-full rounded-lg border p-2 bg-transparent" value={draft.academicYearId} onChange={e=>setDraft({...draft,academicYearId:e.target.value})}><option value="">اختر العام</option>{academicYears.map(y=><option key={y.id} value={y.id}>{y.name}</option>)}</select></label>
           <label className="text-xs font-bold">الصف<select className="mt-1 w-full rounded-lg border p-2 bg-transparent" value={draft.classId} onChange={e=>setDraft({...draft,classId:e.target.value,sectionIds:[],subjectId:''})}><option value="">اختر الصف</option>{classes.filter(c=>!c.isArchived).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-          <label className="text-xs font-bold">المادة<select className="mt-1 w-full rounded-lg border p-2 bg-transparent" value={draft.subjectId} onChange={e=>setDraft({...draft,subjectId:e.target.value})}><option value="">اختر المادة</option>{subjectsForDraft.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
           <div className="text-xs font-bold">الشعب
             <div className="mt-1 max-h-24 overflow-y-auto rounded-lg border p-2 space-y-1">
               <label className="flex items-center gap-2"><input type="checkbox" checked={allSelected} disabled={!sectionsForDraft.length} onChange={e=>setDraft({...draft,sectionIds:e.target.checked?sectionsForDraft.map(s=>s.id):[]})}/> تحديد جميع الشعب</label>
               {sectionsForDraft.map(s=><label key={s.id} className="flex items-center gap-2"><input type="checkbox" checked={draft.sectionIds.includes(s.id)} onChange={e=>setDraft({...draft,sectionIds:e.target.checked?[...draft.sectionIds,s.id]:draft.sectionIds.filter(id=>id!==s.id)})}/>{s.name}</label>)}
             </div>
           </div>
+          <label className="text-xs font-bold">المادة<select className="mt-1 w-full rounded-lg border p-2 bg-transparent" value={draft.subjectId} onChange={e=>setDraft({...draft,subjectId:e.target.value})}><option value="">اختر المادة</option>{subjectsForDraft.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+          <label className="text-xs font-bold">العام الدراسي<select className="mt-1 w-full rounded-lg border p-2 bg-transparent" value={draft.academicYearId} onChange={e=>setDraft({...draft,academicYearId:e.target.value})}><option value="">اختر العام</option>{academicYears.map(y=><option key={y.id} value={y.id}>{y.name}</option>)}</select></label>
         </div>
         <button type="button" disabled={busy} onClick={addAssignments} className="rounded-lg bg-[#3156C9] text-white px-4 py-2 text-xs font-bold"><Plus className="inline w-4 h-4"/> إضافة التكليفات المحددة</button>
       </div>
