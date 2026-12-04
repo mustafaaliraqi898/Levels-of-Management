@@ -5,7 +5,7 @@ function registerIpcHandlers(ipcMain, dependencies) {
   const { 
     app, mainWindow, db, smtpService, resetService, 
     sessionManager, validateSender, requireAuth, 
-    requireAdminRole, handleInitDb, lanTeacherServer, licenseManager, onLicenseActivated 
+    requireAdminRole, handleInitDb, lanTeacherServer, getLanTeacherServer, licenseManager, onLicenseActivated 
   } = dependencies;
 
   ipcMain.handle('license:getStatus', (event) => {
@@ -42,10 +42,11 @@ function registerIpcHandlers(ipcMain, dependencies) {
 
   ipcMain.handle('teacher:getLanStatus', async (event) => {
     requireAdminRole(event);
+    const activeServer = typeof getLanTeacherServer === 'function' ? getLanTeacherServer() : lanTeacherServer;
     return {
-      enabled: Boolean(lanTeacherServer?.server?.listening),
-      port: lanTeacherServer?.port || null,
-      addresses: await Promise.all((lanTeacherServer?.getAddresses() || []).map(async (item) => ({
+      enabled: Boolean(activeServer?.server?.listening),
+      port: activeServer?.port || null,
+      addresses: await Promise.all((activeServer?.getAddresses() || []).map(async (item) => ({
         ...item,
         qrDataUrl: await QRCode.toDataURL(item.url, { width: 280, margin: 2, errorCorrectionLevel: 'M' }),
       }))),
