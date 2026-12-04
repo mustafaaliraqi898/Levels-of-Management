@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { AcademicYear, SchoolClass, Section, Subject, UserAccount, TeacherAssignment } from '../../types';
 import { db } from '../../services/storage';
 import { generateSalt, hashPassword } from '../../services/auth';
+import { Copy, Edit2, Plus, Save, Trash2, UserPlus, KeyRound, Power, X } from 'lucide-react';
 
 interface Props {
   classes: SchoolClass[];
@@ -11,96 +12,289 @@ interface Props {
   users: UserAccount[];
 }
 
-type Draft = { classId: string; sectionId: string; subjectId: string; academicYearId: string };
-
-const emptyDraft = (yearId = ''): Draft => ({ classId: '', sectionId: '', subjectId: '', academicYearId: yearId });
+type AssignmentDraft = { academicYearId: string; classId: string; sectionIds: string[]; subjectId: string };
+const makeDraft = (yearId = ''): AssignmentDraft => ({ academicYearId: yearId, classId: '', sectionIds: [], subjectId: '' });
 
 export const TeachersManagement: React.FC<Props> = ({ classes, sections, subjects, academicYears, users }) => {
-  const teachers = users.filter(u => u.role === 'teacher');
-  const [fullName, setFullName] = useState('');
+  const teachers = useMemo(() => users.filter(user => user.role === 'teacher'), [users]);
+  const activeYear = academicYears.find(year => year.isCurrent)?.id || academicYears[0]?.id || '';
+  const [selectedTeacherId, setSelectedTeacherId] = useState('');
+  const selectedTeacher = teachers.find(teacher => teacher.id === selectedTeacherId);
+  const [assignments, setAssignments] = useState<TeacherAssignment[]>([]);
+  const [draft, setDraft] = useState<AssignmentDraft>(() => makeDraft(activeYear));
+  const [editingId, setEditingId] = useState('');
+  const [editDraft, setEditDraft] = useState<TeacherAssignment | null>(null);
+  const [copySections, setCopySections] = useState<Record<string, string>>({});
+  const [filterClass, setFilterClass] = useState('');
+  const [filterSubject, setFilterSubject] = useState('');
+  const [search, setSearch] = useState('');
+  const [name, setName] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [drafts, setDrafts] = useState<Draft[]>([emptyDraft(academicYears.find(y => y.isCurrent)?.id || academicYears[0]?.id || '')]);
+  const [editName, setEditName] = useState('');
+  const [editUsername, setEditUsername] = useState('');
+  const [resetPassword, setResetPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
-  const [selectedTeacher, setSelectedTeacher] = useState('');
-  const [copyFrom, setCopyFrom] = useState('');
-  const activeYear = academicYears.find(y => y.isCurrent)?.id || academicYears[0]?.id || '';
+  const [error, setError] = useState('');
 
-  const updateDraft = (index: number, patch: Partial<Draft>) => setDrafts(old => old.map((d, i) => i === index ? { ...d, ...patch, ...(patch.classId ? { sectionId: '', subjectId: '' } : {}) } : d));
-  const addDraft = () => setDrafts(old => [...old, emptyDraft(activeYear)]);
-  const removeDraft = (index: number) => setDrafts(old => old.filter((_, i) => i !== index));
-  const duplicateDraft = (index: number) => setDrafts(old => [...old, { ...old[index] }]);
+  const sectionsForDraft = sections.filter(section => section.classId === draft.classId);
+  const subjectsForDraft = subjects.filter(subject => subject.classId === draft.classId);
+  const visibleAssignments = assignments.filter(item => {
+    const cls = classes.find(value => value.id === item.classId)?.name || '';
+    const sub = subjects.find(value => value.id === item.subjectId)?.name || '';
+    const sec = sections.find(value => value.id === item.sectionId)?.name || 'بدون شعبة';
+    return (!filterClass || item.classId === filterClass) &&
+      (!filterSubject || item.subjectId === filterSubject) &&
+      (!search || `${cls} ${sub} ${sec}`.toLowerCase().includes(search.toLowerCase()));
+  });
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setNotice('');
-    if (!fullName.trim() || !username.trim() || password.length < 6) { setNotice('أدخل الاسم الكامل واسم المستخدم وكلمة مرور من 6 خانات على الأقل.'); return; }
-    if (!drafts.length || drafts.some(d => !d.classId || !d.subjectId || !d.academicYearId)) { setNotice('أكمل الصف والمادة والعام الدراسي لكل تكليف.'); return; }
-    const keys = drafts.map(d => [d.classId, d.sectionId, d.subjectId, d.academicYearId].join('|'));
-    if (new Set(keys).size !== keys.length) { setNotice('توجد تكليفات مكررة؛ احذف التكرار قبل الحفظ.'); return; }
-    if (users.some(u => u.username.toLowerCase() === username.trim().toLowerCase())) { setNotice('اسم المستخدم مستخدم مسبقاً.'); return; }
+  const notifyError = (value: unknown) => setError(value instanceof Error ? value.message : 'حدث خطأ غير متوقع. حاول مرة أخرى.');
+  const loadAssignments = async (teacherId: string) => {
     setBusy(true);
+    setError('');
     try {
-      const salt = generateSalt();
-      const id = `teacher-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-      const account: UserAccount = { id, username: username.trim(), fullName: fullName.trim(), passwordHash: await hashPassword(password, salt), salt, role: 'teacher', isActive: true, mustChangePassword: true, createdAt: new Date().toISOString() };
-      const result = db.addUser(account);
-      if (!result.success) throw new Error(result.error || 'تعذر إنشاء الحساب');
-      const assignments: TeacherAssignment[] = drafts.map(d => ({ id: `ta-${id}-${Math.random().toString(36).slice(2, 10)}`, teacherId: id, ...d, createdAt: new Date().toISOString() }));
-      if (window.electronAPI?.db) await window.electronAPI.db.saveTeacherAssignments(id, assignments);
-      setFullName(''); setUsername(''); setPassword(''); setDrafts([emptyDraft(activeYear)]);
-      setNotice('تم إنشاء حساب المدرس وحفظ تكليفاته بنجاح.');
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : 'حدث خطأ أثناء الحفظ');
-    } finally { setBusy(false); }
-  };
-
-  const copyAssignments = async () => {
-    if (!selectedTeacher || !copyFrom || !window.electronAPI?.db) return;
-    setBusy(true);
-    try {
-      const source = await window.electronAPI.db.getTeacherAssignments(copyFrom);
-      const copied = source.map(a => ({ ...a, id: `ta-${selectedTeacher}-${Math.random().toString(36).slice(2, 10)}`, teacherId: selectedTeacher, createdAt: new Date().toISOString() }));
-      const existing = await window.electronAPI.db.getTeacherAssignments(selectedTeacher);
-      const merged = [...existing, ...copied];
-      const keys = merged.map(a => [a.classId, a.sectionId, a.subjectId, a.academicYearId].join('|'));
-      if (new Set(keys).size !== keys.length) throw new Error('النسخ سيؤدي إلى تكليفات مكررة. لم يتم الحفظ.');
-      await window.electronAPI.db.saveTeacherAssignments(selectedTeacher, merged);
-      setNotice(`تم نسخ ${copied.length} تكليف بنجاح.`);
-    } catch (e) { setNotice(e instanceof Error ? e.message : 'تعذر نسخ التكليفات'); }
+      const rows = window.electronAPI?.db
+        ? await window.electronAPI.db.getTeacherAssignments(teacherId)
+        : [];
+      setAssignments(rows);
+      setSelectedTeacherId(teacherId);
+      const teacher = teachers.find(item => item.id === teacherId);
+      setEditName(teacher?.fullName || '');
+      setEditUsername(teacher?.username || '');
+    } catch (e) { notifyError(e); }
     finally { setBusy(false); }
   };
 
+  const persistAssignments = async (next: TeacherAssignment[]) => {
+    if (!selectedTeacherId || !window.electronAPI?.db) throw new Error('خدمة قاعدة البيانات غير متاحة.');
+    await window.electronAPI.db.saveTeacherAssignments(selectedTeacherId, next);
+    setAssignments(next);
+  };
+
+  const createTeacher = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setNotice(''); setError('');
+    if (!name.trim() || !username.trim() || password.length < 6) {
+      setError('أدخل اسم المدرس واسم المستخدم وكلمة مرور لا تقل عن 6 أحرف.');
+      return;
+    }
+    if (users.some(user => user.username.trim().toLowerCase() === username.trim().toLowerCase())) {
+      setError('اسم المستخدم مستخدم مسبقاً.');
+      return;
+    }
+    if (draft.classId && (!draft.subjectId || !draft.academicYearId || draft.sectionIds.length === 0)) {
+      setError('أكمل العام والصف والمادة وحدد شعبة واحدة على الأقل، أو اترك التكليفات فارغة لإضافتها لاحقاً.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const salt = generateSalt();
+      const id = `teacher-${crypto.randomUUID()}`;
+      const account: UserAccount = {
+        id, username: username.trim(), fullName: name.trim(),
+        passwordHash: await hashPassword(password, salt), salt,
+        role: 'teacher', isActive: true, mustChangePassword: true,
+        createdAt: new Date().toISOString(),
+      };
+      const rows: TeacherAssignment[] = draft.classId ? draft.sectionIds.map(sectionId => ({
+        id: `ta-${crypto.randomUUID()}`, teacherId: id, classId: draft.classId,
+        sectionId, subjectId: draft.subjectId, academicYearId: draft.academicYearId,
+        createdAt: new Date().toISOString(),
+      })) : [];
+      if (window.electronAPI?.db) {
+        await window.electronAPI.db.upsertUser(account);
+        try {
+          if (rows.length) await window.electronAPI.db.saveTeacherAssignments(id, rows);
+        } catch (e) {
+          await window.electronAPI.db.deleteEntity('users', id);
+          throw e;
+        }
+        await db.reloadDataFromSqlite();
+      } else {
+        const result = db.addUser(account);
+        if (!result.success) throw new Error(result.error || 'تعذر إنشاء الحساب');
+      }
+      setName(''); setUsername(''); setPassword(''); setDraft(makeDraft(activeYear));
+      setNotice('تم إنشاء حساب المدرس بنجاح.');
+    } catch (e) { notifyError(e); }
+    finally { setBusy(false); }
+  };
+
+  const saveProfile = async () => {
+    if (!selectedTeacher || !editName.trim() || !editUsername.trim()) { setError('أدخل الاسم واسم المستخدم.'); return; }
+    if (users.some(user => user.id !== selectedTeacher.id && user.username.trim().toLowerCase() === editUsername.trim().toLowerCase())) {
+      setError('اسم المستخدم مستخدم لحساب آخر.'); return;
+    }
+    setBusy(true); setError('');
+    try {
+      const updated = { ...selectedTeacher, fullName: editName.trim(), username: editUsername.trim() };
+      if (window.electronAPI?.db) {
+        await window.electronAPI.db.upsertUser(updated);
+        await db.reloadDataFromSqlite();
+      } else db.updateUser(selectedTeacher.id, { fullName: updated.fullName, username: updated.username });
+      setNotice('تم تحديث بيانات المدرس.');
+    } catch (e) { notifyError(e); }
+    finally { setBusy(false); }
+  };
+
+  const toggleTeacher = async () => {
+    if (!selectedTeacher) return;
+    const action = selectedTeacher.isActive ? 'تعطيل' : 'تفعيل';
+    if (!window.confirm(`هل تريد ${action} حساب المدرس؟`)) return;
+    setBusy(true); setError('');
+    try {
+      if (window.electronAPI?.db) {
+        await window.electronAPI.db.upsertUser({ ...selectedTeacher, isActive: !selectedTeacher.isActive });
+        await db.reloadDataFromSqlite();
+      } else db.updateUser(selectedTeacher.id, { isActive: !selectedTeacher.isActive });
+      setNotice(`تم ${action} الحساب.`);
+    } catch (e) { notifyError(e); }
+    finally { setBusy(false); }
+  };
+
+  const changePassword = async () => {
+    if (!selectedTeacher || resetPassword.length < 6) { setError('كلمة المرور الجديدة يجب ألا تقل عن 6 أحرف.'); return; }
+    setBusy(true); setError('');
+    try {
+      if (window.electronAPI?.auth?.adminResetUserPassword) {
+        const result = await window.electronAPI.auth.adminResetUserPassword(selectedTeacher.id, resetPassword);
+        if (!result.success) throw new Error(result.error || 'تعذر تغيير كلمة المرور.');
+      } else throw new Error('إعادة تعيين كلمة المرور متاحة من تطبيق سطح المكتب فقط.');
+      setResetPassword('');
+      setNotice('تم تغيير كلمة المرور بنجاح.');
+    } catch (e) { notifyError(e); }
+    finally { setBusy(false); }
+  };
+
+  const addAssignments = async () => {
+    if (!selectedTeacher || !draft.classId || !draft.academicYearId || !draft.subjectId || !draft.sectionIds.length) {
+      setError('اختر العام والصف والشعبة أو الشعب والمادة أولاً.'); return;
+    }
+    const next = [...assignments];
+    for (const sectionId of draft.sectionIds) {
+      next.push({
+        id: `ta-${crypto.randomUUID()}`, teacherId: selectedTeacher.id,
+        classId: draft.classId, sectionId, subjectId: draft.subjectId,
+        academicYearId: draft.academicYearId, createdAt: new Date().toISOString(),
+      });
+    }
+    setBusy(true); setError('');
+    try {
+      await persistAssignments(next);
+      setDraft(makeDraft(activeYear));
+      setNotice(`تمت إضافة ${draft.sectionIds.length} تكليف مستقل.`);
+    } catch (e) { notifyError(e); }
+    finally { setBusy(false); }
+  };
+
+  const removeAssignment = async (assignment: TeacherAssignment) => {
+    if (!window.confirm('هل تريد حذف هذا التكليف؟')) return;
+    setBusy(true); setError('');
+    try {
+      await persistAssignments(assignments.filter(item => item.id !== assignment.id));
+      setNotice('تم حذف التكليف.');
+    } catch (e) { notifyError(e); }
+    finally { setBusy(false); }
+  };
+
+  const saveEditedAssignment = async () => {
+    if (!editDraft) return;
+    setBusy(true); setError('');
+    try {
+      await persistAssignments(assignments.map(item => item.id === editDraft.id ? editDraft : item));
+      setEditingId(''); setEditDraft(null); setNotice('تم تعديل التكليف.');
+    } catch (e) { notifyError(e); }
+    finally { setBusy(false); }
+  };
+
+  const copyAssignment = async (source: TeacherAssignment) => {
+    const sectionId = copySections[source.id];
+    if (!sectionId) { setError('اختر الشعبة المراد نسخ التكليف إليها.'); return; }
+    const copy: TeacherAssignment = { ...source, id: `ta-${crypto.randomUUID()}`, sectionId, createdAt: new Date().toISOString() };
+    setBusy(true); setError('');
+    try {
+      await persistAssignments([...assignments, copy]);
+      setCopySections(old => ({ ...old, [source.id]: '' }));
+      setNotice('تم نسخ التكليف إلى الشعبة المحددة دون تغيير التكليف الأصلي.');
+    } catch (e) { notifyError(e); }
+    finally { setBusy(false); }
+  };
+
+  const allSelected = sectionsForDraft.length > 0 && draft.sectionIds.length === sectionsForDraft.length;
   return <div className="space-y-5" dir="rtl">
     <section className="rounded-2xl border border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] p-5">
-      <div className="mb-4"><h2 className="text-lg font-black text-[#1E293B] dark:text-[#E2E8F0]">إدارة حسابات المدرسين</h2><p className="text-xs text-[#64748B] dark:text-[#A8B5C7] mt-1">إنشاء حساب مستقل لكل مدرس وتحديد المادة والصف والشعبة والعام الدراسي المكلف بها.</p></div>
-      {notice && <div role="status" className="mb-4 rounded-xl border border-[#3156C9]/20 bg-[#3156C9]/5 p-3 text-sm font-bold text-[#3156C9] dark:text-[#93B4FF]">{notice}</div>}
-      <form onSubmit={submit} className="space-y-4">
+      <div className="flex items-center gap-3 mb-4"><div className="w-11 h-11 rounded-xl bg-[#3156C9]/10 text-[#3156C9] dark:text-[#60A5FA] flex items-center justify-center"><UserPlus className="w-5 h-5" /></div><div><h2 className="text-lg font-black text-[#1E293B] dark:text-[#E2E8F0]">إدارة حسابات المدرسين</h2><p className="text-xs text-[#64748B] dark:text-[#A8B5C7] mt-1">إنشاء الحسابات وتحديد تكليف مستقل لكل مادة وصف وشعبة.</p></div></div>
+      {error && <div role="alert" className="mb-3 rounded-xl border border-rose-300 bg-rose-50 dark:bg-rose-950/20 p-3 text-sm font-bold text-rose-700 dark:text-rose-300">{error}</div>}
+      {notice && <div role="status" className="mb-3 rounded-xl border border-emerald-300 bg-emerald-50 dark:bg-emerald-950/20 p-3 text-sm font-bold text-emerald-700 dark:text-emerald-300">{notice}</div>}
+      <form onSubmit={createTeacher} className="space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <label className="text-xs font-bold">الاسم الكامل<input className="mt-1 w-full rounded-lg border p-2 bg-transparent" value={fullName} onChange={e=>setFullName(e.target.value)} required /></label>
-          <label className="text-xs font-bold">اسم المستخدم<input className="mt-1 w-full rounded-lg border p-2 bg-transparent" value={username} onChange={e=>setUsername(e.target.value)} required /></label>
-          <label className="text-xs font-bold">كلمة المرور الأولية<input className="mt-1 w-full rounded-lg border p-2 bg-transparent" type="password" minLength={6} value={password} onChange={e=>setPassword(e.target.value)} required /></label>
+          <label className="text-xs font-bold text-[#334155] dark:text-[#CBD5E1]">اسم المدرس<input className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#40516A] p-2.5 bg-transparent" value={name} onChange={e=>setName(e.target.value)} required /></label>
+          <label className="text-xs font-bold text-[#334155] dark:text-[#CBD5E1]">اسم المستخدم<input dir="ltr" className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#40516A] p-2.5 bg-transparent" value={username} onChange={e=>setUsername(e.target.value)} required /></label>
+          <label className="text-xs font-bold text-[#334155] dark:text-[#CBD5E1]">كلمة المرور الأولية<input dir="ltr" type="password" minLength={6} className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#40516A] p-2.5 bg-transparent" value={password} onChange={e=>setPassword(e.target.value)} required /></label>
         </div>
-        <div className="flex items-center justify-between"><h3 className="font-black text-sm">تكليفات المدرس</h3><button type="button" onClick={addDraft} className="rounded-lg px-3 py-2 text-xs font-bold bg-[#3156C9] text-white">إضافة تكليف</button></div>
-        {drafts.map((d,i) => <div key={i} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 rounded-xl border border-[#DCE3ED] dark:border-[#2D3B4D] p-3">
-          <label className="text-xs font-bold">العام الدراسي<select className="mt-1 w-full rounded-lg border p-2 bg-transparent" value={d.academicYearId} onChange={e=>updateDraft(i,{academicYearId:e.target.value})}><option value="">اختر العام</option>{academicYears.map(y=><option key={y.id} value={y.id}>{y.name}</option>)}</select></label>
-          <label className="text-xs font-bold">الصف<select className="mt-1 w-full rounded-lg border p-2 bg-transparent" value={d.classId} onChange={e=>updateDraft(i,{classId:e.target.value})}><option value="">اختر الصف</option>{classes.filter(c=>!c.isArchived).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-          <label className="text-xs font-bold">المادة<select className="mt-1 w-full rounded-lg border p-2 bg-transparent" value={d.subjectId} onChange={e=>setDrafts(old=>old.map((x,j)=>j===i?{...x,subjectId:e.target.value}:x))}><option value="">اختر المادة</option>{subjects.filter(s=>s.classId===d.classId).map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
-          <label className="text-xs font-bold">الشعبة<select className="mt-1 w-full rounded-lg border p-2 bg-transparent" value={d.sectionId} onChange={e=>setDrafts(old=>old.map((x,j)=>j===i?{...x,sectionId:e.target.value}:x))}><option value="">جميع شعب الصف</option>{sections.filter(s=>s.classId===d.classId).map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
-          <div className="flex items-end gap-1"><button type="button" onClick={()=>duplicateDraft(i)} className="rounded-lg border px-2 py-2 text-xs">نسخ</button><button type="button" onClick={()=>removeDraft(i)} disabled={drafts.length===1} className="rounded-lg border px-2 py-2 text-xs disabled:opacity-40">حذف</button></div>
-        </div>)}
-        <button disabled={busy} className="rounded-xl bg-[#3156C9] px-5 py-3 text-sm font-black text-white disabled:opacity-50">{busy?'جارٍ الحفظ...':'إنشاء حساب المدرس وحفظ التكليفات'}</button>
+        <div className="rounded-xl border border-[#DCE3ED] dark:border-[#2D3B4D] p-4 space-y-3">
+          <h3 className="font-black text-sm">تكليفات أولية (اختياري)</h3>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
+            <label className="text-xs font-bold">العام الدراسي<select className="mt-1 w-full rounded-lg border p-2 bg-transparent" value={draft.academicYearId} onChange={e=>setDraft({...draft,academicYearId:e.target.value})}><option value="">اختر العام</option>{academicYears.map(y=><option key={y.id} value={y.id}>{y.name}</option>)}</select></label>
+            <label className="text-xs font-bold">الصف<select className="mt-1 w-full rounded-lg border p-2 bg-transparent" value={draft.classId} onChange={e=>setDraft({...draft,classId:e.target.value,sectionIds:[],subjectId:''})}><option value="">اختر الصف</option>{classes.filter(c=>!c.isArchived).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+            <label className="text-xs font-bold">المادة<select className="mt-1 w-full rounded-lg border p-2 bg-transparent" value={draft.subjectId} onChange={e=>setDraft({...draft,subjectId:e.target.value})}><option value="">اختر المادة</option>{subjectsForDraft.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+            <div className="text-xs font-bold">الشعب
+              <div className="mt-1 max-h-28 overflow-y-auto rounded-lg border border-[#DCE3ED] dark:border-[#40516A] p-2 space-y-1">
+                <label className="flex items-center gap-2"><input type="checkbox" checked={allSelected} disabled={!sectionsForDraft.length} onChange={e=>setDraft({...draft,sectionIds:e.target.checked?sectionsForDraft.map(s=>s.id):[]})}/> تحديد جميع الشعب</label>
+                {sectionsForDraft.map(s=><label key={s.id} className="flex items-center gap-2"><input type="checkbox" checked={draft.sectionIds.includes(s.id)} onChange={e=>setDraft({...draft,sectionIds:e.target.checked?[...draft.sectionIds,s.id]:draft.sectionIds.filter(id=>id!==s.id)})}/>{s.name}</label>)}
+                {!sectionsForDraft.length && <span className="text-[#94A3B8]">اختر الصف لعرض شعبه</span>}
+              </div>
+            </div>
+          </div>
+        </div>
+        <button disabled={busy} className="rounded-xl bg-[#3156C9] px-5 py-3 text-sm font-black text-white disabled:opacity-50">{busy?'جارٍ الحفظ...':'إنشاء حساب المدرس'}</button>
       </form>
     </section>
+
     <section className="rounded-2xl border border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] p-5">
-      <h3 className="font-black mb-3">نسخ تكليفات مدرس إلى مدرس آخر</h3>
-      <div className="flex flex-col md:flex-row gap-2">
-        <select className="rounded-lg border p-2 bg-transparent flex-1" value={copyFrom} onChange={e=>setCopyFrom(e.target.value)}><option value="">المدرس المصدر</option>{teachers.map(t=><option key={t.id} value={t.id}>{t.fullName || t.username}</option>)}</select>
-        <select className="rounded-lg border p-2 bg-transparent flex-1" value={selectedTeacher} onChange={e=>setSelectedTeacher(e.target.value)}><option value="">المدرس المستهدف</option>{teachers.filter(t=>t.id!==copyFrom).map(t=><option key={t.id} value={t.id}>{t.fullName || t.username}</option>)}</select>
-        <button type="button" disabled={busy || !copyFrom || !selectedTeacher} onClick={copyAssignments} className="rounded-lg bg-[#3156C9] px-4 py-2 text-white text-xs font-bold disabled:opacity-40">نسخ التكليفات</button>
+      <h3 className="font-black mb-3">حسابات المدرسين</h3>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+        {teachers.map(teacher=><button type="button" key={teacher.id} onClick={()=>loadAssignments(teacher.id)} className={`text-right rounded-xl border p-3 transition-colors ${selectedTeacherId===teacher.id?'border-[#3156C9] bg-[#3156C9]/5':'border-[#DCE3ED] dark:border-[#40516A] hover:border-[#3156C9]/50'}`}>
+          <div className="font-bold text-sm">{teacher.fullName || teacher.username}</div><div className="text-xs text-[#64748B] mt-1" dir="ltr">@{teacher.username}</div><div className={`text-xs font-bold mt-2 ${teacher.isActive?'text-emerald-600':'text-rose-500'}`}>{teacher.isActive?'مفعّل':'معطّل'}</div>
+        </button>)}
+        {!teachers.length && <p className="text-sm text-[#64748B]">لا توجد حسابات مدرسين بعد.</p>}
       </div>
-      <div className="mt-4 divide-y divide-[#DCE3ED] dark:divide-[#2D3B4D]">{teachers.map(t=><div key={t.id} className="flex justify-between py-2 text-sm"><span className="font-bold">{t.fullName || t.username} <small className="text-[#64748B]">(@{t.username})</small></span><span className={t.isActive?'text-emerald-600':'text-rose-500'}>{t.isActive?'مفعّل':'معطّل'}</span></div>)}</div>
     </section>
+
+    {selectedTeacher && <section className="rounded-2xl border border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] p-5 space-y-4">
+      <div className="flex items-center justify-between gap-2"><h3 className="font-black">إدارة حساب: {selectedTeacher.fullName || selectedTeacher.username}</h3><button type="button" onClick={()=>{setSelectedTeacherId('');setAssignments([]);}} className="text-xs text-[#64748B]"><X className="inline w-4 h-4"/> إغلاق</button></div>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+        <label className="text-xs font-bold">اسم المدرس<input className="mt-1 w-full rounded-lg border p-2 bg-transparent" value={editName} onChange={e=>setEditName(e.target.value)}/></label>
+        <label className="text-xs font-bold">اسم المستخدم<input dir="ltr" className="mt-1 w-full rounded-lg border p-2 bg-transparent" value={editUsername} onChange={e=>setEditUsername(e.target.value)}/></label>
+        <div className="flex items-end gap-2"><button type="button" disabled={busy} onClick={saveProfile} className="rounded-lg bg-[#3156C9] text-white px-3 py-2 text-xs font-bold"><Save className="inline w-4 h-4"/> حفظ البيانات</button><button type="button" disabled={busy} onClick={toggleTeacher} className="rounded-lg border px-3 py-2 text-xs font-bold"><Power className="inline w-4 h-4"/> {selectedTeacher.isActive?'تعطيل':'تفعيل'}</button></div>
+      </div>
+      <div className="flex flex-col sm:flex-row gap-2"><input type="password" minLength={6} placeholder="كلمة المرور الجديدة (6 أحرف على الأقل)" className="flex-1 rounded-lg border p-2 bg-transparent" value={resetPassword} onChange={e=>setResetPassword(e.target.value)}/><button type="button" disabled={busy} onClick={changePassword} className="rounded-lg border px-3 py-2 text-xs font-bold"><KeyRound className="inline w-4 h-4"/> إعادة تعيين كلمة المرور</button></div>
+      <div className="border-t border-[#DCE3ED] dark:border-[#40516A] pt-4 space-y-3">
+        <h4 className="font-black text-sm">إضافة تكليف جديد</h4>
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
+          <label className="text-xs font-bold">العام<select className="mt-1 w-full rounded-lg border p-2 bg-transparent" value={draft.academicYearId} onChange={e=>setDraft({...draft,academicYearId:e.target.value})}><option value="">اختر العام</option>{academicYears.map(y=><option key={y.id} value={y.id}>{y.name}</option>)}</select></label>
+          <label className="text-xs font-bold">الصف<select className="mt-1 w-full rounded-lg border p-2 bg-transparent" value={draft.classId} onChange={e=>setDraft({...draft,classId:e.target.value,sectionIds:[],subjectId:''})}><option value="">اختر الصف</option>{classes.filter(c=>!c.isArchived).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+          <label className="text-xs font-bold">المادة<select className="mt-1 w-full rounded-lg border p-2 bg-transparent" value={draft.subjectId} onChange={e=>setDraft({...draft,subjectId:e.target.value})}><option value="">اختر المادة</option>{subjectsForDraft.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+          <div className="text-xs font-bold">الشعب
+            <div className="mt-1 max-h-24 overflow-y-auto rounded-lg border p-2 space-y-1">
+              <label className="flex items-center gap-2"><input type="checkbox" checked={allSelected} disabled={!sectionsForDraft.length} onChange={e=>setDraft({...draft,sectionIds:e.target.checked?sectionsForDraft.map(s=>s.id):[]})}/> تحديد جميع الشعب</label>
+              {sectionsForDraft.map(s=><label key={s.id} className="flex items-center gap-2"><input type="checkbox" checked={draft.sectionIds.includes(s.id)} onChange={e=>setDraft({...draft,sectionIds:e.target.checked?[...draft.sectionIds,s.id]:draft.sectionIds.filter(id=>id!==s.id)})}/>{s.name}</label>)}
+            </div>
+          </div>
+        </div>
+        <button type="button" disabled={busy} onClick={addAssignments} className="rounded-lg bg-[#3156C9] text-white px-4 py-2 text-xs font-bold"><Plus className="inline w-4 h-4"/> إضافة التكليفات المحددة</button>
+      </div>
+      <div className="border-t border-[#DCE3ED] dark:border-[#40516A] pt-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2"><h4 className="font-black text-sm">تكليفات المدرس ({assignments.length})</h4><div className="flex flex-wrap gap-2"><input placeholder="بحث..." value={search} onChange={e=>setSearch(e.target.value)} className="rounded-lg border p-2 bg-transparent text-xs"/><select value={filterClass} onChange={e=>setFilterClass(e.target.value)} className="rounded-lg border p-2 bg-transparent text-xs"><option value="">كل الصفوف</option>{classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select><select value={filterSubject} onChange={e=>setFilterSubject(e.target.value)} className="rounded-lg border p-2 bg-transparent text-xs"><option value="">كل المواد</option>{subjects.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></div></div>
+        <div className="overflow-x-auto"><table className="w-full text-xs text-right"><thead><tr className="bg-[#F4F6FA] dark:bg-[#26364B]"><th className="p-3">العام</th><th className="p-3">الصف</th><th className="p-3">الشعبة</th><th className="p-3">المادة</th><th className="p-3">الإجراءات</th></tr></thead><tbody>
+          {visibleAssignments.map(item=><React.Fragment key={item.id}><tr className="border-b border-[#DCE3ED] dark:border-[#40516A]"><td className="p-3">{academicYears.find(y=>y.id===item.academicYearId)?.name || 'عام غير معروف'}</td><td className="p-3">{classes.find(c=>c.id===item.classId)?.name || 'صف غير معروف'}</td><td className="p-3">{sections.find(s=>s.id===item.sectionId)?.name || 'بدون شعبة'}</td><td className="p-3">{subjects.find(s=>s.id===item.subjectId)?.name || 'مادة غير معروفة'}</td><td className="p-3"><div className="flex flex-wrap gap-1"><button type="button" onClick={()=>{setEditingId(editingId===item.id?'':item.id);setEditDraft({...item});}} className="rounded border px-2 py-1"><Edit2 className="inline w-3 h-3"/> تعديل</button><button type="button" onClick={()=>removeAssignment(item)} className="rounded border border-rose-300 text-rose-600 px-2 py-1"><Trash2 className="inline w-3 h-3"/> حذف</button></div></td></tr>
+          {editingId===item.id && editDraft && <tr><td colSpan={5} className="p-3 bg-[#F4F6FA] dark:bg-[#26364B]"><div className="flex flex-wrap gap-2"><select className="rounded border p-2 bg-transparent" value={editDraft.classId} onChange={e=>setEditDraft({...editDraft,classId:e.target.value,sectionId:'',subjectId:''})}><option value="">الصف</option>{classes.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select><select className="rounded border p-2 bg-transparent" value={editDraft.sectionId} onChange={e=>setEditDraft({...editDraft,sectionId:e.target.value})}><option value="">الشعبة</option>{sections.filter(s=>s.classId===editDraft.classId).map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select><select className="rounded border p-2 bg-transparent" value={editDraft.subjectId} onChange={e=>setEditDraft({...editDraft,subjectId:e.target.value})}><option value="">المادة</option>{subjects.filter(s=>s.classId===editDraft.classId).map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select><select className="rounded border p-2 bg-transparent" value={editDraft.academicYearId} onChange={e=>setEditDraft({...editDraft,academicYearId:e.target.value})}>{academicYears.map(y=><option key={y.id} value={y.id}>{y.name}</option>)}</select><button type="button" onClick={saveEditedAssignment} className="rounded bg-[#3156C9] text-white px-3 py-2">حفظ</button></div></td></tr>}
+          <tr className="border-b border-[#DCE3ED] dark:border-[#40516A]"><td colSpan={5} className="px-3 pb-2 text-[11px] text-[#64748B]"><div className="flex items-center gap-2"><Copy className="w-3 h-3"/><span>نسخ إلى شعبة:</span><select className="rounded border p-1 bg-transparent" value={copySections[item.id]||''} onChange={e=>setCopySections(old=>({...old,[item.id]:e.target.value}))}><option value="">اختر شعبة أخرى</option>{sections.filter(s=>s.classId===item.classId && s.id!==item.sectionId).map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select><button type="button" onClick={()=>copyAssignment(item)} className="rounded border px-2 py-1">نسخ التكليف</button></div></td></tr>
+          </React.Fragment>)}
+          {!visibleAssignments.length && <tr><td colSpan={5} className="p-5 text-center text-[#64748B]">لا توجد تكليفات مطابقة.</td></tr>}
+        </tbody></table></div>
+      </div>
+    </section>}
   </div>;
 };
