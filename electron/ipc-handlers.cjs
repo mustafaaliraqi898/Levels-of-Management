@@ -12,6 +12,17 @@ function registerIpcHandlers(ipcMain, dependencies) {
     return db.createTeacherAccount(data);
   });
 
+  ipcMain.handle('teacher:openHotspotSettings', async (event) => {
+    requireAdminRole(event);
+    if (process.platform !== 'win32') return { success: false, error: 'إعدادات نقطة الاتصال التلقائية متاحة على Windows فقط.' };
+    try {
+      await shell.openExternal('ms-settings:network-mobilehotspot');
+      return { success: true };
+    } catch (error) {
+      return { success: false, error: error.message || 'تعذر فتح إعدادات نقطة الاتصال.' };
+    }
+  });
+
   ipcMain.handle('teacher:getLanStatus', (event) => {
     requireAdminRole(event);
     return {
