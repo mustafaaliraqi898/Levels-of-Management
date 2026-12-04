@@ -35,7 +35,7 @@ function isPrivateLanAddress(address) {
 
 function classifyNetworkInterface(interfaceName, address) {
   const normalizedName = String(interfaceName || '').toLowerCase();
-  const isHotspot = /local area connection(?:\s*\\*|\s+\\d+)?/.test(normalizedName) ||
+  const isHotspot = /local area connection(?:\s*\*|\s+\d+)?/.test(normalizedName) ||
     /wi-?fi direct|wireless direct|mobile hotspot|\bhotspot\b/.test(normalizedName) ||
     String(address || '').startsWith('192.168.137.');
   if (isHotspot) return { kind: 'hotspot', label: 'نقطة اتصال Windows' };
