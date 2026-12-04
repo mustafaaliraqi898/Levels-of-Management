@@ -206,8 +206,9 @@ export default function TeacherPortalApp() {
       } : current);
       setSaveNotice('تم حفظ الدرجة وتحديث السعي تلقائياً.');
     } catch (e) {
-      setRosterError(e instanceof Error ? e.message : 'تعذر حفظ الدرجة.');
-      void openRoster(roster.assignment.id);
+      const message = e instanceof Error ? e.message : 'تعذر حفظ الدرجة.';
+      await openRoster(roster.assignment.id);
+      setRosterError(message);
     } finally {
       setSavingStudentId('');
     }
