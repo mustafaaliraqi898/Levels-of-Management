@@ -1,8 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { AcademicYear, SchoolClass, Section, Subject, UserAccount, TeacherAssignment } from '../../types';
 import { db } from '../../services/storage';
 import { generateSalt, hashPassword } from '../../services/auth';
-import { Copy, Edit2, Plus, Save, Trash2, UserPlus, KeyRound, Power, X } from 'lucide-react';
+import { Copy, Edit2, Plus, Save, Trash2, UserPlus, KeyRound, Power, X, Globe, ExternalLink } from 'lucide-react';
 
 interface Props {
   classes: SchoolClass[];
@@ -36,8 +36,13 @@ export const TeachersManagement: React.FC<Props> = ({ classes, sections, subject
   const [editUsername, setEditUsername] = useState('');
   const [resetPassword, setResetPassword] = useState('');
   const [busy, setBusy] = useState(false);
+  const [lanStatus, setLanStatus] = useState<{ enabled: boolean; port: number | null; addresses: { address: string; url: string }[] } | null>(null);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    window.electronAPI?.teacher?.getLanStatus?.().then(setLanStatus).catch(() => setLanStatus(null));
+  }, []);
 
   const sectionsForDraft = sections.filter(section => section.classId === draft.classId);
   const subjectsForDraft = subjects.filter(subject => subject.classId === draft.classId);
@@ -231,6 +236,22 @@ export const TeachersManagement: React.FC<Props> = ({ classes, sections, subject
   };
 
   const allSelected = sectionsForDraft.length > 0 && draft.sectionIds.length === sectionsForDraft.length;
+    {lanStatus && <section className="mb-5 rounded-2xl border border-[#DCE3ED] dark:border-[#40516A] bg-white dark:bg-[#1C2939] p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"><Globe className="h-5 w-5" /></div>
+          <div><h3 className="font-bold text-sm">بوابة المدرسين عبر الشبكة الداخلية</h3><p className="text-xs text-[#64748B] dark:text-[#A8B5C7]">افتح الرابط من متصفح أي جهاز متصل بشبكة المدرسة</p></div>
+        </div>
+        <span className={`rounded-full px-3 py-1 text-xs font-bold ${lanStatus.enabled ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' : 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300'}`}>{lanStatus.enabled ? 'الخادم يعمل' : 'الخادم غير متاح'}</span>
+      </div>
+      {lanStatus.addresses.length > 0 ? <div className="mt-4 grid gap-2 sm:grid-cols-2">
+        {lanStatus.addresses.map(item => <div key={item.url} className="flex min-w-0 items-center justify-between gap-2 rounded-xl bg-[#F4F6FA] dark:bg-[#26364B] p-3">
+          <a href={item.url} target="_blank" rel="noreferrer" className="flex min-w-0 items-center gap-2 text-sm font-bold text-[#3156C9] dark:text-[#93C5FD]"><ExternalLink className="h-4 w-4 shrink-0" /><span dir="ltr" className="truncate">{item.url}</span></a>
+          <button type="button" onClick={() => navigator.clipboard?.writeText(item.url)} title="نسخ الرابط" className="rounded-lg border border-[#DCE3ED] dark:border-[#40516A] p-2"><Copy className="h-4 w-4" /></button>
+        </div>)}
+      </div> : <p className="mt-3 text-xs text-[#64748B] dark:text-[#A8B5C7]">{lanStatus.enabled ? 'لم يتم العثور على عنوان IPv4 خاص بالشبكة. تحقق من اتصال الجهاز الرئيسي بالشبكة.' : 'تعذر تشغيل خادم المدرسين. تحقق من المنفذ 4177 وسجلات التطبيق.'}</p>}
+      <p className="mt-3 text-[11px] text-[#64748B] dark:text-[#A8B5C7]">يجب أن يكون الجهاز الرئيسي قيد التشغيل، وأن تكون أجهزة المدرسين على الشبكة الداخلية نفسها.</p>
+    </section>}
   return <div className="space-y-5" dir="rtl">
     <section className="rounded-2xl border border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] p-5">
       <div className="flex items-center gap-3 mb-4"><div className="w-11 h-11 rounded-xl bg-[#3156C9]/10 text-[#3156C9] dark:text-[#60A5FA] flex items-center justify-center"><UserPlus className="w-5 h-5" /></div><div><h2 className="text-lg font-black text-[#1E293B] dark:text-[#E2E8F0]">إدارة حسابات المدرسين</h2><p className="text-xs text-[#64748B] dark:text-[#A8B5C7] mt-1">إنشاء الحسابات وتحديد تكليف مستقل لكل مادة وصف وشعبة.</p></div></div>
