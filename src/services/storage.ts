@@ -226,6 +226,11 @@ export class LocalStorageEngine {
     this.notify(false);
   }
 
+  public clearAdminDataForTeacher(): void {
+    this.state = this.getInitialEmptyState();
+    this.notify(false);
+  }
+
   public async reloadDataFromSqlite(): Promise<void> {
     if (!this.isElectron) return;
     await this.loadFromSqlite();
