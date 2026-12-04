@@ -176,10 +176,11 @@ async function run() {
       /الإدخال مغلق/,
       'closing the period must block further teacher writes',
     );
+    const otherTeacher = await db.createTeacherAccount({ username: 'other.teacher', fullName: 'مدرس آخر', password: 'secure123' });
     await assert.rejects(
-      () => db.getTeacherClassRoster('another-teacher', 'assignment-lan-1'),
+      () => db.getTeacherClassRoster(otherTeacher.id, 'assignment-lan-1'),
       /غير موجود ضمن صلاحيات/,
-      'a teacher must not access another teacher assignment',
+      'an active teacher must not access another teacher assignment',
     );
     await db.upsertUser({ id: teacherId, username: 'lan.teacher', fullName: 'مدرس الشبكة', role: 'teacher', isActive: false, mustChangePassword: false });
     await assert.rejects(
