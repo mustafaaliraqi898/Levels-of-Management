@@ -140,13 +140,14 @@ export default function App() {
 
   // Keep live system notifications synchronized with database changes without creating duplicates
   useEffect(() => {
-    if (setupRequired === null) return;
+    if (setupRequired === null || authSession?.user.role === 'teacher') return;
     const timer = setTimeout(() => {
       db.syncSystemNotifications(true);
     }, 200);
     return () => clearTimeout(timer);
   }, [
     setupRequired,
+    authSession?.user.role,
     dbState.academicYears,
     dbState.classes,
     dbState.sections,
