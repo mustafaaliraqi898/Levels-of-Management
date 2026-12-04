@@ -21,6 +21,16 @@ function registerIpcHandlers(ipcMain, dependencies) {
     };
   });
 
+  ipcMain.handle('teacher:getGradeEntryControl', async (event, academicYearId) => {
+    requireAdminRole(event);
+    return db.getTeacherGradeEntryControl(academicYearId);
+  });
+
+  ipcMain.handle('teacher:saveGradeEntryControl', async (event, academicYearId, activeField) => {
+    const session = requireAdminRole(event);
+    return db.saveTeacherGradeEntryControl(academicYearId, activeField, session.user.id);
+  });
+
   ipcMain.handle('teacher:getWorkspace', async (event) => {
     const session = requireAuth(event);
     if (session.user.role !== 'teacher') {
