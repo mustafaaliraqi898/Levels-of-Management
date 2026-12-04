@@ -159,6 +159,16 @@ export default function App() {
     dbState.ministerialAssistanceGrants,
   ]);
 
+  // Refresh administrator data immediately when a teacher saves grades through the LAN portal.
+  useEffect(() => {
+    if (!authSession || authSession.user.role === 'teacher' || !window.electronAPI?.db?.onTeacherGradesUpdated) return;
+    return window.electronAPI.db.onTeacherGradesUpdated(() => {
+      void db.reloadDataFromSqlite().catch((error) => {
+        console.error('Failed to refresh grades after a teacher LAN update:', error);
+      });
+    });
+  }, [authSession?.user.id, authSession?.user.role]);
+
   // Subscribe to auth session changes
   useEffect(() => {
     const unsubAuth = authService.subscribe((sess) => {
