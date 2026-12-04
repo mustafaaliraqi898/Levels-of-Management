@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { AcademicYear, SchoolClass, Section, Subject, UserAccount, TeacherAssignment } from '../../types';
 import { db } from '../../services/storage';
 import { generateSalt, hashPassword } from '../../services/auth';
-import { Copy, Edit2, Plus, Save, Trash2, UserPlus, KeyRound, Power, X, Globe, ExternalLink, Wifi, RefreshCw, QrCode } from 'lucide-react';
+import { Copy, Edit2, Plus, Save, Trash2, UserPlus, KeyRound, Power, X, Globe, Wifi, RefreshCw, QrCode } from 'lucide-react';
 import QRCode from 'qrcode';
 
 interface Props {
@@ -52,7 +52,9 @@ export const TeachersManagement: React.FC<Props> = ({ classes, sections, subject
   const refreshLanStatus = async () => {
     setLanRefreshing(true);
     try {
-      const status = await window.electronAPI.teacher.getLanStatus();
+      const teacherApi = window.electronAPI?.teacher;
+      if (!teacherApi) throw new Error('خدمات الشبكة غير متاحة في هذه النسخة.');
+      const status = await teacherApi.getLanStatus();
       setLanStatus(status);
       setSelectedLanUrl(current => status.addresses.some(item => item.url === current)
         ? current
@@ -68,7 +70,9 @@ export const TeachersManagement: React.FC<Props> = ({ classes, sections, subject
   const openWindowsHotspotSettings = async () => {
     setHotspotOpening(true);
     try {
-      const result = await window.electronAPI.teacher.openHotspotSettings();
+      const teacherApi = window.electronAPI?.teacher;
+      if (!teacherApi) throw new Error('خدمات الشبكة غير متاحة في هذه النسخة.');
+      const result = await teacherApi.openHotspotSettings();
       if (!result.success) notifyError(new Error(result.error || 'تعذر فتح إعدادات نقطة الاتصال.'));
       else setNotice('فعّل نقطة الاتصال في Windows، ثم ارجع واضغط تحديث الشبكة لعرض رمز QR.');
     } catch (e) {
