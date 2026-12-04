@@ -23,6 +23,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   },
   teacher: {
     getWorkspace: () => ipcRenderer.invoke('teacher:getWorkspace'),
+    getLanStatus: () => ipcRenderer.invoke('teacher:getLanStatus'),
   },
   smtp: {
     getSmtpStatus: () => ipcRenderer.invoke('smtp:getSmtpStatus'),
