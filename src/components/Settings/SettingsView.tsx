@@ -23,7 +23,6 @@ import {
   Award,
   ArrowRight,
   Copy,
-  RefreshCw,
 } from 'lucide-react';
 import { UserManagementSection } from './UserManagementSection';
 import { AdminDecisionSettingsSection } from './AdminDecisionSettingsSection';
