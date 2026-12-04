@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { AcademicYear, SchoolClass, Section, Subject, UserAccount, TeacherAssignment } from '../../types';
 import { db } from '../../services/storage';
 import { generateSalt, hashPassword } from '../../services/auth';
-import { Copy, Edit2, Plus, Save, Trash2, UserPlus, KeyRound, Power, X, Globe, ExternalLink } from 'lucide-react';
+import { Copy, Edit2, Plus, Save, Trash2, UserPlus, KeyRound, Power, X, Globe, ExternalLink, Wifi, RefreshCw, QrCode } from 'lucide-react';
+import QRCode from 'qrcode';
 
 interface Props {
   classes: SchoolClass[];
@@ -36,7 +37,11 @@ export const TeachersManagement: React.FC<Props> = ({ classes, sections, subject
   const [editUsername, setEditUsername] = useState('');
   const [resetPassword, setResetPassword] = useState('');
   const [busy, setBusy] = useState(false);
-  const [lanStatus, setLanStatus] = useState<{ enabled: boolean; port: number | null; addresses: { address: string; url: string }[] } | null>(null);
+  const [lanStatus, setLanStatus] = useState<{ enabled: boolean; port: number | null; addresses: { interfaceName: string; kind: 'hotspot' | 'wifi' | 'ethernet' | 'network'; label: string; address: string; url: string }[] } | null>(null);
+  const [selectedLanUrl, setSelectedLanUrl] = useState('');
+  const [lanQrImage, setLanQrImage] = useState('');
+  const [lanRefreshing, setLanRefreshing] = useState(false);
+  const [hotspotOpening, setHotspotOpening] = useState(false);
   const [controlYearId, setControlYearId] = useState(activeYear);
   const [gradeEntryField, setGradeEntryField] = useState<string | null>(null);
   const [controlLoading, setControlLoading] = useState(false);
@@ -44,9 +49,50 @@ export const TeachersManagement: React.FC<Props> = ({ classes, sections, subject
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
 
+  const refreshLanStatus = async () => {
+    setLanRefreshing(true);
+    try {
+      const status = await window.electronAPI.teacher.getLanStatus();
+      setLanStatus(status);
+      setSelectedLanUrl(current => status.addresses.some(item => item.url === current)
+        ? current
+        : (status.addresses[0]?.url || ''));
+    } catch {
+      setLanStatus({ enabled: false, port: null, addresses: [] });
+      setSelectedLanUrl('');
+    } finally {
+      setLanRefreshing(false);
+    }
+  };
+
+  const openWindowsHotspotSettings = async () => {
+    setHotspotOpening(true);
+    try {
+      const result = await window.electronAPI.teacher.openHotspotSettings();
+      if (!result.success) notifyError(new Error(result.error || 'تعذر فتح إعدادات نقطة الاتصال.'));
+      else setNotice('فعّل نقطة الاتصال في Windows، ثم ارجع واضغط تحديث الشبكة لعرض رمز QR.');
+    } catch (e) {
+      notifyError(e);
+    } finally {
+      setHotspotOpening(false);
+    }
+  };
+
   useEffect(() => {
-    window.electronAPI?.teacher?.getLanStatus?.().then(setLanStatus).catch(() => setLanStatus({ enabled: false, port: null, addresses: [] }));
+    void refreshLanStatus();
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!selectedLanUrl) {
+      setLanQrImage('');
+      return;
+    }
+    QRCode.toDataURL(selectedLanUrl, { errorCorrectionLevel: 'M', margin: 2, width: 260 })
+      .then(dataUrl => { if (!cancelled) setLanQrImage(dataUrl); })
+      .catch(() => { if (!cancelled) setLanQrImage(''); });
+    return () => { cancelled = true; };
+  }, [selectedLanUrl]);
 
   useEffect(() => {
     if (!controlYearId || !window.electronAPI?.teacher?.getGradeEntryControl) return;
@@ -267,17 +313,55 @@ export const TeachersManagement: React.FC<Props> = ({ classes, sections, subject
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"><Globe className="h-5 w-5" /></div>
-          <div><h3 className="font-bold text-sm">بوابة المدرسين عبر الشبكة الداخلية</h3><p className="text-xs text-[#64748B] dark:text-[#A8B5C7]">افتح الرابط من متصفح أي جهاز متصل بشبكة المدرسة</p></div>
+          <div><h3 className="font-bold text-sm">شبكة المدرسين ورمز الدخول QR</h3><p className="text-xs text-[#64748B] dark:text-[#A8B5C7]">اتصال من الموبايل عبر Hotspot الحاسبة أو راوتر المدرسة</p></div>
         </div>
-        <span className={`rounded-full px-3 py-1 text-xs font-bold ${lanStatus.enabled ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' : 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300'}`}>{lanStatus.enabled ? 'الخادم يعمل' : 'الخادم غير متاح'}</span>
+        <span className={`rounded-full px-3 py-1 text-xs font-bold ${lanStatus.enabled ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' : 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300'}`}>{lanStatus.enabled ? 'خادم المدرسين يعمل' : 'الخادم غير متاح'}</span>
       </div>
-      {lanStatus.addresses.length > 0 ? <div className="mt-4 grid gap-2 sm:grid-cols-2">
-        {lanStatus.addresses.map(item => <div key={item.url} className="flex min-w-0 items-center justify-between gap-2 rounded-xl bg-[#F4F6FA] dark:bg-[#26364B] p-3">
-          <a href={item.url} target="_blank" rel="noreferrer" className="flex min-w-0 items-center gap-2 text-sm font-bold text-[#3156C9] dark:text-[#93C5FD]"><ExternalLink className="h-4 w-4 shrink-0" /><span dir="ltr" className="truncate">{item.url}</span></a>
-          <button type="button" onClick={() => navigator.clipboard?.writeText(item.url)} title="نسخ الرابط" className="rounded-lg border border-[#DCE3ED] dark:border-[#40516A] p-2"><Copy className="h-4 w-4" /></button>
-        </div>)}
-      </div> : <p className="mt-3 text-xs text-[#64748B] dark:text-[#A8B5C7]">{lanStatus.enabled ? 'لم يتم العثور على عنوان IPv4 خاص بالشبكة. تحقق من اتصال الجهاز الرئيسي بالشبكة.' : 'تعذر تشغيل خادم المدرسين. تحقق من المنفذ 4177 وسجلات التطبيق.'}</p>}
-      <p className="mt-3 text-[11px] text-[#64748B] dark:text-[#A8B5C7]">يجب أن يكون الجهاز الرئيسي قيد التشغيل، وأن تكون أجهزة المدرسين على الشبكة الداخلية نفسها.</p>
+
+      <div className="mt-4 flex flex-wrap gap-2">
+        <button type="button" onClick={openWindowsHotspotSettings} disabled={hotspotOpening} className="inline-flex items-center gap-2 rounded-xl bg-[#3156C9] px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">
+          {hotspotOpening ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Wifi className="h-4 w-4" />}
+          {hotspotOpening ? 'جارٍ فتح الإعدادات...' : 'تشغيل نقطة اتصال الحاسبة'}
+        </button>
+        <button type="button" onClick={() => void refreshLanStatus()} disabled={lanRefreshing} className="inline-flex items-center gap-2 rounded-xl border border-[#DCE3ED] dark:border-[#40516A] px-4 py-2.5 text-xs font-bold text-[#334155] dark:text-[#D6E0EE] disabled:opacity-50">
+          <RefreshCw className={`h-4 w-4 ${lanRefreshing ? 'animate-spin' : ''}`} /> تحديث الشبكة
+        </button>
+      </div>
+
+      {lanStatus.addresses.length > 0 ? <>
+        <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1fr)_280px]">
+          <div className="space-y-3">
+            <label className="block text-xs font-bold text-[#334155] dark:text-[#D6E0EE]">اختر الشبكة التي سيتصل بها المدرسون
+              <select value={selectedLanUrl} onChange={e => setSelectedLanUrl(e.target.value)} className="mt-2 w-full rounded-xl border border-[#DCE3ED] dark:border-[#40516A] bg-white dark:bg-[#26364B] p-3 text-sm">
+                {lanStatus.addresses.map(item => <option key={item.url} value={item.url}>{item.label} — {item.address}</option>)}
+              </select>
+            </label>
+            {lanStatus.addresses.filter(item => item.url === selectedLanUrl).map(item => <div key={item.url} className="rounded-xl bg-[#F4F6FA] dark:bg-[#26364B] p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div><p className="text-xs font-bold">{item.label}</p><p dir="ltr" className="mt-1 text-sm font-black text-[#3156C9] dark:text-[#93C5FD]">{item.url}</p></div>
+                <button type="button" onClick={() => navigator.clipboard?.writeText(item.url)} title="نسخ الرابط" className="rounded-lg border border-[#DCE3ED] dark:border-[#40516A] p-2"><Copy className="h-4 w-4" /></button>
+              </div>
+            </div>)}
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-6 text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
+              <p className="font-black">طريقة اتصال المدرس</p>
+              <ol className="mr-4 mt-1 list-decimal">
+                <li>يشغّل Wi-Fi في الموبايل ويتصل بنفس نقطة الاتصال أو الراوتر.</li>
+                <li>يفتح الكاميرا ويمسح رمز QR الظاهر بجانب الرابط.</li>
+                <li>تفتح بوابة المدرس في المتصفح، ثم يسجل الدخول بحسابه.</li>
+              </ol>
+            </div>
+          </div>
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-[#DCE3ED] dark:border-[#40516A] bg-white p-4 dark:bg-[#F8FAFC]">
+            {lanQrImage ? <img src={lanQrImage} alt="رمز QR لبوابة المدرسين" className="h-56 w-56 max-w-full object-contain" /> : <div className="grid h-56 w-56 place-items-center text-slate-400"><QrCode className="h-16 w-16" /></div>}
+            <p className="mt-2 text-sm font-black text-slate-800">امسح الرمز لفتح بوابة المدرسين</p>
+            <p className="mt-1 text-center text-[11px] text-slate-500">يجب الاتصال بالشبكة المختارة أولاً</p>
+          </div>
+        </div>
+      </> : <div className="mt-4 rounded-xl border border-dashed border-[#CBD5E1] dark:border-[#40516A] p-4">
+        <p className="text-sm font-bold text-[#334155] dark:text-[#D6E0EE]">لم نعثر على عنوان شبكة محلية حالياً.</p>
+        <p className="mt-1 text-xs leading-6 text-[#64748B] dark:text-[#A8B5C7]">إذا تريد بث الشبكة من الحاسبة، اضغط «تشغيل نقطة اتصال الحاسبة»، فعّل نقطة الاتصال في Windows، ثم اضغط «تحديث الشبكة». أو اربط الحاسبة بالراوتر ثم حدّث العناوين.</p>
+      </div>}
+      <p className="mt-3 text-[11px] leading-6 text-[#64748B] dark:text-[#A8B5C7]">ملاحظة: اسم شبكة Wi-Fi وكلمة مرورها تضبطهما من Windows أو الراوتر. إذا طلب جدار حماية Windows السماح للتطبيق، اختر الشبكات الخاصة. يجب إبقاء الحاسبة والبرنامج قيد التشغيل طوال فترة إدخال الدرجات.</p>
     </section>}
     <section className="rounded-2xl border border-[#DCE3ED] dark:border-[#40516A] bg-white dark:bg-[#1C2939] p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
