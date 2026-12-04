@@ -11,6 +11,7 @@ on:
       - design/dashboard-stat-cards-dual-theme
       - feature/lan-teacher-portal
       - feature/teacher-portal-preview
+      - feature/tpm-device-license
 
 permissions:
   contents: read
