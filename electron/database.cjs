@@ -214,6 +214,8 @@ async function initDb() {
     lastLogin TEXT
   )`);
 
+  try { await run('ALTER TABLE users ADD COLUMN fullName TEXT'); } catch (e) { /* existing column */ }
+
   await run(`CREATE TABLE IF NOT EXISTS academic_years (
     id TEXT PRIMARY KEY,
     name TEXT,
