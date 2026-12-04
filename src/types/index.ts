@@ -766,6 +766,10 @@ declare global {
   interface Window {
     electronAPI?: {
       isElectron: boolean;
+      license: {
+        getStatus: () => Promise<{ activated: boolean; deviceCode: string; licenseId?: string; issuedAt?: string; edition?: 'perpetual'; error?: string }>;
+        activate: (serial: string) => Promise<{ activated: boolean; deviceCode: string; licenseId?: string; issuedAt?: string; edition?: 'perpetual'; error?: string }>;
+      };
       platform: string;
       version: string;
       auth: {
@@ -823,6 +827,7 @@ declare global {
         }) => Promise<{ success: boolean; message?: string; error?: string }>;
       };
       db: {
+        onTeacherGradesUpdated: (callback: (change: { assignmentId: string; studentId: string; field: string }) => void) => () => void;
         init: () => Promise<{ success: boolean; error?: string }>;
         loadAll: () => Promise<any>;
         getTeacherAssignments: (teacherId?: string) => Promise<TeacherAssignment[]>;
