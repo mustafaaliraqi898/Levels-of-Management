@@ -140,7 +140,7 @@ app.whenReady().then(async () => {
   registerIpcHandlers(ipcMain, { 
     app, mainWindow, db, smtpService, resetService, 
     sessionManager, validateSender, requireAuth, 
-    requireAdminRole, handleInitDb, lanTeacherServer, licenseManager, onLicenseActivated: startLanTeacherServer 
+    requireAdminRole, handleInitDb, lanTeacherServer, getLanTeacherServer: () => lanTeacherServer, licenseManager, onLicenseActivated: startLanTeacherServer 
   });
 
 
