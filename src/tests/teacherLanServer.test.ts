@@ -70,7 +70,14 @@ async function run() {
     },
   };
 
-  const portal = createLanTeacherServer({ db: fakeDb, appPath: process.cwd(), port: 0, host: '127.0.0.1' });
+  let notifiedGradeChange: any = null;
+  const portal = createLanTeacherServer({
+    db: fakeDb,
+    appPath: process.cwd(),
+    onGradeSaved: (change: any) => { notifiedGradeChange = change; },
+    port: 0,
+    host: '127.0.0.1',
+  });
   try {
     await new Promise((resolve, reject) => {
       portal.server.once('listening', resolve);
@@ -123,6 +130,11 @@ async function run() {
     });
     assert.equal(gradeSave.status, 200);
     assert.equal((await gradeSave.json()).record.term1Score, 85);
+    assert.deepEqual(notifiedGradeChange, {
+      assignmentId: 'assignment-1',
+      studentId: 'student-1',
+      field: 'term1Score',
+    }, 'successful LAN grade saves must notify the desktop app');
 
     const noSession = await fetch(`${baseUrl}/api/teacher/me`);
     assert.equal(noSession.status, 401);
