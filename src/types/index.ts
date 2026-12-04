@@ -794,6 +794,7 @@ declare global {
       };
       teacher: {
         getWorkspace: () => Promise<TeacherWorkspaceData>;
+        getLanStatus: () => Promise<{ enabled: boolean; port: number | null; addresses: { address: string; url: string }[] }>;
       };
       smtp: {
         getSmtpStatus: () => Promise<{
