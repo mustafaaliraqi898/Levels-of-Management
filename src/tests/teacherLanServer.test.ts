@@ -4,7 +4,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { createLanTeacherServer, isPrivateLanAddress } = require('../../electron/lan-teacher-server.cjs');
+const { createLanTeacherServer, isPrivateLanAddress, getLanAddresses, classifyNetworkInterface } = require('../../electron/lan-teacher-server.cjs');
 const db = require('../../electron/database.cjs');
 
 async function run() {
@@ -15,7 +15,27 @@ async function run() {
   assert.equal(isPrivateLanAddress('::ffff:192.168.1.20'), true);
   assert.equal(isPrivateLanAddress('8.8.8.8'), false);
   assert.equal(isPrivateLanAddress('172.32.0.1'), false);
+  assert.equal(isPrivateLanAddress('169.254.10.20'), false, 'link-local APIPA addresses must not be advertised');
   assert.equal(isPrivateLanAddress('not-an-ip'), false);
+  assert.equal(classifyNetworkInterface('Local Area Connection* 12', '192.168.137.1').kind, 'hotspot');
+  assert.equal(classifyNetworkInterface('Wi-Fi', '192.168.1.12').kind, 'wifi');
+  assert.equal(classifyNetworkInterface('Ethernet 2', '10.0.0.12').kind, 'ethernet');
+
+  const discovered = getLanAddresses(4177, {
+    'Ethernet 2': [
+      { address: '10.0.0.12', family: 'IPv4', internal: false },
+      { address: 'fe80::1', family: 'IPv6', internal: false },
+    ],
+    'Wi-Fi': [{ address: '192.168.1.12', family: 4, internal: false }],
+    'Local Area Connection* 12': [{ address: '192.168.137.1', family: 'IPv4', internal: false }],
+    'Virtual Adapter': [{ address: '169.254.10.20', family: 'IPv4', internal: false }],
+    'Loopback Pseudo-Interface': [{ address: '127.0.0.1', family: 'IPv4', internal: true }],
+    'Public Adapter': [{ address: '8.8.8.8', family: 'IPv4', internal: false }],
+  });
+  assert.deepEqual(discovered.map(item => item.kind), ['hotspot', 'wifi', 'ethernet']);
+  assert.equal(discovered[0].url, 'http://192.168.137.1:4177/teacher');
+  assert.equal(discovered[1].url, 'http://192.168.1.12:4177/teacher');
+  assert.equal(discovered[2].url, 'http://10.0.0.12:4177/teacher');
 
   const teacherWorkspace = {
     teacher: { id: 'teacher-1', username: 'teacher1', fullName: 'مدرس تجريبي', mustChangePassword: false },
