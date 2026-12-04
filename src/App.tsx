@@ -16,6 +16,7 @@ import { YearsManagement } from './components/Management/YearsManagement';
 import { ClassesManagement } from './components/Management/ClassesManagement';
 import { StudentsManagement } from './components/Management/StudentsManagement';
 import { SubjectsManagement } from './components/Management/SubjectsManagement';
+import { TeachersManagement } from './components/Management/TeachersManagement';
 import { BackupRestoreView } from './components/Backup/BackupRestoreView';
 import { SettingsView } from './components/Settings/SettingsView';
 import { CertificateTemplateView } from './components/CertificateTemplate/CertificateTemplateView';
@@ -495,6 +496,10 @@ export default function App() {
               academicYears={dbState.academicYears}
               onNavigateToPromotion={() => setActiveTab('student_promotion')}
             />
+          )}
+
+          {activeTab === 'teachers_management' && authSession.user.role === 'admin' && (
+            <TeachersManagement classes={dbState.classes} sections={dbState.sections} subjects={dbState.subjects} academicYears={dbState.academicYears} users={dbState.users || []} />
           )}
 
           {activeTab === 'subjects' && (
