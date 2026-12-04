@@ -84,6 +84,24 @@ async function runDbIntegrationTests() {
     await db.saveTeacherAssignments(created.id, assignments);
     assert.strictEqual((await db.getTeacherAssignments(created.id)).length, 3, 'Each section and subject combination must be a separate assignment');
 
+    const workspace = await db.getTeacherWorkspace(created.id);
+    assert.strictEqual(workspace.teacher.id, created.id);
+    assert.strictEqual(workspace.assignments.length, 3);
+    assert.strictEqual(workspace.assignments[0].className, 'السادس العلمي');
+    assert.ok(!Object.prototype.hasOwnProperty.call(workspace, 'students'), 'Teacher workspace must not expose student records');
+    assert.ok(!Object.prototype.hasOwnProperty.call(workspace, 'grades'), 'Teacher workspace must not expose grade records');
+
+    const profileUsername = `${username}_profile`;
+    const profileUpdate = await db.updateTeacherProfile(created.id, {
+      username: profileUsername,
+      fullName: 'مدرس اختبار محدث',
+      currentPassword: 'TeacherPass123!',
+      newPassword: 'TeacherProfile456!',
+    });
+    assert.strictEqual(profileUpdate.user.username, profileUsername);
+    assert.strictEqual(profileUpdate.user.fullName, 'مدرس اختبار محدث');
+    assert.strictEqual((await db.verifyCredentials(profileUsername, 'TeacherProfile456!')).success, true);
+
     await assert.rejects(
       db.saveTeacherAssignments(created.id, [...assignments, { ...assignments[0], id: `ta-duplicate-${suffix}` }]),
       /مكرر/
@@ -97,9 +115,9 @@ async function runDbIntegrationTests() {
     assert.strictEqual((await db.getTeacherAssignments(created.id)).length, 3, 'A newly created section must not be auto-assigned');
 
     await db.updateUserPassword(created.id, 'TeacherNewPass456!');
-    assert.strictEqual((await db.verifyCredentials(username, 'TeacherNewPass456!')).success, true);
-    await db.upsertUser({ ...teacher, isActive: false });
-    const disabledLogin = await db.verifyCredentials(username, 'TeacherNewPass456!');
+    assert.strictEqual((await db.verifyCredentials(profileUsername, 'TeacherNewPass456!')).success, true);
+    await db.upsertUser({ ...teacher, username: profileUsername, fullName: 'مدرس اختبار محدث', isActive: false });
+    const disabledLogin = await db.verifyCredentials(profileUsername, 'TeacherNewPass456!');
     assert.strictEqual(disabledLogin.success, false);
     assert.ok(disabledLogin.error.includes('معطل'));
   });
