@@ -4,12 +4,21 @@ function registerIpcHandlers(ipcMain, dependencies) {
   const { 
     app, mainWindow, db, smtpService, resetService, 
     sessionManager, validateSender, requireAuth, 
-    requireAdminRole, handleInitDb 
+    requireAdminRole, handleInitDb, lanTeacherServer 
   } = dependencies;
 
   ipcMain.handle('auth:createTeacherAccount', async (event, data) => {
     requireAdminRole(event);
     return db.createTeacherAccount(data);
+  });
+
+  ipcMain.handle('teacher:getLanStatus', (event) => {
+    requireAdminRole(event);
+    return {
+      enabled: Boolean(lanTeacherServer),
+      port: lanTeacherServer?.port || null,
+      addresses: lanTeacherServer?.getAddresses() || [],
+    };
   });
 
   ipcMain.handle('teacher:getWorkspace', async (event) => {
