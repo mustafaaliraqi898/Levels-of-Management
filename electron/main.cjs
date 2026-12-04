@@ -10,6 +10,9 @@ const smtpService = require('./smtp-service.cjs');
 const resetService = require('./reset-service.cjs');
 const fs = require('fs');
 const sessionManager = require('./session-manager.cjs');
+const { createLanTeacherServer } = require('./lan-teacher-server.cjs');
+
+let lanTeacherServer = null;
 
 const { JSDOM } = require('jsdom');
 const createDOMPurify = require('dompurify');
@@ -104,13 +107,27 @@ function createWindow() {
 const { validateSender, requireAuth, requireAdminRole } = sessionManager;
 
 app.whenReady().then(async () => {
-  await handleInitDb();
+  const databaseReady = await handleInitDb();
+
+  // Host the browser-based teacher portal on the school LAN from the main PC.
+  // The API talks to the existing SQLite database; teacher devices never open the DB file.
+  if (databaseReady.success) {
+    try {
+      lanTeacherServer = createLanTeacherServer({ db, appPath: app.getAppPath() });
+      lanTeacherServer.server.on('listening', () => {
+        const addresses = lanTeacherServer.getAddresses();
+        console.log('Teacher portal listening on the school LAN:', addresses.map((item) => item.url).join(', ') || `port ${lanTeacherServer.port}`);
+      });
+    } catch (error) {
+      console.error('Teacher LAN portal could not be started:', error);
+    }
+  }
 
   const { registerIpcHandlers } = require('./ipc-handlers.cjs');
   registerIpcHandlers(ipcMain, { 
     app, mainWindow, db, smtpService, resetService, 
     sessionManager, validateSender, requireAuth, 
-    requireAdminRole, handleInitDb 
+    requireAdminRole, handleInitDb, lanTeacherServer 
   });
 
 
@@ -335,6 +352,10 @@ app.whenReady().then(async () => {
 
   app.on('before-quit', () => {
     isQuitting = true;
+    if (lanTeacherServer) {
+      void lanTeacherServer.close().catch((error) => console.warn('Teacher LAN server shutdown warning:', error));
+      lanTeacherServer = null;
+    }
   });
 
   mainWindow.on('close', async (e) => {

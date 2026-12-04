@@ -23,6 +23,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   },
   teacher: {
     getWorkspace: () => ipcRenderer.invoke('teacher:getWorkspace'),
+    getLanStatus: () => ipcRenderer.invoke('teacher:getLanStatus'),
+    getGradeEntryControl: (academicYearId) => ipcRenderer.invoke('teacher:getGradeEntryControl', academicYearId),
+    saveGradeEntryControl: (academicYearId, activeField) => ipcRenderer.invoke('teacher:saveGradeEntryControl', academicYearId, activeField),
   },
   smtp: {
     getSmtpStatus: () => ipcRenderer.invoke('smtp:getSmtpStatus'),

@@ -1,0 +1,281 @@
+const express = require('express');
+const crypto = require('crypto');
+const fs = require('fs');
+const net = require('net');
+const os = require('os');
+const path = require('path');
+
+const SESSION_COOKIE = 'school_teacher_session';
+const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_MAX_ATTEMPTS = 8;
+
+function normalizeAddress(address) {
+  if (!address) return '';
+  return address.startsWith('::ffff:') ? address.slice(7) : address;
+}
+
+function isPrivateLanAddress(address) {
+  const ip = normalizeAddress(address);
+  if (!ip || net.isIP(ip) === 0) return false;
+  if (ip === '::1' || ip === '127.0.0.1') return true;
+
+  if (net.isIP(ip) === 4) {
+    const parts = ip.split('.').map(Number);
+    return parts[0] === 10 ||
+      (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) ||
+      (parts[0] === 192 && parts[1] === 168) ||
+      (parts[0] === 169 && parts[1] === 254) ||
+      parts[0] === 127;
+  }
+
+  const lower = ip.toLowerCase();
+  return lower.startsWith('fc') || lower.startsWith('fd') ||
+    lower.startsWith('fe80:') || lower === '::1';
+}
+
+function getLanAddresses(port) {
+  const addresses = [];
+  const interfaces = os.networkInterfaces();
+  for (const entries of Object.values(interfaces)) {
+    for (const entry of entries || []) {
+      if (entry.internal || (entry.family !== 'IPv4' && entry.family !== 4) || !isPrivateLanAddress(entry.address)) continue;
+      addresses.push({ address: entry.address, url: `http://${entry.address}:${port}/teacher` });
+    }
+  }
+  return addresses;
+}
+
+function parseCookies(header = '') {
+  const cookies = {};
+  for (const part of header.split(';')) {
+    const separator = part.indexOf('=');
+    if (separator < 0) continue;
+    const key = part.slice(0, separator).trim();
+    const value = part.slice(separator + 1).trim();
+    if (!key) continue;
+    try { cookies[key] = decodeURIComponent(value); } catch { /* ignore malformed cookie */ }
+  }
+  return cookies;
+}
+
+function createLanTeacherServer({ db, appPath, port = Number(process.env.SCHOOL_GRADES_LAN_PORT || 4177), host = '0.0.0.0' }) {
+  if (!db || typeof db.verifyCredentials !== 'function' || typeof db.getTeacherWorkspace !== 'function') {
+    throw new Error('خدمات قاعدة البيانات المطلوبة لبوابة المدرسين غير متاحة.');
+  }
+
+  const web = express();
+  const sessions = new Map();
+  const loginAttempts = new Map();
+  const distPath = path.join(appPath, 'dist');
+  const teacherHtmlPath = path.join(distPath, 'teacher.html');
+
+  web.disable('x-powered-by');
+  web.use((req, res, next) => {
+    if (!isPrivateLanAddress(req.socket.remoteAddress)) {
+      return res.status(403).json({ error: 'بوابة المدرسين متاحة من الشبكة الداخلية فقط.' });
+    }
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'same-origin');
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
+  web.use(express.json({ limit: '32kb', strict: true }));
+
+  const clearCookie = (res) => res.setHeader('Set-Cookie',
+    `${SESSION_COOKIE}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0`);
+
+  function getClientKey(req) {
+    return normalizeAddress(req.socket.remoteAddress) || 'unknown';
+  }
+
+  function isRateLimited(key) {
+    const now = Date.now();
+    const entry = loginAttempts.get(key);
+    if (!entry || now - entry.startedAt >= LOGIN_WINDOW_MS) {
+      loginAttempts.set(key, { startedAt: now, count: 0 });
+      return false;
+    }
+    return entry.count >= LOGIN_MAX_ATTEMPTS;
+  }
+
+  function recordFailedLogin(key) {
+    const now = Date.now();
+    const entry = loginAttempts.get(key);
+    if (!entry || now - entry.startedAt >= LOGIN_WINDOW_MS) {
+      loginAttempts.set(key, { startedAt: now, count: 1 });
+    } else {
+      entry.count += 1;
+    }
+  }
+
+  function clearFailedLogins(key) {
+    loginAttempts.delete(key);
+  }
+
+  function requireSameOrigin(req, res, next) {
+    const origin = req.get('origin');
+    if (origin) {
+      try {
+        const parsed = new URL(origin);
+        const hostHeader = req.get('host');
+        if (parsed.protocol !== 'http:' || parsed.host !== hostHeader) return res.status(403).json({ error: 'طلب غير مسموح.' });
+      } catch {
+        return res.status(403).json({ error: 'مصدر الطلب غير صالح.' });
+      }
+    }
+    next();
+  }
+
+  function requireTeacher(req, res, next) {
+    const token = parseCookies(req.headers.cookie)[SESSION_COOKIE];
+    const session = token ? sessions.get(token) : null;
+    if (!session || session.expiresAt <= Date.now()) {
+      if (token) sessions.delete(token);
+      clearCookie(res);
+      return res.status(401).json({ error: 'انتهت جلسة الدخول. يرجى تسجيل الدخول مجدداً.' });
+    }
+    req.teacherSession = session;
+    next();
+  }
+
+  web.post('/api/teacher/login', requireSameOrigin, async (req, res) => {
+    const key = getClientKey(req);
+    if (isRateLimited(key)) {
+      return res.status(429).json({ error: 'محاولات الدخول كثيرة. يرجى الانتظار 15 دقيقة ثم المحاولة.' });
+    }
+
+    const username = typeof req.body?.username === 'string' ? req.body.username.trim() : '';
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    if (!username || !password || username.length > 120 || password.length > 1024) {
+      recordFailedLogin(key);
+      return res.status(400).json({ error: 'أدخل اسم المستخدم وكلمة المرور.' });
+    }
+
+    try {
+      const result = await db.verifyCredentials(username, password);
+      if (!result?.success || !result.user || result.user.role !== 'teacher') {
+        recordFailedLogin(key);
+        return res.status(401).json({ error: result?.user?.role === 'admin'
+          ? 'هذه البوابة مخصصة للمدرسين. استخدم برنامج الإدارة على الجهاز الرئيسي.'
+          : (result?.error || 'اسم المستخدم أو كلمة المرور غير صحيحة.') });
+      }
+
+      clearFailedLogins(key);
+      const token = crypto.randomBytes(32).toString('hex');
+      const session = {
+        user: {
+          id: result.user.id,
+          username: result.user.username,
+          fullName: result.user.fullName || '',
+          role: 'teacher',
+        },
+        createdAt: Date.now(),
+        expiresAt: Date.now() + SESSION_TTL_MS,
+      };
+      sessions.set(token, session);
+      if (typeof db.updateUserLastLogin === 'function') {
+        await db.updateUserLastLogin(result.user.id);
+      }
+      res.setHeader('Set-Cookie',
+        `${SESSION_COOKIE}=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${Math.floor(SESSION_TTL_MS / 1000)}`);
+      return res.json({ success: true, user: session.user });
+    } catch (error) {
+      console.error('Teacher LAN login failed:', error);
+      return res.status(500).json({ error: 'تعذر إكمال تسجيل الدخول حالياً.' });
+    }
+  });
+
+  web.post('/api/teacher/logout', requireSameOrigin, requireTeacher, (req, res) => {
+    const token = parseCookies(req.headers.cookie)[SESSION_COOKIE];
+    sessions.delete(token);
+    clearCookie(res);
+    res.json({ success: true });
+  });
+
+  web.get('/api/teacher/me', requireTeacher, async (req, res) => {
+    try {
+      const workspace = await db.getTeacherWorkspace(req.teacherSession.user.id);
+      res.json({ success: true, workspace });
+    } catch (error) {
+      const token = parseCookies(req.headers.cookie)[SESSION_COOKIE];
+      sessions.delete(token);
+      clearCookie(res);
+      res.status(403).json({ error: error.message || 'حساب المدرس غير متاح.' });
+    }
+  });
+
+  web.get('/api/teacher/assignments/:assignmentId/roster', requireTeacher, async (req, res) => {
+    try {
+      const roster = await db.getTeacherClassRoster(req.teacherSession.user.id, req.params.assignmentId);
+      res.json({ success: true, ...roster });
+    } catch (error) {
+      res.status(403).json({ error: error.message || 'تعذر تحميل سجل الشعبة.' });
+    }
+  });
+
+  web.put('/api/teacher/assignments/:assignmentId/grades/:studentId', requireSameOrigin, requireTeacher, async (req, res) => {
+    try {
+      const rawValue = req.body?.value;
+      let value = null;
+      if (rawValue !== null && rawValue !== '') {
+        value = typeof rawValue === 'number' ? rawValue : Number(rawValue);
+        if (!Number.isFinite(value)) return res.status(400).json({ error: 'الدرجة المدخلة غير صالحة.' });
+      }
+      const field = typeof req.body?.field === 'string' ? req.body.field : '';
+      const record = await db.saveTeacherGrade(
+        req.teacherSession.user.id,
+        req.params.assignmentId,
+        req.params.studentId,
+        field,
+        value
+      );
+      res.json({ success: true, record });
+    } catch (error) {
+      const status = /مغلق|غير موجود ضمن صلاحيات|لا ينتمي|غير مسموح|حساب المدرس غير متاح/.test(error.message || '') ? 403 : 400;
+      res.status(status).json({ error: error.message || 'تعذر حفظ الدرجة.' });
+    }
+  });
+
+  web.get('/api/health', (_req, res) => res.json({ status: 'ok', service: 'teacher-portal' }));
+
+  if (fs.existsSync(distPath)) {
+    web.use(express.static(distPath, {
+      index: false,
+      etag: true,
+      maxAge: '1h',
+      setHeaders(res, filePath) {
+        if (filePath.endsWith('.html')) res.setHeader('Cache-Control', 'no-store');
+      },
+    }));
+  }
+
+  web.get('/teacher/', (_req, res) => res.redirect(302, '/teacher'));
+
+  web.get('/teacher', (_req, res) => {
+    if (!fs.existsSync(teacherHtmlPath)) {
+      return res.status(503).send('بوابة المدرسين غير مبنية بعد. يرجى إعادة بناء التطبيق.');
+    }
+    res.sendFile(teacherHtmlPath);
+  });
+
+  web.use('/api', (_req, res) => res.status(404).json({ error: 'الخدمة المطلوبة غير موجودة.' }));
+
+  const server = web.listen(port, host);
+  server.on('error', (error) => {
+    console.error('Teacher LAN server error:', error);
+  });
+
+  return {
+    server,
+    port,
+    host,
+    getAddresses: () => getLanAddresses(port),
+    close: () => new Promise((resolve, reject) => {
+      for (const token of sessions.keys()) sessions.delete(token);
+      server.close((error) => error ? reject(error) : resolve(true));
+    }),
+  };
+}
+
+module.exports = { createLanTeacherServer, isPrivateLanAddress, getLanAddresses };
