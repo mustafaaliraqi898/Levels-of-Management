@@ -216,6 +216,18 @@ async function initDb() {
 
   try { await run('ALTER TABLE users ADD COLUMN fullName TEXT'); } catch (e) { /* existing column */ }
 
+  await run(`CREATE TABLE IF NOT EXISTS teacher_assignments (
+    id TEXT PRIMARY KEY,
+    teacherId TEXT NOT NULL,
+    classId TEXT NOT NULL,
+    sectionId TEXT NOT NULL DEFAULT '',
+    subjectId TEXT NOT NULL,
+    academicYearId TEXT NOT NULL,
+    createdAt TEXT NOT NULL,
+    UNIQUE(teacherId, classId, sectionId, subjectId, academicYearId),
+    FOREIGN KEY(teacherId) REFERENCES users(id) ON DELETE CASCADE
+  )`);
+
   await run(`CREATE TABLE IF NOT EXISTS academic_years (
     id TEXT PRIMARY KEY,
     name TEXT,
@@ -605,7 +617,8 @@ const dbActions = {
   loadAll: async () => {
     const data = {};
     // SECURITY: Never return passwordHash or salt to the renderer
-    data.users = await query('SELECT id, username, role, isActive, mustChangePassword, createdAt, email FROM users');
+    data.users = await query('SELECT id, username, fullName, role, isActive, mustChangePassword, createdAt, email FROM users');
+    data.teacherAssignments = await query('SELECT * FROM teacher_assignments');
     data.academicYears = await query('SELECT * FROM academic_years');
     data.classes = await query('SELECT * FROM classes');
     data.sections = await query('SELECT * FROM sections');
@@ -805,8 +818,8 @@ const dbActions = {
     const createdAt = u.createdAt || (existing ? existing.createdAt : new Date().toISOString());
 
     const res = await run(
-      `INSERT INTO users (id, username, passwordHash, salt, role, isActive, mustChangePassword, createdAt, email)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO users (id, username, passwordHash, salt, role, isActive, mustChangePassword, createdAt, email, fullName)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET
          username = excluded.username,
          passwordHash = COALESCE(excluded.passwordHash, users.passwordHash),
@@ -815,8 +828,9 @@ const dbActions = {
          isActive = excluded.isActive,
          mustChangePassword = excluded.mustChangePassword,
          createdAt = COALESCE(users.createdAt, excluded.createdAt),
-         email = excluded.email`,
-      [u.id, u.username.trim(), passwordHash, salt, u.role, u.isActive ? 1 : 0, u.mustChangePassword ? 1 : 0, createdAt, u.email || null]
+         email = excluded.email,
+         fullName = excluded.fullName`,
+      [u.id, u.username.trim(), passwordHash, salt, u.role, u.isActive ? 1 : 0, u.mustChangePassword ? 1 : 0, createdAt, u.email || null, u.fullName || null]
     );
 
     // If user was disabled or role changed, clear active sessions
@@ -921,6 +935,30 @@ const dbActions = {
     } catch (e) {
       return { isConfigured: false };
     }
+  },
+
+  getTeacherAssignments: async (teacherId) => teacherId ? query('SELECT * FROM teacher_assignments WHERE teacherId = ?', [teacherId]) : query('SELECT * FROM teacher_assignments'),
+  saveTeacherAssignments: async (teacherId, assignments) => {
+    if (!teacherId || !Array.isArray(assignments)) throw new Error('بيانات التكليفات غير صحيحة');
+    const user = await get('SELECT role FROM users WHERE id = ?', [teacherId]);
+    if (!user || user.role !== 'teacher') throw new Error('الحساب المحدد ليس حساب مدرس');
+    const seen = new Set();
+    for (const a of assignments) {
+      if (a.teacherId !== teacherId || !a.classId || !a.subjectId || !a.academicYearId) throw new Error('بيانات التكليف ناقصة');
+      const key = [a.classId, a.sectionId || '', a.subjectId, a.academicYearId].join('|');
+      if (seen.has(key)) throw new Error('يوجد تكليف مكرر');
+      seen.add(key);
+      const subject = await get('SELECT id, classId FROM subjects WHERE id = ?', [a.subjectId]);
+      if (!subject || subject.classId !== a.classId) throw new Error('المادة لا تتبع الصف المحدد');
+      if (a.sectionId && !(await get('SELECT id FROM sections WHERE id = ? AND classId = ?', [a.sectionId, a.classId]))) throw new Error('الشعبة لا تتبع الصف المحدد');
+    }
+    await run('BEGIN TRANSACTION');
+    try {
+      await run('DELETE FROM teacher_assignments WHERE teacherId = ?', [teacherId]);
+      for (const a of assignments) await run('INSERT INTO teacher_assignments (id, teacherId, classId, sectionId, subjectId, academicYearId, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?)', [a.id, teacherId, a.classId, a.sectionId || '', a.subjectId, a.academicYearId, a.createdAt || new Date().toISOString()]);
+      await run('COMMIT');
+      return { success: true, count: assignments.length };
+    } catch (error) { await run('ROLLBACK'); throw error; }
   },
 
   upsertYear: (y) => run('INSERT OR REPLACE INTO academic_years (id, name, isCurrent) VALUES (?, ?, ?)', [y.id, y.name, y.isCurrent ? 1 : 0]),
