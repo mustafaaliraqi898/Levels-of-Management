@@ -338,6 +338,7 @@ export default function App() {
               subjects={dbState.subjects}
               students={dbState.students}
               grades={dbState.grades}
+              users={dbState.users || []}
               settings={dbState.settings}
               decisionGrants={dbState.decisionGrants}
               ministerialEligibilitySettings={dbState.ministerialEligibilitySettings}
