@@ -6,6 +6,7 @@ import {
   Layers,
   Users,
   BookOpen,
+  UserCog,
   FileSpreadsheet,
   GraduationCap,
   Printer,
@@ -37,7 +38,7 @@ interface SidebarProps {
   onCloseMobile?: () => void;
   isCollapsed: boolean;
   onToggleCollapse: () => void;
-  currentUser?: { id: string; username: string; role: 'admin' | 'user' };
+  currentUser?: { id: string; username: string; role: 'admin' | 'user' | 'teacher' };
   onOpenAccountSettings?: () => void;
   onLogout?: () => void;
   theme?: 'dark' | 'light';
@@ -72,6 +73,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'classes', label: 'إدارة الصفوف والشعب', icon: Layers },
     { id: 'students', label: 'إدارة الطلاب', icon: Users },
     { id: 'subjects', label: 'إدارة المواد الدراسية', icon: BookOpen },
+    { id: 'teachers_management', label: 'إدارة حسابات المدرسين', icon: UserCog },
     { id: 'grade_entry', label: 'إدخال الدرجات', icon: FileSpreadsheet },
     { id: 'decision_marks', label: 'إضافة درجات القرار', icon: ShieldCheck },
     { id: 'results', label: 'عرض النتائج', icon: GraduationCap },
