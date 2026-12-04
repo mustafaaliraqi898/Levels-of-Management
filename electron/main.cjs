@@ -125,7 +125,7 @@ app.whenReady().then(async () => {
   registerIpcHandlers(ipcMain, { 
     app, mainWindow, db, smtpService, resetService, 
     sessionManager, validateSender, requireAuth, 
-    requireAdminRole, handleInitDb 
+    requireAdminRole, handleInitDb, lanTeacherServer 
   });
 
 
