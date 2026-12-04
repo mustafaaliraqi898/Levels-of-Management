@@ -73,9 +73,9 @@ async function api<T>(url: string, options: RequestInit = {}): Promise<T> {
 const inputClass = 'w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10';
 const cardClass = 'rounded-2xl border border-slate-200 bg-white shadow-sm';
 
-export default function TeacherPortalApp() {
+export default function TeacherPortalApp({ previewMode = false }: { previewMode?: boolean } = {}) {
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!previewMode);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -105,7 +105,9 @@ export default function TeacherPortalApp() {
     }
   };
 
-  useEffect(() => { void loadWorkspace(); }, []);
+  useEffect(() => {
+    if (!previewMode) void loadWorkspace();
+  }, [previewMode]);
 
   const assignments = workspace?.assignments || [];
   const years = useMemo(() => {
@@ -264,22 +266,22 @@ export default function TeacherPortalApp() {
             <h1 className="text-2xl font-black">بوابة المدرّس</h1>
             <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">نظام إدارة الدرجات المدرسية — الشبكة الداخلية</p>
           </div>
-          <form onSubmit={login} className={`${cardClass} space-y-4 p-6 dark:border-slate-700 dark:bg-slate-800`}>
+          <form onSubmit={previewMode ? (event) => event.preventDefault() : login} className={`${cardClass} space-y-4 p-6 dark:border-slate-700 dark:bg-slate-800`}>
             <div className="flex items-center gap-2 text-sm font-bold"><ShieldCheck className="text-blue-600" size={18} /> تسجيل الدخول بحساب المدرّس</div>
             <label className="block space-y-2 text-sm font-bold">
               اسم المستخدم
-              <input autoComplete="username" className={inputClass} value={username} onChange={(e) => setUsername(e.target.value)} required />
+              <input autoComplete="username" className={inputClass} value={username} onChange={(e) => setUsername(e.target.value)} required disabled={previewMode} />
             </label>
             <label className="block space-y-2 text-sm font-bold">
               كلمة المرور
-              <input type="password" autoComplete="current-password" className={inputClass} value={password} onChange={(e) => setPassword(e.target.value)} required />
+              <input type="password" autoComplete="current-password" className={inputClass} value={password} onChange={(e) => setPassword(e.target.value)} required disabled={previewMode} />
             </label>
             {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">{error}</p>}
-            <button disabled={busy} className="w-full rounded-xl bg-blue-600 px-4 py-3 font-bold text-white transition hover:bg-blue-700 disabled:opacity-60">
-              {busy ? 'جارٍ تسجيل الدخول...' : 'دخول'}
+            <button disabled={busy || previewMode} className="w-full rounded-xl bg-blue-600 px-4 py-3 font-bold text-white transition hover:bg-blue-700 disabled:opacity-60">
+              {previewMode ? 'زر الدخول — معاينة فقط' : busy ? 'جارٍ تسجيل الدخول...' : 'دخول'}
             </button>
           </form>
-          <p className="mt-5 text-center text-xs text-slate-500 dark:text-slate-400">هذه البوابة تعمل داخل شبكة المدرسة فقط.</p>
+          <p className="mt-5 text-center text-xs text-slate-500 dark:text-slate-400">{previewMode ? 'هذه معاينة لشاشة تسجيل الدخول التي تظهر للمدرس بعد مسح رمز QR. تسجيل الدخول غير مفعّل في المعاينة.' : 'هذه البوابة تعمل داخل شبكة المدرسة فقط.'}</p>
         </div>
       </div>
     );

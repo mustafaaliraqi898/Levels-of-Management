@@ -2,8 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { AcademicYear, SchoolClass, Section, Subject, UserAccount, TeacherAssignment } from '../../types';
 import { db } from '../../services/storage';
 import { generateSalt, hashPassword } from '../../services/auth';
-import { Copy, Edit2, Plus, Save, Trash2, UserPlus, KeyRound, Power, X, Globe, Wifi, RefreshCw, QrCode } from 'lucide-react';
+import { Copy, Edit2, Plus, Save, Trash2, UserPlus, KeyRound, Power, X, Globe, Wifi, RefreshCw, QrCode, Eye } from 'lucide-react';
 import * as QRCode from 'qrcode';
+import TeacherPortalApp from '../../teacher-portal/TeacherPortalApp';
 
 interface Props {
   classes: SchoolClass[];
@@ -42,6 +43,7 @@ export const TeachersManagement: React.FC<Props> = ({ classes, sections, subject
   const [lanQrImage, setLanQrImage] = useState('');
   const [lanRefreshing, setLanRefreshing] = useState(false);
   const [hotspotOpening, setHotspotOpening] = useState(false);
+  const [showTeacherPreview, setShowTeacherPreview] = useState(false);
   const [controlYearId, setControlYearId] = useState(activeYear);
   const [gradeEntryField, setGradeEntryField] = useState<string | null>(null);
   const [controlLoading, setControlLoading] = useState(false);
@@ -323,6 +325,9 @@ export const TeachersManagement: React.FC<Props> = ({ classes, sections, subject
       </div>
 
       <div className="mt-4 flex flex-wrap gap-2">
+        <button type="button" onClick={() => setShowTeacherPreview(true)} className="inline-flex items-center gap-2 rounded-xl border border-[#3156C9] px-4 py-2.5 text-xs font-bold text-[#3156C9] dark:text-[#93C5FD]">
+          <Eye className="h-4 w-4" /> معاينة صفحة المدرس
+        </button>
         <button type="button" onClick={openWindowsHotspotSettings} disabled={hotspotOpening} className="inline-flex items-center gap-2 rounded-xl bg-[#3156C9] px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">
           {hotspotOpening ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Wifi className="h-4 w-4" />}
           {hotspotOpening ? 'جارٍ فتح الإعدادات...' : 'إعداد نقطة اتصال الحاسبة'}
@@ -367,6 +372,17 @@ export const TeachersManagement: React.FC<Props> = ({ classes, sections, subject
       </div>}
       <p className="mt-3 text-[11px] leading-6 text-[#64748B] dark:text-[#A8B5C7]">ملاحظة: اسم شبكة Wi-Fi وكلمة مرورها تضبطهما من Windows أو الراوتر. إذا طلب جدار حماية Windows السماح للتطبيق، اختر الشبكات الخاصة. يجب إبقاء الحاسبة والبرنامج قيد التشغيل طوال فترة إدخال الدرجات.</p>
     </section>}
+    {showTeacherPreview && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 p-2 sm:p-5" role="dialog" aria-modal="true" aria-label="معاينة بوابة المدرس">
+      <div className="flex max-h-[96vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3" dir="rtl">
+          <div><h3 className="text-sm font-black text-slate-800">معاينة صفحة المدرس</h3><p className="mt-1 text-[11px] text-slate-500">هذه هي شاشة تسجيل الدخول التي تظهر بعد مسح رمز QR</p></div>
+          <button type="button" onClick={() => setShowTeacherPreview(false)} className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-100" aria-label="إغلاق المعاينة"><X className="h-5 w-5" /></button>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <TeacherPortalApp previewMode />
+        </div>
+      </div>
+    </div>}
     <section className="rounded-2xl border border-[#DCE3ED] dark:border-[#40516A] bg-white dark:bg-[#1C2939] p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div><h3 className="text-sm font-black text-[#1E293B] dark:text-[#E2E8F0]">التحكم بفترة إدخال الدرجات</h3><p className="mt-1 text-xs text-[#64748B] dark:text-[#A8B5C7]">افتح نوعاً واحداً من الدرجات للمدرسين، وتبقى بقية الدرجات للمعاينة فقط.</p></div>

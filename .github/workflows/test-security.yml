@@ -2,7 +2,7 @@ name: Security Tests
 
 on:
   push:
-    branches: [ main, master, feature/lan-teacher-portal ]
+    branches: [ main, master, feature/lan-teacher-portal, feature/teacher-portal-preview ]
   pull_request:
     branches: [ main, master ]
 
