@@ -91,21 +91,31 @@ export const TeachersManagement: React.FC<Props> = ({ classes, sections, subject
     }
     setBusy(true);
     try {
-      const salt = generateSalt();
-      const id = `teacher-${crypto.randomUUID()}`;
-      const account: UserAccount = {
-        id, username: username.trim(), fullName: name.trim(),
-        passwordHash: await hashPassword(password, salt), salt,
-        role: 'teacher', isActive: true, mustChangePassword: true,
-        createdAt: new Date().toISOString(),
-      };
+      let id = '';
+      if (window.electronAPI?.auth?.createTeacherAccount) {
+        const created = await window.electronAPI.auth.createTeacherAccount({
+          username: username.trim(), fullName: name.trim(), password,
+        });
+        if (!created.success || !created.id) throw new Error(created.error || 'تعذر إنشاء حساب المدرس.');
+        id = created.id;
+      } else {
+        const salt = generateSalt();
+        id = `teacher-${crypto.randomUUID()}`;
+        const account: UserAccount = {
+          id, username: username.trim(), fullName: name.trim(),
+          passwordHash: await hashPassword(password, salt), salt,
+          role: 'teacher', isActive: true, mustChangePassword: true,
+          createdAt: new Date().toISOString(),
+        };
+        const result = db.addUser(account);
+        if (!result.success) throw new Error(result.error || 'تعذر إنشاء الحساب');
+      }
       const rows: TeacherAssignment[] = draft.classId ? draft.sectionIds.map(sectionId => ({
         id: `ta-${crypto.randomUUID()}`, teacherId: id, classId: draft.classId,
         sectionId, subjectId: draft.subjectId, academicYearId: draft.academicYearId,
         createdAt: new Date().toISOString(),
       })) : [];
       if (window.electronAPI?.db) {
-        await window.electronAPI.db.upsertUser(account);
         try {
           if (rows.length) await window.electronAPI.db.saveTeacherAssignments(id, rows);
         } catch (e) {
@@ -113,9 +123,6 @@ export const TeachersManagement: React.FC<Props> = ({ classes, sections, subject
           throw e;
         }
         await db.reloadDataFromSqlite();
-      } else {
-        const result = db.addUser(account);
-        if (!result.success) throw new Error(result.error || 'تعذر إنشاء الحساب');
       }
       setName(''); setUsername(''); setPassword(''); setConfirmPassword(''); setDraft(makeDraft(activeYear));
       setNotice('تم إنشاء حساب المدرس بنجاح.');
