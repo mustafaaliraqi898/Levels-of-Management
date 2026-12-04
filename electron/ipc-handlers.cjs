@@ -5,8 +5,20 @@ function registerIpcHandlers(ipcMain, dependencies) {
   const { 
     app, mainWindow, db, smtpService, resetService, 
     sessionManager, validateSender, requireAuth, 
-    requireAdminRole, handleInitDb, lanTeacherServer 
+    requireAdminRole, handleInitDb, lanTeacherServer, licenseManager 
   } = dependencies;
+
+  ipcMain.handle('license:getStatus', (event) => {
+    if (!validateSender(event)) return { activated: false, deviceCode: '' };
+    return licenseManager.getStatus();
+  });
+
+  ipcMain.handle('license:activate', (event, serial) => {
+    if (!validateSender(event)) return { activated: false, error: 'Unauthorized origin' };
+    if (typeof serial !== 'string' || serial.length > 12000) return { activated: false, error: 'السيريال غير صالح.' };
+    try { return licenseManager.activate(serial); }
+    catch (error) { return { activated: false, error: error.message || 'فشل التفعيل.' }; }
+  });
 
   ipcMain.handle('auth:createTeacherAccount', async (event, data) => {
     requireAdminRole(event);
@@ -68,6 +80,7 @@ function registerIpcHandlers(ipcMain, dependencies) {
   ipcMain.handle('auth:login', async (event, username, password) => {
     if (!validateSender(event)) return { success: false, error: 'Unauthorized origin' };
     
+    licenseManager.assertActivated();
     const result = await db.verifyCredentials(username, password);
     if (result.success) {
       const session = sessionManager.createSession(event.sender.id, result.user);
@@ -80,6 +93,7 @@ function registerIpcHandlers(ipcMain, dependencies) {
   ipcMain.handle('auth:setupFirstAdmin', async (event, { username, password }) => {
     if (!validateSender(event)) return { success: false, error: 'Unauthorized origin' };
     
+    licenseManager.assertActivated();
     const result = await db.setupFirstAdmin(username, password);
     if (result.success) {
       const session = sessionManager.createSession(event.sender.id, result.user);
@@ -201,6 +215,7 @@ function registerIpcHandlers(ipcMain, dependencies) {
   });
   
   ipcMain.handle('db:loadAll', (event) => {
+    licenseManager.assertActivated();
     const session = requireAuth(event);
     if (session.user.role === 'teacher') throw new Error('حساب المدرس لا يملك صلاحية الوصول إلى بيانات لوحة الإدارة.');
     return db.loadAll();
