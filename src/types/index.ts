@@ -291,10 +291,30 @@ export interface TeacherAssignment {
   createdAt: string;
 }
 
+export interface TeacherWorkspaceAssignment extends TeacherAssignment {
+  academicYearName: string;
+  className: string;
+  sectionName: string;
+  subjectName: string;
+  maxScore: number;
+  passScore: number;
+}
+
+export interface TeacherWorkspaceData {
+  teacher: {
+    id: string;
+    username: string;
+    fullName: string;
+    mustChangePassword: boolean;
+  };
+  assignments: TeacherWorkspaceAssignment[];
+}
+
 export interface AuthSession {
   user: {
     id: string;
     username: string;
+    fullName?: string;
     role: UserRole;
     email?: string;
     mustChangePassword?: boolean;
@@ -765,10 +785,15 @@ declare global {
         changePassword?: (currentPassword: string, newPassword: string) => Promise<{ success: boolean; error?: string }>;
         forceChangePassword?: (newPassword: string, adminEmail?: string) => Promise<{ success: boolean; error?: string }>;
         adminResetUserPassword?: (userId: string, newPassword: string) => Promise<{ success: boolean; error?: string }>;
+        getCurrentUser: () => Promise<AuthSession['user'] | null>;
+        updateOwnTeacherProfile: (updates: { username: string; fullName: string; currentPassword?: string; newPassword?: string }) => Promise<{ success: boolean; user?: { id: string; username: string; fullName: string; role: 'teacher' }; error?: string }>;
         createTeacherAccount?: (data: { username: string; fullName: string; password: string }) => Promise<{ success: boolean; id?: string; error?: string }>;
         setAccessCode?: (code: string, newAdminPassword?: string) => Promise<{ success: boolean; error?: string }>;
         verifyAccessCode?: (code: string) => Promise<any>;
         isAccessCodeConfigured?: () => Promise<{ isConfigured: boolean }>;
+      };
+      teacher: {
+        getWorkspace: () => Promise<TeacherWorkspaceData>;
       };
       smtp: {
         getSmtpStatus: () => Promise<{
