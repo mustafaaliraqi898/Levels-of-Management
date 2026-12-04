@@ -12,6 +12,25 @@ function registerIpcHandlers(ipcMain, dependencies) {
     return db.createTeacherAccount(data);
   });
 
+  ipcMain.handle('teacher:getWorkspace', async (event) => {
+    const session = requireAuth(event);
+    if (session.user.role !== 'teacher') {
+      throw new Error('هذه الخدمة مخصصة لحسابات المدرسين فقط.');
+    }
+    return db.getTeacherWorkspace(session.user.id);
+  });
+
+  ipcMain.handle('auth:updateOwnTeacherProfile', async (event, updates) => {
+    const session = requireAuth(event);
+    if (session.user.role !== 'teacher') {
+      throw new Error('هذه العملية مخصصة لحساب المدرس الحالي فقط.');
+    }
+    const result = await db.updateTeacherProfile(session.user.id, updates);
+    session.user.username = result.user.username;
+    session.user.fullName = result.user.fullName;
+    return result;
+  });
+
   ipcMain.handle('auth:login', async (event, username, password) => {
     if (!validateSender(event)) return { success: false, error: 'Unauthorized origin' };
     
