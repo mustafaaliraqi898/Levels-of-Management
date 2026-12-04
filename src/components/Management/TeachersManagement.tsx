@@ -3,7 +3,7 @@ import { AcademicYear, SchoolClass, Section, Subject, UserAccount, TeacherAssign
 import { db } from '../../services/storage';
 import { generateSalt, hashPassword } from '../../services/auth';
 import { Copy, Edit2, Plus, Save, Trash2, UserPlus, KeyRound, Power, X, Globe, Wifi, RefreshCw, QrCode } from 'lucide-react';
-import QRCode from 'qrcode';
+import * as QRCode from 'qrcode';
 
 interface Props {
   classes: SchoolClass[];
