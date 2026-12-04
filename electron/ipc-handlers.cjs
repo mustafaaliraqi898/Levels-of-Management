@@ -148,6 +148,8 @@ function registerIpcHandlers(ipcMain, dependencies) {
   });
   ipcMain.handle('db:saveSettings', (event, key, value) => { requireAdminRole(event); return db.saveSettings(key, value); });
   ipcMain.handle('db:upsertUser', (event, user) => { requireAdminRole(event); return db.upsertUser(user); });
+  ipcMain.handle('db:getTeacherAssignments', (event, teacherId) => { requireAdminRole(event); return db.getTeacherAssignments(teacherId); });
+  ipcMain.handle('db:saveTeacherAssignments', (event, teacherId, assignments) => { requireAdminRole(event); return db.saveTeacherAssignments(teacherId, assignments); });
   ipcMain.handle('db:upsertYear', (event, year) => { requireAdminRole(event); return db.upsertYear(year); });
   ipcMain.handle('db:upsertClass', (event, cls) => { requireAdminRole(event); return db.upsertClass(cls); });
   ipcMain.handle('db:upsertSection', (event, sec) => { requireAdminRole(event); return db.upsertSection(sec); });
