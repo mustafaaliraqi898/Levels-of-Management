@@ -104,7 +104,7 @@ export const TeachersManagement: React.FC<Props> = ({ classes, sections, subject
         const account: UserAccount = {
           id, username: username.trim(), fullName: name.trim(),
           passwordHash: await hashPassword(password, salt), salt,
-          role: 'teacher', isActive: true, mustChangePassword: true,
+          role: 'teacher', isActive: true, mustChangePassword: false,
           createdAt: new Date().toISOString(),
         };
         const result = db.addUser(account);
