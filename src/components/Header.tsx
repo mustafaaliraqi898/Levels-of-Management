@@ -25,7 +25,7 @@ interface HeaderProps {
   onMarkAllNotificationsRead: () => void;
   theme: 'dark' | 'light';
   onToggleTheme: () => void;
-  currentUser?: { id: string; username: string; role: 'admin' | 'user' };
+  currentUser?: { id: string; username: string; role: 'admin' | 'user' | 'teacher' };
   onOpenAccountSettings?: () => void;
   onLogout?: () => void;
 }
