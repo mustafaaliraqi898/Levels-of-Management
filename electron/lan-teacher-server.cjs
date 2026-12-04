@@ -279,6 +279,9 @@ function createLanTeacherServer({ db, appPath, port = Number(process.env.SCHOOL_
     }));
   }
 
+  // Open the teacher portal by default when users scan or type the bare LAN URL.
+  web.get('/', (_req, res) => res.redirect(302, '/teacher'));
+
   web.get('/teacher/', (_req, res) => res.redirect(302, '/teacher'));
 
   web.get('/teacher', (_req, res) => {
