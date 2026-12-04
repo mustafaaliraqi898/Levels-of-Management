@@ -765,6 +765,7 @@ declare global {
         changePassword?: (currentPassword: string, newPassword: string) => Promise<{ success: boolean; error?: string }>;
         forceChangePassword?: (newPassword: string, adminEmail?: string) => Promise<{ success: boolean; error?: string }>;
         adminResetUserPassword?: (userId: string, newPassword: string) => Promise<{ success: boolean; error?: string }>;
+        createTeacherAccount?: (data: { username: string; fullName: string; password: string }) => Promise<{ success: boolean; id?: string; error?: string }>;
         setAccessCode?: (code: string, newAdminPassword?: string) => Promise<{ success: boolean; error?: string }>;
         verifyAccessCode?: (code: string) => Promise<any>;
         isAccessCodeConfigured?: () => Promise<{ isConfigured: boolean }>;
