@@ -1053,6 +1053,8 @@ const dbActions = {
   },
 
   getTeacherClassRoster: async (teacherId, assignmentId) => {
+    const activeTeacher = await get("SELECT id FROM users WHERE id = ? AND role = 'teacher' AND isActive = 1", [teacherId]);
+    if (!activeTeacher) throw new Error('حساب المدرس غير متاح. يرجى التواصل مع الإدارة.');
     const assignment = await get(
       `SELECT ta.id, ta.teacherId, ta.academicYearId, ta.classId, ta.sectionId, ta.subjectId,
               ay.name AS academicYearName, c.name AS className, c.classType,
@@ -1091,6 +1093,8 @@ const dbActions = {
   },
 
   saveTeacherGrade: async (teacherId, assignmentId, studentId, field, value) => {
+    const activeTeacher = await get("SELECT id FROM users WHERE id = ? AND role = 'teacher' AND isActive = 1", [teacherId]);
+    if (!activeTeacher) throw new Error('حساب المدرس غير متاح. يرجى التواصل مع الإدارة.');
     const allowedFields = ['term1Score', 'midtermScore', 'term2Score', 'finalExamScore', 'secondRoundScore'];
     const fieldLabels = {
       term1Score: 'درجة الفصل الأول',
