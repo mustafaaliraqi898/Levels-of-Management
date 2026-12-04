@@ -399,6 +399,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               else if (selectedStage === 'midterm' && record.midtermScore !== null) enteredCount++;
               else if (selectedStage === 'term2' && record.term2Score !== null) enteredCount++;
               else if (selectedStage === 'final' && record.finalExamScore !== null) enteredCount++;
+              else if (selectedStage === 'second_round' && record.secondRoundScore !== null) enteredCount++;
             }
           });
 
