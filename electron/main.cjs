@@ -11,8 +11,10 @@ const resetService = require('./reset-service.cjs');
 const fs = require('fs');
 const sessionManager = require('./session-manager.cjs');
 const { createLanTeacherServer } = require('./lan-teacher-server.cjs');
+const { createLicenseManager } = require('./license-manager.cjs');
 
 let lanTeacherServer = null;
+const licenseManager = createLicenseManager(app.getPath('userData'));
 
 const { JSDOM } = require('jsdom');
 const createDOMPurify = require('dompurify');
@@ -108,10 +110,11 @@ const { validateSender, requireAuth, requireAdminRole } = sessionManager;
 
 app.whenReady().then(async () => {
   const databaseReady = await handleInitDb();
+  const licenseStatus = licenseManager.getStatus();
 
   // Host the browser-based teacher portal on the school LAN from the main PC.
   // The API talks to the existing SQLite database; teacher devices never open the DB file.
-  if (databaseReady.success) {
+  if (databaseReady.success && licenseStatus.activated) {
     try {
       lanTeacherServer = createLanTeacherServer({
         db,
@@ -135,7 +138,7 @@ app.whenReady().then(async () => {
   registerIpcHandlers(ipcMain, { 
     app, mainWindow, db, smtpService, resetService, 
     sessionManager, validateSender, requireAuth, 
-    requireAdminRole, handleInitDb, lanTeacherServer 
+    requireAdminRole, handleInitDb, lanTeacherServer, licenseManager 
   });
 
 
