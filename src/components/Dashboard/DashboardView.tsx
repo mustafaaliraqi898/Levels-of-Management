@@ -314,7 +314,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     entered: teacherCompletionStats.reduce((sum, item) => sum + item.entered, 0),
   }), [teacherCompletionStats]);
 
-  const expandedClassIds, setExpandedClassIds] = useState<Set<string>>(new Set());
+  const [expandedClassIds, setExpandedClassIds] = useState<Set<string>>(new Set());
   const [expandedSectionKeys, setExpandedSectionKeys] = useState<Set<string>>(new Set());
 
   const toggleClass = (classId: string) => {
