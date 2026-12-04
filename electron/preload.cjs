@@ -29,6 +29,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     loadAll: () => ipcRenderer.invoke('db:loadAll'),
     saveSettings: (key, value) => ipcRenderer.invoke('db:saveSettings', key, value),
     upsertUser: (user) => ipcRenderer.invoke('db:upsertUser', user),
+    getTeacherAssignments: (teacherId) => ipcRenderer.invoke('db:getTeacherAssignments', teacherId),
+    saveTeacherAssignments: (teacherId, assignments) => ipcRenderer.invoke('db:saveTeacherAssignments', teacherId, assignments),
     updateUserPassword: (id, newPassword) => ipcRenderer.invoke('db:updateUserPassword', id, newPassword),
     upsertYear: (year) => ipcRenderer.invoke('db:upsertYear', year),
     upsertClass: (cls) => ipcRenderer.invoke('db:upsertClass', cls),
