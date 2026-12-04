@@ -1017,6 +1017,223 @@ const dbActions = {
     };
   },
 
+  getTeacherGradeEntryControl: async (academicYearId = null) => {
+    const row = await get("SELECT value FROM settings WHERE key = ?", ['teacher_grade_entry_control']);
+    let controls = {};
+    if (row && typeof row.value === 'string') {
+      try {
+        const parsed = JSON.parse(row.value);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) controls = parsed;
+      } catch {
+        controls = {};
+      }
+    }
+    return academicYearId ? (controls[academicYearId] || { activeField: null, updatedAt: null }) : controls;
+  },
+
+  saveTeacherGradeEntryControl: async (academicYearId, activeField, updatedBy) => {
+    const allowedFields = ['term1Score', 'midtermScore', 'term2Score', 'finalExamScore', 'secondRoundScore'];
+    if (typeof academicYearId !== 'string' || !academicYearId.trim()) {
+      throw new Error('يرجى تحديد العام الدراسي.');
+    }
+    if (activeField !== null && !allowedFields.includes(activeField)) {
+      throw new Error('نوع الدرجة المحدد غير مسموح.');
+    }
+    const year = await get('SELECT id FROM academic_years WHERE id = ?', [academicYearId]);
+    if (!year) throw new Error('العام الدراسي المحدد غير موجود.');
+
+    const current = await dbActions.getTeacherGradeEntryControl();
+    current[academicYearId] = {
+      activeField,
+      updatedAt: new Date().toISOString(),
+      updatedBy: typeof updatedBy === 'string' ? updatedBy : null,
+    };
+    await dbActions.saveSettings('teacher_grade_entry_control', current);
+    return current[academicYearId];
+  },
+
+  getTeacherClassRoster: async (teacherId, assignmentId) => {
+    const assignment = await get(
+      `SELECT ta.id, ta.teacherId, ta.academicYearId, ta.classId, ta.sectionId, ta.subjectId,
+              ay.name AS academicYearName, c.name AS className, c.classType,
+              COALESCE(s.name, 'بدون شعبة') AS sectionName,
+              sub.name AS subjectName, sub.maxScore, sub.passScore
+       FROM teacher_assignments ta
+       INNER JOIN academic_years ay ON ay.id = ta.academicYearId
+       INNER JOIN classes c ON c.id = ta.classId
+       LEFT JOIN sections s ON s.id = ta.sectionId
+       INNER JOIN subjects sub ON sub.id = ta.subjectId AND sub.classId = ta.classId
+       WHERE ta.id = ? AND ta.teacherId = ?`,
+      [assignmentId, teacherId]
+    );
+    if (!assignment) throw new Error('هذا التكليف غير موجود ضمن صلاحيات حسابك.');
+
+    const students = await query(
+      `SELECT s.id, s.name, s.seatNumber, s.sectionId,
+              g.term1Score, g.midtermScore, g.term2Score, g.termYearlyScore,
+              g.finalExamScore, g.finalScore, g.secondRoundScore, g.secondRoundFinalScore,
+              g.lastUpdated
+       FROM students s
+       LEFT JOIN grades g
+         ON g.studentId = s.id
+        AND g.academicYearId = s.academicYearId
+        AND g.classId = s.classId
+        AND COALESCE(g.sectionId, '') = COALESCE(s.sectionId, '')
+        AND g.subjectId = ?
+       WHERE s.academicYearId = ?
+         AND s.classId = ?
+         AND COALESCE(s.sectionId, '') = ?
+       ORDER BY s.seatNumber ASC, s.name COLLATE NOCASE ASC`,
+      [assignment.subjectId, assignment.academicYearId, assignment.classId, assignment.sectionId || '']
+    );
+    const gradeEntryControl = await dbActions.getTeacherGradeEntryControl(assignment.academicYearId);
+    return { assignment, students, gradeEntryControl };
+  },
+
+  saveTeacherGrade: async (teacherId, assignmentId, studentId, field, value) => {
+    const allowedFields = ['term1Score', 'midtermScore', 'term2Score', 'finalExamScore', 'secondRoundScore'];
+    const fieldLabels = {
+      term1Score: 'درجة الفصل الأول',
+      midtermScore: 'درجة نصف السنة',
+      term2Score: 'درجة الفصل الثاني',
+      finalExamScore: 'درجة الامتحان النهائي',
+      secondRoundScore: 'درجة الدور الثاني',
+    };
+    if (!allowedFields.includes(field)) throw new Error('حقل الدرجة المطلوب غير مسموح بتعديله.');
+    if (value !== null && (typeof value !== 'number' || !Number.isFinite(value))) {
+      throw new Error('الدرجة المدخلة غير صالحة.');
+    }
+
+    const assignment = await get(
+      `SELECT ta.academicYearId, ta.classId, ta.sectionId, ta.subjectId,
+              c.classType, sub.maxScore
+       FROM teacher_assignments ta
+       INNER JOIN classes c ON c.id = ta.classId
+       INNER JOIN subjects sub ON sub.id = ta.subjectId AND sub.classId = ta.classId
+       WHERE ta.id = ? AND ta.teacherId = ?`,
+      [assignmentId, teacherId]
+    );
+    if (!assignment) throw new Error('هذا التكليف غير موجود ضمن صلاحيات حسابك.');
+
+    const control = await dbActions.getTeacherGradeEntryControl(assignment.academicYearId);
+    if (!control || control.activeField !== field) {
+      throw new Error('الإدخال مغلق لهذا النوع من الدرجات. راجع المدير.');
+    }
+
+    const student = await get(
+      `SELECT id FROM students
+       WHERE id = ? AND academicYearId = ? AND classId = ? AND COALESCE(sectionId, '') = ?`,
+      [studentId, assignment.academicYearId, assignment.classId, assignment.sectionId || '']
+    );
+    if (!student) throw new Error('الطالب لا ينتمي إلى الشعبة المحددة.');
+
+    const maxScore = Number(assignment.maxScore) > 0 ? Number(assignment.maxScore) : 100;
+    if (value !== null && (value < 0 || value > maxScore)) {
+      throw new Error(`الدرجة يجب أن تكون بين 0 و ${maxScore}.`);
+    }
+
+    const id = `${assignment.academicYearId}_${assignment.classId}_${assignment.sectionId || ''}_${assignment.subjectId}_${studentId}`;
+    const existing = await get('SELECT * FROM grades WHERE id = ?', [id]);
+    const record = existing ? { ...existing } : {
+      id,
+      academicYearId: assignment.academicYearId,
+      classId: assignment.classId,
+      sectionId: assignment.sectionId || '',
+      subjectId: assignment.subjectId,
+      studentId,
+      term1Score: null,
+      midtermScore: null,
+      term2Score: null,
+      termYearlyScore: null,
+      finalExamScore: null,
+      finalScore: null,
+      secondRoundScore: null,
+      secondRoundFinalScore: null,
+      secondRoundDate: null,
+      isIndividualExempt: 0,
+      auditHistory: '[]',
+    };
+
+    let auditHistory = [];
+    try {
+      auditHistory = Array.isArray(record.auditHistory)
+        ? record.auditHistory
+        : JSON.parse(record.auditHistory || '[]');
+    } catch {
+      auditHistory = [];
+    }
+    const oldValue = record[field] === undefined ? null : record[field];
+    if (oldValue === value) return { ...record, auditHistory };
+
+    record[field] = value;
+    record.lastUpdated = new Date().toISOString();
+    auditHistory.push({
+      field,
+      fieldArabic: fieldLabels[field],
+      oldValue,
+      newValue: value,
+      timestamp: record.lastUpdated,
+    });
+    record.auditHistory = auditHistory;
+
+    let roundingRule = 'standard';
+    const settingsRow = await get("SELECT value FROM settings WHERE key = 'app_settings'");
+    if (settingsRow && settingsRow.value) {
+      try {
+        const appSettings = JSON.parse(settingsRow.value);
+        if (appSettings && appSettings.roundingRule) roundingRule = appSettings.roundingRule;
+      } catch {
+        roundingRule = 'standard';
+      }
+    }
+    const round = (number) => {
+      switch (roundingRule) {
+        case 'ceil': return Math.ceil(number);
+        case 'floor': return Math.floor(number);
+        case 'one_decimal': return Math.round(number * 10) / 10;
+        case 'two_decimals': return Math.round(number * 100) / 100;
+        default: return Math.round(number);
+      }
+    };
+
+    const term1 = record.term1Score;
+    const midterm = record.midtermScore;
+    const term2 = record.term2Score;
+    const yearly = term1 === null || midterm === null || term2 === null
+      ? null
+      : round((term1 + midterm + term2) / 3);
+    record.termYearlyScore = yearly;
+
+    const finalExam = record.finalExamScore;
+    record.finalScore = finalExam === null || finalExam === undefined
+      ? null
+      : (assignment.classType === 'final'
+        ? round(finalExam)
+        : (yearly === null ? null : round((yearly + finalExam) / 2)));
+
+    const secondRound = record.secondRoundScore;
+    record.secondRoundFinalScore = yearly === null || secondRound === null || secondRound === undefined
+      ? null
+      : round((yearly + secondRound) / 2);
+
+    await run(
+      `INSERT OR REPLACE INTO grades
+       (id, academicYearId, classId, sectionId, subjectId, studentId,
+        term1Score, midtermScore, term2Score, termYearlyScore, finalExamScore,
+        finalScore, secondRoundScore, secondRoundFinalScore, secondRoundDate,
+        lastUpdated, auditHistory, isIndividualExempt)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        id, record.academicYearId, record.classId, record.sectionId, record.subjectId, record.studentId,
+        record.term1Score, record.midtermScore, record.term2Score, record.termYearlyScore,
+        record.finalExamScore, record.finalScore, record.secondRoundScore, record.secondRoundFinalScore,
+        record.secondRoundDate || null, record.lastUpdated, JSON.stringify(auditHistory),
+        record.isIndividualExempt ? 1 : 0,
+      ]
+    );
+    return { ...record, auditHistory };
+  },
+
   updateTeacherProfile: async (teacherId, updates = {}) => {
     const teacher = await get(
       "SELECT id, username, fullName, role, isActive, passwordHash, salt FROM users WHERE id = ?",
