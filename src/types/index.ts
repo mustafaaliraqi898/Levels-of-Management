@@ -795,6 +795,8 @@ declare global {
       db: {
         init: () => Promise<{ success: boolean; error?: string }>;
         loadAll: () => Promise<any>;
+        getTeacherAssignments: (teacherId?: string) => Promise<TeacherAssignment[]>;
+        saveTeacherAssignments: (teacherId: string, assignments: TeacherAssignment[]) => Promise<any>;
         saveSettings: (key: string, value: any) => Promise<any>;
         upsertUser: (user: UserAccount) => Promise<any>;
         upsertYear: (year: AcademicYear) => Promise<any>;
