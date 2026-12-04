@@ -15,7 +15,7 @@ function getMachineIdentity() {
       '/v',
       'MachineGuid',
     ], { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
-    const match = output.match(/MachineGuid\\s+REG_SZ\\s+([^\\r\\n]+)/i);
+    const match = output.match(/MachineGuid\s+REG_SZ\s+([^\r\n]+)/i);
     if (!match) throw new Error('تعذر قراءة معرّف الجهاز من Windows.');
     return match[1].trim().toLowerCase();
   }
