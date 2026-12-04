@@ -12,6 +12,8 @@ import {
   Section,
   Student,
   Subject,
+  TeacherAssignment,
+  UserAccount,
 } from '../../types';
 import { buildGradeKey, db } from '../../services/storage';
 import {
@@ -56,6 +58,7 @@ interface DashboardViewProps {
   subjects: Subject[];
   students: Student[];
   grades: Record<string, GradeRecord>;
+  users?: UserAccount[];
   settings: AppSettings;
   decisionGrants?: Record<string, DecisionGrantRecord>;
   ministerialEligibilitySettings?: Record<string, MinisterialEligibilitySettings>;
@@ -151,6 +154,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   subjects,
   students,
   grades,
+  users = [],
   settings,
   decisionGrants,
   ministerialEligibilitySettings,
@@ -220,7 +224,97 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   // Grade completion tracking state (preserved behavior)
   const [selectedStage, setSelectedStage] = useState<GradeStage>('term1');
-  const [expandedClassIds, setExpandedClassIds] = useState<Set<string>>(new Set());
+  const [completionView, setCompletionView] = useState<'classes' | 'teachers'>('classes');
+  const [teacherAssignments, setTeacherAssignments] = useState<TeacherAssignment[]>([]);
+  const [expandedTeacherIds, setExpandedTeacherIds] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadAssignments = async () => {
+      if (!window.electronAPI?.db?.getTeacherAssignments) {
+        setTeacherAssignments([]);
+        return;
+      }
+      try {
+        const assignments = await window.electronAPI.db.getTeacherAssignments();
+        if (!cancelled) setTeacherAssignments(Array.isArray(assignments) ? assignments : []);
+      } catch (error) {
+        console.error('Failed to load teacher assignments for dashboard:', error);
+        if (!cancelled) setTeacherAssignments([]);
+      }
+    };
+    void loadAssignments();
+    return () => { cancelled = true; };
+  }, [users]);
+
+  const toggleTeacher = (teacherId: string) => {
+    setExpandedTeacherIds((previous) => {
+      const next = new Set(previous);
+      if (next.has(teacherId)) next.delete(teacherId);
+      else next.add(teacherId);
+      return next;
+    });
+  };
+
+  const activeGradeField: Record<GradeStage, keyof GradeRecord> = {
+    term1: 'term1Score',
+    midterm: 'midtermScore',
+    term2: 'term2Score',
+    final: 'finalExamScore',
+    second_round: 'secondRoundScore',
+  };
+
+  const teacherCompletionStats = useMemo(() => {
+    const activeAssignments = teacherAssignments.filter((assignment) => assignment.academicYearId === effectiveYearId);
+    const teachers = users.filter((user) => user.role === 'teacher' && user.isActive);
+    return teachers.map((teacher) => {
+      const assignments = activeAssignments.filter((assignment) => assignment.teacherId === teacher.id);
+      const details = assignments.map((assignment) => {
+        const schoolClass = activeClasses.find((item) => item.id === assignment.classId);
+        const subject = subjects.find((item) => item.id === assignment.subjectId && item.classId === assignment.classId);
+        const section = activeSections.find((item) => item.id === assignment.sectionId);
+        const roster = activeStudents.filter((student) =>
+          student.classId === assignment.classId && student.sectionId === assignment.sectionId
+        );
+        const missingStudents = roster.filter((student) => {
+          const record = grades[buildGradeKey(effectiveYearId, assignment.classId, assignment.sectionId, assignment.subjectId, student.id)];
+          const value = record?.[activeGradeField[selectedStage]];
+          return value === null || value === undefined || value === '';
+        });
+        const enteredCount = Math.max(0, roster.length - missingStudents.length);
+        return {
+          assignment,
+          className: schoolClass?.name || 'صف غير معروف',
+          subjectName: subject?.name || 'مادة غير معروفة',
+          sectionName: section?.name || (assignment.sectionId ? 'شعبة غير معروفة' : 'بدون شعبة'),
+          studentsCount: roster.length,
+          enteredCount,
+          missingStudents,
+          percent: roster.length ? Math.round((enteredCount / roster.length) * 100) : 0,
+        };
+      });
+      const expected = details.reduce((sum, item) => sum + item.studentsCount, 0);
+      const entered = details.reduce((sum, item) => sum + item.enteredCount, 0);
+      return {
+        teacher,
+        details,
+        expected,
+        entered,
+        missing: Math.max(0, expected - entered),
+        percent: expected ? Math.round((entered / expected) * 100) : 0,
+      };
+    }).filter((item) => item.details.length > 0);
+  }, [teacherAssignments, users, effectiveYearId, activeClasses, activeSections, activeStudents, subjects, grades, selectedStage]);
+
+  const teacherCompletionSummary = useMemo(() => ({
+    total: teacherCompletionStats.length,
+    completed: teacherCompletionStats.filter((item) => item.expected > 0 && item.missing === 0).length,
+    pending: teacherCompletionStats.filter((item) => item.missing > 0).length,
+    expected: teacherCompletionStats.reduce((sum, item) => sum + item.expected, 0),
+    entered: teacherCompletionStats.reduce((sum, item) => sum + item.entered, 0),
+  }), [teacherCompletionStats]);
+
+  const expandedClassIds, setExpandedClassIds] = useState<Set<string>>(new Set());
   const [expandedSectionKeys, setExpandedSectionKeys] = useState<Set<string>>(new Set());
 
   const toggleClass = (classId: string) => {
@@ -998,7 +1092,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
         </div>
 
-        <div className="mb-4 flex flex-wrap items-center gap-1.5">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
           {(Object.keys(STAGE_LABELS) as GradeStage[]).map((stage) => (
             <button
               key={stage}
@@ -1013,9 +1108,43 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               {STAGE_LABELS[stage]}
             </button>
           ))}
+          </div>
+          <div className="inline-flex rounded-xl border border-[#DCE3ED] bg-[#F4F6FA] p-1 dark:border-[#2D3B4D] dark:bg-[#16202D]">
+            <button type="button" onClick={() => setCompletionView('classes')} className={`rounded-lg px-3 py-1.5 text-[10px] font-bold transition-colors ${completionView === 'classes' ? 'bg-[#3156C9] text-white shadow-sm' : 'text-[#64748B] dark:text-[#A8B5C7]'}`}>حسب الصفوف</button>
+            <button type="button" onClick={() => setCompletionView('teachers')} className={`rounded-lg px-3 py-1.5 text-[10px] font-bold transition-colors ${completionView === 'teachers' ? 'bg-[#3156C9] text-white shadow-sm' : 'text-[#64748B] dark:text-[#A8B5C7]'}`}>حسب المدرسين</button>
+          </div>
         </div>
 
-        {hierarchyStats.classes.length === 0 ? (
+        {completionView === 'teachers' ? (
+          <div className="space-y-3">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <div className="rounded-xl border border-[#CFECE0] bg-[#EDF9F3] p-3 dark:border-[#23473F] dark:bg-[#152B26]"><div className="text-[10px] font-bold text-[#2E6E58] dark:text-[#94CEB6]">نسبة الإنجاز</div><div className="mt-1 text-2xl font-black text-[#0A6245] dark:text-[#DCFAEE]">{teacherCompletionSummary.expected ? Math.round(teacherCompletionSummary.entered / teacherCompletionSummary.expected * 100) : 0}%</div></div>
+              <div className="rounded-xl border border-[#D6E5FC] bg-[#EEF5FF] p-3 dark:border-[#273E5C] dark:bg-[#19283D]"><div className="text-[10px] font-bold text-[#476496] dark:text-[#9CB7E0]">مدرسون مكتملون</div><div className="mt-1 text-2xl font-black text-[#1A4196] dark:text-[#DCEAFF]">{teacherCompletionSummary.completed}</div></div>
+              <div className="rounded-xl border border-[#F1CCD9] bg-[#FCECF1] p-3 dark:border-[#472B38] dark:bg-[#291A22]"><div className="text-[10px] font-bold text-[#992A4F] dark:text-[#F9A8D4]">مدرسون لديهم نواقص</div><div className="mt-1 text-2xl font-black text-[#992A4F] dark:text-[#F9A8D4]">{teacherCompletionSummary.pending}</div></div>
+            </div>
+            {teacherCompletionStats.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-[#DCE3ED] p-8 text-center text-xs text-[#64748B] dark:border-[#2D3B4D] dark:text-[#A8B5C7]">لا توجد تكليفات مدرسين مسجلة لهذا العام الدراسي.</div>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                {teacherCompletionStats.map((item) => {
+                  const expanded = expandedTeacherIds.has(item.teacher.id);
+                  const complete = item.expected > 0 && item.missing === 0;
+                  return (
+                    <div key={item.teacher.id} className="overflow-hidden rounded-2xl border border-[#DCE3ED] bg-white dark:border-[#2D3B4D] dark:bg-[#1D2B3D]">
+                      <button type="button" onClick={() => toggleTeacher(item.teacher.id)} aria-expanded={expanded} className="w-full p-3 text-right transition-colors hover:bg-[#F4F6FA] dark:hover:bg-[#26364B]">
+                        <div className="flex items-center justify-between gap-2"><div className="min-w-0"><div className="truncate text-xs font-black text-[#1E293B] dark:text-[#E2E8F0]">{item.teacher.fullName || item.teacher.username}</div><div className="mt-1 text-[10px] text-[#64748B] dark:text-[#A8B5C7]">{item.details.length} تكليف · {item.expected} طالب ضمن التكليفات</div></div><span className={`rounded-lg px-2 py-1 text-[9px] font-bold ${complete ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/10 text-amber-700 dark:text-amber-300'}`}>{complete ? 'مكتمل' : `${item.missing} درجة ناقصة`}</span></div>
+                        <div className="mt-3 flex items-center justify-between text-[10px]"><span className="font-black tabular-nums text-[#3156C9] dark:text-[#93C5FD]">{item.percent}%</span><span className="text-[#64748B] dark:text-[#A8B5C7]">{item.entered} / {item.expected} درجة مدخلة</span></div>
+                        <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[#E2E8F0] dark:bg-[#111C2A]"><div className={`h-full rounded-full ${complete ? 'bg-[#10B981]' : 'bg-[#D69B42]'}`} style={{width: `${item.percent}%`}} /></div>
+                      </button>
+                      {expanded && <div className="space-y-2 border-t border-[#DCE3ED] p-3 dark:border-[#2D3B4D]">{item.details.map((detail) => <div key={detail.assignment.id} className="rounded-xl border border-[#E2E8F0] p-3 dark:border-[#2B3B4E]"><div className="flex items-center justify-between gap-2"><div className="text-xs font-bold text-[#1E293B] dark:text-[#E2E8F0]">{detail.className} · {detail.subjectName} · شعبة {detail.sectionName}</div><div className="text-[10px] font-black tabular-nums text-[#3156C9] dark:text-[#93C5FD]">{detail.percent}%</div></div><div className="mt-1 text-[10px] text-[#64748B] dark:text-[#A8B5C7]">{detail.enteredCount} من {detail.studentsCount} طالب</div>{detail.missingStudents.length > 0 && <div className="mt-2 rounded-lg bg-rose-50 p-2 dark:bg-rose-950/20"><div className="mb-1 text-[10px] font-bold text-rose-700 dark:text-rose-300">الطلاب الذين لم تُدخل درجاتهم:</div><div className="flex flex-wrap gap-1">{detail.missingStudents.map((student) => <span key={student.id} className="rounded-md bg-white px-2 py-1 text-[10px] text-rose-700 dark:bg-[#291A22] dark:text-rose-200">{student.name}</span>)}</div></div>}</div>)}</div>}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            <p className="text-[10px] text-[#64748B] dark:text-[#A8B5C7]">يُحتسب الإنجاز من خانة الدرجة المحددة أعلاه فقط، والدرجة صفر تُعد مدخلة.</p>
+          </div>
+        ) : hierarchyStats.classes.length === 0 ? (
           <div className="rounded-xl border border-dashed border-[#DCE3ED] py-12 text-center text-xs text-[#64748B] dark:border-[#2D3B4D] dark:text-[#A8B5C7]">
             لا توجد صفوف دراسية مسجلة في العام الدراسي المحدد.
           </div>
