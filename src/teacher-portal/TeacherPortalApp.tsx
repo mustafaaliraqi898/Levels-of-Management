@@ -419,7 +419,7 @@ export default function TeacherPortalApp() {
           </section>
         )}
 
-        <footer className="flex items-center justify-center gap-2 py-4 text-xs text-slate-500 dark:text-slate-400"><KeyRound size={14} /> اتصال داخلي محمي — لا يتطلب إنترنت</footer>
+        <footer className="flex items-center justify-center gap-2 py-4 text-xs text-slate-500 dark:text-slate-400"><KeyRound size={14} /> اتصال عبر الشبكة الداخلية — لا يتطلب إنترنت</footer>
       </main>
     </div>
   );
