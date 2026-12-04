@@ -43,6 +43,9 @@ jobs:
             }
           }
 
+      - name: Run TPM license unit tests
+        run: npm run test:license
+
       - name: Build Windows installer
         run: npm run electron:build -- --config.directories.output=release --publish never
 
