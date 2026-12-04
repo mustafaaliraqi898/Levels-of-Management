@@ -22,8 +22,8 @@ export function LicenseActivationView({ onActivated }: LicenseActivationViewProp
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    window.electronAPI.license.getStatus()
-      .then(setStatus)
+    window.electronAPI?.license.getStatus()
+      .then((result) => setStatus(result))
       .catch(() => setError('تعذر قراءة حالة الترخيص. أعد تشغيل البرنامج وحاول مرة أخرى.'));
   }, []);
 
@@ -47,6 +47,7 @@ export function LicenseActivationView({ onActivated }: LicenseActivationViewProp
     }
     setBusy(true);
     try {
+      if (!window.electronAPI) throw new Error('خدمة التفعيل غير متاحة في هذه النسخة.');
       const result = await window.electronAPI.license.activate(serial.trim());
       if (!result.activated) {
         setError(result.error || 'تعذر تفعيل البرنامج بهذا السيريال.');
