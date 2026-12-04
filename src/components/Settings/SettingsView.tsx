@@ -22,6 +22,8 @@ import {
   Mail,
   Award,
   ArrowRight,
+  Copy,
+  RefreshCw,
 } from 'lucide-react';
 import { UserManagementSection } from './UserManagementSection';
 import { AdminDecisionSettingsSection } from './AdminDecisionSettingsSection';
@@ -41,13 +43,31 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   userRole = 'admin',
   currentAcademicYearId,
 }) => {
-  const [activeSection, setActiveSection] = useState<'home' | 'school' | 'grades' | 'ministerial' | 'users' | 'security' | 'email'>('home');
+  const [activeSection, setActiveSection] = useState<'home' | 'school' | 'grades' | 'ministerial' | 'users' | 'security' | 'email' | 'license'>('home');
+  const [licenseStatus, setLicenseStatus] = useState<{ activated: boolean; deviceCode: string; licenseId?: string; issuedAt?: string; edition?: string; error?: string } | null>(null);
+  const [licenseLoading, setLicenseLoading] = useState(false);
+  const [licenseMessage, setLicenseMessage] = useState('');
   const [formData, setFormData] = useState<AppSettings>(settings);
   const [savedSuccess, setSavedSuccess] = useState(false);
 
   useEffect(() => {
     setFormData(settings);
   }, [settings]);
+
+  const loadLicenseStatus = async () => {
+    setLicenseLoading(true);
+    setLicenseMessage('');
+    try {
+      if (!window.electronAPI?.license?.getStatus) throw new Error('معلومات الترخيص متاحة داخل نسخة سطح المكتب فقط.');
+      setLicenseStatus(await window.electronAPI.license.getStatus());
+    } catch (error: any) {
+      setLicenseMessage(error?.message || 'تعذر قراءة معلومات الترخيص.');
+    } finally { setLicenseLoading(false); }
+  };
+
+  useEffect(() => {
+    if (activeSection === 'license' && userRole === 'admin') void loadLicenseStatus();
+  }, [activeSection, userRole]);
   const [logoProcessing, setLogoProcessing] = useState(false);
   const [logoError, setLogoError] = useState<string | null>(null);
   const [logoSuccess, setLogoSuccess] = useState<string | null>(null);
@@ -220,7 +240,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] p-5 rounded-2xl shadow-sm dark:shadow-xl flex flex-wrap items-center justify-between gap-3 app-card-surface">
         <h1 className="text-xl sm:text-2xl font-black text-[#1E293B] dark:text-[#E2E8F0] flex items-center gap-2">
           <Settings className="w-6 h-6 text-[#3156C9] dark:text-[#60A5FA] shrink-0" />
-          <span>{activeSection === 'home' ? 'إعدادات النظام' : ({ school: 'بيانات المدرسة والهوية', grades: 'إعدادات الدرجات والتقريب', ministerial: 'الضوابط الوزارية والإكمال', users: 'إدارة المستخدمين والصلاحيات', security: 'الأمان ورمز الدخول', email: 'البريد الإلكتروني والاستعادة' } as const)[activeSection]}</span>
+          <span>{activeSection === 'home' ? 'إعدادات النظام' : ({ school: 'بيانات المدرسة والهوية', grades: 'إعدادات الدرجات والتقريب', ministerial: 'الضوابط الوزارية والإكمال', users: 'إدارة المستخدمين والصلاحيات', security: 'الأمان ورمز الدخول', email: 'البريد الإلكتروني والاستعادة', license: 'إدارة الترخيص' } as const)[activeSection]}</span>
         </h1>
         {activeSection !== 'home' && (
           <button type="button" onClick={() => setActiveSection('home')} className="px-4 py-2 rounded-xl bg-[#EDF1F7] dark:bg-[#26364B] hover:bg-[#E2E8F0] dark:hover:bg-[#2D3B4D] border border-[#DCE3ED] dark:border-[#2D3B4D] text-[#3156C9] dark:text-[#60A5FA] text-xs font-bold flex items-center gap-2 shrink-0 cursor-pointer">
@@ -238,6 +258,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             { id: 'users' as const, title: 'المستخدمون والصلاحيات', description: 'إدارة الحسابات والأدوار وحالة المستخدم', Icon: Users, tone: 'text-[#D69B42] dark:text-[#D69B42]', bg: 'bg-[#D69B42]/10 dark:bg-[#D69B42]/15', adminOnly: true },
             { id: 'security' as const, title: 'الأمان ورمز الدخول', description: 'تحديث رمز الدخول وحماية النظام', Icon: Lock, tone: 'text-[#0D9488] dark:text-[#2DD4BF]', bg: 'bg-[#0D9488]/10 dark:bg-[#0D9488]/15', adminOnly: true },
             { id: 'email' as const, title: 'البريد الإلكتروني والاستعادة', description: 'إعداد Gmail لإرسال رموز استعادة كلمة المرور', Icon: Mail, tone: 'text-[#DB2777] dark:text-[#F472B6]', bg: 'bg-[#DB2777]/10 dark:bg-[#DB2777]/15', adminOnly: true },
+            { id: 'license' as const, title: 'إدارة الترخيص', description: 'حالة التفعيل ورمز الجهاز ومعلومات النسخة المرخّصة', Icon: KeyRound, tone: 'text-[#7C3AED] dark:text-[#A78BFA]', bg: 'bg-[#7C3AED]/10 dark:bg-[#7C3AED]/15', adminOnly: true },
           ].filter((item) => !item.adminOnly || userRole === 'admin').map(({ id, title, description, Icon, tone, bg }) => (
             <button key={id} type="button" onClick={() => setActiveSection(id)} className="group text-right bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl p-5 shadow-sm hover:shadow-md hover:border-[#3156C9]/50 dark:hover:border-[#60A5FA]/50 transition-all app-card-surface">
               <div className="flex items-center gap-3">
@@ -632,6 +653,35 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </button>
         </div>
       </form>
+      )}
+
+
+      {/* License Management - nested inside System Settings */}
+      {activeSection === 'license' && userRole === 'admin' && (
+        <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl p-6 shadow-sm dark:shadow-lg app-card-surface space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="p-3 rounded-xl bg-[#7C3AED]/10 dark:bg-[#7C3AED]/15 text-[#7C3AED] dark:text-[#A78BFA]"><KeyRound className="w-6 h-6" /></div>
+              <div><h3 className="font-black text-base text-[#1E293B] dark:text-[#E2E8F0]">معلومات ترخيص البرنامج</h3><p className="text-xs text-[#64748B] dark:text-[#8493A8] mt-1">حالة الترخيص المرتبط بهذا الجهاز</p></div>
+            </div>
+            <button type="button" onClick={() => void loadLicenseStatus()} disabled={licenseLoading} className="px-4 py-2 rounded-xl border border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#F8FAFC] dark:bg-[#202E40] text-xs font-bold flex items-center gap-2 disabled:opacity-50"><RefreshCw className={licenseLoading ? 'w-4 h-4 animate-spin' : 'w-4 h-4'} /> تحديث الحالة</button>
+          </div>
+          {licenseLoading && <p className="text-sm text-[#64748B]">جارٍ قراءة معلومات الترخيص...</p>}
+          {licenseMessage && <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-sm">{licenseMessage}</div>}
+          {licenseStatus && <>
+            <div className="flex items-center gap-2"><span className={licenseStatus.activated ? 'px-3 py-1 rounded-full text-xs font-black bg-emerald-500/10 text-emerald-600 border border-emerald-500/30' : 'px-3 py-1 rounded-full text-xs font-black bg-amber-500/10 text-amber-700 border border-amber-500/30'}>{licenseStatus.activated ? 'البرنامج مفعّل' : 'غير مفعّل'}</span><span className="text-xs text-[#64748B] dark:text-[#8493A8]">{licenseStatus.activated ? 'ترخيص دائم لهذا الجهاز' : 'يحتاج إلى إصدار ترخيص'}</span></div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="rounded-xl p-4 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]"><p className="text-xs text-[#64748B] dark:text-[#8493A8] mb-2">اسم المدرسة</p><p className="font-bold text-sm">{formData.schoolName || 'غير محدد'}</p></div>
+              <div className="rounded-xl p-4 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]"><p className="text-xs text-[#64748B] dark:text-[#8493A8] mb-2">نوع الترخيص</p><p className="font-bold text-sm">{licenseStatus.activated ? 'دائم — جهاز واحد' : 'لا يوجد ترخيص'}</p></div>
+              <div className="rounded-xl p-4 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] sm:col-span-2"><p className="text-xs text-[#64748B] dark:text-[#8493A8] mb-2">رمز الجهاز</p><div className="flex items-center gap-2"><code dir="ltr" className="flex-1 text-left break-all font-mono font-bold text-sm">{licenseStatus.deviceCode || 'غير متاح'}</code><button type="button" onClick={async () => { try { await navigator.clipboard.writeText(licenseStatus.deviceCode); setLicenseMessage('تم نسخ رمز الجهاز.'); } catch { setLicenseMessage('تعذر نسخ الرمز؛ يمكنك تحديده ونسخه يدوياً.'); } }} className="p-2 rounded-lg border border-[#DCE3ED] dark:border-[#40516A]" title="نسخ رمز الجهاز"><Copy className="w-4 h-4" /></button></div></div>
+              {licenseStatus.activated && <>
+                <div className="rounded-xl p-4 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]"><p className="text-xs text-[#64748B] dark:text-[#8493A8] mb-2">رقم الترخيص</p><code dir="ltr" className="text-xs break-all">{licenseStatus.licenseId || 'غير متاح'}</code></div>
+                <div className="rounded-xl p-4 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]"><p className="text-xs text-[#64748B] dark:text-[#8493A8] mb-2">تاريخ الإصدار</p><p className="font-bold text-sm">{licenseStatus.issuedAt ? new Date(licenseStatus.issuedAt).toLocaleString('ar-IQ') : 'غير متاح'}</p></div>
+              </>}
+            </div>
+            <p className="text-xs text-[#64748B] dark:text-[#8493A8] leading-6">السيريال الكامل لا يُعرض في هذه الصفحة حالياً؛ هذه الصفحة مخصصة لمراجعة حالة الترخيص وبيانات الجهاز. تبقى عملية التفعيل من شاشة التفعيل عند بدء التشغيل.</p>
+          </>}
+        </div>
       )}
 
       {/* Administrative Decision Settings */}
