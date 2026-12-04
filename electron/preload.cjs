@@ -34,6 +34,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
     testConnection: (config) => ipcRenderer.invoke('smtp:testConnection', config),
   },
   db: {
+    onTeacherGradesUpdated: (callback) => {
+      const listener = (_event, change) => callback(change);
+      ipcRenderer.on('teacher:grades-updated', listener);
+      return () => ipcRenderer.removeListener('teacher:grades-updated', listener);
+    },
     init: () => ipcRenderer.invoke('db:init'),
     loadAll: () => ipcRenderer.invoke('db:loadAll'),
     saveSettings: (key, value) => ipcRenderer.invoke('db:saveSettings', key, value),
