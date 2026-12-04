@@ -1,5 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { BookOpen, GraduationCap, KeyRound, LogOut, RefreshCw, ShieldCheck, Sun, Moon, UserRound } from 'lucide-react';
+import { BookOpen, GraduationCap, KeyRound, LogOut, RefreshCw, ShieldCheck, Sun, Moon, UserRound, Save, LockKeyhole, Users } from 'lucide-react';
+
+type GradeField = 'term1Score' | 'midtermScore' | 'term2Score' | 'finalExamScore' | 'secondRoundScore';
+type GradeValueField = GradeField | 'termYearlyScore' | 'finalScore' | 'secondRoundFinalScore';
 
 type Assignment = {
   id: string;
@@ -19,6 +22,42 @@ type Workspace = {
   teacher: { id: string; username: string; fullName: string; mustChangePassword: boolean };
   assignments: Assignment[];
 };
+
+type RosterStudent = {
+  id: string;
+  name: string;
+  seatNumber: number;
+  term1Score: number | null;
+  midtermScore: number | null;
+  term2Score: number | null;
+  termYearlyScore: number | null;
+  finalExamScore: number | null;
+  finalScore: number | null;
+  secondRoundScore: number | null;
+  secondRoundFinalScore: number | null;
+};
+
+type RosterData = {
+  assignment: Assignment & { classType?: string };
+  students: RosterStudent[];
+  gradeEntryControl: { activeField: GradeField | null; updatedAt?: string | null };
+};
+
+const gradeLabels: Record<GradeValueField, string> = {
+  term1Score: 'الفصل الأول',
+  midtermScore: 'نصف السنة',
+  term2Score: 'الفصل الثاني',
+  termYearlyScore: 'السعي السنوي',
+  finalExamScore: 'الامتحان النهائي',
+  finalScore: 'الدرجة النهائية',
+  secondRoundScore: 'الدور الثاني',
+  secondRoundFinalScore: 'نهائي الدور الثاني',
+};
+
+const gradeColumns: GradeValueField[] = [
+  'term1Score', 'midtermScore', 'term2Score', 'termYearlyScore',
+  'finalExamScore', 'finalScore', 'secondRoundScore', 'secondRoundFinalScore',
+];
 
 async function api<T>(url: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(url, {
@@ -42,8 +81,15 @@ export default function TeacherPortalApp() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [dark, setDark] = useState(false);
+  const [selectedYearId, setSelectedYearId] = useState('');
   const [selectedClassId, setSelectedClassId] = useState('');
   const [selectedSubjectId, setSelectedSubjectId] = useState('');
+  const [roster, setRoster] = useState<RosterData | null>(null);
+  const [selectedAssignmentId, setSelectedAssignmentId] = useState('');
+  const [rosterLoading, setRosterLoading] = useState(false);
+  const [rosterError, setRosterError] = useState('');
+  const [saveNotice, setSaveNotice] = useState('');
+  const [savingStudentId, setSavingStudentId] = useState('');
 
   const loadWorkspace = async () => {
     setLoading(true);
@@ -62,22 +108,39 @@ export default function TeacherPortalApp() {
   useEffect(() => { void loadWorkspace(); }, []);
 
   const assignments = workspace?.assignments || [];
-  const classes = useMemo(() => {
+  const years = useMemo(() => {
     const map = new Map<string, string>();
-    assignments.forEach((item) => map.set(item.classId, item.className));
+    assignments.forEach((item) => map.set(item.academicYearId, item.academicYearName));
     return Array.from(map, ([id, name]) => ({ id, name }));
   }, [assignments]);
 
   useEffect(() => {
-    if (!selectedClassId && classes.length) setSelectedClassId(classes[0].id);
+    if (!selectedYearId && years.length) setSelectedYearId(years[0].id);
+  }, [years, selectedYearId]);
+
+  const yearAssignments = useMemo(
+    () => assignments.filter((item) => item.academicYearId === selectedYearId),
+    [assignments, selectedYearId],
+  );
+
+  const classes = useMemo(() => {
+    const map = new Map<string, string>();
+    yearAssignments.forEach((item) => map.set(item.classId, item.className));
+    return Array.from(map, ([id, name]) => ({ id, name }));
+  }, [yearAssignments]);
+
+  useEffect(() => {
+    if (!classes.some((item) => item.id === selectedClassId)) {
+      setSelectedClassId(classes[0]?.id || '');
+    }
   }, [classes, selectedClassId]);
 
   const subjects = useMemo(() => {
     const map = new Map<string, string>();
-    assignments.filter((item) => item.classId === selectedClassId)
+    yearAssignments.filter((item) => item.classId === selectedClassId)
       .forEach((item) => map.set(item.subjectId, item.subjectName));
     return Array.from(map, ([id, name]) => ({ id, name }));
-  }, [assignments, selectedClassId]);
+  }, [yearAssignments, selectedClassId]);
 
   useEffect(() => {
     if (!subjects.some((item) => item.id === selectedSubjectId)) {
@@ -85,7 +148,13 @@ export default function TeacherPortalApp() {
     }
   }, [subjects, selectedSubjectId]);
 
-  const selectedAssignments = assignments.filter((item) =>
+  useEffect(() => {
+    setRoster(null);
+    setSelectedAssignmentId('');
+    setRosterError('');
+  }, [selectedYearId, selectedClassId, selectedSubjectId]);
+
+  const selectedAssignments = yearAssignments.filter((item) =>
     item.classId === selectedClassId && item.subjectId === selectedSubjectId
   );
   const sections = useMemo(() => {
@@ -93,6 +162,56 @@ export default function TeacherPortalApp() {
     selectedAssignments.forEach((item) => map.set(item.sectionId || 'no-section', item));
     return Array.from(map.values());
   }, [selectedAssignments]);
+
+  const openRoster = async (assignmentId: string) => {
+    setRosterLoading(true);
+    setRosterError('');
+    setSaveNotice('');
+    setSelectedAssignmentId(assignmentId);
+    try {
+      const result = await api<RosterData & { success: boolean }>(`/api/teacher/assignments/${encodeURIComponent(assignmentId)}/roster`);
+      setRoster(result);
+    } catch (e) {
+      setRoster(null);
+      setRosterError(e instanceof Error ? e.message : 'تعذر تحميل سجل الطلاب.');
+    } finally {
+      setRosterLoading(false);
+    }
+  };
+
+  const saveGrade = async (studentId: string, field: GradeField, rawValue: string) => {
+    if (!roster) return;
+    const normalized = rawValue.trim()
+      .replace(/[٠-٩]/g, (digit) => '٠١٢٣٤٥٦٧٨٩'.indexOf(digit).toString())
+      .replace(/[٫،]/g, '.');
+    const value = normalized === '' ? null : Number(normalized);
+    if (value !== null && (!Number.isFinite(value) || value < 0 || value > Number(roster.assignment.maxScore || 100))) {
+      setRosterError(`الدرجة يجب أن تكون رقماً بين 0 و ${roster.assignment.maxScore || 100}.`);
+      return;
+    }
+
+    setSavingStudentId(studentId);
+    setRosterError('');
+    setSaveNotice('');
+    try {
+      const result = await api<{ success: boolean; record: Record<string, any> }>(
+        `/api/teacher/assignments/${encodeURIComponent(roster.assignment.id)}/grades/${encodeURIComponent(studentId)}`,
+        { method: 'PUT', body: JSON.stringify({ field, value }) },
+      );
+      setRoster((current) => current ? {
+        ...current,
+        students: current.students.map((student) => student.id === studentId
+          ? { ...student, ...result.record }
+          : student),
+      } : current);
+      setSaveNotice('تم حفظ الدرجة وتحديث السعي تلقائياً.');
+    } catch (e) {
+      setRosterError(e instanceof Error ? e.message : 'تعذر حفظ الدرجة.');
+      void openRoster(roster.assignment.id);
+    } finally {
+      setSavingStudentId('');
+    }
+  };
 
   const login = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -117,6 +236,7 @@ export default function TeacherPortalApp() {
     try { await api('/api/teacher/logout', { method: 'POST', body: '{}' }); }
     catch { /* local screen is cleared even if the network drops */ }
     setWorkspace(null);
+    setRoster(null);
     setUsername('');
     setPassword('');
     setBusy(false);
@@ -164,6 +284,8 @@ export default function TeacherPortalApp() {
     );
   }
 
+  const activeField = roster?.gradeEntryControl?.activeField || null;
+
   return (
     <div dir="rtl" className={`min-h-screen ${rootClass}`}>
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur-xl dark:border-slate-700 dark:bg-slate-900/90">
@@ -183,10 +305,16 @@ export default function TeacherPortalApp() {
         <section className="rounded-3xl bg-gradient-to-l from-blue-900 via-blue-700 to-blue-500 p-6 text-white shadow-lg shadow-blue-900/10 sm:p-8">
           <div className="flex items-center gap-2 text-xs font-bold text-blue-100"><UserRound size={15} /> حساب مدرس مستقل</div>
           <h2 className="mt-3 text-2xl font-black sm:text-3xl">أهلاً وسهلاً، {workspace.teacher.fullName || workspace.teacher.username}</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-7 text-blue-100">اختر الصف والمادة من تكليفاتك لعرض الشعب التابعة لها. لن تظهر لك إلا المواد والصفوف المسندة إلى حسابك.</p>
+          <p className="mt-2 max-w-2xl text-sm leading-7 text-blue-100">اختر العام والصف والمادة من تكليفاتك لعرض الشعب التابعة لها. لا تظهر لك إلا المواد والصفوف المسندة إلى حسابك.</p>
         </section>
 
-        <section className={`${cardClass} grid gap-4 p-5 sm:grid-cols-2 dark:border-slate-700 dark:bg-slate-800`}>
+        <section className={`${cardClass} grid gap-4 p-5 sm:grid-cols-3 dark:border-slate-700 dark:bg-slate-800`}>
+          <label className="space-y-2 text-sm font-bold">
+            <span className="flex items-center gap-2"><GraduationCap size={17} className="text-blue-600" /> العام الدراسي</span>
+            <select className={inputClass} value={selectedYearId} onChange={(e) => setSelectedYearId(e.target.value)}>
+              {years.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </select>
+          </label>
           <label className="space-y-2 text-sm font-bold">
             <span className="flex items-center gap-2"><GraduationCap size={17} className="text-blue-600" /> الصف الدراسي</span>
             <select className={inputClass} value={selectedClassId} onChange={(e) => setSelectedClassId(e.target.value)}>
@@ -216,13 +344,77 @@ export default function TeacherPortalApp() {
               <article key={item.id} className={`${cardClass} overflow-hidden dark:border-slate-700 dark:bg-slate-800`}>
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-700">
                   <div><h4 className="font-black">{item.sectionName}</h4><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{item.className} · {item.subjectName} · {item.academicYearName}</p></div>
-                  <span className="rounded-lg bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">بانتظار تفعيل فترة الإدخال</span>
-                </div>
-                <div className="px-5 py-5 text-sm leading-7 text-slate-500 dark:text-slate-400">
-                  تم تحميل تكليف الشعبة بنجاح. في الخطوة التالية ستظهر قائمة الطلاب ودرجات الفصل الأول ونصف السنة والفصل الثاني والسعي السنوي، وفق الفترة التي يحددها المدير.
+                  <button onClick={() => void openRoster(item.id)} disabled={rosterLoading} className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50">{selectedAssignmentId === item.id && rosterLoading ? 'جارٍ التحميل...' : 'فتح سجل الدرجات'}</button>
                 </div>
               </article>
             ))}
+          </section>
+        )}
+
+        {rosterError && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-bold text-rose-700 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-300">{rosterError}</div>}
+        {saveNotice && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-bold text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300">{saveNotice}</div>}
+
+        {rosterLoading && <div className={`${cardClass} flex items-center justify-center gap-3 p-8 dark:border-slate-700 dark:bg-slate-800`}><RefreshCw className="animate-spin text-blue-600" /> جارٍ تحميل أسماء الطلاب والدرجات...</div>}
+
+        {roster && !rosterLoading && (
+          <section className={`${cardClass} overflow-hidden dark:border-slate-700 dark:bg-slate-800`}>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-5 dark:border-slate-700">
+              <div><h3 className="text-lg font-black">{roster.assignment.className} — {roster.assignment.subjectName}</h3><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{roster.assignment.sectionName} · {roster.assignment.academicYearName} · {roster.students.length} طالب</p></div>
+              <div className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold ${activeField ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300'}">
+                {activeField ? <Save size={15} /> : <LockKeyhole size={15} />}
+                {activeField ? `مفتوح: ${gradeLabels[activeField]}` : 'الإدخال مغلق — معاينة فقط'}
+              </div>
+            </div>
+            <div className="border-b border-slate-100 bg-slate-50 px-5 py-3 text-xs leading-6 text-slate-600 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-300">
+              {activeField ? `يمكنك تعديل ${gradeLabels[activeField]} فقط. بقية الدرجات للمعاينة، والحفظ يتم مباشرة عند الخروج من خانة الدرجة.` : 'المدير لم يفتح فترة إدخال حالياً. يمكنك مراجعة الدرجات المسجلة دون تعديلها.'}
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[1100px] text-right text-sm">
+                <thead className="bg-slate-100 text-xs dark:bg-slate-900/70">
+                  <tr>
+                    <th className="p-3">ت</th><th className="sticky right-0 z-10 min-w-52 bg-slate-100 p-3 dark:bg-slate-900">اسم الطالب</th>
+                    {gradeColumns.map((field) => <th key={field} className="min-w-32 p-3">{gradeLabels[field]}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {roster.students.map((student, index) => (
+                    <tr key={student.id} className="border-t border-slate-100 dark:border-slate-700">
+                      <td className="p-3 text-center text-slate-500">{index + 1}</td>
+                      <td className="sticky right-0 z-10 bg-white p-3 font-bold dark:bg-slate-800">{student.name}</td>
+                      {gradeColumns.map((field) => (
+                        <td key={field} className="p-2 text-center">
+                          {activeField === field ? (
+                            <input
+                              type="text"
+                              inputMode="decimal"
+                              aria-label={`${gradeLabels[field]} — ${student.name}`}
+                              value={student[field] ?? ''}
+                              disabled={savingStudentId === student.id}
+                              onChange={(event) => setRoster((current) => current ? {
+                                ...current,
+                                students: current.students.map((item) => item.id === student.id
+                                  ? { ...item, [field]: event.target.value as any }
+                                  : item),
+                              } : current)}
+                              onBlur={(event) => void saveGrade(student.id, field, event.target.value)}
+                              onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }}
+                              className="w-24 rounded-lg border border-blue-300 bg-blue-50 px-2 py-2 text-center font-bold text-blue-800 outline-none focus:ring-2 focus:ring-blue-500/30 disabled:opacity-50 dark:border-blue-700 dark:bg-blue-950/40 dark:text-blue-200"
+                            />
+                          ) : (
+                            <span className={student[field] === null || student[field] === undefined ? 'text-slate-400' : 'font-semibold'}>{student[field] ?? '—'}</span>
+                          )}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                  {roster.students.length === 0 && <tr><td colSpan={10} className="p-8 text-center text-slate-500">لا يوجد طلاب مسجلون في هذه الشعبة.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-5 py-3 text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">
+              <span><Users size={14} className="ml-1 inline" /> الحقول الزرقاء فقط قابلة للتعديل عند فتح الفترة.</span>
+              <span>السعي السنوي والدرجات النهائية تُحسب تلقائياً.</span>
+            </div>
           </section>
         )}
 
