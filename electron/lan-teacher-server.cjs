@@ -88,7 +88,7 @@ function parseCookies(header = '') {
   return cookies;
 }
 
-function createLanTeacherServer({ db, appPath, port = Number(process.env.SCHOOL_GRADES_LAN_PORT || 4177), host = '0.0.0.0' }) {
+function createLanTeacherServer({ db, appPath, onGradeSaved, port = Number(process.env.SCHOOL_GRADES_LAN_PORT || 4177), host = '0.0.0.0' }) {
   if (!db || typeof db.verifyCredentials !== 'function' || typeof db.getTeacherWorkspace !== 'function') {
     throw new Error('خدمات قاعدة البيانات المطلوبة لبوابة المدرسين غير متاحة.');
   }
@@ -259,6 +259,10 @@ function createLanTeacherServer({ db, appPath, port = Number(process.env.SCHOOL_
         field,
         value
       );
+      if (typeof onGradeSaved === 'function') {
+        try { onGradeSaved({ assignmentId: req.params.assignmentId, studentId: req.params.studentId, field }); }
+        catch (error) { console.warn('Teacher grade update notification failed:', error); }
+      }
       res.json({ success: true, record });
     } catch (error) {
       const status = /مغلق|غير موجود ضمن صلاحيات|لا ينتمي|غير مسموح|حساب المدرس غير متاح/.test(error.message || '') ? 403 : 400;
