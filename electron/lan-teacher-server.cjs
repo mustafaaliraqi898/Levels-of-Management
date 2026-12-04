@@ -39,7 +39,7 @@ function getLanAddresses(port) {
   const interfaces = os.networkInterfaces();
   for (const entries of Object.values(interfaces)) {
     for (const entry of entries || []) {
-      if (entry.internal || entry.family !== 'IPv4' || !isPrivateLanAddress(entry.address)) continue;
+      if (entry.internal || (entry.family !== 'IPv4' && entry.family !== 4) || !isPrivateLanAddress(entry.address)) continue;
       addresses.push({ address: entry.address, url: `http://${entry.address}:${port}/teacher` });
     }
   }
