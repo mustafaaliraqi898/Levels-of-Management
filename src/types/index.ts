@@ -795,7 +795,7 @@ declare global {
       teacher: {
         getWorkspace: () => Promise<TeacherWorkspaceData>;
         getLanStatus: () => Promise<{ enabled: boolean; port: number | null; addresses: { interfaceName: string; kind: 'hotspot' | 'wifi' | 'ethernet' | 'network'; label: string; address: string; url: string }[] }>;
-        openHotspotSettings: () => Promise<{ success: boolean; error?: string }>
+        openHotspotSettings: () => Promise<{ success: boolean; error?: string }>;
         getGradeEntryControl: (academicYearId: string) => Promise<{ activeField: string | null; updatedAt?: string | null }>;
         saveGradeEntryControl: (academicYearId: string, activeField: string | null) => Promise<{ activeField: string | null; updatedAt?: string | null }>;
       };
