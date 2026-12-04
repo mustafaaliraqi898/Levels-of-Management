@@ -5,7 +5,7 @@ function registerIpcHandlers(ipcMain, dependencies) {
   const { 
     app, mainWindow, db, smtpService, resetService, 
     sessionManager, validateSender, requireAuth, 
-    requireAdminRole, handleInitDb, lanTeacherServer, licenseManager 
+    requireAdminRole, handleInitDb, lanTeacherServer, licenseManager, onLicenseActivated 
   } = dependencies;
 
   ipcMain.handle('license:getStatus', (event) => {
@@ -16,7 +16,11 @@ function registerIpcHandlers(ipcMain, dependencies) {
   ipcMain.handle('license:activate', (event, serial) => {
     if (!validateSender(event)) return { activated: false, error: 'Unauthorized origin' };
     if (typeof serial !== 'string' || serial.length > 12000) return { activated: false, error: 'السيريال غير صالح.' };
-    try { return licenseManager.activate(serial); }
+    try {
+      const status = licenseManager.activate(serial);
+      if (status.activated && typeof onLicenseActivated === 'function') onLicenseActivated();
+      return status;
+    }
     catch (error) { return { activated: false, error: error.message || 'فشل التفعيل.' }; }
   });
 
