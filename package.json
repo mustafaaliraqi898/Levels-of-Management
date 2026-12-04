@@ -22,7 +22,7 @@
     "test:analytics": "NODE_ENV=test tsx src/tests/passRateAnalytics.test.ts",
     "test:dashboard": "NODE_ENV=test tsx src/tests/dashboardRedesign.test.ts",
     "test:lan-portal": "NODE_ENV=test tsx src/tests/teacherLanServer.test.ts",
-    "test:all": "npm run test:security && npm run test:promotion && npm run test:print && npm run test:status && npm run test:recovery && npm run test:integration && npm run test:smtp && npm run test:activity && npm run test:analytics && npm run test:dashboard",
+    "test:all": "npm run test:security && npm run test:promotion && npm run test:print && npm run test:status && npm run test:recovery && npm run test:integration && npm run test:smtp && npm run test:activity && npm run test:analytics && npm run test:dashboard && npm run test:lan-portal",
     "electron:dev": "node scripts/generate-icon.mjs && NODE_ENV=development electron electron/main.cjs",
     "electron:build": "node scripts/generate-icon.mjs && vite build && electron-builder"
   },
