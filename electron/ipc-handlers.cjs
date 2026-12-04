@@ -15,7 +15,7 @@ function registerIpcHandlers(ipcMain, dependencies) {
   ipcMain.handle('teacher:getLanStatus', (event) => {
     requireAdminRole(event);
     return {
-      enabled: Boolean(lanTeacherServer),
+      enabled: Boolean(lanTeacherServer?.server?.listening),
       port: lanTeacherServer?.port || null,
       addresses: lanTeacherServer?.getAddresses() || [],
     };
