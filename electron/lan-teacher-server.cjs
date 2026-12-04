@@ -25,7 +25,6 @@ function isPrivateLanAddress(address) {
     return parts[0] === 10 ||
       (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) ||
       (parts[0] === 192 && parts[1] === 168) ||
-      (parts[0] === 169 && parts[1] === 254) ||
       parts[0] === 127;
   }
 
@@ -34,31 +33,46 @@ function isPrivateLanAddress(address) {
     lower.startsWith('fe80:') || lower === '::1';
 }
 
-function getLanAddresses(port) {
+function classifyNetworkInterface(interfaceName, address) {
+  const normalizedName = String(interfaceName || '').toLowerCase();
+  const isHotspot = /local area connection(?:\\s*\\*|\\s+\\d+)?/.test(normalizedName) ||
+    /wi-?fi direct|wireless direct|mobile hotspot|\\bhotspot\\b/.test(normalizedName) ||
+    String(address || '').startsWith('192.168.137.');
+  if (isHotspot) return { kind: 'hotspot', label: 'نقطة اتصال Windows' };
+
+  if (/wi.?fi|wireless|wlan|802\\.11/.test(normalizedName)) {
+    return { kind: 'wifi', label: 'شبكة Wi-Fi / راوتر' };
+  }
+  if (/ethernet|\\blan\\b|\\beth[0-9]*\\b|以太网|إيثرنت/.test(normalizedName)) {
+    return { kind: 'ethernet', label: 'اتصال سلكي / راوتر' };
+  }
+  return { kind: 'network', label: String(interfaceName || 'شبكة محلية') };
+}
+
+function getLanAddresses(port, interfaces = os.networkInterfaces()) {
   const addresses = [];
-  const interfaces = os.networkInterfaces();
-  for (const [interfaceName, entries] of Object.entries(interfaces)) {
+  for (const [interfaceName, entries] of Object.entries(interfaces || {})) {
     for (const entry of entries || []) {
-      if (entry.internal || (entry.family !== 'IPv4' && entry.family !== 4) || !isPrivateLanAddress(entry.address)) continue;
-      const normalizedName = String(interfaceName || '').toLowerCase();
-      const isHotspot = /local area connection\\*/.test(normalizedName) ||
-        /wi-?fi direct|wireless direct/.test(normalizedName) ||
-        entry.address.startsWith('192.168.137.');
-      const isWifi = /wi-?fi|wireless|wlan/.test(normalizedName);
-      const isEthernet = /ethernet|lan/.test(normalizedName);
-      const kind = isHotspot ? 'hotspot' : isWifi ? 'wifi' : isEthernet ? 'ethernet' : 'network';
-      const label = isHotspot ? 'نقطة اتصال Windows' : isWifi ? 'شبكة Wi-Fi / راوتر' : isEthernet ? 'اتصال سلكي / راوتر' : interfaceName;
+      const family = entry.family;
+      // Only advertise usable private IPv4 addresses. Skip loopback, IPv6 and
+      // link-local/APIPA addresses (169.254/16), which are not reliable LAN routes.
+      if (entry.internal || (family !== 'IPv4' && family !== 4) || !isPrivateLanAddress(entry.address)) continue;
+      const classification = classifyNetworkInterface(interfaceName, entry.address);
       addresses.push({
         interfaceName,
-        kind,
-        label,
+        kind: classification.kind,
+        label: classification.label,
         address: entry.address,
         url: `http://${entry.address}:${port}/teacher`,
       });
     }
   }
   const priority = { hotspot: 0, wifi: 1, ethernet: 2, network: 3 };
-  return addresses.sort((a, b) => (priority[a.kind] ?? 9) - (priority[b.kind] ?? 9));
+  return addresses.sort((a, b) =>
+    (priority[a.kind] ?? 9) - (priority[b.kind] ?? 9) ||
+    a.interfaceName.localeCompare(b.interfaceName) ||
+    a.address.localeCompare(b.address)
+  );
 }
 
 function parseCookies(header = '') {
@@ -293,4 +307,4 @@ function createLanTeacherServer({ db, appPath, port = Number(process.env.SCHOOL_
   };
 }
 
-module.exports = { createLanTeacherServer, isPrivateLanAddress, getLanAddresses };
+module.exports = { createLanTeacherServer, isPrivateLanAddress, getLanAddresses, classifyNetworkInterface };
