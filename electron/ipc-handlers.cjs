@@ -7,6 +7,11 @@ function registerIpcHandlers(ipcMain, dependencies) {
     requireAdminRole, handleInitDb 
   } = dependencies;
 
+  ipcMain.handle('auth:createTeacherAccount', async (event, data) => {
+    requireAdminRole(event);
+    return db.createTeacherAccount(data);
+  });
+
   ipcMain.handle('auth:login', async (event, username, password) => {
     if (!validateSender(event)) return { success: false, error: 'Unauthorized origin' };
     
