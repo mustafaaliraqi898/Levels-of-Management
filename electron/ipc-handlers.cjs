@@ -1,4 +1,5 @@
 const { dialog, shell } = require('electron');
+const QRCode = require('qrcode');
 
 function registerIpcHandlers(ipcMain, dependencies) {
   const { 
@@ -23,12 +24,15 @@ function registerIpcHandlers(ipcMain, dependencies) {
     }
   });
 
-  ipcMain.handle('teacher:getLanStatus', (event) => {
+  ipcMain.handle('teacher:getLanStatus', async (event) => {
     requireAdminRole(event);
     return {
       enabled: Boolean(lanTeacherServer?.server?.listening),
       port: lanTeacherServer?.port || null,
-      addresses: lanTeacherServer?.getAddresses() || [],
+      addresses: await Promise.all((lanTeacherServer?.getAddresses() || []).map(async (item) => ({
+        ...item,
+        qrDataUrl: await QRCode.toDataURL(item.url, { width: 280, margin: 2, errorCorrectionLevel: 'M' }),
+      }))),
     };
   });
 
