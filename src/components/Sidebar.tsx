@@ -91,6 +91,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'settings', label: 'الإعدادات', icon: Settings },
   ];
 
+  const visibleMenuItems = currentUser?.role === 'admin'
+    ? menuItems
+    : menuItems.filter((item) => item.id !== 'teachers_management');
+
   return (
     <>
       {/* Mobile Backdrop */}
@@ -168,7 +172,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {/* Navigation Menu */}
         <nav className="flex-1 overflow-y-auto px-2 py-3 space-y-1 overflow-x-hidden">
-          {menuItems.map((item) => {
+          {visibleMenuItems.map((item) => {
             const isActive = activeTab === item.id;
             const Icon = item.icon;
 
