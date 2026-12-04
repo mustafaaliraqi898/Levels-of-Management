@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { TeacherLanSettingsSection } from './TeacherLanSettingsSection';
 import { UserAccount, UserRole } from '../../types';
 import { db } from '../../services/storage';
 import { hashPassword, generateSalt } from '../../services/auth';
@@ -428,6 +429,8 @@ export const UserManagementSection: React.FC<UserManagementSectionProps> = ({
           <span>{notification.message}</span>
         </div>
       )}
+
+      <TeacherLanSettingsSection />
 
       {/* Users Table */}
       <div className="overflow-x-auto rounded-xl border border-[#DCE3ED] dark:border-[#2D3B4D]">
