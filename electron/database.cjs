@@ -978,6 +978,86 @@ const dbActions = {
     if (!teacherId) throw new Error('معرف المدرس مطلوب');
     return query('SELECT * FROM teacher_assignments WHERE teacherId = ? ORDER BY academicYearId, classId, sectionId, subjectId', [teacherId]);
   },
+
+  // A teacher receives only their own assignment metadata; student and grade records are never included.
+  getTeacherWorkspace: async (teacherId) => {
+    const teacher = await get(
+      "SELECT id, username, fullName, role, isActive, mustChangePassword FROM users WHERE id = ?",
+      [teacherId]
+    );
+    if (!teacher || teacher.role !== 'teacher' || !teacher.isActive) {
+      throw new Error('حساب المدرس غير متاح. يرجى التواصل مع الإدارة.');
+    }
+    const assignments = await query(
+      `SELECT
+         ta.id, ta.teacherId, ta.classId, ta.sectionId, ta.subjectId, ta.academicYearId, ta.createdAt,
+         ay.name AS academicYearName,
+         c.name AS className,
+         COALESCE(s.name, 'بدون شعبة') AS sectionName,
+         sub.name AS subjectName,
+         sub.maxScore,
+         sub.passScore
+       FROM teacher_assignments ta
+       INNER JOIN academic_years ay ON ay.id = ta.academicYearId
+       INNER JOIN classes c ON c.id = ta.classId
+       LEFT JOIN sections s ON s.id = ta.sectionId
+       INNER JOIN subjects sub ON sub.id = ta.subjectId AND sub.classId = ta.classId
+       WHERE ta.teacherId = ?
+       ORDER BY ay.isCurrent DESC, ay.name DESC, c."order" ASC, c.name ASC, s.name ASC, sub."order" ASC`,
+      [teacherId]
+    );
+    return {
+      teacher: {
+        id: teacher.id,
+        username: teacher.username,
+        fullName: teacher.fullName || '',
+        mustChangePassword: !!teacher.mustChangePassword,
+      },
+      assignments,
+    };
+  },
+
+  updateTeacherProfile: async (teacherId, updates = {}) => {
+    const teacher = await get(
+      "SELECT id, username, fullName, role, isActive, passwordHash, salt FROM users WHERE id = ?",
+      [teacherId]
+    );
+    if (!teacher || teacher.role !== 'teacher' || !teacher.isActive) {
+      throw new Error('حساب المدرس غير متاح.');
+    }
+    const username = typeof updates.username === 'string' ? updates.username.trim() : teacher.username;
+    const fullName = typeof updates.fullName === 'string' ? updates.fullName.trim() : (teacher.fullName || '');
+    if (!username || username.length < 3) throw new Error('اسم المستخدم يجب ألا يقل عن 3 أحرف.');
+    if (!fullName) throw new Error('يرجى إدخال الاسم الكامل.');
+    const duplicate = await get(
+      "SELECT id FROM users WHERE LOWER(username) = LOWER(?) AND id != ?",
+      [username, teacherId]
+    );
+    if (duplicate) throw new Error('اسم المستخدم مستخدم مسبقاً.');
+
+    if (updates.newPassword) {
+      if (typeof updates.newPassword !== 'string' || updates.newPassword.length < 6) {
+        throw new Error('كلمة المرور الجديدة يجب ألا تقل عن 6 أحرف.');
+      }
+      if (typeof updates.currentPassword !== 'string' || !updates.currentPassword) {
+        throw new Error('يرجى إدخال كلمة المرور الحالية لتأكيد التغيير.');
+      }
+      const verification = passwordHasher.verifyPassword(
+        updates.currentPassword,
+        teacher.salt || '',
+        teacher.passwordHash || ''
+      );
+      if (!verification.valid) throw new Error('كلمة المرور الحالية غير صحيحة.');
+      await dbActions.updateUserPassword(teacherId, updates.newPassword);
+    }
+
+    await run('UPDATE users SET username = ?, fullName = ? WHERE id = ?', [username, fullName, teacherId]);
+    return {
+      success: true,
+      user: { id: teacherId, username, fullName, role: 'teacher' },
+    };
+  },
+
   saveTeacherAssignments: async (teacherId, assignments) => {
     if (!teacherId || !Array.isArray(assignments) || assignments.length > 2000) throw new Error('بيانات التكليفات غير صحيحة');
     const user = await get('SELECT role FROM users WHERE id = ?', [teacherId]);
