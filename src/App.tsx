@@ -170,6 +170,10 @@ export default function App() {
   // Teacher sessions are handled by the dedicated, assignment-scoped IPC endpoint.
   useEffect(() => {
     if (!authSession) return;
+    if (authSession.user.role === 'teacher') {
+      db.clearAdminDataForTeacher();
+      return;
+    }
     void db.reloadDataFromSqlite().catch((error) => {
       console.error('Failed to refresh authenticated database state:', error);
     });
