@@ -1088,7 +1088,8 @@ const dbActions = {
        ORDER BY s.seatNumber ASC, s.name COLLATE NOCASE ASC`,
       [assignment.subjectId, assignment.academicYearId, assignment.classId, assignment.sectionId || '']
     );
-    const gradeEntryControl = await dbActions.getTeacherGradeEntryControl(assignment.academicYearId);
+    const storedControl = await dbActions.getTeacherGradeEntryControl(assignment.academicYearId);
+    const gradeEntryControl = { activeField: storedControl.activeField || null, updatedAt: storedControl.updatedAt || null };
     return { assignment, students, gradeEntryControl };
   },
 
