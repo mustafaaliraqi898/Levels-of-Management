@@ -113,7 +113,15 @@ app.whenReady().then(async () => {
   // The API talks to the existing SQLite database; teacher devices never open the DB file.
   if (databaseReady.success) {
     try {
-      lanTeacherServer = createLanTeacherServer({ db, appPath: app.getAppPath() });
+      lanTeacherServer = createLanTeacherServer({
+        db,
+        appPath: app.getAppPath(),
+        onGradeSaved: (change) => {
+          if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) {
+            mainWindow.webContents.send('teacher:grades-updated', change);
+          }
+        },
+      });
       lanTeacherServer.server.on('listening', () => {
         const addresses = lanTeacherServer.getAddresses();
         console.log('Teacher portal listening on the school LAN:', addresses.map((item) => item.url).join(', ') || `port ${lanTeacherServer.port}`);
