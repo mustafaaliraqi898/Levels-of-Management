@@ -45,7 +45,7 @@ export const TeachersManagement: React.FC<Props> = ({ classes, sections, subject
   const [error, setError] = useState('');
 
   useEffect(() => {
-    window.electronAPI?.teacher?.getLanStatus?.().then(setLanStatus).catch(() => setLanStatus(null));
+    window.electronAPI?.teacher?.getLanStatus?.().then(setLanStatus).catch(() => setLanStatus({ enabled: false, port: null, addresses: [] }));
   }, []);
 
   useEffect(() => {
