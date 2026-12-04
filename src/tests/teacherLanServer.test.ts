@@ -19,7 +19,7 @@ async function run() {
     assignments: [{ id: 'assignment-1', classId: 'class-1', className: 'الخامس العلمي', sectionId: 'section-a', sectionName: 'أ', subjectId: 'math', subjectName: 'الرياضيات', academicYearId: 'year-1', academicYearName: '2026-2027', maxScore: 100, passScore: 50 }],
   };
   const fakeDb = {
-    verifyCredentials: async (username, password) => {
+    verifyCredentials: async (username: string, password: string) => {
       if (username === 'teacher1' && password === 'secret123') {
         return { success: true, user: { id: 'teacher-1', username, fullName: 'مدرس تجريبي', role: 'teacher' } };
       }
@@ -29,7 +29,7 @@ async function run() {
       return { success: false, error: 'اسم المستخدم أو كلمة المرور غير صحيحة' };
     },
     updateUserLastLogin: async () => true,
-    getTeacherWorkspace: async (id) => {
+    getTeacherWorkspace: async (id: string) => {
       assert.equal(id, 'teacher-1');
       return teacherWorkspace;
     },
