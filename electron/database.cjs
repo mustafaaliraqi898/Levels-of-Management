@@ -946,6 +946,29 @@ const dbActions = {
     }
   },
 
+  createTeacherAccount: async ({ username, fullName, password }) => {
+    const cleanUsername = typeof username === 'string' ? username.trim() : '';
+    const cleanName = typeof fullName === 'string' ? fullName.trim() : '';
+    if (!cleanUsername || !cleanName || typeof password !== 'string' || password.length < 6) {
+      throw new Error('بيانات حساب المدرس غير مكتملة أو كلمة المرور قصيرة.');
+    }
+    const id = `teacher-${crypto.randomUUID()}`;
+    const salt = passwordHasher.generateSalt();
+    const passwordHash = passwordHasher.hashPasswordScrypt(password, salt);
+    await dbActions.upsertUser({
+      id,
+      username: cleanUsername,
+      fullName: cleanName,
+      passwordHash,
+      salt,
+      role: 'teacher',
+      isActive: true,
+      mustChangePassword: true,
+      createdAt: new Date().toISOString(),
+    });
+    return { success: true, id };
+  },
+
   getTeacherAssignments: async (teacherId) => {
     if (!teacherId) throw new Error('معرف المدرس مطلوب');
     return query('SELECT * FROM teacher_assignments WHERE teacherId = ? ORDER BY academicYearId, classId, sectionId, subjectId', [teacherId]);
