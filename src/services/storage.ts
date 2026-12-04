@@ -3227,7 +3227,8 @@ export class LocalStorageEngine {
     u.id = u.id || `usr-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
     u.createdAt = u.createdAt || new Date().toISOString();
     this.state.users = [...(this.state.users || []), u];
-    const roleLabel = u.role === 'admin' ? 'مدير نظام' : 'مستخدم معاينة';
+    if (this.isElectron) window.electronAPI!.db.upsertUser(u).catch(e => console.error('User persistence failed', e));
+    const roleLabel = u.role === 'admin' ? 'مدير نظام' : u.role === 'teacher' ? 'مدرس' : 'مستخدم معاينة';
     this.appendActivityLog({
       actionType: 'create',
       sectionKey: 'users',
@@ -3259,9 +3260,10 @@ export class LocalStorageEngine {
       updates.email = emailToUse;
     }
     const nextUser = { ...existing, ...updates };
-    const roleLabel = (v: unknown) => (v === 'admin' ? 'مدير نظام' : 'مستخدم معاينة');
+    const roleLabel = (v: unknown) => (v === 'admin' ? 'مدير نظام' : v === 'teacher' ? 'مدرس' : 'مستخدم معاينة');
     const changes = diffObjectFields(existing, nextUser, [
       { field: 'username', label: 'اسم المستخدم' },
+      { field: 'fullName', label: 'الاسم الكامل' },
       { field: 'role', label: 'الصلاحية', format: roleLabel },
       { field: 'email', label: 'البريد الإلكتروني' },
       { field: 'isActive', label: 'حالة الحساب' },
@@ -3276,6 +3278,7 @@ export class LocalStorageEngine {
       });
     }
     this.state.users = this.state.users?.map(u => u.id === id ? nextUser : u);
+    if (this.isElectron) window.electronAPI!.db.upsertUser(nextUser).catch(e => console.error('User update failed', e));
     if (changes.length > 0) {
       this.appendActivityLog({
         actionType: 'update',
@@ -3295,7 +3298,7 @@ export class LocalStorageEngine {
     if (!perm.allowed) return { success: false, error: perm.error };
     const existing = this.getUserById(id);
     if (!existing) return { success: false, error: 'المستخدم غير موجود' };
-    const roleLabel = existing.role === 'admin' ? 'مدير نظام' : 'مستخدم معاينة';
+    const roleLabel = existing.role === 'admin' ? 'مدير نظام' : existing.role === 'teacher' ? 'مدرس' : 'مستخدم معاينة';
     this.state.users = this.state.users?.filter(u => u.id !== id);
     if (this.isElectron) window.electronAPI!.db.deleteEntity('users', id).catch(e => console.error(e));
     this.appendActivityLog({
