@@ -795,6 +795,15 @@ const dbActions = {
   
   upsertUser: async (u) => {
     if (!u || !u.id) throw new Error('معرف المستخدم مطلوب');
+    if (!u.username || typeof u.username !== 'string' || !u.username.trim()) throw new Error('اسم المستخدم مطلوب');
+    const duplicateUsername = await get(
+      "SELECT id FROM users WHERE LOWER(username) = LOWER(?) AND id != ?",
+      [u.username.trim(), u.id]
+    );
+    if (duplicateUsername) throw new Error('اسم المستخدم مستخدم مسبقاً.');
+    if (u.role === 'teacher' && (!u.fullName || !String(u.fullName).trim())) {
+      throw new Error('اسم المدرس الكامل مطلوب.');
+    }
     const existing = await get("SELECT passwordHash, salt, role, isActive, createdAt FROM users WHERE id = ?", [u.id]);
 
     // Protect last active admin from being disabled or demoted
@@ -937,28 +946,58 @@ const dbActions = {
     }
   },
 
-  getTeacherAssignments: async (teacherId) => teacherId ? query('SELECT * FROM teacher_assignments WHERE teacherId = ?', [teacherId]) : query('SELECT * FROM teacher_assignments'),
+  getTeacherAssignments: async (teacherId) => {
+    if (!teacherId) throw new Error('معرف المدرس مطلوب');
+    return query('SELECT * FROM teacher_assignments WHERE teacherId = ? ORDER BY academicYearId, classId, sectionId, subjectId', [teacherId]);
+  },
   saveTeacherAssignments: async (teacherId, assignments) => {
-    if (!teacherId || !Array.isArray(assignments)) throw new Error('بيانات التكليفات غير صحيحة');
+    if (!teacherId || !Array.isArray(assignments) || assignments.length > 2000) throw new Error('بيانات التكليفات غير صحيحة');
     const user = await get('SELECT role FROM users WHERE id = ?', [teacherId]);
     if (!user || user.role !== 'teacher') throw new Error('الحساب المحدد ليس حساب مدرس');
     const seen = new Set();
+    const seenIds = new Set();
     for (const a of assignments) {
-      if (a.teacherId !== teacherId || !a.classId || !a.subjectId || !a.academicYearId) throw new Error('بيانات التكليف ناقصة');
-      const key = [a.classId, a.sectionId || '', a.subjectId, a.academicYearId].join('|');
-      if (seen.has(key)) throw new Error('يوجد تكليف مكرر');
+      if (!a || a.teacherId !== teacherId || !a.id || !a.classId || !a.subjectId || !a.academicYearId) {
+        throw new Error('بيانات التكليف ناقصة أو غير صحيحة');
+      }
+      if (seenIds.has(a.id)) throw new Error('معرف تكليف مكرر');
+      seenIds.add(a.id);
+      const sectionId = a.sectionId || '';
+      const key = [a.classId, sectionId, a.subjectId, a.academicYearId].join('|');
+      if (seen.has(key)) throw new Error('يوجد تكليف مكرر للمدرس نفسه في الصف والشعبة والمادة والعام الدراسي');
       seen.add(key);
+
+      const academicYear = await get('SELECT id FROM academic_years WHERE id = ?', [a.academicYearId]);
+      if (!academicYear) throw new Error('العام الدراسي المحدد غير موجود');
+      const schoolClass = await get('SELECT id, academicYearId FROM classes WHERE id = ?', [a.classId]);
+      if (!schoolClass) throw new Error('الصف الدراسي المحدد غير موجود');
+      if (schoolClass.academicYearId && schoolClass.academicYearId !== a.academicYearId) {
+        throw new Error('العام الدراسي لا يطابق العام المرتبط بالصف');
+      }
       const subject = await get('SELECT id, classId FROM subjects WHERE id = ?', [a.subjectId]);
       if (!subject || subject.classId !== a.classId) throw new Error('المادة لا تتبع الصف المحدد');
-      if (a.sectionId && !(await get('SELECT id FROM sections WHERE id = ? AND classId = ?', [a.sectionId, a.classId]))) throw new Error('الشعبة لا تتبع الصف المحدد');
+      const classSections = await query('SELECT id FROM sections WHERE classId = ?', [a.classId]);
+      if (sectionId) {
+        if (!classSections.some(section => section.id === sectionId)) throw new Error('الشعبة لا تتبع الصف المحدد');
+      } else if (classSections.length > 0) {
+        throw new Error('يجب تحديد شعبة محددة؛ لا يتم حفظ تكليف عام يشمل الشعب تلقائياً');
+      }
     }
-    await run('BEGIN TRANSACTION');
+    await run('BEGIN IMMEDIATE');
     try {
       await run('DELETE FROM teacher_assignments WHERE teacherId = ?', [teacherId]);
-      for (const a of assignments) await run('INSERT INTO teacher_assignments (id, teacherId, classId, sectionId, subjectId, academicYearId, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?)', [a.id, teacherId, a.classId, a.sectionId || '', a.subjectId, a.academicYearId, a.createdAt || new Date().toISOString()]);
+      for (const a of assignments) {
+        await run(
+          'INSERT INTO teacher_assignments (id, teacherId, classId, sectionId, subjectId, academicYearId, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?)',
+          [a.id, teacherId, a.classId, a.sectionId || '', a.subjectId, a.academicYearId, a.createdAt || new Date().toISOString()]
+        );
+      }
       await run('COMMIT');
       return { success: true, count: assignments.length };
-    } catch (error) { await run('ROLLBACK'); throw error; }
+    } catch (error) {
+      await run('ROLLBACK');
+      throw error;
+    }
   },
 
   upsertYear: (y) => run('INSERT OR REPLACE INTO academic_years (id, name, isCurrent) VALUES (?, ?, ?)', [y.id, y.name, y.isCurrent ? 1 : 0]),
