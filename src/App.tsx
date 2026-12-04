@@ -22,6 +22,7 @@ import { SettingsView } from './components/Settings/SettingsView';
 import { CertificateTemplateView } from './components/CertificateTemplate/CertificateTemplateView';
 import { StudentPromotionView } from './components/Management/StudentPromotionView';
 import { LoginView } from './components/Auth/LoginView';
+import { LicenseActivationView } from './components/Auth/LicenseActivationView';
 import { SetupWizard } from './components/Auth/SetupWizard';
 import { ForceChangePasswordModal } from './components/Auth/ForceChangePasswordModal';
 import { AccountSettingsModal } from './components/Auth/AccountSettingsModal';
@@ -34,6 +35,8 @@ import { TeacherWorkspaceView } from './components/Teacher/TeacherWorkspaceView'
 export default function App() {
   // Database reactive state
   const [dbState, setDbState] = useState<DatabaseState>(() => db.getState());
+
+  const [licenseActivated, setLicenseActivated] = useState<boolean | null>(() => window.electronAPI?.isElectron ? null : true);
 
   // Setup Required status
   const [setupRequired, setSetupRequired] = useState<boolean | null>(null);
@@ -103,6 +106,14 @@ export default function App() {
   const handleToggleTheme = () => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   };
+
+  // Offline license verification happens before showing authentication or school data.
+  useEffect(() => {
+    if (!window.electronAPI?.isElectron) return;
+    window.electronAPI.license.getStatus()
+      .then((status) => setLicenseActivated(Boolean(status.activated)))
+      .catch(() => setLicenseActivated(false));
+  }, []);
 
   // Check setup status
   useEffect(() => {
@@ -201,6 +212,14 @@ export default function App() {
     setAuthSession(null);
     setIsAccountModalOpen(false);
   };
+
+  if (licenseActivated === null) {
+    return <div className="min-h-dvh flex items-center justify-center bg-[#F4F6FA] dark:bg-[#111C2A]"><div className="w-10 h-10 border-4 border-[#3156C9] border-t-transparent rounded-full animate-spin" /></div>;
+  }
+
+  if (!licenseActivated) {
+    return <LicenseActivationView onActivated={() => setLicenseActivated(true)} />;
+  }
 
   // Database Error View
   if (dbError) {
