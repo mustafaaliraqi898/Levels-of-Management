@@ -181,6 +181,17 @@ async function run() {
       /غير موجود ضمن صلاحيات/,
       'a teacher must not access another teacher assignment',
     );
+    await db.upsertUser({ id: teacherId, username: 'lan.teacher', fullName: 'مدرس الشبكة', role: 'teacher', isActive: false, mustChangePassword: false });
+    await assert.rejects(
+      () => db.getTeacherClassRoster(teacherId, 'assignment-lan-1'),
+      /حساب المدرس غير متاح/,
+      'disabled teacher accounts must lose access to the roster immediately',
+    );
+    await assert.rejects(
+      () => db.saveTeacherGrade(teacherId, 'assignment-lan-1', 'student-lan-1', 'term2Score', 75),
+      /حساب المدرس غير متاح/,
+      'disabled teacher accounts must not save grades',
+    );
   } finally {
     await db._closeDb();
   }
