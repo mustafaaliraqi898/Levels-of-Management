@@ -90,7 +90,13 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true
-    }
+    },
+    "extraResources": [
+      {
+        "from": "resources/license-public-key.pem",
+        "to": "license-public-key.pem"
+      }
+    ]
   },
   "main": "electron/main.cjs"
 }
