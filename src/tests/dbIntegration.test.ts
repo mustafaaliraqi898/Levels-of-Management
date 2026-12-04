@@ -69,8 +69,42 @@ async function runDbIntegrationTests() {
     const created = await db.createTeacherAccount({ username, fullName: 'مدرس اختبار', password: 'TeacherPass123!' });
     assert.strictEqual(created.success, true);
     const teacher = await db.get('SELECT * FROM users WHERE id = ?', [created.id]);
-    assert.ok(teacher.passwordHash.startsWith('scrypt
-    const userId = `usr-test-${Date.now()}`;
+    assert.ok(teacher.passwordHash.startsWith('scrypt$'), 'Teacher password must use scrypt');
+    assert.notStrictEqual(teacher.passwordHash, 'TeacherPass123!');
+    await assert.rejects(
+      db.createTeacherAccount({ username: username.toUpperCase(), fullName: 'مدرس آخر', password: 'TeacherPass123!' }),
+      /مستخدم مسبقاً/
+    );
+
+    const assignments = [
+      { id: `ta-a-${suffix}`, teacherId: created.id, classId, sectionId: sectionA, subjectId: subjectMath, academicYearId: yearId, createdAt: new Date().toISOString() },
+      { id: `ta-b-${suffix}`, teacherId: created.id, classId, sectionId: sectionB, subjectId: subjectMath, academicYearId: yearId, createdAt: new Date().toISOString() },
+      { id: `ta-physics-${suffix}`, teacherId: created.id, classId, sectionId: sectionA, subjectId: subjectPhysics, academicYearId: yearId, createdAt: new Date().toISOString() },
+    ];
+    await db.saveTeacherAssignments(created.id, assignments);
+    assert.strictEqual((await db.getTeacherAssignments(created.id)).length, 3, 'Each section and subject combination must be a separate assignment');
+
+    await assert.rejects(
+      db.saveTeacherAssignments(created.id, [...assignments, { ...assignments[0], id: `ta-duplicate-${suffix}` }]),
+      /مكرر/
+    );
+    await assert.rejects(
+      db.saveTeacherAssignments(created.id, [{ ...assignments[0], id: `ta-wrong-section-${suffix}`, sectionId: 'missing-section' }]),
+      /الشعبة لا تتبع/
+    );
+
+    await db.upsertSection({ id: sectionC, classId, name: 'ج' });
+    assert.strictEqual((await db.getTeacherAssignments(created.id)).length, 3, 'A newly created section must not be auto-assigned');
+
+    await db.updateUserPassword(created.id, 'TeacherNewPass456!');
+    assert.strictEqual((await db.verifyCredentials(username, 'TeacherNewPass456!')).success, true);
+    await db.upsertUser({ ...teacher, isActive: false });
+    const disabledLogin = await db.verifyCredentials(username, 'TeacherNewPass456!');
+    assert.strictEqual(disabledLogin.success, false);
+    assert.ok(disabledLogin.error.includes('معطل'));
+  });
+
+  await test('2. upsertUser: Preserve passwordHash and salt on update', async () => {
     const salt = passwordHasher.generateSalt();
     const hash = passwordHasher.hashPasswordScrypt('Secret123!', salt);
 
