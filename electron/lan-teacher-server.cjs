@@ -232,7 +232,7 @@ function createLanTeacherServer({ db, appPath, port = Number(process.env.SCHOOL_
       );
       res.json({ success: true, record });
     } catch (error) {
-      const status = /مغلق|غير موجود ضمن صلاحيات|لا ينتمي|غير مسموح/.test(error.message || '') ? 403 : 400;
+      const status = /مغلق|غير موجود ضمن صلاحيات|لا ينتمي|غير مسموح|حساب المدرس غير متاح/.test(error.message || '') ? 403 : 400;
       res.status(status).json({ error: error.message || 'تعذر حفظ الدرجة.' });
     }
   });
