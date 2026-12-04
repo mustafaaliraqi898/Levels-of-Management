@@ -25,7 +25,6 @@
     "test:all": "npm run test:security && npm run test:promotion && npm run test:print && npm run test:status && npm run test:recovery && npm run test:integration && npm run test:smtp && npm run test:activity && npm run test:analytics && npm run test:dashboard && npm run test:lan-portal && npm run test:license",
     "electron:dev": "node scripts/generate-icon.mjs && NODE_ENV=development electron electron/main.cjs",
     "electron:build": "node scripts/generate-icon.mjs && vite build && electron-builder",
-    "license:issue": "node scripts/issue-license.cjs",
     "test:license": "NODE_ENV=test node src/tests/licenseManager.test.cjs"
   },
   "dependencies": {
@@ -90,7 +89,13 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true
-    }
+    },
+    "extraResources": [
+      {
+        "from": "resources/license-public-key.pem",
+        "to": "license-public-key.pem"
+      }
+    ]
   },
   "main": "electron/main.cjs"
 }
