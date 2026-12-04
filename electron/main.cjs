@@ -14,7 +14,30 @@ const { createLanTeacherServer } = require('./lan-teacher-server.cjs');
 const { createLicenseManager } = require('./license-manager.cjs');
 
 let lanTeacherServer = null;
+let databaseIsReady = false;
 const licenseManager = createLicenseManager(app.getPath('userData'));
+
+function startLanTeacherServer() {
+  if (!databaseIsReady || lanTeacherServer || !licenseManager.getStatus().activated) return;
+  try {
+    lanTeacherServer = createLanTeacherServer({
+      db,
+      appPath: app.getAppPath(),
+      onGradeSaved: (change) => {
+        if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) {
+          mainWindow.webContents.send('teacher:grades-updated', change);
+        }
+      },
+    });
+    lanTeacherServer.server.on('listening', () => {
+      const addresses = lanTeacherServer.getAddresses();
+      console.log('Teacher portal listening on the school LAN:', addresses.map((item) => item.url).join(', ') || `port ${lanTeacherServer.port}`);
+    });
+  } catch (error) {
+    console.error('Teacher LAN portal could not be started:', error);
+    lanTeacherServer = null;
+  }
+}
 
 const { JSDOM } = require('jsdom');
 const createDOMPurify = require('dompurify');
@@ -110,35 +133,14 @@ const { validateSender, requireAuth, requireAdminRole } = sessionManager;
 
 app.whenReady().then(async () => {
   const databaseReady = await handleInitDb();
-  const licenseStatus = licenseManager.getStatus();
-
-  // Host the browser-based teacher portal on the school LAN from the main PC.
-  // The API talks to the existing SQLite database; teacher devices never open the DB file.
-  if (databaseReady.success && licenseStatus.activated) {
-    try {
-      lanTeacherServer = createLanTeacherServer({
-        db,
-        appPath: app.getAppPath(),
-        onGradeSaved: (change) => {
-          if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) {
-            mainWindow.webContents.send('teacher:grades-updated', change);
-          }
-        },
-      });
-      lanTeacherServer.server.on('listening', () => {
-        const addresses = lanTeacherServer.getAddresses();
-        console.log('Teacher portal listening on the school LAN:', addresses.map((item) => item.url).join(', ') || `port ${lanTeacherServer.port}`);
-      });
-    } catch (error) {
-      console.error('Teacher LAN portal could not be started:', error);
-    }
-  }
+  databaseIsReady = databaseReady.success;
+  startLanTeacherServer();
 
   const { registerIpcHandlers } = require('./ipc-handlers.cjs');
   registerIpcHandlers(ipcMain, { 
     app, mainWindow, db, smtpService, resetService, 
     sessionManager, validateSender, requireAuth, 
-    requireAdminRole, handleInitDb, lanTeacherServer, licenseManager 
+    requireAdminRole, handleInitDb, lanTeacherServer, licenseManager, onLicenseActivated: startLanTeacherServer 
   });
 
 
