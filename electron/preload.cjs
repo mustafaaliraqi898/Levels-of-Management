@@ -16,9 +16,13 @@ contextBridge.exposeInMainWorld('electronAPI', {
     forceChangePassword: (newPassword, adminEmail) => ipcRenderer.invoke('auth:forceChangePassword', newPassword, adminEmail),
     adminResetUserPassword: (userId, newPassword) => ipcRenderer.invoke('auth:adminResetUserPassword', userId, newPassword),
     createTeacherAccount: (data) => ipcRenderer.invoke('auth:createTeacherAccount', data),
+    updateOwnTeacherProfile: (updates) => ipcRenderer.invoke('auth:updateOwnTeacherProfile', updates),
     setAccessCode: (code, newAdminPassword) => ipcRenderer.invoke('auth:setAccessCode', code, newAdminPassword),
     verifyAccessCode: (code) => ipcRenderer.invoke('auth:verifyAccessCode', code),
     isAccessCodeConfigured: () => ipcRenderer.invoke('auth:isAccessCodeConfigured'),
+  },
+  teacher: {
+    getWorkspace: () => ipcRenderer.invoke('teacher:getWorkspace'),
   },
   smtp: {
     getSmtpStatus: () => ipcRenderer.invoke('smtp:getSmtpStatus'),
