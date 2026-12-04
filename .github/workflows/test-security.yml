@@ -2,7 +2,7 @@ name: Security Tests
 
 on:
   push:
-    branches: [ main, master, feature/lan-teacher-portal, feature/teacher-portal-preview ]
+    branches: [ main, master, feature/lan-teacher-portal, feature/teacher-portal-preview, feature/tpm-ecdsa-license-v2 ]
   pull_request:
     branches: [ main, master ]
 
