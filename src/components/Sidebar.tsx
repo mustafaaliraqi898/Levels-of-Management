@@ -6,6 +6,7 @@ import {
   Layers,
   Users,
   BookOpen,
+  UserCog,
   FileSpreadsheet,
   GraduationCap,
   Printer,
@@ -37,7 +38,7 @@ interface SidebarProps {
   onCloseMobile?: () => void;
   isCollapsed: boolean;
   onToggleCollapse: () => void;
-  currentUser?: { id: string; username: string; role: 'admin' | 'user' };
+  currentUser?: { id: string; username: string; role: 'admin' | 'user' | 'teacher' };
   onOpenAccountSettings?: () => void;
   onLogout?: () => void;
   theme?: 'dark' | 'light';
@@ -72,6 +73,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'classes', label: 'إدارة الصفوف والشعب', icon: Layers },
     { id: 'students', label: 'إدارة الطلاب', icon: Users },
     { id: 'subjects', label: 'إدارة المواد الدراسية', icon: BookOpen },
+    { id: 'teachers_management', label: 'إدارة حسابات المدرسين', icon: UserCog },
     { id: 'grade_entry', label: 'إدخال الدرجات', icon: FileSpreadsheet },
     { id: 'decision_marks', label: 'إضافة درجات القرار', icon: ShieldCheck },
     { id: 'results', label: 'عرض النتائج', icon: GraduationCap },
@@ -88,6 +90,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'backup', label: 'النسخ الاحتياطي واستعادة البيانات', icon: Database },
     { id: 'settings', label: 'الإعدادات', icon: Settings },
   ];
+
+  const visibleMenuItems = currentUser?.role === 'admin'
+    ? menuItems
+    : menuItems.filter((item) => item.id !== 'teachers_management');
 
   return (
     <>
@@ -166,7 +172,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {/* Navigation Menu */}
         <nav className="flex-1 overflow-y-auto px-2 py-3 space-y-1 overflow-x-hidden">
-          {menuItems.map((item) => {
+          {visibleMenuItems.map((item) => {
             const isActive = activeTab === item.id;
             const Icon = item.icon;
 

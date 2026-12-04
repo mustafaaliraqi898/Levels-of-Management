@@ -7,6 +7,11 @@ function registerIpcHandlers(ipcMain, dependencies) {
     requireAdminRole, handleInitDb 
   } = dependencies;
 
+  ipcMain.handle('auth:createTeacherAccount', async (event, data) => {
+    requireAdminRole(event);
+    return db.createTeacherAccount(data);
+  });
+
   ipcMain.handle('auth:login', async (event, username, password) => {
     if (!validateSender(event)) return { success: false, error: 'Unauthorized origin' };
     
@@ -143,11 +148,14 @@ function registerIpcHandlers(ipcMain, dependencies) {
   });
   
   ipcMain.handle('db:loadAll', (event) => {
-    requireAuth(event);
+    const session = requireAuth(event);
+    if (session.user.role === 'teacher') throw new Error('حساب المدرس لا يملك صلاحية الوصول إلى بيانات لوحة الإدارة.');
     return db.loadAll();
   });
   ipcMain.handle('db:saveSettings', (event, key, value) => { requireAdminRole(event); return db.saveSettings(key, value); });
   ipcMain.handle('db:upsertUser', (event, user) => { requireAdminRole(event); return db.upsertUser(user); });
+  ipcMain.handle('db:getTeacherAssignments', (event, teacherId) => { requireAdminRole(event); return db.getTeacherAssignments(teacherId); });
+  ipcMain.handle('db:saveTeacherAssignments', (event, teacherId, assignments) => { requireAdminRole(event); return db.saveTeacherAssignments(teacherId, assignments); });
   ipcMain.handle('db:upsertYear', (event, year) => { requireAdminRole(event); return db.upsertYear(year); });
   ipcMain.handle('db:upsertClass', (event, cls) => { requireAdminRole(event); return db.upsertClass(cls); });
   ipcMain.handle('db:upsertSection', (event, sec) => { requireAdminRole(event); return db.upsertSection(sec); });
@@ -161,7 +169,11 @@ function registerIpcHandlers(ipcMain, dependencies) {
   ipcMain.handle('db:upsertPromotionLog', (event, log) => { requireAdminRole(event); return db.upsertPromotionLog(log); });
   ipcMain.handle('db:executeStudentPromotionBatch', (event, students, promotionLog) => { requireAdminRole(event); return db.executeStudentPromotionBatch(students, promotionLog); });
   ipcMain.handle('db:insertActivityLog', (event, log) => { requireAdminRole(event); return db.insertActivityLog(log); });
-  ipcMain.handle('db:queryActivityLogs', (event, params) => { requireAuth(event); return db.queryActivityLogs(params); });
+  ipcMain.handle('db:queryActivityLogs', (event, params) => {
+    const session = requireAuth(event);
+    if (session.user.role === 'teacher') throw new Error('لا يملك حساب المدرس صلاحية الاطلاع على سجلات الإدارة.');
+    return db.queryActivityLogs(params);
+  });
   ipcMain.handle('db:deleteEntity', (event, table, id) => { requireAdminRole(event); return db.deleteEntity(table, id); });
   ipcMain.handle('db:deleteStudentCascade', (event, studentId) => { requireAdminRole(event); return db.deleteStudentCascade(studentId); });
   ipcMain.handle('db:deleteClassCascade', (event, classId) => { requireAdminRole(event); return db.deleteClassCascade(classId); });

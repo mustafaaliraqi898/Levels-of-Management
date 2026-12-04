@@ -25,7 +25,7 @@ interface HeaderProps {
   onMarkAllNotificationsRead: () => void;
   theme: 'dark' | 'light';
   onToggleTheme: () => void;
-  currentUser?: { id: string; username: string; role: 'admin' | 'user' };
+  currentUser?: { id: string; username: string; role: 'admin' | 'user' | 'teacher' };
   onOpenAccountSettings?: () => void;
   onLogout?: () => void;
 }
@@ -67,6 +67,7 @@ export const Header: React.FC<HeaderProps> = ({
     classes: 'إدارة الصفوف والشعب',
     students: 'سجل وإدارة الطلاب',
     subjects: 'إدارة المواد الدراسية',
+    teachers_management: 'إدارة حسابات المدرسين وتكليفاتهم',
     grade_entry: 'إدخال وتدقيق الدرجات (الرصد السريع)',
     decision_marks: 'إضافة درجات القرار ومساعدة المدير',
     results: 'عرض النتائج الشاملة ولوحة الأوائل',

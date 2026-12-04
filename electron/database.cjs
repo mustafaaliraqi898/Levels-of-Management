@@ -214,6 +214,25 @@ async function initDb() {
     lastLogin TEXT
   )`);
 
+  const userColumns = await query('PRAGMA table_info(users)');
+  if (!userColumns.some((column) => column.name === 'fullName')) {
+    await run('ALTER TABLE users ADD COLUMN fullName TEXT');
+  }
+
+  await run(`CREATE TABLE IF NOT EXISTS teacher_assignments (
+    id TEXT PRIMARY KEY,
+    teacherId TEXT NOT NULL,
+    classId TEXT NOT NULL,
+    sectionId TEXT NOT NULL DEFAULT '',
+    subjectId TEXT NOT NULL,
+    academicYearId TEXT NOT NULL,
+    createdAt TEXT NOT NULL,
+    UNIQUE(teacherId, classId, sectionId, subjectId, academicYearId),
+    FOREIGN KEY(teacherId) REFERENCES users(id) ON DELETE CASCADE
+  )`);
+  await run('CREATE INDEX IF NOT EXISTS idx_teacher_assignments_teacher ON teacher_assignments(teacherId)');
+  await run('CREATE INDEX IF NOT EXISTS idx_teacher_assignments_class ON teacher_assignments(classId, sectionId)');
+
   await run(`CREATE TABLE IF NOT EXISTS academic_years (
     id TEXT PRIMARY KEY,
     name TEXT,
@@ -603,7 +622,8 @@ const dbActions = {
   loadAll: async () => {
     const data = {};
     // SECURITY: Never return passwordHash or salt to the renderer
-    data.users = await query('SELECT id, username, role, isActive, mustChangePassword, createdAt, email FROM users');
+    data.users = await query('SELECT id, username, fullName, role, isActive, mustChangePassword, createdAt, email FROM users');
+    data.teacherAssignments = await query('SELECT * FROM teacher_assignments');
     data.academicYears = await query('SELECT * FROM academic_years');
     data.classes = await query('SELECT * FROM classes');
     data.sections = await query('SELECT * FROM sections');
@@ -780,6 +800,15 @@ const dbActions = {
   
   upsertUser: async (u) => {
     if (!u || !u.id) throw new Error('معرف المستخدم مطلوب');
+    if (!u.username || typeof u.username !== 'string' || !u.username.trim()) throw new Error('اسم المستخدم مطلوب');
+    const duplicateUsername = await get(
+      "SELECT id FROM users WHERE LOWER(username) = LOWER(?) AND id != ?",
+      [u.username.trim(), u.id]
+    );
+    if (duplicateUsername) throw new Error('اسم المستخدم مستخدم مسبقاً.');
+    if (u.role === 'teacher' && (!u.fullName || !String(u.fullName).trim())) {
+      throw new Error('اسم المدرس الكامل مطلوب.');
+    }
     const existing = await get("SELECT passwordHash, salt, role, isActive, createdAt FROM users WHERE id = ?", [u.id]);
 
     // Protect last active admin from being disabled or demoted
@@ -803,8 +832,8 @@ const dbActions = {
     const createdAt = u.createdAt || (existing ? existing.createdAt : new Date().toISOString());
 
     const res = await run(
-      `INSERT INTO users (id, username, passwordHash, salt, role, isActive, mustChangePassword, createdAt, email)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO users (id, username, passwordHash, salt, role, isActive, mustChangePassword, createdAt, email, fullName)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET
          username = excluded.username,
          passwordHash = COALESCE(excluded.passwordHash, users.passwordHash),
@@ -813,8 +842,9 @@ const dbActions = {
          isActive = excluded.isActive,
          mustChangePassword = excluded.mustChangePassword,
          createdAt = COALESCE(users.createdAt, excluded.createdAt),
-         email = excluded.email`,
-      [u.id, u.username.trim(), passwordHash, salt, u.role, u.isActive ? 1 : 0, u.mustChangePassword ? 1 : 0, createdAt, u.email || null]
+         email = excluded.email,
+         fullName = excluded.fullName`,
+      [u.id, u.username.trim(), passwordHash, salt, u.role, u.isActive ? 1 : 0, u.mustChangePassword ? 1 : 0, createdAt, u.email || null, u.fullName || null]
     );
 
     // If user was disabled or role changed, clear active sessions
@@ -918,6 +948,83 @@ const dbActions = {
       return { isConfigured: !!(sec && sec.isConfigured) };
     } catch (e) {
       return { isConfigured: false };
+    }
+  },
+
+  createTeacherAccount: async ({ username, fullName, password }) => {
+    const cleanUsername = typeof username === 'string' ? username.trim() : '';
+    const cleanName = typeof fullName === 'string' ? fullName.trim() : '';
+    if (!cleanUsername || !cleanName || typeof password !== 'string' || password.length < 6) {
+      throw new Error('بيانات حساب المدرس غير مكتملة أو كلمة المرور قصيرة.');
+    }
+    const id = `teacher-${crypto.randomUUID()}`;
+    const salt = passwordHasher.generateSalt();
+    const passwordHash = passwordHasher.hashPasswordScrypt(password, salt);
+    await dbActions.upsertUser({
+      id,
+      username: cleanUsername,
+      fullName: cleanName,
+      passwordHash,
+      salt,
+      role: 'teacher',
+      isActive: true,
+      mustChangePassword: false,
+      createdAt: new Date().toISOString(),
+    });
+    return { success: true, id };
+  },
+
+  getTeacherAssignments: async (teacherId) => {
+    if (!teacherId) throw new Error('معرف المدرس مطلوب');
+    return query('SELECT * FROM teacher_assignments WHERE teacherId = ? ORDER BY academicYearId, classId, sectionId, subjectId', [teacherId]);
+  },
+  saveTeacherAssignments: async (teacherId, assignments) => {
+    if (!teacherId || !Array.isArray(assignments) || assignments.length > 2000) throw new Error('بيانات التكليفات غير صحيحة');
+    const user = await get('SELECT role FROM users WHERE id = ?', [teacherId]);
+    if (!user || user.role !== 'teacher') throw new Error('الحساب المحدد ليس حساب مدرس');
+    const seen = new Set();
+    const seenIds = new Set();
+    for (const a of assignments) {
+      if (!a || a.teacherId !== teacherId || !a.id || !a.classId || !a.subjectId || !a.academicYearId) {
+        throw new Error('بيانات التكليف ناقصة أو غير صحيحة');
+      }
+      if (seenIds.has(a.id)) throw new Error('معرف تكليف مكرر');
+      seenIds.add(a.id);
+      const sectionId = a.sectionId || '';
+      const key = [a.classId, sectionId, a.subjectId, a.academicYearId].join('|');
+      if (seen.has(key)) throw new Error('يوجد تكليف مكرر للمدرس نفسه في الصف والشعبة والمادة والعام الدراسي');
+      seen.add(key);
+
+      const academicYear = await get('SELECT id FROM academic_years WHERE id = ?', [a.academicYearId]);
+      if (!academicYear) throw new Error('العام الدراسي المحدد غير موجود');
+      const schoolClass = await get('SELECT id, academicYearId FROM classes WHERE id = ?', [a.classId]);
+      if (!schoolClass) throw new Error('الصف الدراسي المحدد غير موجود');
+      if (schoolClass.academicYearId && schoolClass.academicYearId !== a.academicYearId) {
+        throw new Error('العام الدراسي لا يطابق العام المرتبط بالصف');
+      }
+      const subject = await get('SELECT id, classId FROM subjects WHERE id = ?', [a.subjectId]);
+      if (!subject || subject.classId !== a.classId) throw new Error('المادة لا تتبع الصف المحدد');
+      const classSections = await query('SELECT id FROM sections WHERE classId = ?', [a.classId]);
+      if (sectionId) {
+        if (!classSections.some(section => section.id === sectionId)) throw new Error('الشعبة لا تتبع الصف المحدد');
+      } else if (classSections.length > 0) {
+        throw new Error('يجب تحديد شعبة محددة؛ لا يتم حفظ تكليف عام يشمل الشعب تلقائياً');
+      }
+    }
+    await run('BEGIN IMMEDIATE');
+    try {
+      await run('DELETE FROM teacher_assignments WHERE teacherId = ?', [teacherId]);
+      for (const a of assignments) {
+        await run(
+          'INSERT INTO teacher_assignments (id, teacherId, classId, sectionId, subjectId, academicYearId, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?)',
+          [a.id, teacherId, a.classId, a.sectionId || '', a.subjectId, a.academicYearId, a.createdAt || new Date().toISOString()]
+        );
+      }
+      await run('COMMIT');
+      return { success: true, count: assignments.length };
+    } catch (error) {
+      await run('ROLLBACK');
+      throw error;
     }
   },
 
