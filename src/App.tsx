@@ -29,6 +29,7 @@ import { MinisterialEligibilityView } from './components/MinisterialEligibility/
 import { SystemActivityLogsView } from './components/ActivityLogs/SystemActivityLogsView';
 import { SubjectPassRatesView } from './components/Analytics/SubjectPassRatesView';
 import { TermComparisonView } from './components/Analytics/TermComparisonView';
+import { TeacherWorkspaceView } from './components/Teacher/TeacherWorkspaceView';
 
 export default function App() {
   // Database reactive state
@@ -165,6 +166,15 @@ export default function App() {
     return () => unsubAuth();
   }, []);
 
+  // Load administrator data only after an authenticated session is established.
+  // Teacher sessions are handled by the dedicated, assignment-scoped IPC endpoint.
+  useEffect(() => {
+    if (!authSession) return;
+    void db.reloadDataFromSqlite().catch((error) => {
+      console.error('Failed to refresh authenticated database state:', error);
+    });
+  }, [authSession?.user.id, authSession?.user.role]);
+
   const handleLoginSuccess = (session: AuthSession) => {
     setAuthSession(session);
     // Explicit requirement: Transition to dashboard (لوحة التحكم), NOT grade_entry!
@@ -225,36 +235,20 @@ export default function App() {
     dbState.academicYears.find((y: AcademicYear) => y.isCurrent) ||
     dbState.academicYears[0];
 
-  // Teacher accounts are authenticated now, but the teacher workspace belongs to a later phase.
-  // Never render the administrator dashboard or its navigation for a teacher session.
+  // Teachers use a separate workspace and never receive administrator state or navigation.
   if (authSession.user.role === 'teacher') {
     return (
-      <div className="min-h-dvh bg-[#F4F6FA] dark:bg-[#111C2A] text-[#1E293B] dark:text-[#E2E8F0] flex items-center justify-center p-5" dir="rtl">
-        {authSession.user.mustChangePassword && (
-          <ForceChangePasswordModal
-            userId={authSession.user.id}
-            username={authSession.user.username}
-            theme={theme}
-            onPasswordChanged={() => {
-              const refreshed = authService.getCurrentSession();
-              setAuthSession(refreshed ? { ...refreshed } : null);
-            }}
-          />
-        )}
-        <section className="w-full max-w-lg rounded-2xl border border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] p-7 text-center shadow-sm">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#3156C9]/10 text-[#3156C9] dark:text-[#60A5FA]">
-            <span className="text-2xl font-black">م</span>
-          </div>
-          <h1 className="text-xl font-black">مرحباً، {authSession.user.username}</h1>
-          <p className="mt-2 text-sm leading-7 text-[#64748B] dark:text-[#A8B5C7]">
-            تم تسجيل الدخول إلى حساب المدرس بنجاح. مساحة عمل المدرس وإدخال الدرجات ستُضاف في مرحلة مستقلة.
-            لا يمكن لهذا الحساب فتح لوحة تحكم الإدارة أو بيانات المدرسين الآخرين.
-          </p>
-          <button type="button" onClick={handleLogout} className="mt-6 rounded-xl bg-[#3156C9] px-5 py-2.5 text-sm font-bold text-white">
-            تسجيل الخروج
-          </button>
-        </section>
-      </div>
+      <TeacherWorkspaceView
+        session={authSession}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
+        onLogout={handleLogout}
+        onSessionUpdated={(user) => {
+          setAuthSession((current) => current
+            ? { ...current, user: { ...current.user, ...user } }
+            : current);
+        }}
+      />
     );
   }
 
