@@ -35,15 +35,15 @@ function isPrivateLanAddress(address) {
 
 function classifyNetworkInterface(interfaceName, address) {
   const normalizedName = String(interfaceName || '').toLowerCase();
-  const isHotspot = /local area connection(?:\\s*\\*|\\s+\\d+)?/.test(normalizedName) ||
-    /wi-?fi direct|wireless direct|mobile hotspot|\\bhotspot\\b/.test(normalizedName) ||
+  const isHotspot = /local area connection(?:\s*\\*|\s+\\d+)?/.test(normalizedName) ||
+    /wi-?fi direct|wireless direct|mobile hotspot|\bhotspot\b/.test(normalizedName) ||
     String(address || '').startsWith('192.168.137.');
   if (isHotspot) return { kind: 'hotspot', label: 'نقطة اتصال Windows' };
 
-  if (/wi.?fi|wireless|wlan|802\\.11/.test(normalizedName)) {
+  if (/wi.?fi|wireless|wlan|802\.11/.test(normalizedName)) {
     return { kind: 'wifi', label: 'شبكة Wi-Fi / راوتر' };
   }
-  if (/ethernet|\\blan\\b|\\beth[0-9]*\\b|以太网|إيثرنت/.test(normalizedName)) {
+  if (/ethernet|\blan\b|\beth[0-9]*\b|以太网|إيثرنت/.test(normalizedName)) {
     return { kind: 'ethernet', label: 'اتصال سلكي / راوتر' };
   }
   return { kind: 'network', label: String(interfaceName || 'شبكة محلية') };
