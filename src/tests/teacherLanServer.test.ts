@@ -79,6 +79,10 @@ async function run() {
     const address = portal.server.address();
     const baseUrl = `http://127.0.0.1:${address.port}`;
 
+    const rootResponse = await fetch(baseUrl, { redirect: 'manual' });
+    assert.equal(rootResponse.status, 302, 'the LAN root URL must redirect to the teacher portal');
+    assert.equal(rootResponse.headers.get('location'), '/teacher');
+
     const adminLogin = await fetch(`${baseUrl}/api/teacher/login`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', origin: baseUrl },
