@@ -119,7 +119,7 @@ function createLanTeacherServer({ db, appPath, port = Number(process.env.SCHOOL_
       try {
         const parsed = new URL(origin);
         const hostHeader = req.get('host');
-        if (parsed.host !== hostHeader) return res.status(403).json({ error: 'طلب غير مسموح.' });
+        if (parsed.protocol !== 'http:' || parsed.host !== hostHeader) return res.status(403).json({ error: 'طلب غير مسموح.' });
       } catch {
         return res.status(403).json({ error: 'مصدر الطلب غير صالح.' });
       }
@@ -218,7 +218,9 @@ function createLanTeacherServer({ db, appPath, port = Number(process.env.SCHOOL_
     }));
   }
 
-  web.get(['/teacher', '/teacher/'], (_req, res) => {
+  web.get('/teacher/', (_req, res) => res.redirect(302, '/teacher'));
+
+  web.get('/teacher', (_req, res) => {
     if (!fs.existsSync(teacherHtmlPath)) {
       return res.status(503).send('بوابة المدرسين غير مبنية بعد. يرجى إعادة بناء التطبيق.');
     }
