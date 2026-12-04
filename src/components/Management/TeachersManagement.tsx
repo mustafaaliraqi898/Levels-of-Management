@@ -375,7 +375,7 @@ export const TeachersManagement: React.FC<Props> = ({ classes, sections, subject
     {showTeacherPreview && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 p-2 sm:p-5" role="dialog" aria-modal="true" aria-label="معاينة بوابة المدرس">
       <div className="flex max-h-[96vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3" dir="rtl">
-          <div><h3 className="text-sm font-black text-slate-800">معاينة صفحة المدرس</h3><p className="mt-1 text-[11px] text-slate-500">هذه هي شاشة تسجيل الدخول التي تظهر بعد مسح رمز QR</p></div>
+          <div><h3 className="text-sm font-black text-slate-800">معاينة صفحة المدرس</h3><p className="mt-1 text-[11px] text-slate-500">معاينة حساب المدرس التجريبي — جميع الصفوف والمواد والشعب</p></div>
           <button type="button" onClick={() => setShowTeacherPreview(false)} className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-100" aria-label="إغلاق المعاينة"><X className="h-5 w-5" /></button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto">
