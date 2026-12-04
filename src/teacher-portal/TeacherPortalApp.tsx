@@ -360,7 +360,7 @@ export default function TeacherPortalApp() {
           <section className={`${cardClass} overflow-hidden dark:border-slate-700 dark:bg-slate-800`}>
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-5 dark:border-slate-700">
               <div><h3 className="text-lg font-black">{roster.assignment.className} — {roster.assignment.subjectName}</h3><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{roster.assignment.sectionName} · {roster.assignment.academicYearName} · {roster.students.length} طالب</p></div>
-              <div className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold ${activeField ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300'}">
+              <div className={`flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold ${activeField ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300'}`}>
                 {activeField ? <Save size={15} /> : <LockKeyhole size={15} />}
                 {activeField ? `مفتوح: ${gradeLabels[activeField]}` : 'الإدخال مغلق — معاينة فقط'}
               </div>
