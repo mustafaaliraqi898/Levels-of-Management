@@ -104,7 +104,8 @@ async function runDbIntegrationTests() {
     assert.ok(disabledLogin.error.includes('معطل'));
   });
 
-  await test('2. upsertUser: Preserve passwordHash and salt on update', async () => {
+  await test('3. upsertUser: Preserve passwordHash and salt on update', async () => {
+    const userId = `usr-test-${Date.now()}`;
     const salt = passwordHasher.generateSalt();
     const hash = passwordHasher.hashPasswordScrypt('Secret123!', salt);
 
