@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const { createLanTeacherServer, isPrivateLanAddress } = require('../../electron/lan-teacher-server.cjs');
+const db = require('../../electron/database.cjs');
 
 async function run() {
   assert.equal(isPrivateLanAddress('192.168.1.20'), true);
@@ -82,6 +85,76 @@ async function run() {
     assert.equal(afterLogout.status, 401);
   } finally {
     await portal.close();
+  }
+
+  // Exercise the real SQLite assignment and grade-period guards.
+  await db._closeDb();
+  const testDataDir = path.join(process.cwd(), '.test-data');
+  if (fs.existsSync(testDataDir)) fs.rmSync(testDataDir, { recursive: true, force: true });
+  fs.mkdirSync(testDataDir, { recursive: true });
+  db._reopenDb();
+  try {
+    await db.initDb();
+    const created = await db.createTeacherAccount({
+      username: 'lan.teacher',
+      fullName: 'مدرس الشبكة',
+      password: 'secure123',
+    });
+    const teacherId = created.id;
+    await db.upsertYear({ id: 'year-lan', name: '2026-2027', isCurrent: true });
+    await db.upsertClass({ id: 'class-lan', name: 'الخامس العلمي', stage: 'الخامس', order: 1, academicYearId: 'year-lan', classType: 'non_final' });
+    await db.upsertSection({ id: 'section-lan-a', classId: 'class-lan', name: 'أ' });
+    await db.upsertSubject({ id: 'subject-lan-math', classId: 'class-lan', name: 'الرياضيات', maxScore: 100, passScore: 50, order: 1 });
+    await db.upsertStudent({ id: 'student-lan-1', name: 'طالب تجريبي', seatNumber: 1, academicYearId: 'year-lan', classId: 'class-lan', sectionId: 'section-lan-a' });
+    await db.saveTeacherAssignments(teacherId, [{
+      id: 'assignment-lan-1',
+      teacherId,
+      classId: 'class-lan',
+      sectionId: 'section-lan-a',
+      subjectId: 'subject-lan-math',
+      academicYearId: 'year-lan',
+      createdAt: new Date().toISOString(),
+    }]);
+
+    const initialRoster = await db.getTeacherClassRoster(teacherId, 'assignment-lan-1');
+    assert.equal(initialRoster.students.length, 1);
+    assert.equal(initialRoster.students[0].name, 'طالب تجريبي');
+    assert.equal(initialRoster.gradeEntryControl.activeField, null);
+
+    await db.saveTeacherGradeEntryControl('year-lan', 'term1Score', teacherId);
+    await assert.rejects(
+      () => db.saveTeacherGrade(teacherId, 'assignment-lan-1', 'student-lan-1', 'midtermScore', 75),
+      /الإدخال مغلق/,
+      'teacher cannot write a grade field outside the manager-opened period',
+    );
+    await db.saveTeacherGrade(teacherId, 'assignment-lan-1', 'student-lan-1', 'term1Score', 80);
+
+    await db.saveTeacherGradeEntryControl('year-lan', 'midtermScore', teacherId);
+    await db.saveTeacherGrade(teacherId, 'assignment-lan-1', 'student-lan-1', 'midtermScore', 90);
+
+    await db.saveTeacherGradeEntryControl('year-lan', 'term2Score', teacherId);
+    const saved = await db.saveTeacherGrade(teacherId, 'assignment-lan-1', 'student-lan-1', 'term2Score', 91);
+    assert.equal(saved.termYearlyScore, 87, 'annual pursuit score must be recalculated with the existing standard rounding rule');
+
+    const refreshedRoster = await db.getTeacherClassRoster(teacherId, 'assignment-lan-1');
+    assert.equal(refreshedRoster.students[0].term1Score, 80);
+    assert.equal(refreshedRoster.students[0].midtermScore, 90);
+    assert.equal(refreshedRoster.students[0].term2Score, 91);
+    assert.equal(refreshedRoster.students[0].termYearlyScore, 87);
+
+    await db.saveTeacherGradeEntryControl('year-lan', null, teacherId);
+    await assert.rejects(
+      () => db.saveTeacherGrade(teacherId, 'assignment-lan-1', 'student-lan-1', 'term2Score', 70),
+      /الإدخال مغلق/,
+      'closing the period must block further teacher writes',
+    );
+    await assert.rejects(
+      () => db.getTeacherClassRoster('another-teacher', 'assignment-lan-1'),
+      /غير موجود ضمن صلاحيات/,
+      'a teacher must not access another teacher assignment',
+    );
+  } finally {
+    await db._closeDb();
   }
 
   console.log('Teacher LAN portal tests passed.');
