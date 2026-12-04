@@ -236,6 +236,7 @@ export const TeachersManagement: React.FC<Props> = ({ classes, sections, subject
   };
 
   const allSelected = sectionsForDraft.length > 0 && draft.sectionIds.length === sectionsForDraft.length;
+  return <div className="space-y-5" dir="rtl">
     {lanStatus && <section className="mb-5 rounded-2xl border border-[#DCE3ED] dark:border-[#40516A] bg-white dark:bg-[#1C2939] p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -252,7 +253,6 @@ export const TeachersManagement: React.FC<Props> = ({ classes, sections, subject
       </div> : <p className="mt-3 text-xs text-[#64748B] dark:text-[#A8B5C7]">{lanStatus.enabled ? 'لم يتم العثور على عنوان IPv4 خاص بالشبكة. تحقق من اتصال الجهاز الرئيسي بالشبكة.' : 'تعذر تشغيل خادم المدرسين. تحقق من المنفذ 4177 وسجلات التطبيق.'}</p>}
       <p className="mt-3 text-[11px] text-[#64748B] dark:text-[#A8B5C7]">يجب أن يكون الجهاز الرئيسي قيد التشغيل، وأن تكون أجهزة المدرسين على الشبكة الداخلية نفسها.</p>
     </section>}
-  return <div className="space-y-5" dir="rtl">
     <section className="rounded-2xl border border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] p-5">
       <div className="flex items-center gap-3 mb-4"><div className="w-11 h-11 rounded-xl bg-[#3156C9]/10 text-[#3156C9] dark:text-[#60A5FA] flex items-center justify-center"><UserPlus className="w-5 h-5" /></div><div><h2 className="text-lg font-black text-[#1E293B] dark:text-[#E2E8F0]">إدارة حسابات المدرسين</h2><p className="text-xs text-[#64748B] dark:text-[#A8B5C7] mt-1">إنشاء الحسابات وتحديد تكليف مستقل لكل مادة وصف وشعبة.</p></div></div>
       {error && <div role="alert" className="mb-3 rounded-xl border border-rose-300 bg-rose-50 dark:bg-rose-950/20 p-3 text-sm font-bold text-rose-700 dark:text-rose-300">{error}</div>}
