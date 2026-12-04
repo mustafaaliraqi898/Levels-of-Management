@@ -6,7 +6,7 @@ const { execFileSync } = require('child_process');
 const LICENSE_FILE = 'permanent-license.json';
 
 function normalizeDeviceCode(value) {
-  const normalized = String(value || '').replace(/[^a-f0-9]/gi, '').toUpperCase();
+  const normalized = String(value || '').replace(/[\\s-]/g, '').toUpperCase();
   if (!/^[A-F0-9]{32}$/.test(normalized)) throw new Error('رمز الجهاز غير صالح.');
   return normalized;
 }
