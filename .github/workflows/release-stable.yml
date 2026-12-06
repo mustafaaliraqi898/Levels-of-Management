@@ -1,0 +1,132 @@
+name: Release Stable Update (Draft to SchoolGrades-Updates)
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag matching package.json version (e.g., v1.0.0)'
+        required: true
+        type: string
+      policy:
+        description: 'Update policy'
+        required: true
+        default: 'normal'
+        type: choice
+        options:
+          - normal
+          - security
+          - critical
+      release_notes:
+        description: 'Arabic release notes shown to schools'
+        required: false
+        default: 'تحسينات في الأداء واستقرار النظام وحماية قاعدة البيانات.'
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  verify-and-build-release:
+    runs-on: windows-latest
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout Private Source Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate Version Matches Tag and Reject Beta Tags
+        shell: pwsh
+        run: |
+          $rawTag = if ("${{ github.event_name }}" -eq "workflow_dispatch") { "${{ inputs.tag }}" } else { "${{ github.ref_name }}" }
+          if ($rawTag -match "(beta|alpha|rc)") {
+            Write-Error "Prerelease/Beta tags must NOT use the stable public release workflow: $rawTag"
+            exit 1
+          }
+          if ($rawTag -notmatch "^v(\d+\.\d+\.\d+)$") {
+            Write-Error "Invalid stable tag format (expected vX.Y.Z): $rawTag"
+            exit 1
+          }
+          $tagVersion = $Matches[1]
+          $pkg = Get-Content -Raw -Path "package.json" | ConvertFrom-Json
+          if ($pkg.version -ne $tagVersion) {
+            Write-Error "package.json version ($($pkg.version)) does not match tag version ($tagVersion)."
+            exit 1
+          }
+          "RELEASE_TAG=$rawTag" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "RELEASE_VERSION=$tagVersion" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Install Dependencies
+        run: |
+          npm install
+          npm install @rolldown/binding-win32-x64-msvc@1.2.14 lightningcss-win32-x64-msvc@1.32.0 --no-save
+          Get-ChildItem -Path "node_modules" -Recurse -Directory -Filter "lightningcss" | ForEach-Object {
+            $destFile = Join-Path $_.FullName "lightningcss.win32-x64-msvc.node"
+            $srcFile = "node_modules/lightningcss-win32-x64-msvc/lightningcss.win32-x64-msvc.node"
+            if ((Test-Path $srcFile) -and (-not (Test-Path $destFile))) {
+              Copy-Item $srcFile $destFile
+            }
+          }
+
+      - name: Run TypeScript Typecheck & Full Test Suite
+        run: |
+          npm run lint
+          npm run test:all
+
+      - name: Build Windows Installer & Update Metadata (latest.yml + blockmap)
+        env:
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+        run: |
+          node scripts/generate-icon.mjs
+          npm run build
+          npx electron-builder --win nsis --config.directories.output=release --publish never
+
+      - name: Verify Update Artifacts Exist & Print SHA-512
+        shell: pwsh
+        run: |
+          $yml = Get-Item "release/latest.yml" -ErrorAction SilentlyContinue
+          $exe = Get-ChildItem "release/*.exe" | Select-Object -First 1
+          $blk = Get-ChildItem "release/*.blockmap" | Select-Object -First 1
+          if (-not $yml -or -not $exe -or -not $blk) {
+            Write-Error "Missing required Electron updater artifacts (latest.yml, .exe, or .blockmap)."
+            exit 1
+          }
+          Write-Host "Found latest.yml: $($yml.Name)"
+          Write-Host "Found installer: $($exe.Name)"
+          Write-Host "Found blockmap: $($blk.Name)"
+          $hash = (Get-FileHash -Path $exe.FullName -Algorithm SHA512).Hash
+          Write-Host "Installer SHA-512 (hex): $hash"
+
+      - name: Prepare Release Notes & Policy Metadata
+        shell: pwsh
+        run: |
+          $policy = if ("${{ github.event_name }}" -eq "workflow_dispatch") { "${{ inputs.policy }}" } else { "normal" }
+          $notes = if ("${{ github.event_name }}" -eq "workflow_dispatch" -and "${{ inputs.release_notes }}") { "${{ inputs.release_notes }}" } else { "تحديث رسمي لبرنامج إدارة الدرجات المدرسية SchoolGrades." }
+          $grace = if ($policy -eq "security") { 7 } else { 0 }
+          $metaJson = "{`"policy`":`"$policy`",`"graceDays`":$grace}"
+          $body = "<!-- SCHOOLGRADES_UPDATE_META: $metaJson -->`n`n### ما الجديد في الإصدار $($env:RELEASE_VERSION)`n`n$notes"
+          Set-Content -Path "release/RELEASE_NOTES.md" -Value $body -Encoding UTF8
+
+      - name: Create Draft Release in Public Updates Repository (Manual Review Required)
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: mustafaaliraqi898/SchoolGrades-Updates
+          token: ${{ secrets.GH_UPDATES_TOKEN }}
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: "SchoolGrades v${{ env.RELEASE_VERSION }}"
+          body_path: release/RELEASE_NOTES.md
+          draft: true
+          prerelease: false
+          fail_on_unmatched_files: true
+          files: |
+            release/*.exe
+            release/*.blockmap
+            release/latest.yml

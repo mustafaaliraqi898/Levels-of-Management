@@ -27,6 +27,8 @@ import {
   Sparkles,
   GraduationCap,
 } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
+import { MotionButton, MotionModal } from '../../motion/primitives';
 
 interface StudentsManagementProps {
   students: Student[];
@@ -953,16 +955,17 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
         </table>
       </div>
 
+      <AnimatePresence>
       {/* =========================================================================
           MODAL 1: ADD NEW STUDENT
           ========================================================================= */}
       {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 dark:bg-black/75 backdrop-blur-sm p-4 animate-in fade-in duration-150">
-          <div
-            className="w-full max-w-xl max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[22px] shadow-2xl p-5 sm:p-7 text-[#1E293B] dark:text-[#E2E8F0] flex flex-col gap-5"
-            role="dialog"
-            aria-modal="true"
-          >
+        <MotionModal
+          key="add-student-modal"
+          backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 dark:bg-black/75 backdrop-blur-sm p-4"
+          panelClassName="w-full max-w-xl max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[22px] shadow-2xl p-5 sm:p-7 text-[#1E293B] dark:text-[#E2E8F0] flex flex-col gap-5"
+          onBackdropClick={() => setIsAddModalOpen(false)}
+        >
             <div className="flex items-center justify-between border-b border-[#DCE3ED] dark:border-[#2D3B4D] pb-3">
               <div className="flex items-center gap-2.5">
                 <div className="p-2.5 w-11 h-11 rounded-xl bg-[#E8EFFF] dark:bg-[#263B63] border border-[#D3DFFF] dark:border-[#3B4D78] text-[#3156C9] dark:text-[#8DB5FF] flex items-center justify-center">
@@ -1114,36 +1117,35 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
 
               {/* Modal Buttons */}
               <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#DCE3ED] dark:border-[#2D3B4D] mt-1">
-                <button
+                <MotionButton
                   type="button"
                   onClick={() => setIsAddModalOpen(false)}
                   className="px-4 py-2 text-xs font-bold rounded-xl bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] border border-[#DCE3ED] dark:border-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] transition-colors cursor-pointer"
                 >
                   إلغاء
-                </button>
-                <button
+                </MotionButton>
+                <MotionButton
                   type="submit"
                   className="px-5 py-2 text-xs font-bold rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#3156C9] dark:hover:bg-[#3979E6] text-white shadow-sm flex items-center gap-2 transition-colors cursor-pointer"
                 >
                   <Check className="w-4 h-4" />
                   <span>حفظ وإضافة الطالب</span>
-                </button>
+                </MotionButton>
               </div>
             </form>
-          </div>
-        </div>
+        </MotionModal>
       )}
 
       {/* =========================================================================
           MODAL 2: EDIT STUDENT INFORMATION
           ========================================================================= */}
       {editingStudent && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 dark:bg-black/75 backdrop-blur-sm p-4 animate-in fade-in duration-150">
-          <div
-            className="w-full max-w-lg max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] shadow-2xl p-6 text-[#1E293B] dark:text-[#E2E8F0] flex flex-col gap-5"
-            role="dialog"
-            aria-modal="true"
-          >
+        <MotionModal
+          key="edit-student-modal"
+          backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 dark:bg-black/75 backdrop-blur-sm p-4"
+          panelClassName="w-full max-w-lg max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] shadow-2xl p-6 text-[#1E293B] dark:text-[#E2E8F0] flex flex-col gap-5"
+          onBackdropClick={() => setEditingStudent(null)}
+        >
             <div className="flex items-center justify-between border-b border-[#DCE3ED] dark:border-[#2D3B4D] pb-3">
               <div className="flex items-center gap-2.5">
                 <div className="p-2.5 w-11 h-11 rounded-xl bg-[#E8EFFF] dark:bg-[#263B63] border border-[#D3DFFF] dark:border-[#3B4D78] text-[#3156C9] dark:text-[#8DB5FF] flex items-center justify-center">
@@ -1293,36 +1295,35 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
 
               {/* Modal Buttons */}
               <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#DCE3ED] dark:border-[#2D3B4D] mt-1">
-                <button
+                <MotionButton
                   type="button"
                   onClick={() => setEditingStudent(null)}
                   className="px-4 py-2 text-xs font-bold rounded-xl bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] border border-[#DCE3ED] dark:border-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] transition-colors cursor-pointer"
                 >
                   إلغاء
-                </button>
-                <button
+                </MotionButton>
+                <MotionButton
                   type="submit"
                   className="px-5 py-2 text-xs font-bold rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#3156C9] dark:hover:bg-[#3979E6] text-white shadow-sm flex items-center gap-2 transition-colors cursor-pointer"
                 >
                   <Check className="w-4 h-4" />
                   <span>حفظ التعديلات</span>
-                </button>
+                </MotionButton>
               </div>
             </form>
-          </div>
-        </div>
+        </MotionModal>
       )}
 
       {/* =========================================================================
           MODAL 3: TRANSFER STUDENT ("نقل الطالب بين الشعب")
           ========================================================================= */}
       {transferringStudent && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 dark:bg-black/75 backdrop-blur-sm p-4 animate-in fade-in duration-150">
-          <div
-            className="w-full max-w-lg max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] shadow-2xl p-6 text-[#1E293B] dark:text-[#E2E8F0] flex flex-col gap-5"
-            role="dialog"
-            aria-modal="true"
-          >
+        <MotionModal
+          key="transfer-student-modal"
+          backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 dark:bg-black/75 backdrop-blur-sm p-4"
+          panelClassName="w-full max-w-lg max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] shadow-2xl p-6 text-[#1E293B] dark:text-[#E2E8F0] flex flex-col gap-5"
+          onBackdropClick={() => setTransferringStudent(null)}
+        >
             <div className="flex items-center justify-between border-b border-[#DCE3ED] dark:border-[#2D3B4D] pb-3">
               <div className="flex items-center gap-2.5">
                 <div className="p-2.5 w-11 h-11 rounded-xl bg-[#FFF3DF] dark:bg-[#49371F] border border-[#F2D6A7] dark:border-[#76552B] text-[#B7791F] dark:text-[#F0B85A] flex items-center justify-center">
@@ -1451,14 +1452,14 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
 
             {/* Modal Buttons */}
             <div className="flex items-center justify-end gap-3 pt-2 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
-              <button
+              <MotionButton
                 type="button"
                 onClick={() => setTransferringStudent(null)}
                 className="px-4 py-2 text-xs font-bold rounded-xl bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] border border-[#DCE3ED] dark:border-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] transition-colors cursor-pointer"
               >
                 إلغاء
-              </button>
-              <button
+              </MotionButton>
+              <MotionButton
                 type="button"
                 onClick={handleExecuteTransfer}
                 disabled={
@@ -1469,22 +1470,21 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
               >
                 <Check className="w-4 h-4" />
                 <span>تأكيد وتنفيذ النقل</span>
-              </button>
+              </MotionButton>
             </div>
-          </div>
-        </div>
+        </MotionModal>
       )}
 
       {/* =========================================================================
           MODAL 4: IMPORT STUDENTS FROM EXCEL ("استيراد الطلاب من Excel")
           ========================================================================= */}
       {isImportModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 dark:bg-black/75 backdrop-blur-sm p-4 animate-in fade-in duration-150">
-          <div
-            className="w-full max-w-2xl bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] shadow-2xl p-6 text-[#1E293B] dark:text-[#E2E8F0] flex flex-col gap-5 max-h-[92dvh] overflow-y-auto"
-            role="dialog"
-            aria-modal="true"
-          >
+        <MotionModal
+          key="import-students-modal"
+          backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 dark:bg-black/75 backdrop-blur-sm p-4"
+          panelClassName="w-full max-w-2xl bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] shadow-2xl p-6 text-[#1E293B] dark:text-[#E2E8F0] flex flex-col gap-5 max-h-[92dvh] overflow-y-auto"
+          onBackdropClick={() => setIsImportModalOpen(false)}
+        >
             {/* Modal Header */}
             <div className="flex items-center justify-between border-b border-[#DCE3ED] dark:border-[#2D3B4D] pb-3">
               <div className="flex items-center gap-2.5">
@@ -1684,14 +1684,14 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
 
             {/* Modal Buttons */}
             <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
-              <button
+              <MotionButton
                 type="button"
                 onClick={() => setIsImportModalOpen(false)}
                 className="px-4 py-2 text-xs font-bold rounded-xl bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] border border-[#DCE3ED] dark:border-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] transition-colors cursor-pointer"
               >
                 إلغاء
-              </button>
-              <button
+              </MotionButton>
+              <MotionButton
                 type="button"
                 onClick={handleConfirmBatchImport}
                 disabled={!parseResult || parseResult.validRows.length === 0}
@@ -1701,22 +1701,21 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
                 <span>
                   تأكيد واستيراد {parseResult?.validRows.length ? `(${parseResult.validRows.length}) طالب` : ''}
                 </span>
-              </button>
+              </MotionButton>
             </div>
-          </div>
-        </div>
+        </MotionModal>
       )}
 
       {/* =========================================================================
           MODAL 5: DELETE STUDENT CONFIRMATION
           ========================================================================= */}
       {deletingStudent && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 dark:bg-black/75 backdrop-blur-sm p-4 animate-in fade-in duration-150">
-          <div
-            className="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] shadow-2xl p-6 text-[#1E293B] dark:text-[#E2E8F0] flex flex-col gap-5"
-            role="dialog"
-            aria-modal="true"
-          >
+        <MotionModal
+          key="delete-student-modal"
+          backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 dark:bg-black/75 backdrop-blur-sm p-4"
+          panelClassName="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] shadow-2xl p-6 text-[#1E293B] dark:text-[#E2E8F0] flex flex-col gap-5"
+          onBackdropClick={() => { if (!isDeleting) setDeletingStudent(null); }}
+        >
             {/* Header */}
             <div className="flex items-center justify-between border-b border-[#DCE3ED] dark:border-[#2D3B4D] pb-3">
               <div className="flex items-center gap-2.5">
@@ -1753,15 +1752,15 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
 
             {/* Modal Buttons */}
             <div className="flex items-center justify-end gap-3 pt-2 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
-              <button
+              <MotionButton
                 type="button"
                 onClick={() => setDeletingStudent(null)}
                 disabled={isDeleting}
                 className="px-4 py-2.5 text-xs font-bold rounded-xl bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] border border-[#DCE3ED] dark:border-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] transition-colors cursor-pointer disabled:opacity-50"
               >
                 إلغاء
-              </button>
-              <button
+              </MotionButton>
+              <MotionButton
                 type="button"
                 onClick={handleConfirmDelete}
                 disabled={isDeleting}
@@ -1778,17 +1777,20 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
                     <span>تأكيد الحذف النهائي</span>
                   </>
                 )}
-              </button>
+              </MotionButton>
             </div>
-          </div>
-        </div>
+        </MotionModal>
       )}
       {/* =========================================================================
           MODAL 6: BULK DELETE CONFIRMATION
           ========================================================================= */}
       {isBulkDeleteModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs p-4 animate-in fade-in duration-200">
-          <div className="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#1C2939] border border-[#E35D6A]/40 rounded-[16px] shadow-2xl p-6 text-[#1E293B] dark:text-[#E2E8F0] flex flex-col gap-4">
+        <MotionModal
+          key="bulk-delete-students-modal"
+          backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs p-4"
+          panelClassName="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#1C2939] border border-[#E35D6A]/40 rounded-[16px] shadow-2xl p-6 text-[#1E293B] dark:text-[#E2E8F0] flex flex-col gap-4"
+          onBackdropClick={() => { if (!isBulkDeleting) setIsBulkDeleteModalOpen(false); }}
+        >
             <div className="flex items-center gap-3 text-[#C83D4B] dark:text-[#E35D6A] border-b border-[#DCE3ED] dark:border-[#2D3B4D] pb-3">
               <div className="p-2 rounded-lg bg-[#E35D6A]/10 dark:bg-[#E35D6A]/15 border border-[#E35D6A]/30">
                 <AlertTriangle className="w-6 h-6" />
@@ -1815,26 +1817,26 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
             </div>
 
             <div className="flex items-center justify-end gap-3 pt-2 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
-              <button
+              <MotionButton
                 type="button"
                 disabled={isBulkDeleting}
                 onClick={() => setIsBulkDeleteModalOpen(false)}
                 className="px-4 py-2 text-xs font-bold rounded-xl bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] border border-[#DCE3ED] dark:border-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] transition-colors cursor-pointer disabled:opacity-50"
               >
                 إلغاء
-              </button>
-              <button
+              </MotionButton>
+              <MotionButton
                 type="button"
                 disabled={isBulkDeleting}
                 onClick={handleBulkDelete}
-                className="px-6 py-2 text-xs font-black rounded-xl bg-[#C83D4B] hover:bg-[#B02E3C] text-white shadow-sm transition-all cursor-pointer disabled:opacity-50 flex items-center gap-2"
+                className="px-6 py-2 text-xs font-black rounded-xl bg-[#C83D4B] hover:bg-[#B02E3C] text-white shadow-sm transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-2"
               >
                 {isBulkDeleting ? 'جاري الحذف...' : 'نعم، احذف الكل نهائياً'}
-              </button>
+              </MotionButton>
             </div>
-          </div>
-        </div>
+        </MotionModal>
       )}
+      </AnimatePresence>
     </div>
   );
 };

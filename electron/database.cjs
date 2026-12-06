@@ -19,6 +19,21 @@ const fs = require('fs');
 const os = require('os');
 const crypto = require('crypto');
 const sessionManager = require('./session-manager.cjs');
+const dbMigrations = require('./db-migrations.cjs');
+
+function getAppPackageVersion() {
+  if (app && typeof app.getVersion === 'function') {
+    try {
+      const ver = app.getVersion();
+      if (ver) return ver;
+    } catch {}
+  }
+  try {
+    const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
+    if (pkg && pkg.version) return String(pkg.version);
+  } catch {}
+  return '1.0.0';
+}
 
 function resolveUserDataPath() {
   if (app && typeof app.getPath === 'function') {
@@ -155,6 +170,73 @@ let db = sqlite3 ? new sqlite3.Database(dbPath) : null;
 
 const passwordHasher = require('./password-hasher.cjs');
 
+let activeWriteCount = 0;
+let writesPaused = false;
+let writesPauseReject = false;
+let writeDrainWaiters = [];
+let writeResumeWaiters = [];
+
+function notifyWriteStateWaiters() {
+  if (activeWriteCount <= 0) {
+    activeWriteCount = 0;
+    const drainList = writeDrainWaiters.splice(0, writeDrainWaiters.length);
+    for (const resolveDrain of drainList) {
+      try { resolveDrain(); } catch {}
+    }
+  }
+}
+
+function isMutatingStatement(sql) {
+  return /^\s*(INSERT|UPDATE|DELETE|REPLACE)\b/i.test(String(sql || ''));
+}
+
+async function enterWriteSlot(options = {}) {
+  if (options && options.internalBypass) {
+    return () => {};
+  }
+  while (writesPaused) {
+    if (writesPauseReject) {
+      throw new Error('قاعدة البيانات متوقفة مؤقتاً أثناء التحضير لتثبيت التحديث.');
+    }
+    await new Promise((resolve) => writeResumeWaiters.push(resolve));
+  }
+  activeWriteCount++;
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    activeWriteCount = Math.max(0, activeWriteCount - 1);
+    notifyWriteStateWaiters();
+  };
+}
+
+async function pauseWritesAndDrain(options = {}) {
+  const timeoutMs = Number(options.timeoutMs || 10000);
+  writesPaused = true;
+  writesPauseReject = Boolean(options.rejectIncoming);
+  if (activeWriteCount === 0) return { drained: true, activeWriteCount: 0 };
+
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error('انتهت مهلة انتظار اكتمال عمليات الكتابة النشطة على قاعدة البيانات.'));
+    }, timeoutMs);
+    writeDrainWaiters.push(() => {
+      clearTimeout(timer);
+      resolve();
+    });
+  });
+  return { drained: true, activeWriteCount: 0 };
+}
+
+function resumeWrites() {
+  writesPaused = false;
+  writesPauseReject = false;
+  const resumeList = writeResumeWaiters.splice(0, writeResumeWaiters.length);
+  for (const res of resumeList) {
+    try { res(); } catch {}
+  }
+}
+
 function hashPasswordNode(password, salt) {
   return passwordHasher.hashPasswordSha256(password, salt);
 }
@@ -179,14 +261,19 @@ function get(sql, params = []) {
   });
 }
 
-function run(sql, params = []) {
-  return new Promise((resolve, reject) => {
-    if (!db) return resolve({ id: 0, changes: 0 });
-    db.run(sql, params, function(err) {
-      if (err) reject(err);
-      else resolve({ id: this ? this.lastID : 0, changes: this ? this.changes : 0 });
+async function run(sql, params = [], options = {}) {
+  if (!db) return { id: 0, changes: 0 };
+  const release = isMutatingStatement(sql) ? await enterWriteSlot(options) : null;
+  try {
+    return await new Promise((resolve, reject) => {
+      db.run(sql, params, function(err) {
+        if (err) reject(err);
+        else resolve({ id: this ? this.lastID : 0, changes: this ? this.changes : 0 });
+      });
     });
-  });
+  } finally {
+    if (release) release();
+  }
 }
 
 async function initDb() {
@@ -449,14 +536,74 @@ async function initDb() {
     }
   }
 
+  const migResult = await dbMigrations.runMigrations(
+    {
+      run: (sql, params = []) => run(sql, params, { internalBypass: true }),
+      get,
+      query,
+      createPreMigrationSnapshot: (meta) => createPreUpdateBackup(meta),
+      restorePreMigrationSnapshot: (snapPath) => restorePreUpdateBackup(snapPath, { skipInitDb: true }),
+    },
+    { appVersion: getAppPackageVersion() }
+  );
+
   const row = await get("SELECT count(*) as count FROM users");
   if (row && row.count === 0) {
     console.log('[SECURITY] Database is empty. First-run setup required.');
   }
+
+  return migResult;
+}
+
+function verifyDatabaseLocationSafe() {
+  const userDataDir = path.resolve(resolveUserDataPath());
+  const resolvedDbPath = path.resolve(dbPath);
+  const insideUserData =
+    resolvedDbPath === userDataDir ||
+    resolvedDbPath.startsWith(userDataDir + path.sep);
+
+  const dangerousDirs = [];
+  try {
+    if (process.resourcesPath) dangerousDirs.push(path.resolve(process.resourcesPath));
+  } catch {}
+  try {
+    if (process.execPath) dangerousDirs.push(path.resolve(path.dirname(process.execPath)));
+  } catch {}
+  try {
+    if (app && typeof app.getAppPath === 'function') {
+      dangerousDirs.push(path.resolve(app.getAppPath()));
+    }
+  } catch {}
+
+  const insideInstallDir = dangerousDirs.some(
+    (dir) =>
+      dir &&
+      dir !== userDataDir &&
+      (resolvedDbPath === dir || resolvedDbPath.startsWith(dir + path.sep))
+  );
+
+  if (!insideUserData || insideInstallDir) {
+    return {
+      safe: false,
+      dbPath: resolvedDbPath,
+      userDataDir,
+      reason: 'مسار قاعدة البيانات الحالي قريب من مجلد التثبيت وليس داخل مجلد بيانات المستخدم المستقل.',
+    };
+  }
+
+  return {
+    safe: true,
+    dbPath: resolvedDbPath,
+    userDataDir,
+  };
+}
+
+function getUpdateBackupsDir() {
+  return path.join(resolveUserDataPath(), 'update-backups');
 }
 
 async function getBackupDir() {
-  const defaultDir = path.join(app.getPath('userData'), 'backups');
+  const defaultDir = path.join(resolveUserDataPath(), 'backups');
   try {
     const row = await get("SELECT value FROM settings WHERE key = 'app_settings'");
     if (row && row.value) {
@@ -565,6 +712,350 @@ async function cleanupOldBackups(backupsDir) {
     for (const file of toDelete) {
       fs.unlinkSync(path.join(backupsDir, file.name));
     }
+  }
+}
+
+const CORE_TABLES_FOR_VERIFICATION = [
+  'users',
+  'academic_years',
+  'classes',
+  'sections',
+  'subjects',
+  'students',
+  'grades',
+];
+
+async function getActiveTableCounts() {
+  const counts = {};
+  for (const tbl of [...CORE_TABLES_FOR_VERIFICATION, 'teacher_assignments', 'settings']) {
+    try {
+      const r = await get(`SELECT count(*) as cnt FROM ${tbl}`);
+      counts[tbl] = Number(r?.cnt || 0);
+    } catch {
+      counts[tbl] = 0;
+    }
+  }
+  return counts;
+}
+
+function computeFileSha256(filePath) {
+  const hash = crypto.createHash('sha256');
+  const data = fs.readFileSync(filePath);
+  hash.update(data);
+  return hash.digest('hex');
+}
+
+function cleanupWalShmFiles(targetDbPath) {
+  for (const suffix of ['-wal', '-shm', '-journal']) {
+    const sidecar = `${targetDbPath}${suffix}`;
+    if (fs.existsSync(sidecar)) {
+      try {
+        fs.unlinkSync(sidecar);
+      } catch {}
+    }
+  }
+}
+
+async function verifyStandaloneBackupFile(backupPath, expectedCounts = null) {
+  if (!backupPath || !fs.existsSync(backupPath)) {
+    throw new Error('ملف النسخة الاحتياطية غير موجود.');
+  }
+  const stat = fs.statSync(backupPath);
+  if (stat.size === 0) {
+    throw new Error('حجم ملف النسخة الاحتياطية 0 بايت.');
+  }
+  const fd = fs.openSync(backupPath, 'r');
+  try {
+    const buf = Buffer.alloc(16);
+    fs.readSync(fd, buf, 0, 16, 0);
+    if (buf.toString('utf8', 0, 15) !== 'SQLite format 3') {
+      throw new Error('ترويسة ملف النسخة الاحتياطية ليست SQLite صالحة.');
+    }
+  } finally {
+    fs.closeSync(fd);
+  }
+
+  const sqliteAddon = sqlite3 || require('sqlite3').verbose();
+  return new Promise((resolve, reject) => {
+    const testDb = new sqliteAddon.Database(backupPath, sqlite3.OPEN_READONLY, (err1) => {
+      if (err1) return reject(new Error(`تعذر فتح النسخة الاحتياطية للتحقق: ${err1.message}`));
+
+      testDb.get('PRAGMA integrity_check', (err2, row) => {
+        if (err2 || !row || Object.values(row)[0] !== 'ok') {
+          testDb.close();
+          return reject(new Error('فشل فحص PRAGMA integrity_check للنسخة الاحتياطية.'));
+        }
+
+        testDb.all("SELECT name FROM sqlite_master WHERE type='table'", async (err3, tables) => {
+          if (err3) {
+            testDb.close();
+            return reject(err3);
+          }
+          const tableNames = (tables || []).map((t) => t.name);
+          const missing = CORE_TABLES_FOR_VERIFICATION.filter((t) => !tableNames.includes(t));
+          if (missing.length > 0) {
+            testDb.close();
+            return reject(new Error(`النسخة الاحتياطية تفتقر للجداول الأساسية: ${missing.join(', ')}`));
+          }
+
+          try {
+            let backupSchemaVersion = 0;
+            if (tableNames.includes('schema_migrations')) {
+              backupSchemaVersion = await new Promise((resMig) => {
+                testDb.get('SELECT COALESCE(MAX(version), 0) AS version FROM schema_migrations', (mErr, mRow) => {
+                  resMig(!mErr && mRow ? Number(mRow.version || 0) : 0);
+                });
+              });
+            }
+
+            const counts = {};
+            for (const tbl of [...CORE_TABLES_FOR_VERIFICATION, 'teacher_assignments', 'settings']) {
+              if (!tableNames.includes(tbl)) {
+                counts[tbl] = 0;
+                continue;
+              }
+              counts[tbl] = await new Promise((resCnt, rejCnt) => {
+                testDb.get(`SELECT count(*) as cnt FROM ${tbl}`, (cErr, cRow) => {
+                  if (cErr) return rejCnt(new Error(`تعذر قراءة الجدول ${tbl} في النسخة الاحتياطية: ${cErr.message}`));
+                  resCnt(Number(cRow?.cnt || 0));
+                });
+              });
+            }
+
+            if (expectedCounts) {
+              for (const tbl of CORE_TABLES_FOR_VERIFICATION) {
+                if (Number(expectedCounts[tbl] || 0) !== Number(counts[tbl] || 0)) {
+                  testDb.close();
+                  return reject(
+                    new Error(`تعارض عدد السجلات في جدول ${tbl}: النشط ${expectedCounts[tbl]} != النسخة ${counts[tbl]}`)
+                  );
+                }
+              }
+            }
+
+            testDb.close();
+            resolve({ verified: true, fileSize: stat.size, schemaVersion: backupSchemaVersion, tableCounts: counts });
+          } catch (readErr) {
+            testDb.close();
+            reject(readErr);
+          }
+        });
+      });
+    });
+  });
+}
+
+async function createPreUpdateBackup(options = {}) {
+  const fromVersion = String(options.fromVersion || getAppPackageVersion());
+  const toVersion = String(options.toVersion || 'unknown');
+  const label = String(options.label || 'pre-update').replace(/[^a-zA-Z0-9_-]/g, '');
+  const keepPausedForShutdown = Boolean(options.keepPausedForShutdown);
+
+  const locationCheck = verifyDatabaseLocationSafe();
+  if (!locationCheck.safe) {
+    return { success: false, error: locationCheck.reason };
+  }
+
+  const backupDir = getUpdateBackupsDir();
+  if (!fs.existsSync(backupDir)) {
+    fs.mkdirSync(backupDir, { recursive: true, mode: 0o700 });
+  }
+
+  const safeFrom = fromVersion.replace(/[^a-zA-Z0-9._-]/g, '_');
+  const safeTo = toVersion.replace(/[^a-zA-Z0-9._-]/g, '_');
+  const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const fileName = `${label}-${safeFrom}-to-${safeTo}-${timestamp}.db`;
+  const backupPath = path.join(backupDir, fileName);
+  const metaPath = `${backupPath}.meta.json`;
+
+  await pauseWritesAndDrain({ rejectIncoming: keepPausedForShutdown });
+
+  try {
+    // Flush WAL/SHM pages cleanly before snapshotting
+    try {
+      await get('PRAGMA wal_checkpoint(TRUNCATE)');
+    } catch {
+      // Safe no-op if DB is in DELETE/TRUNCATE journal mode
+    }
+
+    const expectedCounts = await getActiveTableCounts();
+    const schemaVersion = await dbMigrations.getCurrentSchemaVersion(query, get);
+
+    await new Promise((resolve, reject) => {
+      db.run('VACUUM INTO ?', [backupPath], (err) => {
+        if (err) reject(err);
+        else resolve(true);
+      });
+    });
+
+    const verification = await verifyStandaloneBackupFile(backupPath, expectedCounts);
+    const sha256 = computeFileSha256(backupPath);
+    const meta = {
+      id: `${label}-${timestamp}`,
+      label,
+      fromVersion,
+      toVersion,
+      schemaVersion: verification.schemaVersion || schemaVersion,
+      createdAt: new Date().toISOString(),
+      fileName,
+      backupPath,
+      fileSize: verification.fileSize,
+      sha256,
+      tableCounts: verification.tableCounts,
+      verified: true,
+    };
+
+    fs.writeFileSync(metaPath, JSON.stringify(meta, null, 2), { encoding: 'utf8', mode: 0o600 });
+    return { success: true, backupPath, metaPath, meta };
+  } catch (err) {
+    if (fs.existsSync(backupPath)) {
+      try { fs.unlinkSync(backupPath); } catch {}
+    }
+    if (fs.existsSync(metaPath)) {
+      try { fs.unlinkSync(metaPath); } catch {}
+    }
+    if (keepPausedForShutdown) {
+      resumeWrites();
+    }
+    return {
+      success: false,
+      error: `فشل إنشاء أو التحقق من النسخة الاحتياطية السابقة للتحديث: ${err.message}`,
+    };
+  } finally {
+    if (!keepPausedForShutdown) {
+      resumeWrites();
+    }
+  }
+}
+
+function listPreUpdateBackups() {
+  const backupDir = getUpdateBackupsDir();
+  if (!fs.existsSync(backupDir)) return [];
+
+  const entries = fs.readdirSync(backupDir).filter((f) => f.endsWith('.db'));
+  const results = [];
+  for (const fileName of entries) {
+    const fullPath = path.join(backupDir, fileName);
+    const metaPath = `${fullPath}.meta.json`;
+    let meta = null;
+    if (fs.existsSync(metaPath)) {
+      try {
+        meta = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
+      } catch {}
+    }
+    let stat;
+    try {
+      stat = fs.statSync(fullPath);
+    } catch {
+      continue;
+    }
+    results.push({
+      fileName,
+      backupPath: fullPath,
+      metaPath: fs.existsSync(metaPath) ? metaPath : null,
+      createdAt: meta?.createdAt || stat.mtime.toISOString(),
+      fromVersion: meta?.fromVersion || 'غير معروف',
+      toVersion: meta?.toVersion || 'غير معروف',
+      schemaVersion: Number(meta?.schemaVersion || 0),
+      fileSize: meta?.fileSize || stat.size,
+      sha256: meta?.sha256 || null,
+      tableCounts: meta?.tableCounts || null,
+      verified: Boolean(meta?.verified),
+    });
+  }
+  return results.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+}
+
+function prunePreUpdateBackups(keepCount = 5) {
+  const backups = listPreUpdateBackups();
+  if (backups.length <= keepCount) return { kept: backups.length, deleted: 0 };
+  const toDelete = backups.slice(keepCount);
+  let deleted = 0;
+  for (const item of toDelete) {
+    try {
+      if (fs.existsSync(item.backupPath)) fs.unlinkSync(item.backupPath);
+      if (item.metaPath && fs.existsSync(item.metaPath)) fs.unlinkSync(item.metaPath);
+      deleted++;
+    } catch (err) {
+      console.warn('Failed to prune old pre-update backup:', err.message);
+    }
+  }
+  return { kept: backups.length - deleted, deleted };
+}
+
+async function restorePreUpdateBackup(backupPath, options = {}) {
+  if (!backupPath || typeof backupPath !== 'string' || !fs.existsSync(backupPath)) {
+    return { success: false, error: 'ملف النسخة الاحتياطية المطلوب غير موجود.' };
+  }
+
+  let verification;
+  try {
+    verification = await verifyStandaloneBackupFile(backupPath, null);
+  } catch (verErr) {
+    return { success: false, error: `تعذر التحقق من سلامة النسخة الاحتياطية: ${verErr.message}` };
+  }
+
+  const maxSupported =
+    options.maxSupportedSchemaVersion !== undefined
+      ? options.maxSupportedSchemaVersion
+      : dbMigrations.getLatestDefinedSchemaVersion();
+  if (!options.force) {
+    const compat = dbMigrations.isBackupSchemaCompatible(verification.schemaVersion, maxSupported);
+    if (!compat.compatible) {
+      return { success: false, error: compat.reason };
+    }
+  }
+
+  const tempSafetyCopy = `${dbPath}.rollback-safety-${Date.now()}`;
+  await pauseWritesAndDrain({ rejectIncoming: true });
+
+  try {
+    if (fs.existsSync(dbPath)) {
+      fs.copyFileSync(dbPath, tempSafetyCopy);
+    }
+    await _closeDb();
+    cleanupWalShmFiles(dbPath);
+    fs.copyFileSync(backupPath, dbPath);
+    _reopenDb();
+
+    if (!options.skipInitDb) {
+      await initDb();
+    }
+
+    const integrityRow = await get('PRAGMA integrity_check');
+    if (!integrityRow || Object.values(integrityRow)[0] !== 'ok') {
+      throw new Error('فشل فحص السلامة PRAGMA integrity_check بعد استعادة النسخة الاحتياطية.');
+    }
+
+    if (fs.existsSync(tempSafetyCopy)) {
+      try { fs.unlinkSync(tempSafetyCopy); } catch {}
+    }
+
+    return {
+      success: true,
+      restoredFrom: backupPath,
+      schemaVersion: verification.schemaVersion,
+      tableCounts: verification.tableCounts,
+      message: 'تمت استعادة قاعدة البيانات من النسخة الاحتياطية والتحقق من سلامتها بنجاح.',
+    };
+  } catch (err) {
+    try {
+      await _closeDb();
+      cleanupWalShmFiles(dbPath);
+      if (fs.existsSync(tempSafetyCopy)) {
+        fs.copyFileSync(tempSafetyCopy, dbPath);
+      }
+      _reopenDb();
+    } catch (rollbackErr) {
+      console.error('Critical rollback failure:', rollbackErr);
+    } finally {
+      if (fs.existsSync(tempSafetyCopy)) {
+        try { fs.unlinkSync(tempSafetyCopy); } catch {}
+      }
+    }
+    return { success: false, error: `فشل استرداد النسخة الاحتياطية: ${err.message}` };
+  } finally {
+    resumeWrites();
   }
 }
 
@@ -1565,109 +2056,119 @@ const dbActions = {
   },
 
   executeStudentPromotionBatch: async (students, promotionLog) => {
-    return new Promise((resolve, reject) => {
-      db.serialize(() => {
-        db.run('BEGIN TRANSACTION', (beginErr) => {
-          if (beginErr) return reject(beginErr);
+    const release = await enterWriteSlot();
+    try {
+      return await new Promise((resolve, reject) => {
+        db.serialize(() => {
+          db.run('BEGIN TRANSACTION', (beginErr) => {
+            if (beginErr) return reject(beginErr);
 
-          let hasSettled = false;
-          const errorHandler = (err) => {
-            if (!hasSettled) {
-              hasSettled = true;
-              db.run('ROLLBACK', () => {
-                reject(err);
-              });
-            }
-          };
-
-          const stuSql = `INSERT OR REPLACE INTO students (id, name, registrationNumber, fatherPhone, seatNumber, academicYearId, classId, sectionId, gender, notes, status, isGeneralExempt, individualExemptions) 
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
-
-          let pendingWrites = students.length + (promotionLog ? 1 : 0);
-          if (pendingWrites === 0) {
-            db.run('COMMIT', (commitErr) => {
-              if (commitErr) return errorHandler(commitErr);
+            let hasSettled = false;
+            const errorHandler = (err) => {
               if (!hasSettled) {
                 hasSettled = true;
-                return resolve({ success: true });
+                db.run('ROLLBACK', () => {
+                  reject(err);
+                });
               }
-            });
-            return;
-          }
+            };
 
-          const checkDone = () => {
-            pendingWrites--;
-            if (pendingWrites === 0 && !hasSettled) {
+            const stuSql = `INSERT OR REPLACE INTO students (id, name, registrationNumber, fatherPhone, seatNumber, academicYearId, classId, sectionId, gender, notes, status, isGeneralExempt, individualExemptions) 
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+
+            let pendingWrites = students.length + (promotionLog ? 1 : 0);
+            if (pendingWrites === 0) {
               db.run('COMMIT', (commitErr) => {
                 if (commitErr) return errorHandler(commitErr);
                 if (!hasSettled) {
                   hasSettled = true;
-                  resolve({ success: true });
+                  return resolve({ success: true });
                 }
               });
+              return;
             }
-          };
 
-          for (const s of students) {
-            if (hasSettled) break;
-            const regVal = (s.registrationNumber !== undefined && s.registrationNumber !== null) ? s.registrationNumber : null;
-            db.run(
-              stuSql,
-              [s.id, s.name, regVal, s.fatherPhone ?? null, s.seatNumber, s.academicYearId, s.classId, s.sectionId || '', s.gender || 'male', s.notes ?? null, s.status || 'regular', s.isGeneralExempt ? 1 : 0, JSON.stringify(s.individualExemptions || [])],
-              function(err) {
-                if (err) return errorHandler(err);
-                checkDone();
+            const checkDone = () => {
+              pendingWrites--;
+              if (pendingWrites === 0 && !hasSettled) {
+                db.run('COMMIT', (commitErr) => {
+                  if (commitErr) return errorHandler(commitErr);
+                  if (!hasSettled) {
+                    hasSettled = true;
+                    resolve({ success: true });
+                  }
+                });
               }
-            );
-          }
+            };
 
-          if (promotionLog && !hasSettled) {
-            const logSql = `INSERT OR REPLACE INTO promotion_logs (id, date, sourceYearId, sourceYearName, targetYearId, targetYearName, promotedCount, repeatingCount, graduatedCount, excludedCount, totalProcessedCount, executedBy) 
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
-            const l = promotionLog;
-            db.run(
-              logSql,
-              [l.id, l.date, l.sourceYearId, l.sourceYearName, l.targetYearId, l.targetYearName, l.promotedCount, l.repeatingCount, l.graduatedCount, l.excludedCount, l.totalProcessedCount, l.executedBy],
-              function(err) {
-                if (err) return errorHandler(err);
-                checkDone();
-              }
-            );
-          }
+            for (const s of students) {
+              if (hasSettled) break;
+              const regVal = (s.registrationNumber !== undefined && s.registrationNumber !== null) ? s.registrationNumber : null;
+              db.run(
+                stuSql,
+                [s.id, s.name, regVal, s.fatherPhone ?? null, s.seatNumber, s.academicYearId, s.classId, s.sectionId || '', s.gender || 'male', s.notes ?? null, s.status || 'regular', s.isGeneralExempt ? 1 : 0, JSON.stringify(s.individualExemptions || [])],
+                function(err) {
+                  if (err) return errorHandler(err);
+                  checkDone();
+                }
+              );
+            }
+
+            if (promotionLog && !hasSettled) {
+              const logSql = `INSERT OR REPLACE INTO promotion_logs (id, date, sourceYearId, sourceYearName, targetYearId, targetYearName, promotedCount, repeatingCount, graduatedCount, excludedCount, totalProcessedCount, executedBy) 
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+              const l = promotionLog;
+              db.run(
+                logSql,
+                [l.id, l.date, l.sourceYearId, l.sourceYearName, l.targetYearId, l.targetYearName, l.promotedCount, l.repeatingCount, l.graduatedCount, l.excludedCount, l.totalProcessedCount, l.executedBy],
+                function(err) {
+                  if (err) return errorHandler(err);
+                  checkDone();
+                }
+              );
+            }
+          });
         });
       });
-    });
+    } finally {
+      release();
+    }
   },
 
   deleteStudentCascade: async (studentId) => {
-    return new Promise((resolve, reject) => {
-      db.serialize(() => {
-        db.run('BEGIN TRANSACTION');
-        
-        let errorOccurred = false;
-        const errorHandler = (err) => {
-          if (err && !errorOccurred) {
-            errorOccurred = true;
-            db.run('ROLLBACK');
-            reject(err);
-          }
-        };
-
-        db.run('DELETE FROM grades WHERE studentId = ?', [studentId], errorHandler);
-        db.run('DELETE FROM decision_grants WHERE studentId = ?', [studentId], errorHandler);
-        db.run('DELETE FROM students WHERE id = ?', [studentId], function(err) {
-          if (err) return errorHandler(err);
+    const release = await enterWriteSlot();
+    try {
+      return await new Promise((resolve, reject) => {
+        db.serialize(() => {
+          db.run('BEGIN TRANSACTION');
           
-          if (!errorOccurred) {
-            const changes = this.changes;
-            db.run('COMMIT', (commitErr) => {
-              if (commitErr) return reject(commitErr);
-              resolve({ success: true, changes });
-            });
-          }
+          let errorOccurred = false;
+          const errorHandler = (err) => {
+            if (err && !errorOccurred) {
+              errorOccurred = true;
+              db.run('ROLLBACK');
+              reject(err);
+            }
+          };
+
+          db.run('DELETE FROM grades WHERE studentId = ?', [studentId], errorHandler);
+          db.run('DELETE FROM decision_grants WHERE studentId = ?', [studentId], errorHandler);
+          db.run('DELETE FROM students WHERE id = ?', [studentId], function(err) {
+            if (err) return errorHandler(err);
+            
+            if (!errorOccurred) {
+              const changes = this.changes;
+              db.run('COMMIT', (commitErr) => {
+                if (commitErr) return reject(commitErr);
+                resolve({ success: true, changes });
+              });
+            }
+          });
         });
       });
-    });
+    } finally {
+      release();
+    }
   },
 
   deleteEntity: (table, id) => {
@@ -1840,7 +2341,72 @@ const dbActions = {
         }
       });
     });
-  }
+  },
+  verifyDatabaseLocationSafe,
+  pauseWritesAndDrain,
+  resumeWrites,
+  getActiveWriteCount: () => activeWriteCount,
+  isWritesPaused: () => writesPaused,
+  createPreUpdateBackup,
+  listPreUpdateBackups,
+  prunePreUpdateBackups,
+  restorePreUpdateBackup,
+  verifyStandaloneBackupFile,
+  getUpdateBackupsDir,
+  getSchemaVersion: () => dbMigrations.getCurrentSchemaVersion(query, get),
+  getAppliedMigrations: () => dbMigrations.getAppliedMigrations(query, get),
+  getLatestDefinedSchemaVersion: () => dbMigrations.getLatestDefinedSchemaVersion(),
+  checkDatabaseIntegrity: async () => {
+    const row = await get('PRAGMA integrity_check');
+    const ok = Boolean(row && Object.values(row)[0] === 'ok');
+    const counts = await getActiveTableCounts();
+    return { ok, counts };
+  },
+  recordUpdateHistory: async (entry) => {
+    await dbMigrations.ensureMigrationsTable((sql, params) => run(sql, params, { internalBypass: true }));
+    await run(`CREATE TABLE IF NOT EXISTS update_history (
+      id TEXT PRIMARY KEY,
+      fromVersion TEXT NOT NULL,
+      toVersion TEXT NOT NULL,
+      channel TEXT NOT NULL,
+      policy TEXT NOT NULL,
+      status TEXT NOT NULL,
+      schemaVersionFrom INTEGER,
+      schemaVersionTo INTEGER,
+      backupPath TEXT,
+      installerSha512 TEXT,
+      errorMessage TEXT,
+      startedAt TEXT NOT NULL,
+      completedAt TEXT
+    )`, [], { internalBypass: true });
+    return run(
+      `INSERT OR REPLACE INTO update_history
+       (id, fromVersion, toVersion, channel, policy, status, schemaVersionFrom, schemaVersionTo, backupPath, installerSha512, errorMessage, startedAt, completedAt)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        entry.id,
+        entry.fromVersion,
+        entry.toVersion,
+        entry.channel || 'stable',
+        entry.policy || 'normal',
+        entry.status,
+        entry.schemaVersionFrom ?? null,
+        entry.schemaVersionTo ?? null,
+        entry.backupPath ?? null,
+        entry.installerSha512 ?? null,
+        entry.errorMessage ?? null,
+        entry.startedAt || new Date().toISOString(),
+        entry.completedAt ?? null,
+      ],
+      { internalBypass: true }
+    );
+  },
+  getUpdateHistory: async (limit = 30) => {
+    const tableExists = await get("SELECT name FROM sqlite_master WHERE type='table' AND name='update_history'");
+    if (!tableExists) return [];
+    const safeLimit = Math.max(1, Math.min(100, Number(limit) || 30));
+    return query('SELECT * FROM update_history ORDER BY startedAt DESC LIMIT ?', [safeLimit]);
+  },
 };
 
 function _closeDb() {
@@ -1871,4 +2437,5 @@ module.exports = {
   _closeDb,
   _reopenDb,
   _getDbPath: () => dbPath,
+  _resolveUserDataPath: resolveUserDataPath,
 };

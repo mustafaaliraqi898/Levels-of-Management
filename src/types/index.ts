@@ -876,8 +876,119 @@ declare global {
           error?: string;
         }>;
       };
+      updater?: {
+        getState: () => Promise<UpdaterState | null>;
+        checkForUpdates: (options?: { manual?: boolean }) => Promise<{ success: boolean; error?: string; state?: UpdaterState }>;
+        downloadUpdate: () => Promise<{ success: boolean; error?: string; cancelled?: boolean; state?: UpdaterState }>;
+        deferUpdate: () => Promise<{ success: boolean; state?: UpdaterState }>;
+        installUpdate: (options?: { forceBypassUnsavedCheck?: boolean }) => Promise<{ success: boolean; requiresSaveConfirmation?: boolean; error?: string; backupPath?: string }>;
+        setChannel: (channel: UpdateChannel, betaFeedUrl?: string) => Promise<UpdaterState | null>;
+        setUnsavedEdits: (hasUnsaved: boolean) => Promise<{ hasUnsavedEdits: boolean }>;
+        clearRecoveryBanner: () => Promise<{ success: boolean }>;
+        getHistory: () => Promise<UpdaterHistoryPayload>;
+        rollbackDatabaseBackup: (backupPath: string) => Promise<{ success: boolean; message?: string; error?: string }>;
+        onStatusChanged: (callback: (state: UpdaterState) => void) => () => void;
+      };
     };
   }
+}
+
+export type UpdateStatusCode =
+  | 'checking'
+  | 'up_to_date'
+  | 'update_available'
+  | 'awaiting_confirmation'
+  | 'downloading'
+  | 'downloaded'
+  | 'ready_to_install'
+  | 'connection_error'
+  | 'download_error'
+  | 'integrity_error';
+
+export type UpdatePolicy = 'normal' | 'security' | 'critical';
+export type UpdateChannel = 'stable' | 'beta';
+
+export interface UpdateRecoveryStatus {
+  needed: boolean;
+  recovered: boolean;
+  reason: string;
+  restoredFromBackup: string | null;
+  restoreError?: string | null;
+  previousVersion: string;
+  failedVersion: string;
+  manualRollbackSteps: string[];
+  timestamp: string;
+}
+
+export interface UpdaterState {
+  currentVersion: string;
+  channel: UpdateChannel;
+  betaFeedUrl: string;
+  repositoryUrl: string;
+  status: UpdateStatusCode;
+  statusLabelAr: string;
+  updateAvailable: boolean;
+  latestVersion: string | null;
+  releaseDate: string | null;
+  releaseSizeBytes: number | null;
+  releaseNotes: string;
+  policy: UpdatePolicy;
+  policyLabelAr: string;
+  mandatory: boolean;
+  graceDays: number;
+  graceDeadline: string | null;
+  graceExpired: boolean;
+  remainingGraceDays: number | null;
+  remainingGraceHours: number | null;
+  downloadProgress: number;
+  bytesTransferred: number;
+  bytesTotal: number;
+  bytesPerSecond: number;
+  lastCheckedAt: string | null;
+  sessionDismissed: boolean;
+  errorMessage: string | null;
+  isOfflineFallback: boolean;
+  recoveryStatus: UpdateRecoveryStatus | null;
+  autoDownload: boolean;
+  autoInstallOnAppQuit: boolean;
+  sha512Verified: boolean;
+}
+
+export interface UpdateHistoryRecord {
+  id: string;
+  fromVersion: string;
+  toVersion: string;
+  channel: UpdateChannel;
+  policy: UpdatePolicy;
+  status: string;
+  schemaVersionFrom: number | null;
+  schemaVersionTo: number | null;
+  backupPath: string | null;
+  installerSha512: string | null;
+  errorMessage: string | null;
+  startedAt: string;
+  completedAt: string | null;
+}
+
+export interface PreUpdateBackupRecord {
+  fileName: string;
+  backupPath: string;
+  metaPath: string | null;
+  createdAt: string;
+  fromVersion: string;
+  toVersion: string;
+  schemaVersion: number;
+  fileSize: number;
+  sha256: string | null;
+  verified: boolean;
+}
+
+export interface UpdaterHistoryPayload {
+  history: UpdateHistoryRecord[];
+  backups: PreUpdateBackupRecord[];
+  schemaVersion: number;
+  migrations: { version: number; name: string; appliedAt: string; checksum: string; appVersion?: string }[];
+  dbLocation: { safe: boolean; dbPath: string; userDataDir: string; reason?: string } | null;
 }
 
 export interface PrinterDevice {
@@ -914,6 +1025,7 @@ export interface SavePdfOptions {
   printBackground?: boolean;
   pageSize?: PaperSize;
 }
+
 
 
 

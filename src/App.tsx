@@ -1,5 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { ActiveTab, AcademicYear, AuthSession } from './types';
+import React, { useState, useEffect, useRef } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { ActiveTab, AcademicYear, AuthSession, UpdaterState } from './types';
+import { pageTransitionVariants } from './motion/tokens';
 import { db, DatabaseState } from './services/storage';
 import { authService } from './services/auth';
 import { Sidebar } from './components/Sidebar';
@@ -31,6 +33,7 @@ import { SystemActivityLogsView } from './components/ActivityLogs/SystemActivity
 import { SubjectPassRatesView } from './components/Analytics/SubjectPassRatesView';
 import { TermComparisonView } from './components/Analytics/TermComparisonView';
 import { TeacherWorkspaceView } from './components/Teacher/TeacherWorkspaceView';
+import { UpdateNotificationModal } from './components/Updates/UpdateNotificationModal';
 
 export default function App() {
   // Database reactive state
@@ -52,6 +55,9 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [activityLogsRevision, setActivityLogsRevision] = useState<number>(() => db.getActivityLogsRevision());
+  const [updaterState, setUpdaterState] = useState<UpdaterState | null>(null);
+  const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
+  const startupUpdateCheckRef = useRef(false);
 
   // Sidebar collapse state with localStorage persistence
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
@@ -201,6 +207,67 @@ export default function App() {
     });
   }, [authSession?.user.id, authSession?.user.role]);
 
+  // Updater subscription and silent startup check for authenticated administrator sessions
+  useEffect(() => {
+    if (!window.electronAPI?.isElectron || !window.electronAPI?.updater) return;
+    if (!licenseActivated || !authSession || authSession.user.role !== 'admin' || authSession.user.mustChangePassword) return;
+
+    const updaterApi = window.electronAPI.updater;
+    const unsub = updaterApi.onStatusChanged((nextState) => {
+      setUpdaterState(nextState);
+      if (
+        nextState.updateAvailable &&
+        !nextState.sessionDismissed &&
+        !nextState.isOfflineFallback &&
+        (nextState.status === 'awaiting_confirmation' || nextState.status === 'ready_to_install')
+      ) {
+        setIsUpdateModalOpen(true);
+      }
+    });
+
+    void updaterApi.getState().then((initialState) => {
+      if (initialState) {
+        setUpdaterState(initialState);
+        if (initialState.updateAvailable && !initialState.sessionDismissed && initialState.mandatory && initialState.graceExpired) {
+          setIsUpdateModalOpen(true);
+        }
+      }
+    }).catch(() => {});
+
+    if (!startupUpdateCheckRef.current) {
+      startupUpdateCheckRef.current = true;
+      const timer = setTimeout(() => {
+        void updaterApi.checkForUpdates({ manual: false }).then((res) => {
+          if (res?.state) {
+            setUpdaterState(res.state);
+            if (
+              res.state.updateAvailable &&
+              !res.state.sessionDismissed &&
+              !res.state.isOfflineFallback &&
+              (res.state.status === 'awaiting_confirmation' || res.state.status === 'ready_to_install')
+            ) {
+              setIsUpdateModalOpen(true);
+            }
+          }
+        }).catch(() => {});
+      }, 1200);
+      return () => {
+        clearTimeout(timer);
+        unsub();
+      };
+    }
+
+    return () => {
+      unsub();
+    };
+  }, [licenseActivated, authSession?.user.id, authSession?.user.role, authSession?.user.mustChangePassword]);
+
+  // Protect active grade-entry work from abrupt automatic restart
+  useEffect(() => {
+    if (!window.electronAPI?.updater?.setUnsavedEdits || !authSession) return;
+    void window.electronAPI.updater.setUnsavedEdits(activeTab === 'grade_entry').catch(() => {});
+  }, [activeTab, authSession?.user.id]);
+
   const handleLoginSuccess = (session: AuthSession) => {
     setAuthSession(session);
     // Explicit requirement: Transition to dashboard (لوحة التحكم), NOT grade_entry!
@@ -292,32 +359,69 @@ export default function App() {
       dir="rtl"
     >
       {/* Forced Password Change Modal for initial admin login */}
-      {authSession.user.mustChangePassword && (
-        <ForceChangePasswordModal
-          userId={authSession.user.id}
-          username={authSession.user.username}
-          theme={theme}
-          onPasswordChanged={() => {
-            const refreshed = authService.getCurrentSession();
-            setAuthSession(refreshed ? { ...refreshed } : null);
-            setActiveTab('dashboard');
-          }}
-        />
-      )}
+      <AnimatePresence>
+        {authSession.user.mustChangePassword && (
+          <ForceChangePasswordModal
+            key="force-change-password-modal"
+            userId={authSession.user.id}
+            username={authSession.user.username}
+            theme={theme}
+            onPasswordChanged={() => {
+              const refreshed = authService.getCurrentSession();
+              setAuthSession(refreshed ? { ...refreshed } : null);
+              setActiveTab('dashboard');
+            }}
+          />
+        )}
+      </AnimatePresence>
 
       {/* Account Settings Modal */}
-      {isAccountModalOpen && (
-        <AccountSettingsModal
-          session={authSession}
-          isOpen={isAccountModalOpen}
-          onClose={() => setIsAccountModalOpen(false)}
-          onUserUpdated={() => {
-            const refreshed = authService.getCurrentSession();
-            setAuthSession(refreshed ? { ...refreshed } : null);
-          }}
-          theme={theme}
-        />
-      )}
+      <AnimatePresence>
+        {isAccountModalOpen && (
+          <AccountSettingsModal
+            key="account-settings-modal"
+            session={authSession}
+            isOpen={isAccountModalOpen}
+            onClose={() => setIsAccountModalOpen(false)}
+            onUserUpdated={() => {
+              const refreshed = authService.getCurrentSession();
+              setAuthSession(refreshed ? { ...refreshed } : null);
+            }}
+            theme={theme}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Auto-Update Notification Modal */}
+      <AnimatePresence>
+        {isUpdateModalOpen && updaterState && authSession.user.role === 'admin' && (
+          <UpdateNotificationModal
+            key="update-notification-modal"
+            state={updaterState}
+            isOpen={isUpdateModalOpen}
+            isInsideGradeEntry={activeTab === 'grade_entry'}
+            onDownload={async () => {
+              if (!window.electronAPI?.updater) return;
+              const res = await window.electronAPI.updater.downloadUpdate();
+              if (res?.state) setUpdaterState(res.state);
+            }}
+            onDefer={async () => {
+              if (!window.electronAPI?.updater) return;
+              const res = await window.electronAPI.updater.deferUpdate();
+              if (res?.state) setUpdaterState(res.state);
+            }}
+            onInstall={async (forceBypass) => {
+              if (!window.electronAPI?.updater) {
+                return { success: false, error: 'واجهة التحديث غير متاحة.' };
+              }
+              return window.electronAPI.updater.installUpdate({
+                forceBypassUnsavedCheck: Boolean(forceBypass),
+              });
+            }}
+            onCloseModalOnly={() => setIsUpdateModalOpen(false)}
+          />
+        )}
+      </AnimatePresence>
 
       {/* Right-aligned Arabic Sidebar */}
       <Sidebar
@@ -359,6 +463,15 @@ export default function App() {
         />
 
         <main className="flex-1 p-4 sm:p-5 md:p-5 lg:p-6 xl:p-8 max-w-7xl w-full mx-auto min-w-0 print:m-0 print:p-0 print:max-w-none print:w-full print:overflow-visible">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={activeTab}
+              variants={pageTransitionVariants}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+              className="min-w-0 print:transform-none! print:opacity-100!"
+            >
           {activeTab === 'dashboard' && (
             <DashboardView
               academicYears={dbState.academicYears}
@@ -587,8 +700,12 @@ export default function App() {
               currentUserId={authSession.user.id}
               userRole={authSession.user.role}
               currentAcademicYearId={currentYear?.id}
+              updaterState={updaterState}
+              onUpdaterStateChange={(nextState) => setUpdaterState(nextState)}
             />
           )}
+            </motion.div>
+          </AnimatePresence>
         </main>
       </div>
     </div>

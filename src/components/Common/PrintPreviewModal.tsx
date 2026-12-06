@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { EASE_EXIT, EASE_OUT_EXPO } from '../../motion/tokens';
 import {
   Printer,
   FileDown,
@@ -175,8 +177,6 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
     }
   };
 
-  if (!isOpen) return null;
-
   const handleDirectPrint = async (silent: boolean = true) => {
     setIsPrinting(true);
     setStatusMessage({ type: 'info', text: 'جاري تجهيز المستند والتأكد من اكتمال تحميل الخطوط والصور...' });
@@ -259,10 +259,16 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
   };
 
   return (
-    <div
-      className="print-preview-modal-root fixed inset-0 z-[9999] flex flex-col bg-[#111C2A]/80 backdrop-blur-md text-[#1E293B] dark:text-[#E2E8F0] select-none animate-in fade-in duration-200 print:static print:bg-white print:text-black print:p-0 print:m-0 print:overflow-visible print:block"
-      dir="rtl"
-    >
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          key="print-preview-modal-root"
+          initial={{ opacity: 0, scale: 0.985 }}
+          animate={{ opacity: 1, scale: 1, transition: { duration: 0.2, ease: EASE_OUT_EXPO } }}
+          exit={{ opacity: 0, scale: 0.985, transition: { duration: 0.14, ease: EASE_EXIT } }}
+          className="print-preview-modal-root fixed inset-0 z-[9999] flex flex-col bg-[#111C2A]/80 backdrop-blur-md text-[#1E293B] dark:text-[#E2E8F0] select-none print:static print:bg-white print:text-black print:p-0 print:m-0 print:overflow-visible print:block print:transform-none! print:opacity-100!"
+          dir="rtl"
+        >
       {/* Top Application Bar */}
       <div className="no-print bg-white dark:bg-[#1C2939] border-b border-[#DCE3ED] dark:border-[#2D3B4D] px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-sm shrink-0">
         {/* Title & Document Badge */}
@@ -560,6 +566,8 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
           <span>اضغط <kbd className="px-1.5 py-0.5 rounded bg-[#EDF1F7] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] font-mono text-[10px] text-[#1E293B] dark:text-[#E2E8F0]">Esc</kbd> للخروج</span>
         </div>
       </div>
-    </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 };

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { authService } from '../../services/auth';
 import { AuthSession } from '../../types';
+import { MotionButton, MotionModal } from '../../motion/primitives';
 import {
   User,
   Lock,
@@ -100,11 +101,11 @@ export const AccountSettingsModal: React.FC<AccountSettingsModalProps> = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#111C2A]/75 backdrop-blur-sm"
-      dir="rtl"
+    <MotionModal
+      backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#111C2A]/75 backdrop-blur-sm"
+      panelClassName="w-full max-w-lg max-h-[92dvh] overflow-y-auto rounded-2xl border border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] text-[#1E293B] dark:text-[#E2E8F0] p-6 sm:p-7 shadow-2xl"
+      onBackdropClick={onClose}
     >
-      <div className="w-full max-w-lg max-h-[92dvh] overflow-y-auto rounded-2xl border border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] text-[#1E293B] dark:text-[#E2E8F0] p-6 sm:p-7 shadow-2xl transition-all duration-200">
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-[#DCE3ED] dark:border-[#2D3B4D] mb-5">
           <div className="flex items-center gap-3">
@@ -240,17 +241,17 @@ export const AccountSettingsModal: React.FC<AccountSettingsModalProps> = ({
           </div>
 
           <div className="flex items-center justify-end gap-3 mt-4 pt-3 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
-            <button
+            <MotionButton
               type="button"
               onClick={onClose}
               className="px-4 py-2 rounded-[10px] text-xs font-bold cursor-pointer transition-colors bg-[#EDF1F7] hover:border-[#2785F5] text-[#1E293B] dark:bg-[#26364B] dark:text-[#E2E8F0] border border-[#DCE3ED] dark:border-[#2D3B4D]"
             >
               إلغاء
-            </button>
-            <button
+            </MotionButton>
+            <MotionButton
               type="submit"
               disabled={isLoading}
-              className="px-5 py-2 rounded-[10px] bg-[#3156C9] hover:bg-[#2749B0] dark:hover:bg-[#3979E6] text-white font-black text-xs flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50 transition-all"
+              className="px-5 py-2 rounded-[10px] bg-[#3156C9] hover:bg-[#2749B0] dark:hover:bg-[#3979E6] text-white font-black text-xs flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50 transition-colors"
             >
               {isLoading ? (
                 <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -260,10 +261,9 @@ export const AccountSettingsModal: React.FC<AccountSettingsModalProps> = ({
                   <span>حفظ التعديلات</span>
                 </>
               )}
-            </button>
+            </MotionButton>
           </div>
         </form>
-      </div>
-    </div>
+    </MotionModal>
   );
 };

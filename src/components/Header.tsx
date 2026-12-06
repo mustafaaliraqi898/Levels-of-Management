@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { ActiveTab, AppSettings, SystemNotification } from '../types';
 import { db } from '../services/storage';
+import { EASE_OUT_EXPO } from '../motion/tokens';
 import { NotificationBell } from './Common/NotificationBell';
 import {
   Menu,
@@ -102,22 +104,33 @@ export const Header: React.FC<HeaderProps> = ({
     <header className="no-print h-16 bg-white/95 dark:bg-[#1C2939]/95 backdrop-blur-md border-b border-[#DCE3ED] dark:border-[#2D3B4D] px-4 lg:px-6 xl:px-8 flex items-center justify-between gap-2 sticky top-0 z-30 transition-colors duration-200">
       {/* Right side: Mobile Menu Button & Title */}
       <div className="flex items-center gap-2.5 lg:gap-3 min-w-0 flex-1">
-        <button
+        <motion.button
           type="button"
           onClick={onToggleMobileMenu}
-          className="p-2 rounded-lg bg-[#EDF1F7] dark:bg-[#26364B] text-[#64748B] dark:text-[#A8B5C7] md:hidden hover:text-[#1E293B] dark:hover:text-[#E2E8F0] border border-[#DCE3ED] dark:border-[#2D3B4D] cursor-pointer shrink-0"
+          whileTap={{ scale: 0.94 }}
+          transition={{ duration: 0.12 }}
+          className="p-2 rounded-lg bg-[#EDF1F7] dark:bg-[#26364B] text-[#64748B] dark:text-[#A8B5C7] md:hidden hover:text-[#1E293B] dark:hover:text-[#E2E8F0] border border-[#DCE3ED] dark:border-[#2D3B4D] cursor-pointer shrink-0 transition-colors"
           aria-label="القائمة الجانبية"
         >
           <Menu className="w-5 h-5" />
-        </button>
+        </motion.button>
 
         <div className="flex flex-col min-w-0">
           <span className="text-xs text-[#64748B] dark:text-[#A8B5C7] hidden sm:block truncate">
             {settings.schoolName}
           </span>
-          <h2 className="text-sm md:text-base font-black text-[#1E293B] dark:text-[#E2E8F0] truncate">
-            {tabTitles[activeTab]}
-          </h2>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.h2
+              key={activeTab}
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.14, ease: EASE_OUT_EXPO }}
+              className="text-sm md:text-base font-black text-[#1E293B] dark:text-[#E2E8F0] truncate"
+            >
+              {tabTitles[activeTab]}
+            </motion.h2>
+          </AnimatePresence>
         </div>
       </div>
 
@@ -130,15 +143,18 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         {/* Quick Backup Button */}
-        <button
+        <motion.button
           type="button"
           onClick={handleQuickBackup}
+          whileHover={{ y: -1 }}
+          whileTap={{ scale: 0.96 }}
+          transition={{ duration: 0.12 }}
           className="px-2.5 xl:px-3 py-1.5 rounded-[10px] bg-[#EDF1F7] dark:bg-[#26364B] hover:border-[#2785F5] text-[#1E293B] dark:text-[#E2E8F0] border border-[#DCE3ED] dark:border-[#2D3B4D] text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
           title="تنزيل نسخة احتياطية سريعة لملف JSON"
         >
           <Download className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#60A5FA]" />
           <span className="hidden xl:inline whitespace-nowrap">حفظ نسخة احتياطية</span>
-        </button>
+        </motion.button>
 
         {/* Live Clock */}
         <div className="hidden xl:flex items-center gap-1.5 px-2.5 py-1.5 rounded-[10px] bg-[#F4F6FA] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] text-xs font-mono tabular-nums text-[#64748B] dark:text-[#A8B5C7]">
@@ -156,22 +172,45 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Theme Toggle Button */}
         <div className="relative group/theme flex items-center">
-          <button
+          <motion.button
             type="button"
             onClick={onToggleTheme}
-            className="w-9 h-9 rounded-[10px] border border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#EDF1F7] dark:bg-[#26364B] hover:border-[#2785F5] text-[#1E293B] dark:text-[#60A5FA] transition-all duration-200 flex items-center justify-center cursor-pointer shadow-xs"
+            whileHover={{ y: -1 }}
+            whileTap={{ scale: 0.93 }}
+            transition={{ duration: 0.12 }}
+            className="w-9 h-9 rounded-[10px] border border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#EDF1F7] dark:bg-[#26364B] hover:border-[#2785F5] text-[#1E293B] dark:text-[#60A5FA] transition-colors duration-200 flex items-center justify-center cursor-pointer shadow-xs overflow-hidden"
             title={theme === 'dark' ? 'التبديل إلى الوضع الفاتح (Light Mode)' : 'التبديل إلى الوضع الداكن (Dark Mode)'}
             aria-label={theme === 'dark' ? 'التبديل إلى الوضع الفاتح' : 'التبديل إلى الوضع الداكن'}
           >
-            {theme === 'dark' ? (
-              <Sun className="w-4 h-4 transition-transform duration-200 group-hover/theme:rotate-45 text-[#60A5FA]" />
-            ) : (
-              <Moon className="w-4 h-4 transition-transform duration-200 group-hover/theme:-rotate-12 text-[#3156C9]" />
-            )}
-          </button>
+            <AnimatePresence mode="wait" initial={false}>
+              {theme === 'dark' ? (
+                <motion.span
+                  key="sun"
+                  initial={{ opacity: 0, rotate: -35, scale: 0.7 }}
+                  animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                  exit={{ opacity: 0, rotate: 35, scale: 0.7 }}
+                  transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
+                  className="flex items-center justify-center"
+                >
+                  <Sun className="w-4 h-4 text-[#60A5FA]" />
+                </motion.span>
+              ) : (
+                <motion.span
+                  key="moon"
+                  initial={{ opacity: 0, rotate: 35, scale: 0.7 }}
+                  animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                  exit={{ opacity: 0, rotate: -35, scale: 0.7 }}
+                  transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
+                  className="flex items-center justify-center"
+                >
+                  <Moon className="w-4 h-4 text-[#3156C9]" />
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </motion.button>
 
           {/* Tooltip on hover */}
-          <div className="absolute top-full left-0 mt-2 px-2.5 py-1 bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] text-[11px] font-bold rounded-lg shadow-xl whitespace-nowrap z-50 pointer-events-none opacity-0 group-hover/theme:opacity-100 transition-opacity duration-150">
+          <div className="absolute top-full left-0 mt-2 px-2.5 py-1 bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] text-[11px] font-bold rounded-lg shadow-xl whitespace-nowrap z-50 pointer-events-none opacity-0 translate-y-1 group-hover/theme:opacity-100 group-hover/theme:translate-y-0 transition-[opacity,transform] duration-150">
             {theme === 'dark' ? 'التبديل إلى الوضع النهاري' : 'التبديل إلى الوضع الليلي'}
             <div className="absolute -top-1 left-3.5 w-2 h-2 bg-white dark:bg-[#1C2939] border-t border-l border-[#DCE3ED] dark:border-[#2D3B4D] rotate-45" />
           </div>
@@ -180,9 +219,12 @@ export const Header: React.FC<HeaderProps> = ({
         {/* Current User & Account Settings */}
         {currentUser && (
           <div className="flex items-center gap-1.5 border-r border-[#DCE3ED] dark:border-[#2D3B4D] pr-2 sm:pr-3 mr-0.5 sm:mr-1">
-            <button
+            <motion.button
               type="button"
               onClick={onOpenAccountSettings}
+              whileHover={{ y: -1 }}
+              whileTap={{ scale: 0.96 }}
+              transition={{ duration: 0.12 }}
               className="flex items-center gap-2 px-2 xl:px-2.5 py-1.5 rounded-[10px] border border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#EDF1F7] dark:bg-[#26364B] hover:border-[#2785F5] text-[#1E293B] dark:text-[#E2E8F0] transition-colors cursor-pointer text-xs font-bold"
               title="إعدادات الحساب وتغيير كلمة المرور"
             >
@@ -199,18 +241,21 @@ export const Header: React.FC<HeaderProps> = ({
               >
                 {currentUser.role === 'admin' ? 'مدير كامل' : 'معاينة فقط'}
               </span>
-            </button>
+            </motion.button>
 
             {/* Logout Button */}
-            <button
+            <motion.button
               type="button"
               onClick={onLogout}
+              whileHover={{ y: -1 }}
+              whileTap={{ scale: 0.94 }}
+              transition={{ duration: 0.12 }}
               className="p-2 rounded-[10px] bg-[#EDF1F7] dark:bg-[#26364B] hover:bg-[#E35D6A]/15 text-[#64748B] dark:text-[#A8B5C7] hover:text-[#E35D6A] border border-[#DCE3ED] dark:border-[#2D3B4D] hover:border-[#E35D6A]/40 transition-colors cursor-pointer"
               title="تسجيل الخروج من النظام"
               aria-label="تسجيل الخروج"
             >
               <LogOut className="w-4 h-4" />
-            </button>
+            </motion.button>
           </div>
         )}
       </div>

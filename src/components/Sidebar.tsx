@@ -1,5 +1,7 @@
 import React from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { ActiveTab, AppSettings } from '../types';
+import { EASE_OUT_EXPO, SPRING_SNAPPY } from '../motion/tokens';
 import {
   LayoutDashboard,
   Calendar,
@@ -98,15 +100,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <>
       {/* Mobile Backdrop */}
-      {isMobileOpen && (
-        <div
-          className="no-print fixed inset-0 z-40 bg-[#111C2A]/70 backdrop-blur-xs md:hidden"
-          onClick={onCloseMobile}
-        />
-      )}
+      <AnimatePresence>
+        {isMobileOpen && (
+          <motion.div
+            key="sidebar-mobile-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            className="no-print fixed inset-0 z-40 bg-[#111C2A]/70 backdrop-blur-xs md:hidden"
+            onClick={onCloseMobile}
+          />
+        )}
+      </AnimatePresence>
 
       <aside
-        className={`no-print fixed top-0 right-0 z-50 h-dvh bg-white dark:bg-[#202D3E] border-l border-[#DCE3ED] dark:border-[#2D3B4D] flex flex-col justify-between transition-all duration-200 ease-in-out md:translate-x-0 select-none ${
+        className={`no-print fixed top-0 right-0 z-50 h-dvh bg-white dark:bg-[#202D3E] border-l border-[#DCE3ED] dark:border-[#2D3B4D] flex flex-col justify-between transition-[width,transform,box-shadow] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] md:translate-x-0 select-none ${
           isMobileOpen
             ? 'translate-x-0 shadow-2xl w-72'
             : isCollapsed
@@ -119,12 +128,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {/* Header Row: School Brand & Collapse Toggle */}
           <div className={`flex items-center ${isCollapsed ? 'flex-col justify-center gap-2.5' : 'justify-between gap-2'}`}>
             <div className={`flex items-center gap-3 overflow-hidden ${isCollapsed ? 'justify-center' : ''}`}>
-              <div
+              <motion.div
+                whileHover={{ scale: 1.04 }}
+                transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
                 className="w-10 h-10 rounded-xl bg-[#3156C9] flex items-center justify-center text-white font-black shadow-sm shadow-[#3156C9]/25 shrink-0"
                 title={settings.schoolName}
               >
                 <School className="w-5 h-5" />
-              </div>
+              </motion.div>
 
               {!isCollapsed && (
                 <div className="flex flex-col overflow-hidden">
@@ -142,9 +153,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </div>
 
             {/* Desktop Collapse / Expand Toggle Button */}
-            <button
+            <motion.button
               type="button"
               onClick={onToggleCollapse}
+              whileHover={{ y: -1 }}
+              whileTap={{ scale: 0.94 }}
+              transition={{ duration: 0.12 }}
               className={`p-2 rounded-lg border border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#EDF1F7] dark:bg-[#26364B] hover:border-[#2785F5] text-[#64748B] dark:text-[#A8B5C7] hover:text-[#1E293B] dark:hover:text-[#E2E8F0] transition-colors cursor-pointer hidden md:flex items-center justify-center shrink-0 ${
                 isCollapsed ? 'w-10 h-10' : ''
               }`}
@@ -156,7 +170,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               ) : (
                 <PanelRightClose className="w-4 h-4" />
               )}
-            </button>
+            </motion.button>
           </div>
 
           {/* Academic Year Badge */}
@@ -178,30 +192,55 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
             return (
               <div key={item.id} className="relative group">
-                <button
+                <motion.button
                   type="button"
                   onClick={() => {
                     onSelectTab(item.id);
                     if (onCloseMobile) onCloseMobile();
                   }}
-                  className={`relative w-full flex items-center rounded-xl text-xs font-bold transition-all duration-150 cursor-pointer ${
+                  whileHover={{
+                    x: isCollapsed ? 0 : -3,
+                    scale: isCollapsed ? 1.04 : 1,
+                  }}
+                  whileTap={{ scale: 0.975 }}
+                  transition={{ duration: 0.14, ease: EASE_OUT_EXPO }}
+                  className={`relative w-full flex items-center rounded-xl text-xs font-bold transition-colors duration-150 cursor-pointer ${
                     isCollapsed
                       ? 'justify-center p-3 h-12'
                       : 'justify-between px-3.5 py-2.5'
                   } ${
                     isActive
-                      ? 'bg-[#3156C9]/10 dark:bg-[#3156C9]/22 text-[#3156C9] dark:text-white border border-[#3156C9]/30 dark:border-[#2785F5]/45 shadow-xs'
-                      : 'text-[#64748B] dark:text-[#A8B5C7] hover:bg-[#EDF1F7] dark:hover:bg-[#26364B] hover:text-[#1E293B] dark:hover:text-[#E2E8F0] border border-transparent'
+                      ? 'text-[#3156C9] dark:text-white'
+                      : 'text-[#64748B] dark:text-[#A8B5C7] hover:bg-[#EDF1F7] dark:hover:bg-[#26364B] hover:text-[#1E293B] dark:hover:text-[#E2E8F0]'
                   }`}
                   aria-label={item.label}
                 >
                   {isActive && !isCollapsed && (
-                    <span className="absolute right-1 top-2 bottom-2 w-1 rounded-full bg-[#3156C9] dark:bg-[#2785F5]" />
+                    <>
+                      <motion.span
+                        layoutId="sidebar-active-pill"
+                        transition={SPRING_SNAPPY}
+                        className="absolute inset-0 rounded-xl bg-[#3156C9]/10 dark:bg-[#3156C9]/22 border border-[#3156C9]/30 dark:border-[#2785F5]/45 shadow-xs pointer-events-none"
+                      />
+                      <motion.span
+                        layoutId="sidebar-active-bar"
+                        transition={SPRING_SNAPPY}
+                        className="absolute right-1 top-2 bottom-2 w-1 rounded-full bg-[#3156C9] dark:bg-[#2785F5] pointer-events-none"
+                      />
+                    </>
                   )}
 
-                  <div className={`flex items-center ${isCollapsed ? 'justify-center' : 'gap-3 pr-1'}`}>
+                  {isActive && isCollapsed && (
+                    <motion.span
+                      layoutId="sidebar-collapsed-pill"
+                      transition={SPRING_SNAPPY}
+                      className="absolute inset-0 rounded-xl bg-[#3156C9]/12 dark:bg-[#3156C9]/24 border border-[#3156C9]/30 dark:border-[#2785F5]/45 shadow-xs pointer-events-none"
+                    />
+                  )}
+
+                  <div className={`relative z-10 flex items-center ${isCollapsed ? 'justify-center' : 'gap-3 pr-1'}`}>
                     <Icon
-                      className={`w-5 h-5 shrink-0 ${
+                      className={`w-5 h-5 shrink-0 transition-[color,transform] duration-150 group-hover:scale-110 ${
                         isActive
                           ? 'text-[#3156C9] dark:text-[#60A5FA]'
                           : 'text-[#64748B] dark:text-[#8493A8] group-hover:text-[#1E293B] dark:group-hover:text-[#E2E8F0]'
@@ -212,13 +251,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
                   {/* Indicator Dot for Collapsed Active Item */}
                   {isCollapsed && isActive && (
-                    <span className="absolute top-1.5 left-1.5 w-2 h-2 rounded-full ring-2 bg-[#3156C9] dark:bg-[#2785F5] ring-white dark:ring-[#202D3E]" />
+                    <motion.span
+                      layoutId="sidebar-collapsed-dot"
+                      transition={SPRING_SNAPPY}
+                      className="absolute top-1.5 left-1.5 w-2 h-2 rounded-full ring-2 bg-[#3156C9] dark:bg-[#2785F5] ring-white dark:ring-[#202D3E] z-10 pointer-events-none"
+                    />
                   )}
-                </button>
+                </motion.button>
 
                 {/* Floating Tooltip in Collapsed Mode */}
                 {isCollapsed && (
-                  <div className="hidden md:flex absolute right-full top-1/2 -translate-y-1/2 mr-3 px-3 py-1.5 border border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] text-[#1E293B] dark:text-[#E2E8F0] text-xs font-bold rounded-lg shadow-xl whitespace-nowrap z-50 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 items-center gap-2">
+                  <div className="hidden md:flex absolute right-full top-1/2 -translate-y-1/2 mr-3 px-3 py-1.5 border border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] text-[#1E293B] dark:text-[#E2E8F0] text-xs font-bold rounded-lg shadow-xl whitespace-nowrap z-50 pointer-events-none opacity-0 translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-[opacity,transform] duration-150 items-center gap-2">
                     <span>{item.label}</span>
                     <div className="absolute top-1/2 -translate-y-1/2 -right-1.5 w-3 h-3 border-t border-r rotate-45 bg-white dark:bg-[#1C2939] border-[#DCE3ED] dark:border-[#2D3B4D]" />
                   </div>
@@ -257,37 +300,46 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </div>
 
                 <div className="flex items-center gap-1.5 pt-1">
-                  <button
+                  <motion.button
                     type="button"
                     onClick={onOpenAccountSettings}
+                    whileHover={{ y: -1 }}
+                    whileTap={{ scale: 0.96 }}
+                    transition={{ duration: 0.12 }}
                     className="flex-1 py-1.5 px-2 rounded-lg text-[11px] font-bold text-center cursor-pointer transition-colors bg-[#EDF1F7] hover:bg-[#DCE3ED] text-[#1E293B] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] dark:text-[#E2E8F0] border border-[#DCE3ED] dark:border-[#2D3B4D]"
                   >
                     حسابي
-                  </button>
-                  <button
+                  </motion.button>
+                  <motion.button
                     type="button"
                     onClick={onLogout}
+                    whileHover={{ y: -1 }}
+                    whileTap={{ scale: 0.96 }}
+                    transition={{ duration: 0.12 }}
                     className="py-1.5 px-2.5 rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors bg-[#E35D6A]/10 hover:bg-[#E35D6A]/20 text-[#C83D4B] dark:text-[#E35D6A] border border-[#E35D6A]/25"
                     title="تسجيل الخروج"
                   >
                     <LogOut className="w-3.5 h-3.5" />
                     <span>خروج</span>
-                  </button>
+                  </motion.button>
                 </div>
               </div>
             ) : (
               <div className="flex flex-col items-center justify-center py-1 group relative">
-                <button
+                <motion.button
                   type="button"
                   onClick={onOpenAccountSettings}
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  transition={{ duration: 0.12 }}
                   className="w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer transition-colors bg-[#EDF1F7] hover:bg-[#DCE3ED] text-[#3156C9] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] dark:text-[#60A5FA] border border-[#DCE3ED] dark:border-[#2D3B4D]"
                   title="حسابي"
                 >
                   <User className="w-4 h-4" />
-                </button>
+                </motion.button>
 
                 {/* Collapsed Tooltip */}
-                <div className="hidden md:flex flex-col absolute right-full bottom-0 mr-3 p-2.5 border border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] text-[#1E293B] dark:text-[#E2E8F0] rounded-xl shadow-xl z-50 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 gap-1.5 min-w-[130px]">
+                <div className="hidden md:flex flex-col absolute right-full bottom-0 mr-3 p-2.5 border border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] text-[#1E293B] dark:text-[#E2E8F0] rounded-xl shadow-xl z-50 pointer-events-none opacity-0 translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-[opacity,transform] duration-150 gap-1.5 min-w-[130px]">
                   <span className="font-bold text-xs">{currentUser.username}</span>
                   <span className="text-[10px] text-[#64748B] dark:text-[#A8B5C7]">
                     {currentUser.role === 'admin' ? 'مدير النظام' : 'مستخدم عادي'}

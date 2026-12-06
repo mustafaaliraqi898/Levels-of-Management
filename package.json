@@ -1,7 +1,7 @@
 {
   "name": "school-grades-manager",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
@@ -22,7 +22,8 @@
     "test:analytics": "NODE_ENV=test tsx src/tests/passRateAnalytics.test.ts",
     "test:dashboard": "NODE_ENV=test tsx src/tests/dashboardRedesign.test.ts",
     "test:lan-portal": "NODE_ENV=test tsx src/tests/teacherLanServer.test.ts",
-    "test:all": "npm run test:security && npm run test:promotion && npm run test:print && npm run test:status && npm run test:recovery && npm run test:integration && npm run test:smtp && npm run test:activity && npm run test:analytics && npm run test:dashboard && npm run test:lan-portal && npm run test:license",
+    "test:updater": "NODE_ENV=test tsx src/tests/updaterSafety.test.ts",
+    "test:all": "npm run test:security && npm run test:promotion && npm run test:print && npm run test:status && npm run test:recovery && npm run test:integration && npm run test:smtp && npm run test:activity && npm run test:analytics && npm run test:dashboard && npm run test:lan-portal && npm run test:license && npm run test:updater",
     "electron:dev": "node scripts/generate-icon.mjs && NODE_ENV=development electron electron/main.cjs",
     "electron:build": "node scripts/generate-icon.mjs && vite build && electron-builder",
     "test:license": "NODE_ENV=test node src/tests/licenseManager.test.cjs"
@@ -36,6 +37,7 @@
     "@vitejs/plugin-react": "^6.1.1",
     "dompurify": "^3.4.17",
     "dotenv": "^17.2.3",
+    "electron-updater": "^6.8.11",
     "express": "^4.21.2",
     "html2canvas": "^1.4.1",
     "jsdom": "^31.0.0",
@@ -76,20 +78,32 @@
   "build": {
     "appId": "com.school.grades",
     "productName": "نظام إدارة الدرجات المدرسية",
+    "generateUpdatesFilesForAllChannels": true,
     "files": [
       "dist/**/*",
       "electron/**/*",
+      "config/**/*",
       "package.json",
       "public/**/*"
     ],
     "win": {
       "target": "nsis",
-      "icon": "public/icon.ico"
+      "icon": "public/icon.ico",
+      "artifactName": "${name}-Setup-${version}.${ext}"
     },
     "nsis": {
       "oneClick": false,
-      "allowToChangeInstallationDirectory": true
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "${name}-Setup-${version}.${ext}"
     },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "mustafaaliraqi898",
+        "repo": "SchoolGrades-Updates",
+        "releaseType": "draft"
+      }
+    ],
     "extraResources": [
       {
         "from": "resources/license-public-key.pem",

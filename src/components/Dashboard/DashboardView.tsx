@@ -1,4 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import {
+  EASE_OUT_EXPO,
+  SPRING_SNAPPY,
+  staggerContainerVariants,
+  staggerItemVariants,
+} from '../../motion/tokens';
+import { MotionAccordion } from '../../motion/primitives';
 import {
   AcademicYear,
   ActiveTab,
@@ -721,17 +729,26 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <motion.div
+          variants={staggerContainerVariants}
+          initial="hidden"
+          animate="visible"
+          className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
+        >
           {standardStatCards.map((card) => (
-            <button
+            <motion.button
               key={card.label}
               type="button"
+              variants={staggerItemVariants}
+              whileHover={{ y: -3 }}
+              whileTap={{ scale: 0.985 }}
+              transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
               onClick={() => onNavigate(card.action)}
-              className={`group flex h-full min-h-[120px] min-w-0 flex-col justify-between rounded-xl border p-3.5 text-right transition-all duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2785F5]/50 cursor-pointer ${card.surfaceTone}`}
+              className={`group flex h-full min-h-[120px] min-w-0 flex-col justify-between rounded-xl border p-3.5 text-right transition-[background-color,border-color,box-shadow] duration-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2785F5]/50 cursor-pointer ${card.surfaceTone}`}
             >
               <div className="flex w-full items-center justify-between gap-2">
                 <span className={`text-xs font-bold ${card.labelTone}`}>{card.label}</span>
-                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${card.iconTone}`}>
+                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-transform duration-150 group-hover:scale-110 ${card.iconTone}`}>
                   {card.icon}
                 </span>
               </div>
@@ -742,14 +759,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 {card.value.toLocaleString('en-US')}
               </div>
               <span className={`text-[11px] font-semibold ${card.detailTone}`}>{card.detail}</span>
-            </button>
+            </motion.button>
           ))}
 
           {/* 6th Card: Ministerial Summary (Blue palette matching reference card 3) */}
-          <button
+          <motion.button
             type="button"
+            variants={staggerItemVariants}
+            whileHover={{ y: -3 }}
+            whileTap={{ scale: 0.985 }}
+            transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
             onClick={() => onNavigate('ministerial_eligibility')}
-            className="group flex h-full min-h-[120px] min-w-0 flex-col justify-between rounded-xl border border-blue-200/90 bg-blue-50/75 hover:bg-blue-50 p-3.5 text-right transition-all duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2785F5]/50 dark:border-blue-500/30 dark:bg-blue-950/30 dark:hover:bg-blue-950/45 cursor-pointer"
+            className="group flex h-full min-h-[120px] min-w-0 flex-col justify-between rounded-xl border border-blue-200/90 bg-blue-50/75 hover:bg-blue-50 p-3.5 text-right transition-[background-color,border-color,box-shadow] duration-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2785F5]/50 dark:border-blue-500/30 dark:bg-blue-950/30 dark:hover:bg-blue-950/45 cursor-pointer"
           >
             <div className="flex w-full items-center justify-between gap-2">
               <span className="text-xs font-bold text-blue-800/80 dark:text-blue-300/90">
@@ -803,8 +824,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 ? `${ministerialSummary.totalFinalStudents.toLocaleString('en-US')} طالب في الصفوف المنتهية`
                 : 'تصنيف الصفوف المنتهية'}
             </span>
-          </button>
-        </div>
+          </motion.button>
+        </motion.div>
       </section>
 
       {/* Row 2: Two-column Analytics (Right: Academic Performance Summary · Left: Term Comparison Chart) */}
@@ -1076,48 +1097,99 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
-            <button
+            <motion.button
               type="button"
               onClick={expandAll}
-              className="rounded-lg border border-[#DCE3ED] bg-[#EDF1F7] px-2.5 py-1.5 text-[10px] font-bold text-[#1E293B] hover:border-[#2785F5] dark:border-[#2D3B4D] dark:bg-[#26364B] dark:text-[#E2E8F0] cursor-pointer"
+              whileTap={{ scale: 0.96 }}
+              className="rounded-lg border border-[#DCE3ED] bg-[#EDF1F7] px-2.5 py-1.5 text-[10px] font-bold text-[#1E293B] hover:border-[#2785F5] dark:border-[#2D3B4D] dark:bg-[#26364B] dark:text-[#E2E8F0] transition-colors cursor-pointer"
             >
               توسيع الكل
-            </button>
-            <button
+            </motion.button>
+            <motion.button
               type="button"
               onClick={collapseAll}
-              className="rounded-lg border border-[#DCE3ED] bg-[#EDF1F7] px-2.5 py-1.5 text-[10px] font-bold text-[#1E293B] hover:border-[#2785F5] dark:border-[#2D3B4D] dark:bg-[#26364B] dark:text-[#E2E8F0] cursor-pointer"
+              whileTap={{ scale: 0.96 }}
+              className="rounded-lg border border-[#DCE3ED] bg-[#EDF1F7] px-2.5 py-1.5 text-[10px] font-bold text-[#1E293B] hover:border-[#2785F5] dark:border-[#2D3B4D] dark:bg-[#26364B] dark:text-[#E2E8F0] transition-colors cursor-pointer"
             >
               طي الكل
-            </button>
+            </motion.button>
           </div>
         </div>
 
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
-          {(Object.keys(STAGE_LABELS) as GradeStage[]).map((stage) => (
-            <button
-              key={stage}
-              type="button"
-              onClick={() => setSelectedStage(stage)}
-              className={`rounded-lg px-3 py-1.5 text-[10px] font-bold transition-colors cursor-pointer ${
-                selectedStage === stage
-                  ? 'bg-[#3156C9] text-white shadow-sm'
-                  : 'bg-[#EDF1F7] text-[#64748B] hover:text-[#1E293B] border border-[#DCE3ED] dark:bg-[#26364B] dark:text-[#A8B5C7] dark:hover:text-[#E2E8F0] dark:border-[#2D3B4D]'
-              }`}
-            >
-              {STAGE_LABELS[stage]}
-            </button>
-          ))}
+          {(Object.keys(STAGE_LABELS) as GradeStage[]).map((stage) => {
+            const isSelected = selectedStage === stage;
+            return (
+              <motion.button
+                key={stage}
+                type="button"
+                onClick={() => setSelectedStage(stage)}
+                whileTap={{ scale: 0.96 }}
+                className={`relative rounded-lg px-3 py-1.5 text-[10px] font-bold transition-colors cursor-pointer ${
+                  isSelected
+                    ? 'text-white'
+                    : 'bg-[#EDF1F7] text-[#64748B] hover:text-[#1E293B] border border-[#DCE3ED] dark:bg-[#26364B] dark:text-[#A8B5C7] dark:hover:text-[#E2E8F0] dark:border-[#2D3B4D]'
+                }`}
+              >
+                {isSelected && (
+                  <motion.span
+                    layoutId="dashboard-stage-pill"
+                    transition={SPRING_SNAPPY}
+                    className="absolute inset-0 rounded-lg bg-[#3156C9] shadow-sm pointer-events-none"
+                  />
+                )}
+                <span className="relative z-10">{STAGE_LABELS[stage]}</span>
+              </motion.button>
+            );
+          })}
           </div>
           <div className="inline-flex rounded-xl border border-[#DCE3ED] bg-[#F4F6FA] p-1 dark:border-[#2D3B4D] dark:bg-[#16202D]">
-            <button type="button" onClick={() => setCompletionView('classes')} className={`rounded-lg px-3 py-1.5 text-[10px] font-bold transition-colors ${completionView === 'classes' ? 'bg-[#3156C9] text-white shadow-sm' : 'text-[#64748B] dark:text-[#A8B5C7]'}`}>حسب الصفوف</button>
-            <button type="button" onClick={() => setCompletionView('teachers')} className={`rounded-lg px-3 py-1.5 text-[10px] font-bold transition-colors ${completionView === 'teachers' ? 'bg-[#3156C9] text-white shadow-sm' : 'text-[#64748B] dark:text-[#A8B5C7]'}`}>حسب المدرسين</button>
+            <button
+              type="button"
+              onClick={() => setCompletionView('classes')}
+              className={`relative rounded-lg px-3 py-1.5 text-[10px] font-bold transition-colors cursor-pointer ${
+                completionView === 'classes' ? 'text-white' : 'text-[#64748B] dark:text-[#A8B5C7]'
+              }`}
+            >
+              {completionView === 'classes' && (
+                <motion.span
+                  layoutId="dashboard-completion-view-pill"
+                  transition={SPRING_SNAPPY}
+                  className="absolute inset-0 rounded-lg bg-[#3156C9] shadow-sm pointer-events-none"
+                />
+              )}
+              <span className="relative z-10">حسب الصفوف</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setCompletionView('teachers')}
+              className={`relative rounded-lg px-3 py-1.5 text-[10px] font-bold transition-colors cursor-pointer ${
+                completionView === 'teachers' ? 'text-white' : 'text-[#64748B] dark:text-[#A8B5C7]'
+              }`}
+            >
+              {completionView === 'teachers' && (
+                <motion.span
+                  layoutId="dashboard-completion-view-pill"
+                  transition={SPRING_SNAPPY}
+                  className="absolute inset-0 rounded-lg bg-[#3156C9] shadow-sm pointer-events-none"
+                />
+              )}
+              <span className="relative z-10">حسب المدرسين</span>
+            </button>
           </div>
         </div>
 
+        <AnimatePresence mode="wait" initial={false}>
         {completionView === 'teachers' ? (
-          <div className="space-y-3">
+          <motion.div
+            key="completion-teachers"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
+            className="space-y-3"
+          >
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               <div className="rounded-xl border border-[#CFECE0] bg-[#EDF9F3] p-3 dark:border-[#23473F] dark:bg-[#152B26]"><div className="text-[10px] font-bold text-[#2E6E58] dark:text-[#94CEB6]">نسبة الإنجاز</div><div className="mt-1 text-2xl font-black text-[#0A6245] dark:text-[#DCFAEE]">{teacherCompletionSummary.expected ? Math.round(teacherCompletionSummary.entered / teacherCompletionSummary.expected * 100) : 0}%</div></div>
               <div className="rounded-xl border border-[#D6E5FC] bg-[#EEF5FF] p-3 dark:border-[#273E5C] dark:bg-[#19283D]"><div className="text-[10px] font-bold text-[#476496] dark:text-[#9CB7E0]">مدرسون مكتملون</div><div className="mt-1 text-2xl font-black text-[#1A4196] dark:text-[#DCEAFF]">{teacherCompletionSummary.completed}</div></div>
@@ -1131,26 +1203,45 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   const expanded = expandedTeacherIds.has(item.teacher.id);
                   const complete = item.expected > 0 && item.missing === 0;
                   return (
-                    <div key={item.teacher.id} className="overflow-hidden rounded-2xl border border-[#DCE3ED] bg-white dark:border-[#2D3B4D] dark:bg-[#1D2B3D]">
-                      <button type="button" onClick={() => toggleTeacher(item.teacher.id)} aria-expanded={expanded} className="w-full p-3 text-right transition-colors hover:bg-[#F4F6FA] dark:hover:bg-[#26364B]">
+                    <div key={item.teacher.id} className="overflow-hidden rounded-2xl border border-[#DCE3ED] bg-white dark:border-[#2D3B4D] dark:bg-[#1D2B3D] transition-shadow hover:shadow-sm">
+                      <button type="button" onClick={() => toggleTeacher(item.teacher.id)} aria-expanded={expanded} className="w-full p-3 text-right transition-colors hover:bg-[#F4F6FA] dark:hover:bg-[#26364B] cursor-pointer">
                         <div className="flex items-center justify-between gap-2"><div className="min-w-0"><div className="truncate text-xs font-black text-[#1E293B] dark:text-[#E2E8F0]">{item.teacher.fullName || item.teacher.username}</div><div className="mt-1 text-[10px] text-[#64748B] dark:text-[#A8B5C7]">{item.details.length} تكليف · {item.expected} طالب ضمن التكليفات</div></div><span className={`rounded-lg px-2 py-1 text-[9px] font-bold ${complete ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/10 text-amber-700 dark:text-amber-300'}`}>{complete ? 'مكتمل' : `${item.missing} درجة ناقصة`}</span></div>
                         <div className="mt-3 flex items-center justify-between text-[10px]"><span className="font-black tabular-nums text-[#3156C9] dark:text-[#93C5FD]">{item.percent}%</span><span className="text-[#64748B] dark:text-[#A8B5C7]">{item.entered} / {item.expected} درجة مدخلة</span></div>
-                        <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[#E2E8F0] dark:bg-[#111C2A]"><div className={`h-full rounded-full ${complete ? 'bg-[#10B981]' : 'bg-[#D69B42]'}`} style={{width: `${item.percent}%`}} /></div>
+                        <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[#E2E8F0] dark:bg-[#111C2A]"><div className={`h-full rounded-full transition-[width] duration-300 ${complete ? 'bg-[#10B981]' : 'bg-[#D69B42]'}`} style={{width: `${item.percent}%`}} /></div>
                       </button>
-                      {expanded && <div className="space-y-2 border-t border-[#DCE3ED] p-3 dark:border-[#2D3B4D]">{item.details.map((detail) => <div key={detail.assignment.id} className="rounded-xl border border-[#E2E8F0] p-3 dark:border-[#2B3B4E]"><div className="flex items-center justify-between gap-2"><div className="text-xs font-bold text-[#1E293B] dark:text-[#E2E8F0]">{detail.className} · {detail.subjectName} · شعبة {detail.sectionName}</div><div className="text-[10px] font-black tabular-nums text-[#3156C9] dark:text-[#93C5FD]">{detail.percent}%</div></div><div className="mt-1 text-[10px] text-[#64748B] dark:text-[#A8B5C7]">{detail.enteredCount} من {detail.studentsCount} طالب</div>{detail.missingStudents.length > 0 && <div className="mt-2 rounded-lg bg-rose-50 p-2 dark:bg-rose-950/20"><div className="mb-1 text-[10px] font-bold text-rose-700 dark:text-rose-300">الطلاب الذين لم تُدخل درجاتهم:</div><div className="flex flex-wrap gap-1">{detail.missingStudents.map((student) => <span key={student.id} className="rounded-md bg-white px-2 py-1 text-[10px] text-rose-700 dark:bg-[#291A22] dark:text-rose-200">{student.name}</span>)}</div></div>}</div>)}</div>}
+                      <AnimatePresence initial={false}>
+                        {expanded && (
+                          <MotionAccordion key="teacher-expanded-details">
+                            <div className="space-y-2 border-t border-[#DCE3ED] p-3 dark:border-[#2D3B4D]">{item.details.map((detail) => <div key={detail.assignment.id} className="rounded-xl border border-[#E2E8F0] p-3 dark:border-[#2B3B4E]"><div className="flex items-center justify-between gap-2"><div className="text-xs font-bold text-[#1E293B] dark:text-[#E2E8F0]">{detail.className} · {detail.subjectName} · شعبة {detail.sectionName}</div><div className="text-[10px] font-black tabular-nums text-[#3156C9] dark:text-[#93C5FD]">{detail.percent}%</div></div><div className="mt-1 text-[10px] text-[#64748B] dark:text-[#A8B5C7]">{detail.enteredCount} من {detail.studentsCount} طالب</div>{detail.missingStudents.length > 0 && <div className="mt-2 rounded-lg bg-rose-50 p-2 dark:bg-rose-950/20"><div className="mb-1 text-[10px] font-bold text-rose-700 dark:text-rose-300">الطلاب الذين لم تُدخل درجاتهم:</div><div className="flex flex-wrap gap-1">{detail.missingStudents.map((student) => <span key={student.id} className="rounded-md bg-white px-2 py-1 text-[10px] text-rose-700 dark:bg-[#291A22] dark:text-rose-200">{student.name}</span>)}</div></div>}</div>)}</div>
+                          </MotionAccordion>
+                        )}
+                      </AnimatePresence>
                     </div>
                   );
                 })}
               </div>
             )}
             <p className="text-[10px] text-[#64748B] dark:text-[#A8B5C7]">يُحتسب الإنجاز من خانة الدرجة المحددة أعلاه فقط، والدرجة صفر تُعد مدخلة.</p>
-          </div>
+          </motion.div>
         ) : hierarchyStats.classes.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-[#DCE3ED] py-12 text-center text-xs text-[#64748B] dark:border-[#2D3B4D] dark:text-[#A8B5C7]">
+          <motion.div
+            key="completion-classes-empty"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="rounded-xl border border-dashed border-[#DCE3ED] py-12 text-center text-xs text-[#64748B] dark:border-[#2D3B4D] dark:text-[#A8B5C7]"
+          >
             لا توجد صفوف دراسية مسجلة في العام الدراسي المحدد.
-          </div>
+          </motion.div>
         ) : (
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+          <motion.div
+            key="completion-classes-grid"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
+            className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3"
+          >
             {hierarchyStats.classes.map((classItem) => {
               const isExpanded = expandedClassIds.has(classItem.schoolClass.id);
               const classTheme = classThemesMap.get(classItem.schoolClass.id) ?? CLASS_CARD_THEMES[0];
@@ -1166,7 +1257,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               return (
                 <div
                   key={classItem.schoolClass.id}
-                  className={`relative overflow-hidden rounded-2xl border shadow-sm transition-all app-card-surface ${classTheme.cardSurface} ${
+                  className={`relative overflow-hidden rounded-2xl border shadow-sm transition-[border-color,box-shadow] duration-200 hover:shadow-md app-card-surface ${classTheme.cardSurface} ${
                     isExpanded ? 'md:col-span-2 xl:col-span-3' : ''
                   }`}
                 >
@@ -1199,11 +1290,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         <span className={`rounded-lg px-2.5 py-1 text-[9px] font-bold ${statusTone}`}>
                           {classItem.status}
                         </span>
-                        {isExpanded ? (
-                          <ChevronUp className="h-4 w-4 text-[#3156C9] dark:text-[#60A5FA]" />
-                        ) : (
-                          <ChevronDown className="h-4 w-4 text-[#64748B] dark:text-[#8493A8]" />
-                        )}
+                        <motion.span
+                          animate={{ rotate: isExpanded ? 180 : 0 }}
+                          transition={{ duration: 0.18, ease: EASE_OUT_EXPO }}
+                          className="inline-flex items-center justify-center"
+                        >
+                          <ChevronDown
+                            className={`h-4 w-4 ${
+                              isExpanded
+                                ? 'text-[#3156C9] dark:text-[#60A5FA]'
+                                : 'text-[#64748B] dark:text-[#8493A8]'
+                            }`}
+                          />
+                        </motion.span>
                       </div>
                     </div>
 
@@ -1273,8 +1372,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     </div>
                   </button>
 
+                  <AnimatePresence initial={false}>
                   {isExpanded && (
-                    <div className={`relative z-10 border-t p-3 ${classTheme.expandedSurface}`}>
+                    <MotionAccordion key={`class-acc-${classItem.schoolClass.id}`} className={`relative z-10 border-t ${classTheme.expandedSurface}`}>
+                    <div className="p-3">
                       {classItem.sections.length === 0 ? (
                         <p className="py-4 text-center text-xs text-[#64748B] dark:text-[#A8B5C7]">
                           لا توجد شعب مسجلة لهذا الصف.
@@ -1307,7 +1408,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                                   className="relative z-10 flex w-full items-center gap-2.5 p-3 text-right transition-colors hover:bg-[#EDF1F7]/80 dark:hover:bg-[#26364B]/80 cursor-pointer"
                                 >
                                   <span
-                                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-black ${
+                                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-black transition-colors ${
                                       sectionExpanded
                                         ? 'bg-[#3156C9] text-white'
                                         : 'bg-[#EDF1F7] text-[#1E293B] dark:bg-[#26364B] dark:text-[#E2E8F0]'
@@ -1328,15 +1429,25 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                                   <span className={`text-xs font-black font-mono tabular-nums ${sectionTone}`}>
                                     {sectionItem.percent}%
                                   </span>
-                                  {sectionExpanded ? (
-                                    <ChevronUp className="h-4 w-4 text-[#3156C9] dark:text-[#60A5FA]" />
-                                  ) : (
-                                    <ChevronDown className="h-4 w-4 text-[#64748B] dark:text-[#8493A8]" />
-                                  )}
+                                  <motion.span
+                                    animate={{ rotate: sectionExpanded ? 180 : 0 }}
+                                    transition={{ duration: 0.18, ease: EASE_OUT_EXPO }}
+                                    className="inline-flex items-center justify-center"
+                                  >
+                                    <ChevronDown
+                                      className={`h-4 w-4 ${
+                                        sectionExpanded
+                                          ? 'text-[#3156C9] dark:text-[#60A5FA]'
+                                          : 'text-[#64748B] dark:text-[#8493A8]'
+                                      }`}
+                                    />
+                                  </motion.span>
                                 </button>
 
+                                <AnimatePresence initial={false}>
                                 {sectionExpanded && (
-                                  <div className="relative z-10 border-t border-[#DCE3ED] bg-white/60 p-3 dark:border-[#2D3B4D] dark:bg-[#172333]/50">
+                                  <MotionAccordion key={`sec-acc-${sectionKey}`} className="relative z-10 border-t border-[#DCE3ED] bg-white/60 dark:border-[#2D3B4D] dark:bg-[#172333]/50">
+                                  <div className="p-3">
                                     {sectionItem.subjects.length === 0 ? (
                                       <p className="p-4 text-center text-[10px] text-[#64748B] dark:text-[#A8B5C7]">
                                         لا توجد مواد مضافة لهذا الصف.
@@ -1344,12 +1455,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                                     ) : (
                                       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                                         {sectionItem.subjects.map((subjectItem) => (
-                                          <button
+                                          <motion.button
                                             key={subjectItem.subject.id}
                                             type="button"
+                                            whileHover={{ y: -2 }}
+                                            whileTap={{ scale: 0.98 }}
+                                            transition={{ duration: 0.14, ease: EASE_OUT_EXPO }}
                                             onClick={() => onNavigate('grade_entry')}
                                             title="الانتقال إلى شاشة رصد الدرجات"
-                                            className="group rounded-xl border border-[#E2E8F0] bg-[#FAFBFD] p-3 text-right shadow-[0_1px_4px_rgba(15,23,42,0.03)] transition-all hover:-translate-y-0.5 hover:border-[#B6CCF0] hover:shadow-[0_3px_10px_rgba(15,23,42,0.06)] dark:border-[#2B3B4E] dark:bg-[#1D2B3D] dark:shadow-none dark:hover:border-[#4D76B8] cursor-pointer"
+                                            className="group rounded-xl border border-[#E2E8F0] bg-[#FAFBFD] p-3 text-right shadow-[0_1px_4px_rgba(15,23,42,0.03)] transition-[border-color,box-shadow] hover:border-[#B6CCF0] hover:shadow-[0_3px_10px_rgba(15,23,42,0.06)] dark:border-[#2B3B4E] dark:bg-[#1D2B3D] dark:shadow-none dark:hover:border-[#4D76B8] cursor-pointer"
                                           >
                                             <span className="relative z-10 flex items-center justify-between gap-2">
                                               <span className="min-w-0 text-xs font-black text-[#1E293B] dark:text-[#E2E8F0]">
@@ -1384,7 +1498,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                                             </span>
                                             <span className="relative z-10 mt-1.5 block h-2 overflow-hidden rounded-full bg-[#DCE3ED] dark:bg-[#111C2A]">
                                               <span
-                                                className={`block h-full rounded-full transition-all ${
+                                                className={`block h-full rounded-full transition-[width] duration-300 ${
                                                   subjectItem.isComplete
                                                     ? 'bg-[#10B981]'
                                                     : subjectItem.enteredCount > 0
@@ -1401,31 +1515,37 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                                                 طالب
                                               </span>
                                             </span>
-                                          </button>
+                                          </motion.button>
                                         ))}
                                       </div>
                                     )}
-                                    <button
+                                    <motion.button
                                       type="button"
+                                      whileTap={{ scale: 0.985 }}
                                       onClick={() => onNavigate('grade_entry')}
-                                      className="flex w-full items-center justify-center gap-1.5 border-t border-[#DCE3ED] px-3 py-2 text-[10px] font-bold text-[#3156C9] transition-colors hover:bg-[#3156C9]/8 dark:border-[#2D3B4D] dark:text-[#60A5FA] dark:hover:bg-[#2785F5]/12 cursor-pointer"
+                                      className="flex w-full items-center justify-center gap-1.5 border-t border-[#DCE3ED] px-3 py-2 mt-2 text-[10px] font-bold text-[#3156C9] transition-colors hover:bg-[#3156C9]/8 dark:border-[#2D3B4D] dark:text-[#60A5FA] dark:hover:bg-[#2785F5]/12 cursor-pointer"
                                     >
                                       رصد درجات الشعبة <ArrowLeft className="h-3 w-3" />
-                                    </button>
+                                    </motion.button>
                                   </div>
+                                  </MotionAccordion>
                                 )}
+                                </AnimatePresence>
                               </div>
                             );
                           })}
                         </div>
                       )}
                     </div>
+                    </MotionAccordion>
                   )}
+                  </AnimatePresence>
                 </div>
               );
             })}
-          </div>
+          </motion.div>
         )}
+        </AnimatePresence>
       </section>
     </div>
   );

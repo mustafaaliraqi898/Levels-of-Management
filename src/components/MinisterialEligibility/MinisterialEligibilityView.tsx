@@ -31,6 +31,7 @@ import {
   ChevronDown,
   Eye,
 } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
 
 interface MinisterialEligibilityViewProps {
   academicYears: AcademicYear[];
@@ -664,8 +665,10 @@ export const MinisterialEligibilityView: React.FC<MinisterialEligibilityViewProp
           )}
 
           {/* Student Detail Modal */}
+          <AnimatePresence>
           {selectedStudentForDetail && activeClass && (
             <StudentEligibilityDetailModal
+              key={selectedStudentForDetail.id}
               isOpen={true}
               onClose={() => setSelectedStudentForDetail(null)}
               student={selectedStudentForDetail}
@@ -680,6 +683,7 @@ export const MinisterialEligibilityView: React.FC<MinisterialEligibilityViewProp
               onRevokeAssistance={onRevokeAssistance}
             />
           )}
+          </AnimatePresence>
         </>
       )}
     </div>

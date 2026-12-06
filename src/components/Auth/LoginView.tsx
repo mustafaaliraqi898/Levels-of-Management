@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { authService } from '../../services/auth';
 import { AuthSession } from '../../types';
+import { EASE_OUT_EXPO } from '../../motion/tokens';
+import { MotionButton, MotionModal } from '../../motion/primitives';
 import {
   GraduationCap,
   Lock,
@@ -89,8 +92,13 @@ export const LoginView: React.FC<LoginViewProps> = ({
       </div>
 
       {/* Center Card */}
-      <div className="w-full max-w-md my-auto">
-        <div className="rounded-2xl border border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] p-6 sm:p-8 shadow-xl shadow-slate-200/60 dark:shadow-black/40 transition-all duration-200">
+      <motion.div
+        initial={{ opacity: 0, y: 12, scale: 0.985 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.26, ease: EASE_OUT_EXPO }}
+        className="w-full max-w-md my-auto"
+      >
+        <div className="rounded-2xl border border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] p-6 sm:p-8 shadow-xl shadow-slate-200/60 dark:shadow-black/40 transition-colors duration-200">
           {/* Header */}
           <div className="text-center mb-7">
             <div className="inline-flex p-3.5 rounded-2xl bg-[#3156C9]/10 dark:bg-[#60A5FA]/15 border border-[#3156C9]/25 dark:border-[#60A5FA]/30 mb-3 text-[#3156C9] dark:text-[#60A5FA]">
@@ -183,10 +191,10 @@ export const LoginView: React.FC<LoginViewProps> = ({
             </div>
 
             {/* Submit Button */}
-            <button
+            <MotionButton
               type="submit"
               disabled={isLoading}
-              className="mt-1 w-full h-11 rounded-[10px] bg-[#3156C9] hover:bg-[#2749B0] dark:hover:bg-[#3979E6] text-white font-black text-sm flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer disabled:opacity-50"
+              className="mt-1 w-full h-11 rounded-[10px] bg-[#3156C9] hover:bg-[#2749B0] dark:hover:bg-[#3979E6] text-white font-black text-sm flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer disabled:opacity-50"
             >
               {isLoading ? (
                 <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -196,7 +204,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                   <span>تسجيل الدخول</span>
                 </>
               )}
-            </button>
+            </MotionButton>
           </form>
 
           <div className="mt-8 text-center">
@@ -205,16 +213,21 @@ export const LoginView: React.FC<LoginViewProps> = ({
             </p>
           </div>
         </div>
-      </div>
+      </motion.div>
 
       {/* Password Recovery Modal */}
+      <AnimatePresence>
       {isRecoveryOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#111C2A]/75 backdrop-blur-sm" dir="rtl">
-          <div className="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl p-6 sm:p-7 shadow-2xl text-[#1E293B] dark:text-[#E2E8F0] relative">
+        <MotionModal
+          key="login-recovery-modal"
+          backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#111C2A]/75 backdrop-blur-sm"
+          panelClassName="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl p-6 sm:p-7 shadow-2xl text-[#1E293B] dark:text-[#E2E8F0] relative"
+          onBackdropClick={() => setIsRecoveryOpen(false)}
+        >
             <button
               type="button"
               onClick={() => setIsRecoveryOpen(false)}
-              className="absolute top-5 left-5 p-1.5 rounded-xl bg-[#EDF1F7] dark:bg-[#26364B] hover:border-[#2785F5] border border-[#DCE3ED] dark:border-[#2D3B4D] text-[#64748B] dark:text-[#A8B5C7] hover:text-[#1E293B] dark:hover:text-[#E2E8F0] cursor-pointer"
+              className="absolute top-5 left-5 p-1.5 rounded-xl bg-[#EDF1F7] dark:bg-[#26364B] hover:border-[#2785F5] border border-[#DCE3ED] dark:border-[#2D3B4D] text-[#64748B] dark:text-[#A8B5C7] hover:text-[#1E293B] dark:hover:text-[#E2E8F0] cursor-pointer transition-colors"
             >
               ✕
             </button>
@@ -402,9 +415,9 @@ export const LoginView: React.FC<LoginViewProps> = ({
                 </button>
               </div>
             )}
-          </div>
-        </div>
+        </MotionModal>
       )}
+      </AnimatePresence>
 
       {/* Footer */}
       <footer className="w-full max-w-5xl text-center py-3">

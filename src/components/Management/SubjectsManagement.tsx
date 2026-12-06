@@ -19,6 +19,8 @@ import {
   ArrowLeft,
   X,
 } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
+import { MotionButton, MotionModal } from '../../motion/primitives';
 
 interface SubjectsManagementProps {
   subjects: Subject[];
@@ -568,10 +570,15 @@ export const SubjectsManagement: React.FC<SubjectsManagementProps> = ({
         </section>
       )}
 
+      <AnimatePresence>
       {/* Edit Subject Modal */}
       {editingSubject && (
-        <div className="fixed inset-0 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] p-6 max-w-md w-full max-h-[92dvh] overflow-y-auto shadow-2xl animate-scale-up text-[#1E293B] dark:text-[#E2E8F0]">
+        <MotionModal
+          key="edit-subject-modal"
+          backdropClassName="fixed inset-0 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 z-50"
+          panelClassName="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] p-6 max-w-md w-full max-h-[92dvh] overflow-y-auto shadow-2xl text-[#1E293B] dark:text-[#E2E8F0]"
+          onBackdropClick={() => setEditingSubject(null)}
+        >
             <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
               <h3 className="font-bold text-base text-[#1E293B] dark:text-[#E2E8F0] flex items-center gap-2">
                 <Edit3 className="w-5 h-5 text-[#3156C9] dark:text-[#60A5FA]" />
@@ -625,29 +632,32 @@ export const SubjectsManagement: React.FC<SubjectsManagementProps> = ({
               </div>
 
               <div className="flex items-center justify-end gap-2.5 mt-2 pt-3 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
-                <button
+                <MotionButton
                   type="button"
                   onClick={() => setEditingSubject(null)}
                   className="px-4 py-2 rounded-[8px] text-xs font-bold bg-[#EDF1F7] dark:bg-[#26364B] text-[#475569] dark:text-[#A8B5C7] hover:bg-[#DCE3ED]/70 dark:hover:bg-[#2D3B4D] cursor-pointer transition-colors disabled:cursor-not-allowed"
                 >
                   إلغاء
-                </button>
-                <button
+                </MotionButton>
+                <MotionButton
                   type="submit"
                   className="px-4 py-2 rounded-[8px] text-xs font-bold bg-[#3156C9] hover:bg-[#2749B0] dark:hover:bg-[#3979E6] text-white cursor-pointer shadow-xs transition-colors disabled:cursor-not-allowed"
                 >
                   حفظ التعديلات
-                </button>
+                </MotionButton>
               </div>
             </form>
-          </div>
-        </div>
+        </MotionModal>
       )}
 
       {/* Delete Subject Confirmation Modal */}
       {deletingSubject && (
-        <div className="fixed inset-0 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] p-6 max-w-md w-full max-h-[92dvh] overflow-y-auto shadow-2xl animate-scale-up text-[#1E293B] dark:text-[#E2E8F0]">
+        <MotionModal
+          key="delete-subject-modal"
+          backdropClassName="fixed inset-0 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 z-50"
+          panelClassName="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] p-6 max-w-md w-full max-h-[92dvh] overflow-y-auto shadow-2xl text-[#1E293B] dark:text-[#E2E8F0]"
+          onBackdropClick={() => setDeletingSubject(null)}
+        >
             <div className="flex items-center gap-3 mb-4">
               <div className="w-10 h-10 rounded-full bg-[#E35D6A]/10 dark:bg-[#E35D6A]/15 border border-[#E35D6A]/30 text-[#C83D4B] dark:text-[#E35D6A] flex items-center justify-center shrink-0">
                 <AlertTriangle className="w-5 h-5" />
@@ -665,24 +675,24 @@ export const SubjectsManagement: React.FC<SubjectsManagementProps> = ({
             </p>
 
             <div className="flex items-center justify-end gap-2.5">
-              <button
+              <MotionButton
                 type="button"
                 onClick={() => setDeletingSubject(null)}
                 className="px-4 py-2 rounded-[8px] text-xs font-bold bg-[#EDF1F7] dark:bg-[#26364B] text-[#475569] dark:text-[#A8B5C7] hover:bg-[#DCE3ED]/70 dark:hover:bg-[#2D3B4D] cursor-pointer transition-colors disabled:cursor-not-allowed"
               >
                 تراجع
-              </button>
-              <button
+              </MotionButton>
+              <MotionButton
                 type="button"
                 onClick={confirmDelete}
                 className="px-4 py-2 rounded-[8px] text-xs font-bold bg-[#C83D4B] hover:bg-[#B02E3C] text-white cursor-pointer shadow-xs transition-colors disabled:cursor-not-allowed"
               >
                 تأكيد الحذف
-              </button>
+              </MotionButton>
             </div>
-          </div>
-        </div>
+        </MotionModal>
       )}
+      </AnimatePresence>
     </div>
   );
 };

@@ -14,6 +14,8 @@ import {
   ShieldAlert,
   Info,
 } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
+import { MotionButton, MotionModal } from '../../motion/primitives';
 
 interface YearsManagementProps {
   years: AcademicYear[];
@@ -289,10 +291,15 @@ export const YearsManagement: React.FC<YearsManagementProps> = ({ years }) => {
         </div>
       </div>
 
+      <AnimatePresence>
       {/* MODAL 1: Edit Academic Year */}
       {editingYear && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] w-full max-w-md max-h-[92dvh] overflow-y-auto p-6 shadow-2xl flex flex-col gap-4 text-[#1E293B] dark:text-[#E2E8F0]">
+        <MotionModal
+          key="edit-year-modal"
+          backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs"
+          panelClassName="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] w-full max-w-md max-h-[92dvh] overflow-y-auto p-6 shadow-2xl flex flex-col gap-4 text-[#1E293B] dark:text-[#E2E8F0]"
+          onBackdropClick={() => setEditingYear(null)}
+        >
             <div className="flex items-center justify-between pb-3 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
               <div className="flex items-center gap-2.5">
                 <div className="p-2 rounded-[10px] bg-[#3156C9]/10 dark:bg-[#2785F5]/15 text-[#3156C9] dark:text-[#60A5FA] border border-[#3156C9]/25 dark:border-[#2785F5]/30">
@@ -346,30 +353,33 @@ export const YearsManagement: React.FC<YearsManagementProps> = ({ years }) => {
               </div>
 
               <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
-                <button
+                <MotionButton
                   type="button"
                   onClick={() => setEditingYear(null)}
                   className="px-4 py-2 text-xs font-bold rounded-[8px] bg-[#EDF1F7] dark:bg-[#26364B] text-[#475569] dark:text-[#A8B5C7] hover:bg-[#DCE3ED]/70 dark:hover:bg-[#2D3B4D] transition-colors cursor-pointer"
                 >
                   إلغاء
-                </button>
-                <button
+                </MotionButton>
+                <MotionButton
                   type="submit"
                   className="px-5 py-2 text-xs font-bold rounded-[8px] bg-[#3156C9] hover:bg-[#2749B0] dark:hover:bg-[#3979E6] text-white flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
                 >
                   <Check className="w-4 h-4" />
                   <span>حفظ التعديلات</span>
-                </button>
+                </MotionButton>
               </div>
             </form>
-          </div>
-        </div>
+        </MotionModal>
       )}
 
       {/* MODAL 2: Delete Academic Year */}
       {deletingYear && deletingYearDetails && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] w-full max-w-lg max-h-[92dvh] overflow-y-auto p-6 shadow-2xl flex flex-col gap-4 text-[#1E293B] dark:text-[#E2E8F0]">
+        <MotionModal
+          key="delete-year-modal"
+          backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs"
+          panelClassName="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] w-full max-w-lg max-h-[92dvh] overflow-y-auto p-6 shadow-2xl flex flex-col gap-4 text-[#1E293B] dark:text-[#E2E8F0]"
+          onBackdropClick={() => setDeletingYear(null)}
+        >
             <div className="flex items-center justify-between pb-3 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
               <div className="flex items-center gap-2.5">
                 <div
@@ -436,13 +446,13 @@ export const YearsManagement: React.FC<YearsManagementProps> = ({ years }) => {
                 )}
 
                 <div className="flex items-center justify-end pt-3 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
-                  <button
+                  <MotionButton
                     type="button"
                     onClick={() => setDeletingYear(null)}
                     className="px-4 py-2 text-xs font-bold rounded-[8px] bg-[#EDF1F7] dark:bg-[#26364B] hover:bg-[#DCE3ED]/70 dark:hover:bg-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] transition-colors cursor-pointer"
                   >
                     فهمت ذلك / إغلاق
-                  </button>
+                  </MotionButton>
                 </div>
               </div>
             )}
@@ -462,27 +472,27 @@ export const YearsManagement: React.FC<YearsManagementProps> = ({ years }) => {
                 </div>
 
                 <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
-                  <button
+                  <MotionButton
                     type="button"
                     onClick={() => setDeletingYear(null)}
                     className="px-4 py-2 text-xs font-bold rounded-[8px] bg-[#EDF1F7] dark:bg-[#26364B] text-[#475569] dark:text-[#A8B5C7] hover:bg-[#DCE3ED]/70 dark:hover:bg-[#2D3B4D] transition-colors cursor-pointer"
                   >
                     إلغاء
-                  </button>
-                  <button
+                  </MotionButton>
+                  <MotionButton
                     type="button"
                     onClick={handleConfirmDelete}
                     className="px-5 py-2 text-xs font-bold rounded-[8px] bg-[#C83D4B] hover:bg-[#B02E3C] text-white flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
                   >
                     <Trash2 className="w-4 h-4" />
                     <span>تأكيد الحذف</span>
-                  </button>
+                  </MotionButton>
                 </div>
               </div>
             )}
-          </div>
-        </div>
+        </MotionModal>
       )}
+      </AnimatePresence>
     </div>
   );
 };

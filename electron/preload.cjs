@@ -87,4 +87,21 @@ contextBridge.exposeInMainWorld('electronAPI', {
   system: {
     getInstalledFonts: (forceRefresh) => ipcRenderer.invoke('system:getInstalledFonts', forceRefresh),
   },
+  updater: {
+    getState: () => ipcRenderer.invoke('updater:getState'),
+    checkForUpdates: (options) => ipcRenderer.invoke('updater:checkForUpdates', options),
+    downloadUpdate: () => ipcRenderer.invoke('updater:downloadUpdate'),
+    deferUpdate: () => ipcRenderer.invoke('updater:deferUpdate'),
+    installUpdate: (options) => ipcRenderer.invoke('updater:installUpdate', options),
+    setChannel: (channel, betaFeedUrl) => ipcRenderer.invoke('updater:setChannel', channel, betaFeedUrl),
+    setUnsavedEdits: (hasUnsaved) => ipcRenderer.invoke('updater:setUnsavedEdits', hasUnsaved),
+    clearRecoveryBanner: () => ipcRenderer.invoke('updater:clearRecoveryBanner'),
+    getHistory: () => ipcRenderer.invoke('updater:getHistory'),
+    rollbackDatabaseBackup: (backupPath) => ipcRenderer.invoke('updater:rollbackDatabaseBackup', backupPath),
+    onStatusChanged: (callback) => {
+      const listener = (_event, state) => callback(state);
+      ipcRenderer.on('updater:status-changed', listener);
+      return () => ipcRenderer.removeListener('updater:status-changed', listener);
+    },
+  },
 });

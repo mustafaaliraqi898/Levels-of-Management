@@ -19,6 +19,8 @@ import {
   Tag,
   Layers,
 } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
+import { MotionButton, MotionModal } from '../../motion/primitives';
 
 interface ActivityLogDetailModalProps {
   log: SystemActivityLog | null;
@@ -154,63 +156,58 @@ export const ActivityLogDetailModal: React.FC<ActivityLogDetailModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [log, onClose]);
 
-  if (!log) return null;
+  let modalNode: React.ReactNode = null;
+  if (log) {
+    const style = ACTION_BADGE_STYLES[log.actionType] || ACTION_BADGE_STYLES.update;
+    const ActionIcon = style.Icon;
+    const { dateText, timeText } = formatExactArabicDateTime(log.timestamp);
 
-  const style = ACTION_BADGE_STYLES[log.actionType] || ACTION_BADGE_STYLES.update;
-  const ActionIcon = style.Icon;
-  const { dateText, timeText } = formatExactArabicDateTime(log.timestamp);
+    // Collect all stored metadata fields without losing any key stored in the DB
+    const metadataItems: Array<{ label: string; value: string | number }> = [];
+    const addedKeys = new Set<string>();
 
-  // Collect all stored metadata fields without losing any key stored in the DB
-  const metadataItems: Array<{ label: string; value: string | number }> = [];
-  const addedKeys = new Set<string>();
-
-  if (log.metadata) {
-    const orderedKeys = [
-      'studentName',
-      'subjectName',
-      'gradeFieldLabel',
-      'className',
-      'sectionName',
-      'academicYearName',
-      'count',
-      'batchCount',
-    ];
-    for (const key of orderedKeys) {
-      const val = (log.metadata as Record<string, unknown>)[key];
-      if (val !== undefined && val !== null && val !== '') {
-        if ((key === 'batchCount' && addedKeys.has('count')) || (key === 'count' && addedKeys.has('batchCount'))) {
-          continue;
+    if (log.metadata) {
+      const orderedKeys = [
+        'studentName',
+        'subjectName',
+        'gradeFieldLabel',
+        'className',
+        'sectionName',
+        'academicYearName',
+        'count',
+        'batchCount',
+      ];
+      for (const key of orderedKeys) {
+        const val = (log.metadata as Record<string, unknown>)[key];
+        if (val !== undefined && val !== null && val !== '') {
+          if ((key === 'batchCount' && addedKeys.has('count')) || (key === 'count' && addedKeys.has('batchCount'))) {
+            continue;
+          }
+          addedKeys.add(key);
+          metadataItems.push({
+            label: KNOWN_METADATA_LABELS[key] || key,
+            value: typeof val === 'object' ? JSON.stringify(val) : (val as string | number),
+          });
         }
-        addedKeys.add(key);
-        metadataItems.push({
-          label: KNOWN_METADATA_LABELS[key] || key,
-          value: typeof val === 'object' ? JSON.stringify(val) : (val as string | number),
-        });
+      }
+      for (const [key, val] of Object.entries(log.metadata)) {
+        if (addedKeys.has(key)) continue;
+        if (val !== undefined && val !== null && val !== '') {
+          metadataItems.push({
+            label: KNOWN_METADATA_LABELS[key] || key,
+            value: typeof val === 'object' ? JSON.stringify(val) : String(val),
+          });
+        }
       }
     }
-    for (const [key, val] of Object.entries(log.metadata)) {
-      if (addedKeys.has(key)) continue;
-      if (val !== undefined && val !== null && val !== '') {
-        metadataItems.push({
-          label: KNOWN_METADATA_LABELS[key] || key,
-          value: typeof val === 'object' ? JSON.stringify(val) : String(val),
-        });
-      }
-    }
-  }
 
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 dark:bg-[#0B121C]/75 backdrop-blur-xs p-3 sm:p-5"
-      dir="rtl"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="activity-detail-title"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-3xl max-h-[92dvh] flex flex-col rounded-2xl border border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] shadow-2xl overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
+    modalNode = (
+      <MotionModal
+        key={log.id}
+        backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 dark:bg-[#0B121C]/75 backdrop-blur-xs p-3 sm:p-5"
+        panelClassName="w-full max-w-3xl max-h-[92dvh] flex flex-col rounded-2xl border border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] shadow-2xl overflow-hidden"
+        onBackdropClick={onClose}
+        ariaLabelledBy="activity-detail-title"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#F8FAFC] dark:bg-[#182332]">
@@ -441,15 +438,17 @@ export const ActivityLogDetailModal: React.FC<ActivityLogDetailModalProps> = ({
             <Lock className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
             هذا السجل محفوظ بشكل دائم ومؤمّن ولا يمكن تعديله أو حذفه.
           </span>
-          <button
+          <MotionButton
             type="button"
             onClick={onClose}
             className="px-4 py-2 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] text-white text-xs font-bold transition-colors cursor-pointer"
           >
             إغلاق
-          </button>
+          </MotionButton>
         </div>
-      </div>
-    </div>
-  );
+      </MotionModal>
+    );
+  }
+
+  return <AnimatePresence>{modalNode}</AnimatePresence>;
 };

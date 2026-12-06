@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { authService } from '../../services/auth';
+import { MotionButton, MotionModal } from '../../motion/primitives';
 import { KeyRound, Lock, Eye, EyeOff, ShieldAlert, CheckCircle2 } from 'lucide-react';
 
 interface ForceChangePasswordModalProps {
@@ -65,11 +66,10 @@ export const ForceChangePasswordModal: React.FC<ForceChangePasswordModalProps> =
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#111C2A]/75 backdrop-blur-sm"
-      dir="rtl"
+    <MotionModal
+      backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#111C2A]/75 backdrop-blur-sm"
+      panelClassName="w-full max-w-lg max-h-[92dvh] overflow-y-auto rounded-2xl border border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] text-[#1E293B] dark:text-[#E2E8F0] p-6 sm:p-8 shadow-2xl"
     >
-      <div className="w-full max-w-lg max-h-[92dvh] overflow-y-auto rounded-2xl border border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] text-[#1E293B] dark:text-[#E2E8F0] p-6 sm:p-8 shadow-2xl transition-all duration-200">
         <div className="flex items-center gap-3 mb-4">
           <div className="p-3 rounded-2xl bg-[#D69B42]/15 border border-[#D69B42]/35 text-[#B47A20] dark:text-[#D69B42]">
             <ShieldAlert className="w-6 h-6" />
@@ -170,10 +170,10 @@ export const ForceChangePasswordModal: React.FC<ForceChangePasswordModalProps> =
             </div>
           </div>
 
-          <button
+          <MotionButton
             type="submit"
             disabled={isLoading}
-            className="mt-3 w-full h-11 rounded-[10px] bg-[#3156C9] hover:bg-[#2749B0] dark:hover:bg-[#3979E6] text-white font-black text-sm flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer disabled:opacity-50"
+            className="mt-3 w-full h-11 rounded-[10px] bg-[#3156C9] hover:bg-[#2749B0] dark:hover:bg-[#3979E6] text-white font-black text-sm flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer disabled:opacity-50"
           >
             {isLoading ? (
               <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -183,9 +183,8 @@ export const ForceChangePasswordModal: React.FC<ForceChangePasswordModalProps> =
                 <span>حفظ البيانات وتفعيل حساب المدير</span>
               </>
             )}
-          </button>
+          </MotionButton>
         </form>
-      </div>
-    </div>
+    </MotionModal>
   );
 };

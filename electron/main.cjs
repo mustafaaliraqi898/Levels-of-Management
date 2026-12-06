@@ -12,9 +12,11 @@ const fs = require('fs');
 const sessionManager = require('./session-manager.cjs');
 const { createLanTeacherServer } = require('./lan-teacher-server.cjs');
 const { createLicenseManager } = require('./license-manager.cjs');
+const { createUpdaterService } = require('./updater-service.cjs');
 
 let lanTeacherServer = null;
 let databaseIsReady = false;
+let updaterService = null;
 const licenseManager = createLicenseManager(app.getPath('userData'));
 
 function startLanTeacherServer() {
@@ -132,15 +134,42 @@ function createWindow() {
 const { validateSender, requireAuth, requireAdminRole } = sessionManager;
 
 app.whenReady().then(async () => {
-  const databaseReady = await handleInitDb();
+  let databaseReady = await handleInitDb();
   databaseIsReady = databaseReady.success;
+
+  updaterService = createUpdaterService({
+    db,
+    app,
+    userDataPath: app.getPath('userData'),
+    onStatusChanged: (state) => {
+      if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) {
+        mainWindow.webContents.send('updater:status-changed', state);
+      }
+    },
+    stopBackgroundServicesBeforeInstall: async () => {
+      if (lanTeacherServer) {
+        await lanTeacherServer.close().catch((error) => console.warn('Teacher LAN server shutdown warning:', error));
+        lanTeacherServer = null;
+      }
+    },
+  });
+
+  const healthCheck = await updaterService.runStartupHealthCheck({
+    dbInitError: databaseReady.success ? null : databaseReady.error,
+  });
+  if (!databaseIsReady && healthCheck && healthCheck.status === 'recovered') {
+    databaseReady = await handleInitDb();
+    databaseIsReady = databaseReady.success;
+  }
+
   startLanTeacherServer();
 
   const { registerIpcHandlers } = require('./ipc-handlers.cjs');
   registerIpcHandlers(ipcMain, { 
     app, mainWindow, db, smtpService, resetService, 
     sessionManager, validateSender, requireAuth, 
-    requireAdminRole, handleInitDb, lanTeacherServer, getLanTeacherServer: () => lanTeacherServer, licenseManager, onLicenseActivated: startLanTeacherServer 
+    requireAdminRole, handleInitDb, lanTeacherServer, getLanTeacherServer: () => lanTeacherServer, licenseManager, onLicenseActivated: startLanTeacherServer,
+    updaterService,
   });
 
 

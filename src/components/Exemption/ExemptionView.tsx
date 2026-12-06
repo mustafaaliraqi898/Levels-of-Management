@@ -42,6 +42,8 @@ import { ReportHeader } from '../Common/ReportHeader';
 import { ExportCertificatesPdfModal } from './ExportCertificatesPdfModal';
 import { PrintPreviewModal } from '../Common/PrintPreviewModal';
 import { StudentStatusBadge } from '../Common/StudentStatusBadge';
+import { AnimatePresence } from 'motion/react';
+import { MotionButton, MotionModal } from '../../motion/primitives';
 
 interface ExemptionViewProps {
   academicYears: AcademicYear[];
@@ -512,19 +514,14 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
         </div>
       </div>
 
+      <AnimatePresence>
       {isSettingsModalOpen && (
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/55 p-3 sm:p-6"
-          role="presentation"
-          onClick={() => setIsSettingsModalOpen(false)}
+        <MotionModal
+          backdropClassName="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/55 backdrop-blur-xs p-3 sm:p-6"
+          panelClassName="w-full max-w-5xl max-h-[92dvh] overflow-y-auto rounded-2xl shadow-2xl"
+          onBackdropClick={() => setIsSettingsModalOpen(false)}
+          ariaLabelledBy="exemption-settings-title"
         >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="exemption-settings-title"
-            className="w-full max-w-5xl max-h-[92dvh] overflow-y-auto rounded-2xl shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
 
       <div className="bg-white dark:bg-[#172235] border border-[#DCE5F2] dark:border-[#2B3B52] rounded-2xl overflow-hidden shadow-sm app-card-surface">
         <div className="px-4 py-3 bg-[#F5F8FD] dark:bg-[#1B2A40] border-b border-[#DCE5F2] dark:border-[#2B3B52] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
@@ -546,29 +543,29 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
               </span>
             )}
 
-            <button
+            <MotionButton
               onClick={handleResetToDefaults}
               className="px-3 py-1.5 rounded-lg bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] text-xs font-medium border border-[#DCE3ED] dark:border-[#2D3B4D] transition-colors flex items-center gap-1.5 cursor-pointer"
               title="استعادة القيم الافتراضية المقترحة"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               افتراضي
-            </button>
+            </MotionButton>
 
-            <button
+            <MotionButton
               onClick={handleSaveSettings}
-              className="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all cursor-pointer shadow-sm bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#3156C9] dark:hover:bg-[#3979E6] text-white"
+              className="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-colors cursor-pointer shadow-sm bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#3156C9] dark:hover:bg-[#3979E6] text-white"
             >
               <Save className="w-4 h-4" />
               حفظ الشروط
-            </button>
-            <button
+            </MotionButton>
+            <MotionButton
               type="button"
               onClick={() => setIsSettingsModalOpen(false)}
               className="px-3 py-2 rounded-xl bg-white dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#3B4D66] text-[#475569] dark:text-[#C5D1E2] text-xs font-bold hover:bg-[#F1F5F9] dark:hover:bg-[#31435C] transition-colors cursor-pointer"
             >
               إغلاق
-            </button>
+            </MotionButton>
           </div>
         </div>
 
@@ -764,9 +761,9 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
         </div>
       </div>
 
-          </div>
-        </div>
+        </MotionModal>
       )}
+      </AnimatePresence>
       {/* 4. Filter Toolbar: Year, Class, Section, and Quick Search */}
       <div className="bg-white dark:bg-[#172235] border border-[#DCE5F2] dark:border-[#2B3B52] rounded-2xl p-3 sm:p-4 shadow-sm space-y-3 app-card-surface">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -1731,6 +1728,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
       )}
 
       {/* 8. Export Certificates Multi-page PDF Modal */}
+      <AnimatePresence>
       {isExportPdfModalOpen && (
         <ExportCertificatesPdfModal
           isOpen={isExportPdfModalOpen}
@@ -1744,6 +1742,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
           sectionNameStr={activeSection?.name || ''}
         />
       )}
+      </AnimatePresence>
 
       {/* Unified Interactive Print Preview Modal */}
       <PrintPreviewModal

@@ -94,6 +94,8 @@ import {
   Frame,
   Maximize2,
 } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
+import { MotionButton, MotionDropdown, MotionModal } from '../../motion/primitives';
 
 interface AdminCardDesignerProps {
   initialConfig: StudentCardTemplateConfig;
@@ -3645,8 +3647,9 @@ export const AdminCardDesigner: React.FC<AdminCardDesignerProps> = ({
                             <ChevronDown className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
                           </button>
 
+                          <AnimatePresence>
                           {tableFontDropdownOpen && (
-                            <div className="absolute left-0 right-0 top-full mt-1 z-50 bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[12px] shadow-xl p-2 flex flex-col gap-2">
+                            <MotionDropdown className="absolute left-0 right-0 top-full mt-1 z-50 bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[12px] shadow-xl p-2 flex flex-col gap-2 origin-top">
                               <div className="relative">
                                 <Search className="w-3.5 h-3.5 text-[#64748B] absolute right-2.5 top-2.5" />
                                 <input
@@ -3714,8 +3717,9 @@ export const AdminCardDesigner: React.FC<AdminCardDesignerProps> = ({
                                   })
                                 )}
                               </div>
-                            </div>
+                            </MotionDropdown>
                           )}
+                          </AnimatePresence>
                         </div>
 
                         {/* General Table Font Size Control */}
@@ -4725,8 +4729,9 @@ export const AdminCardDesigner: React.FC<AdminCardDesignerProps> = ({
                       <ChevronDown className="w-4 h-4 text-[#64748B] shrink-0" />
                     </button>
 
+                    <AnimatePresence>
                     {fontDropdownOpen && (
-                      <div className="absolute left-0 right-0 top-full mt-1 z-50 bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[12px] shadow-xl p-2 flex flex-col gap-2">
+                      <MotionDropdown className="absolute left-0 right-0 top-full mt-1 z-50 bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[12px] shadow-xl p-2 flex flex-col gap-2 origin-top">
                         <div className="relative">
                           <Search className="w-3.5 h-3.5 text-[#64748B] absolute right-2.5 top-2.5" />
                           <input
@@ -4786,8 +4791,9 @@ export const AdminCardDesigner: React.FC<AdminCardDesignerProps> = ({
                             })
                           )}
                         </div>
-                      </div>
+                      </MotionDropdown>
                     )}
+                    </AnimatePresence>
                   </div>
 
                   {/* Font Size, Weight, LineHeight, LetterSpacing */}
@@ -5619,12 +5625,13 @@ export const AdminCardDesigner: React.FC<AdminCardDesignerProps> = ({
       </div>
 
       {/* Import Template Confirmation Modal */}
+      <AnimatePresence>
       {pendingImport && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4"
-          dir="rtl"
+        <MotionModal
+          backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4"
+          panelClassName="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] shadow-2xl w-full max-w-lg max-h-[92dvh] flex flex-col overflow-hidden"
+          onBackdropClick={() => setPendingImport(null)}
         >
-          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] shadow-2xl w-full max-w-lg max-h-[92dvh] flex flex-col overflow-hidden">
             <div className="px-5 py-4 border-b border-[#DCE3ED] dark:border-[#2D3B4D] flex items-center justify-between bg-[#F8FAFC] dark:bg-[#202E40] shrink-0">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-600 dark:text-amber-400">
@@ -5716,25 +5723,25 @@ export const AdminCardDesigner: React.FC<AdminCardDesignerProps> = ({
             </div>
 
             <div className="px-5 py-3.5 border-t border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#F8FAFC] dark:bg-[#202E40] flex items-center justify-end gap-2">
-              <button
+              <MotionButton
                 type="button"
                 onClick={() => setPendingImport(null)}
                 className="px-4 py-2 rounded-[10px] bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] text-[#475569] dark:text-[#A8B5C7] text-xs font-bold cursor-pointer hover:bg-[#EDF1F7]"
               >
                 إلغاء
-              </button>
-              <button
+              </MotionButton>
+              <MotionButton
                 type="button"
                 onClick={handleConfirmImport}
                 className="px-4 py-2 rounded-[10px] bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs"
               >
                 <Upload className="w-3.5 h-3.5" />
                 <span>تأكيد استيراد وتطبيق التصميم</span>
-              </button>
+              </MotionButton>
             </div>
-          </div>
-        </div>
+        </MotionModal>
       )}
+      </AnimatePresence>
     </div>
   );
 };

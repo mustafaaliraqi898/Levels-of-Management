@@ -1,5 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { ActiveTab, NotificationSeverity, SystemNotification } from '../../types';
+import { EASE_OUT_EXPO, listRowStaggerDelay, SPRING_SNAPPY } from '../../motion/tokens';
+import { MotionDropdown } from '../../motion/primitives';
 import {
   AlertCircle,
   AlertTriangle,
@@ -115,9 +118,12 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
 
   return (
     <div ref={containerRef} className="relative flex items-center" dir="rtl">
-      <button
+      <motion.button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
+        whileHover={{ y: -1 }}
+        whileTap={{ scale: 0.94 }}
+        transition={{ duration: 0.12 }}
         className={`relative w-9 h-9 rounded-[10px] border transition-colors duration-200 flex items-center justify-center cursor-pointer shadow-xs ${
           isOpen
             ? 'border-[#2785F5] bg-[#E8F1FE] dark:bg-[#22344D] text-[#3156C9] dark:text-[#60A5FA]'
@@ -132,115 +138,148 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
         title="إشعارات النظام ومتابعة التنبيهات"
       >
         <Bell className="w-4 h-4 text-[#3156C9] dark:text-[#60A5FA]" />
-        {unreadCount > 0 && (
-          <span
-            className="absolute -top-1.5 -left-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#E11D48] text-white text-[10px] font-black font-mono tabular-nums flex items-center justify-center shadow-xs border border-white dark:border-[#1C2939]"
-            aria-hidden="true"
-          >
-            {unreadCount > 99 ? '99+' : unreadCount}
-          </span>
-        )}
-      </button>
+        <AnimatePresence>
+          {unreadCount > 0 && (
+            <motion.span
+              key="unread-badge"
+              initial={{ scale: 0.4, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.4, opacity: 0 }}
+              transition={SPRING_SNAPPY}
+              className="absolute -top-1.5 -left-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#E11D48] text-white text-[10px] font-black font-mono tabular-nums flex items-center justify-center shadow-xs border border-white dark:border-[#1C2939]"
+              aria-hidden="true"
+            >
+              {unreadCount > 99 ? '99+' : unreadCount}
+            </motion.span>
+          )}
+        </AnimatePresence>
+      </motion.button>
 
-      {isOpen && (
-        <div
-          className="absolute top-full left-0 mt-2 w-[min(92vw,390px)] max-h-[calc(100dvh-76px)] flex flex-col rounded-2xl border border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] shadow-[0_14px_38px_rgba(15,23,42,0.16)] dark:shadow-[0_16px_40px_rgba(0,0,0,0.45)] z-50 overflow-hidden"
-          role="dialog"
-          aria-label="قائمة إشعارات النظام"
-        >
-          {/* Header */}
-          <div className="px-4 py-3 border-b border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#F8FAFC] dark:bg-[#172332] flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <Bell className="w-4 h-4 text-[#3156C9] dark:text-[#60A5FA] shrink-0" />
-              <h3 className="text-xs font-black text-[#1E293B] dark:text-[#E2E8F0] truncate">
-                إشعارات النظام
-              </h3>
+      <AnimatePresence>
+        {isOpen && (
+          <MotionDropdown
+            key="notification-dropdown-panel"
+            className="absolute top-full left-0 mt-2 w-[min(92vw,390px)] max-h-[calc(100dvh-76px)] flex flex-col rounded-2xl border border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] shadow-[0_14px_38px_rgba(15,23,42,0.16)] dark:shadow-[0_16px_40px_rgba(0,0,0,0.45)] z-50 overflow-hidden"
+            role="dialog"
+            aria-label="قائمة إشعارات النظام"
+          >
+            {/* Header */}
+            <div className="px-4 py-3 border-b border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#F8FAFC] dark:bg-[#172332] flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <Bell className="w-4 h-4 text-[#3156C9] dark:text-[#60A5FA] shrink-0" />
+                <h3 className="text-xs font-black text-[#1E293B] dark:text-[#E2E8F0] truncate">
+                  إشعارات النظام
+                </h3>
+                {unreadCount > 0 && (
+                  <span className="text-[11px] font-bold font-mono tabular-nums text-[#E11D48] dark:text-[#FDA4AF] whitespace-nowrap">
+                    ({unreadCount} جديد)
+                  </span>
+                )}
+              </div>
+
               {unreadCount > 0 && (
-                <span className="text-[11px] font-bold font-mono tabular-nums text-[#E11D48] dark:text-[#FDA4AF] whitespace-nowrap">
-                  ({unreadCount} جديد)
-                </span>
+                <motion.button
+                  type="button"
+                  onClick={onMarkAllAsRead}
+                  whileTap={{ scale: 0.96 }}
+                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-[#3156C9] dark:text-[#60A5FA] hover:bg-[#3156C9]/10 dark:hover:bg-[#60A5FA]/15 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <CheckCheck className="w-3.5 h-3.5" />
+                  <span>تحديد الكل كمقروء</span>
+                </motion.button>
               )}
             </div>
 
-            {unreadCount > 0 && (
-              <button
-                type="button"
-                onClick={onMarkAllAsRead}
-                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-[#3156C9] dark:text-[#60A5FA] hover:bg-[#3156C9]/10 dark:hover:bg-[#60A5FA]/15 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <CheckCheck className="w-3.5 h-3.5" />
-                <span>تحديد الكل كمقروء</span>
-              </button>
-            )}
-          </div>
-
-          {/* Segmented View Toggle (Active vs History) */}
-          <div className="px-3 py-2 border-b border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939]">
-            <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-[#EDF1F7] dark:bg-[#16202D]">
-              <button
-                type="button"
-                onClick={() => setViewMode('active')}
-                className={`py-1.5 px-2 rounded-md text-[11px] font-bold transition-colors whitespace-nowrap cursor-pointer ${
-                  viewMode === 'active'
-                    ? 'bg-white dark:bg-[#26364B] text-[#1E293B] dark:text-[#E2E8F0] shadow-xs'
-                    : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#1E293B] dark:hover:text-[#E2E8F0]'
-                }`}
-              >
-                الإشعارات الحالية ({activeNotifications.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('history')}
-                className={`py-1.5 px-2 rounded-md text-[11px] font-bold transition-colors whitespace-nowrap inline-flex items-center justify-center gap-1 cursor-pointer ${
-                  viewMode === 'history'
-                    ? 'bg-white dark:bg-[#26364B] text-[#1E293B] dark:text-[#E2E8F0] shadow-xs'
-                    : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#1E293B] dark:hover:text-[#E2E8F0]'
-                }`}
-              >
-                <History className="w-3 h-3" />
-                <span>السجل الكامل ({notifications.length})</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Notifications List */}
-          <div className="flex-1 min-h-0 max-h-[min(360px,calc(100dvh-200px))] overflow-y-auto divide-y divide-[#DCE3ED] dark:divide-[#2D3B4D]">
-            {displayedList.length === 0 ? (
-              <div className="py-10 px-4 text-center space-y-1.5">
-                <CheckCircle2 className="w-8 h-8 text-[#10B981] mx-auto" />
-                <p className="text-xs font-bold text-[#1E293B] dark:text-[#E2E8F0]">
-                  {viewMode === 'active'
-                    ? 'لا توجد تنبيهات نشطة حالياً'
-                    : 'سجل الإشعارات فارغ حالياً'}
-                </p>
-                <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
-                  يتم تحديث الإشعارات تلقائياً عند وجود درجات ناقصة أو حالات تحتاج للمتابعة.
-                </p>
+            {/* Segmented View Toggle (Active vs History) */}
+            <div className="px-3 py-2 border-b border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939]">
+              <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-[#EDF1F7] dark:bg-[#16202D]">
+                <button
+                  type="button"
+                  onClick={() => setViewMode('active')}
+                  className={`relative py-1.5 px-2 rounded-md text-[11px] font-bold transition-colors whitespace-nowrap cursor-pointer ${
+                    viewMode === 'active'
+                      ? 'text-[#1E293B] dark:text-[#E2E8F0]'
+                      : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#1E293B] dark:hover:text-[#E2E8F0]'
+                  }`}
+                >
+                  {viewMode === 'active' && (
+                    <motion.span
+                      layoutId="notification-view-pill"
+                      transition={SPRING_SNAPPY}
+                      className="absolute inset-0 rounded-md bg-white dark:bg-[#26364B] shadow-xs pointer-events-none"
+                    />
+                  )}
+                  <span className="relative z-10">الإشعارات الحالية ({activeNotifications.length})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('history')}
+                  className={`relative py-1.5 px-2 rounded-md text-[11px] font-bold transition-colors whitespace-nowrap inline-flex items-center justify-center gap-1 cursor-pointer ${
+                    viewMode === 'history'
+                      ? 'text-[#1E293B] dark:text-[#E2E8F0]'
+                      : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#1E293B] dark:hover:text-[#E2E8F0]'
+                  }`}
+                >
+                  {viewMode === 'history' && (
+                    <motion.span
+                      layoutId="notification-view-pill"
+                      transition={SPRING_SNAPPY}
+                      className="absolute inset-0 rounded-md bg-white dark:bg-[#26364B] shadow-xs pointer-events-none"
+                    />
+                  )}
+                  <span className="relative z-10 inline-flex items-center gap-1">
+                    <History className="w-3 h-3" />
+                    <span>السجل الكامل ({notifications.length})</span>
+                  </span>
+                </button>
               </div>
-            ) : (
-              displayedList.map((item) => {
-                const meta = SEVERITY_META[item.severity] || SEVERITY_META.info;
-                const SevIcon = meta.Icon;
-                const isUnread = !item.isRead && !item.isResolved;
+            </div>
 
-                return (
-                  <div
-                    key={item.id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => handleNotificationClick(item)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        handleNotificationClick(item);
-                      }
-                    }}
-                    className={`w-full p-3.5 text-right transition-colors cursor-pointer flex items-start gap-3 ${
-                      isUnread
-                        ? 'bg-[#EFF6FF]/90 hover:bg-[#E4EEFE] dark:bg-[#1E324A]/70 dark:hover:bg-[#233A55]'
-                        : 'bg-white dark:bg-[#1C2939] hover:bg-[#F8FAFC] dark:hover:bg-[#223144]/70 opacity-85'
-                    }`}
-                  >
+            {/* Notifications List */}
+            <div className="flex-1 min-h-0 max-h-[min(360px,calc(100dvh-200px))] overflow-y-auto divide-y divide-[#DCE3ED] dark:divide-[#2D3B4D]">
+              {displayedList.length === 0 ? (
+                <div className="py-10 px-4 text-center space-y-1.5">
+                  <CheckCircle2 className="w-8 h-8 text-[#10B981] mx-auto" />
+                  <p className="text-xs font-bold text-[#1E293B] dark:text-[#E2E8F0]">
+                    {viewMode === 'active'
+                      ? 'لا توجد تنبيهات نشطة حالياً'
+                      : 'سجل الإشعارات فارغ حالياً'}
+                  </p>
+                  <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
+                    يتم تحديث الإشعارات تلقائياً عند وجود درجات ناقصة أو حالات تحتاج للمتابعة.
+                  </p>
+                </div>
+              ) : (
+                displayedList.map((item, idx) => {
+                  const meta = SEVERITY_META[item.severity] || SEVERITY_META.info;
+                  const SevIcon = meta.Icon;
+                  const isUnread = !item.isRead && !item.isResolved;
+
+                  return (
+                    <motion.div
+                      key={item.id}
+                      role="button"
+                      tabIndex={0}
+                      initial={{ opacity: 0, y: 5 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{
+                        duration: 0.16,
+                        delay: listRowStaggerDelay(idx),
+                        ease: EASE_OUT_EXPO,
+                      }}
+                      onClick={() => handleNotificationClick(item)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          handleNotificationClick(item);
+                        }
+                      }}
+                      className={`w-full p-3.5 text-right transition-colors cursor-pointer flex items-start gap-3 ${
+                        isUnread
+                          ? 'bg-[#EFF6FF]/90 hover:bg-[#E4EEFE] dark:bg-[#1E324A]/70 dark:hover:bg-[#233A55]'
+                          : 'bg-white dark:bg-[#1C2939] hover:bg-[#F8FAFC] dark:hover:bg-[#223144]/70 opacity-85'
+                      }`}
+                    >
                     <div
                       className={`w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 mt-0.5 ${meta.iconBg} ${meta.iconText}`}
                     >
@@ -298,13 +337,14 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                         </div>
                       </div>
                     </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </div>
-      )}
+                    </motion.div>
+                  );
+                })
+              )}
+            </div>
+          </MotionDropdown>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

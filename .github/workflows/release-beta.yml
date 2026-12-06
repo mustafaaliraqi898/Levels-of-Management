@@ -1,0 +1,61 @@
+name: Build Beta Update (Private Test Artifact Only)
+
+on:
+  push:
+    tags:
+      - 'v*-beta*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-beta:
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout Source Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Dependencies
+        run: |
+          npm install
+          npm install @rolldown/binding-win32-x64-msvc@1.2.14 lightningcss-win32-x64-msvc@1.32.0 --no-save
+          Get-ChildItem -Path "node_modules" -Recurse -Directory -Filter "lightningcss" | ForEach-Object {
+            $destFile = Join-Path $_.FullName "lightningcss.win32-x64-msvc.node"
+            $srcFile = "node_modules/lightningcss-win32-x64-msvc/lightningcss.win32-x64-msvc.node"
+            if ((Test-Path $srcFile) -and (-not (Test-Path $destFile))) {
+              Copy-Item $srcFile $destFile
+            }
+          }
+
+      - name: Run Verification Checks
+        run: |
+          npm run lint
+          npm run test:all
+
+      - name: Build Beta Installer (Isolated from Public Updates Repo)
+        env:
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+        run: |
+          node scripts/generate-icon.mjs
+          npm run build
+          npx electron-builder --win nsis --config.directories.output=release-beta --config.nsis.artifactName="${name}-Beta-${version}.${ext}" --publish never
+
+      - name: Upload Private Beta Artifact to Source Repo Workflow Only
+        uses: actions/upload-artifact@v4
+        with:
+          name: school-grades-beta-test-build
+          path: |
+            release-beta/*.exe
+            release-beta/*.blockmap
+            release-beta/*.yml
+          if-no-files-found: error
+          retention-days: 7

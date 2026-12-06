@@ -26,6 +26,8 @@ import {
   CheckSquare,
   Square,
 } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
+import { MotionButton, MotionModal } from '../../motion/primitives';
 
 interface ClassesManagementProps {
   classes: SchoolClass[];
@@ -773,10 +775,15 @@ export const ClassesManagement: React.FC<ClassesManagementProps> = ({
           <Layers className="w-10 h-10 mx-auto mb-3 opacity-50" />لا توجد صفوف دراسية لعرضها في العام المحدد.
         </section>
       )}
+      <AnimatePresence>
       {/* Add Class Modal */}
       {isAddClassModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[22px] w-full max-w-2xl p-5 sm:p-6 shadow-2xl flex flex-col gap-5 text-[#1E293B] dark:text-[#E2E8F0] max-h-[92dvh] overflow-y-auto">
+        <MotionModal
+          key="add-class-modal"
+          backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-sm"
+          panelClassName="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[22px] w-full max-w-2xl p-5 sm:p-6 shadow-2xl flex flex-col gap-5 text-[#1E293B] dark:text-[#E2E8F0] max-h-[92dvh] overflow-y-auto"
+          onBackdropClick={() => setIsAddClassModalOpen(false)}
+        >
             <div className="flex items-center justify-between pb-4 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
               <div className="flex items-center gap-3">
                 <div className="w-11 h-11 rounded-xl bg-[#E8EFFF] dark:bg-[#263B63] border border-[#D3DFFF] dark:border-[#3B4D78] text-[#3156C9] dark:text-[#8DB5FF] flex items-center justify-center">
@@ -927,32 +934,35 @@ export const ClassesManagement: React.FC<ClassesManagementProps> = ({
               </section>
 
               <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-start gap-2.5 pt-4 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
-                <button
+                <MotionButton
                   type="submit"
-                  className="px-5 h-11 text-xs font-bold rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#3979E6] dark:hover:bg-[#4B8CF0] text-white flex items-center justify-center gap-2 transition-all cursor-pointer shadow-[0_5px_14px_rgba(49,86,201,0.2)] disabled:cursor-not-allowed"
+                  className="px-5 h-11 text-xs font-bold rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#3979E6] dark:hover:bg-[#4B8CF0] text-white flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-[0_5px_14px_rgba(49,86,201,0.2)] disabled:cursor-not-allowed"
                 >
                   <Plus className="w-4 h-4" />
                   <span>حفظ الصف وإضافة الشُعب</span>
-                </button>
-                <button
+                </MotionButton>
+                <MotionButton
                   type="button"
                   onClick={() => setIsAddClassModalOpen(false)}
                   className="px-5 h-11 text-xs font-bold rounded-xl bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#334155] dark:text-[#E2E8F0] transition-colors cursor-pointer disabled:cursor-not-allowed"
                 >
                   إلغاء
-                </button>
+                </MotionButton>
               </div>
             </form>
-          </div>
-        </div>
+        </MotionModal>
       )}
 
       {/* =========================================================================
           MODAL 2: Manage Sections (إدارة الشعب التابعة للصف)
           ========================================================================= */}
       {managingClass && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] w-full max-w-lg p-6 shadow-2xl flex flex-col gap-4 text-[#1E293B] dark:text-[#E2E8F0] max-h-[92dvh] overflow-y-auto">
+        <MotionModal
+          key="manage-sections-modal"
+          backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs"
+          panelClassName="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] w-full max-w-lg p-6 shadow-2xl flex flex-col gap-4 text-[#1E293B] dark:text-[#E2E8F0] max-h-[92dvh] overflow-y-auto"
+          onBackdropClick={() => setManagingClass(null)}
+        >
             <div className="flex items-center justify-between pb-3 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
               <div className="flex items-center gap-2">
                 <div className="p-2 rounded-lg bg-[#3156C9]/10 dark:bg-[#2785F5]/15 border border-[#3156C9]/25 dark:border-[#2785F5]/30 text-[#3156C9] dark:text-[#60A5FA]">
@@ -1061,24 +1071,27 @@ export const ClassesManagement: React.FC<ClassesManagementProps> = ({
             </div>
 
             <div className="flex items-center justify-end pt-3 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
-              <button
+              <MotionButton
                 type="button"
                 onClick={() => setManagingClass(null)}
                 className="px-5 py-2 text-xs font-bold rounded-lg bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] transition-colors cursor-pointer disabled:cursor-not-allowed"
               >
                 إغلاق
-              </button>
+              </MotionButton>
             </div>
-          </div>
-        </div>
+        </MotionModal>
       )}
 
       {/* =========================================================================
           MODAL 3: Edit Class (تعديل بيانات الصف)
           ========================================================================= */}
       {editingClass && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] w-full max-w-md max-h-[92dvh] overflow-y-auto p-6 shadow-2xl flex flex-col gap-4 text-[#1E293B] dark:text-[#E2E8F0]">
+        <MotionModal
+          key="edit-class-modal"
+          backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs"
+          panelClassName="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] w-full max-w-md max-h-[92dvh] overflow-y-auto p-6 shadow-2xl flex flex-col gap-4 text-[#1E293B] dark:text-[#E2E8F0]"
+          onBackdropClick={() => setEditingClass(null)}
+        >
             <div className="flex items-center justify-between pb-3 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
               <div className="flex items-center gap-2">
                 <div className="p-2 rounded-lg bg-[#D69B42]/10 dark:bg-[#D69B42]/15 border border-[#D69B42]/30 text-[#B45309] dark:text-[#D69B42]">
@@ -1180,32 +1193,35 @@ export const ClassesManagement: React.FC<ClassesManagementProps> = ({
               </div>
 
               <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
-                <button
+                <MotionButton
                   type="button"
                   onClick={() => setEditingClass(null)}
                   className="px-4 py-2 text-xs font-bold rounded-lg bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] transition-colors cursor-pointer disabled:cursor-not-allowed"
                 >
                   إلغاء
-                </button>
-                <button
+                </MotionButton>
+                <MotionButton
                   type="submit"
                   className="px-5 py-2 text-xs font-bold rounded-lg bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#3156C9] dark:hover:bg-[#3979E6] text-white flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm disabled:cursor-not-allowed"
                 >
                   <Check className="w-4 h-4" />
                   <span>حفظ التعديلات</span>
-                </button>
+                </MotionButton>
               </div>
             </form>
-          </div>
-        </div>
+        </MotionModal>
       )}
 
       {/* =========================================================================
           MODAL 4: Delete / Archive School Class
           ========================================================================= */}
       {deletingClass && deletingClassDetails && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] w-full max-w-lg max-h-[92dvh] overflow-y-auto p-6 shadow-2xl flex flex-col gap-4 text-[#1E293B] dark:text-[#E2E8F0]">
+        <MotionModal
+          key="delete-class-modal"
+          backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs"
+          panelClassName="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] w-full max-w-lg max-h-[92dvh] overflow-y-auto p-6 shadow-2xl flex flex-col gap-4 text-[#1E293B] dark:text-[#E2E8F0]"
+          onBackdropClick={() => setDeletingClass(null)}
+        >
             <div className="flex items-center justify-between pb-3 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
               <div className="flex items-center gap-2">
                 <div
@@ -1318,35 +1334,38 @@ export const ClassesManagement: React.FC<ClassesManagementProps> = ({
             )}
 
             <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
-              <button
+              <MotionButton
                 type="button"
                 onClick={() => setDeletingClass(null)}
                 className="px-4 py-2 text-xs font-bold rounded-lg bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] transition-colors cursor-pointer disabled:cursor-not-allowed"
               >
                 إلغاء
-              </button>
+              </MotionButton>
 
               {!deletingClassDetails.isBlocked && (
-                <button
+                <MotionButton
                   type="button"
                   onClick={handleDeleteClassConfirm}
                   className="px-5 py-2 text-xs font-bold rounded-lg bg-[#C83D4B] hover:bg-[#B02E3C] text-white flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm disabled:cursor-not-allowed"
                 >
                   <Trash2 className="w-4 h-4" />
                   <span>تأكيد حذف الصف</span>
-                </button>
+                </MotionButton>
               )}
             </div>
-          </div>
-        </div>
+        </MotionModal>
       )}
 
       {/* =========================================================================
           MODAL 5: Edit Section (تعديل اسم أو رمز الشعبة)
           ========================================================================= */}
       {editingSection && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] w-full max-w-md max-h-[92dvh] overflow-y-auto p-6 shadow-2xl flex flex-col gap-4 text-[#1E293B] dark:text-[#E2E8F0]">
+        <MotionModal
+          key="edit-section-modal"
+          backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs"
+          panelClassName="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] w-full max-w-md max-h-[92dvh] overflow-y-auto p-6 shadow-2xl flex flex-col gap-4 text-[#1E293B] dark:text-[#E2E8F0]"
+          onBackdropClick={() => setEditingSection(null)}
+        >
             <div className="flex items-center justify-between pb-3 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
               <div className="flex items-center gap-2">
                 <div className="p-2 rounded-lg bg-[#D69B42]/10 dark:bg-[#D69B42]/15 border border-[#D69B42]/30 text-[#B45309] dark:text-[#D69B42]">
@@ -1389,32 +1408,35 @@ export const ClassesManagement: React.FC<ClassesManagementProps> = ({
               </div>
 
               <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
-                <button
+                <MotionButton
                   type="button"
                   onClick={() => setEditingSection(null)}
                   className="px-4 py-2 text-xs font-bold rounded-lg bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] transition-colors cursor-pointer disabled:cursor-not-allowed"
                 >
                   إلغاء
-                </button>
-                <button
+                </MotionButton>
+                <MotionButton
                   type="submit"
                   className="px-5 py-2 text-xs font-bold rounded-lg bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#3156C9] dark:hover:bg-[#3979E6] text-white flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm disabled:cursor-not-allowed"
                 >
                   <Check className="w-4 h-4" />
                   <span>حفظ التعديل</span>
-                </button>
+                </MotionButton>
               </div>
             </form>
-          </div>
-        </div>
+        </MotionModal>
       )}
 
       {/* =========================================================================
           MODAL 6: Delete Section (حذف الشعبة مع التحقق الآمن)
           ========================================================================= */}
       {deletingSection && deletingSectionDetails && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] w-full max-w-lg max-h-[92dvh] overflow-y-auto p-6 shadow-2xl flex flex-col gap-4 text-[#1E293B] dark:text-[#E2E8F0]">
+        <MotionModal
+          key="delete-section-modal"
+          backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs"
+          panelClassName="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] w-full max-w-lg max-h-[92dvh] overflow-y-auto p-6 shadow-2xl flex flex-col gap-4 text-[#1E293B] dark:text-[#E2E8F0]"
+          onBackdropClick={() => setDeletingSection(null)}
+        >
             <div className="flex items-center justify-between pb-3 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
               <div className="flex items-center gap-2">
                 <div
@@ -1480,28 +1502,28 @@ export const ClassesManagement: React.FC<ClassesManagementProps> = ({
             )}
 
             <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
-              <button
+              <MotionButton
                 type="button"
                 onClick={() => setDeletingSection(null)}
                 className="px-4 py-2 text-xs font-bold rounded-lg bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] transition-colors cursor-pointer disabled:cursor-not-allowed"
               >
                 {deletingSectionDetails.isBlocked ? 'إغلاق' : 'إلغاء'}
-              </button>
+              </MotionButton>
 
               {!deletingSectionDetails.isBlocked && (
-                <button
+                <MotionButton
                   type="button"
                   onClick={handleDeleteSectionConfirm}
                   className="px-5 py-2 text-xs font-bold rounded-lg bg-[#C83D4B] hover:bg-[#B02E3C] text-white flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm disabled:cursor-not-allowed"
                 >
                   <Trash2 className="w-4 h-4" />
                   <span>تأكيد حذف الشعبة</span>
-                </button>
+                </MotionButton>
               )}
             </div>
-          </div>
-        </div>
+        </MotionModal>
       )}
+      </AnimatePresence>
     </div>
   );
 };

@@ -1,5 +1,7 @@
 import React from 'react';
+import { motion } from 'motion/react';
 import { GradeStage } from '../../types';
+import { EASE_OUT_EXPO, SPRING_SNAPPY } from '../../motion/tokens';
 import { CalendarDays, Award, BookOpenCheck, GraduationCap, RotateCcw, Check } from 'lucide-react';
 
 interface StageSelectorProps {
@@ -89,28 +91,36 @@ export const StageSelector: React.FC<StageSelectorProps> = ({
           const Icon = stage.icon;
 
           return (
-            <button
+            <motion.button
               key={stage.id}
               type="button"
               onClick={() => onChangeStage(stage.id)}
               aria-pressed={isSelected}
-              className={`group relative flex min-h-[66px] items-center justify-between gap-2 overflow-hidden rounded-xl border px-3 py-2.5 text-right transition-all duration-150 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-[#315BD2]/25 cursor-pointer ${isSelected ? stage.selectedTone : stage.tone}`}
+              whileHover={{ y: -2 }}
+              whileTap={{ scale: 0.975 }}
+              transition={{ duration: 0.14, ease: EASE_OUT_EXPO }}
+              className={`group relative flex min-h-[66px] items-center justify-between gap-2 overflow-hidden rounded-xl border px-3 py-2.5 text-right transition-[background-color,border-color,color,box-shadow] duration-150 focus:outline-none focus:ring-2 focus:ring-[#315BD2]/25 cursor-pointer ${isSelected ? stage.selectedTone : stage.tone}`}
             >
               <span className="flex min-w-0 items-center gap-2.5">
-                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${isSelected ? 'bg-white/15 text-white' : stage.iconTone}`}>
+                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-transform duration-150 group-hover:scale-105 ${isSelected ? 'bg-white/15 text-white' : stage.iconTone}`}>
                   <Icon className="h-5 w-5" />
                 </span>
                 <span className="min-w-0">
-                  <span className={`mb-0.5 block text-[9px] font-bold opacity-75`}>المرحلة {stage.order}</span>
+                  <span className="mb-0.5 block text-[9px] font-bold opacity-75">المرحلة {stage.order}</span>
                   <span className="block truncate text-xs font-black sm:text-sm">{stage.title}</span>
                 </span>
               </span>
               {isSelected && (
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/20">
+                <motion.span
+                  initial={{ scale: 0.4, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={SPRING_SNAPPY}
+                  className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/20"
+                >
                   <Check className="h-3.5 w-3.5" />
-                </span>
+                </motion.span>
               )}
-            </button>
+            </motion.button>
           );
         })}
       </div>

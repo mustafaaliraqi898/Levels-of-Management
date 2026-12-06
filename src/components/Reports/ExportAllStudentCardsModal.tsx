@@ -12,6 +12,8 @@ import {
 import { PaperSize, Section, Student } from '../../types';
 import { PAPER_SIZE_SPECS } from '../../services/printService';
 import { StudentStatusBadge } from '../Common/StudentStatusBadge';
+import { AnimatePresence } from 'motion/react';
+import { MotionButton, MotionModal } from '../../motion/primitives';
 
 export type BatchExportScope = 'current_section' | 'all_class_sections';
 export type BatchGradePeriodScope = 'all' | 'yearly' | 'midyear';
@@ -91,8 +93,6 @@ export const ExportAllStudentCardsModal: React.FC<ExportAllStudentCardsModalProp
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
-
   const selectedStudents = candidateStudents.filter((s) => selectedIds.includes(s.id));
   const preFetchedCount = selectedStudents.filter((s) => hasFetchedSnapshot(s)).length;
   const unfetchedCount = selectedStudents.length - preFetchedCount;
@@ -123,11 +123,13 @@ export const ExportAllStudentCardsModal: React.FC<ExportAllStudentCardsModalProp
   };
 
   return (
-    <div
-      className="fixed inset-0 z-[9998] flex items-center justify-center bg-[#0F172A]/70 backdrop-blur-xs p-3 sm:p-5"
-      dir="rtl"
-    >
-      <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl shadow-2xl w-full max-w-3xl max-h-[92dvh] flex flex-col overflow-hidden">
+    <AnimatePresence>
+      {isOpen && (
+        <MotionModal
+          backdropClassName="fixed inset-0 z-[9998] flex items-center justify-center bg-[#0F172A]/70 backdrop-blur-xs p-3 sm:p-5"
+          panelClassName="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl shadow-2xl w-full max-w-3xl max-h-[92dvh] flex flex-col overflow-hidden"
+          onBackdropClick={onClose}
+        >
         {/* Header */}
         <div className="px-5 py-4 border-b border-[#DCE3ED] dark:border-[#2D3B4D] flex items-center justify-between gap-3 bg-[#F8FAFC] dark:bg-[#162130]">
           <div className="flex items-center gap-3">
@@ -424,14 +426,14 @@ export const ExportAllStudentCardsModal: React.FC<ExportAllStudentCardsModalProp
           </span>
 
           <div className="flex items-center gap-2">
-            <button
+            <MotionButton
               type="button"
               onClick={onClose}
               className="px-4 py-2 rounded-xl bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#475569] dark:text-[#E2E8F0] text-xs font-bold cursor-pointer transition-colors"
             >
               إلغاء
-            </button>
-            <button
+            </MotionButton>
+            <MotionButton
               type="button"
               disabled={selectedStudents.length === 0}
               onClick={handleConfirmGenerate}
@@ -439,10 +441,11 @@ export const ExportAllStudentCardsModal: React.FC<ExportAllStudentCardsModalProp
             >
               <FileDown className="w-4 h-4" />
               <span>إنشاء ومعاينة وتصدير البطاقات ({selectedStudents.length})</span>
-            </button>
+            </MotionButton>
           </div>
         </div>
-      </div>
-    </div>
+        </MotionModal>
+      )}
+    </AnimatePresence>
   );
 };

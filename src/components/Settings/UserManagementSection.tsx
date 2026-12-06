@@ -24,6 +24,8 @@ import {
   HelpCircle,
   ExternalLink,
 } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
+import { MotionButton, MotionModal } from '../../motion/primitives';
 
 interface UserManagementSectionProps {
   currentUserId: string;
@@ -757,11 +759,15 @@ export const UserManagementSection: React.FC<UserManagementSectionProps> = ({
 
       </>}
 
-      {section === 'users' && <>
+      {section === 'users' && <AnimatePresence>
       {/* MODAL 1: Add User */}
       {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs" dir="rtl">
-          <div className="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] p-6 shadow-2xl text-[#1E293B] dark:text-[#E2E8F0]">
+        <MotionModal
+          key="add-user-modal"
+          backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs"
+          panelClassName="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] p-6 shadow-2xl text-[#1E293B] dark:text-[#E2E8F0]"
+          onBackdropClick={() => setIsAddModalOpen(false)}
+        >
             <div className="flex items-center justify-between pb-3 border-b border-[#DCE3ED] dark:border-[#2D3B4D] mb-4">
               <h4 className="text-base font-bold flex items-center gap-2 text-[#1E293B] dark:text-[#E2E8F0]">
                 <UserPlus className="w-5 h-5 text-[#3156C9] dark:text-[#60A5FA]" />
@@ -839,30 +845,33 @@ export const UserManagementSection: React.FC<UserManagementSectionProps> = ({
               )}
 
               <div className="flex justify-end gap-2.5 mt-2 pt-3 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
-                <button
+                <MotionButton
                   type="button"
                   onClick={() => setIsAddModalOpen(false)}
                   className="px-4 py-2 rounded-xl bg-[#EDF1F7] dark:bg-[#26364B] text-[#1E293B] dark:text-[#E2E8F0] text-xs font-bold hover:bg-[#E2E8F0] dark:hover:bg-[#2D3B4D] cursor-pointer"
                 >
                   إلغاء
-                </button>
-                <button
+                </MotionButton>
+                <MotionButton
                   type="submit"
                   disabled={isLoading}
                   className="px-5 py-2 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#3156C9] dark:hover:bg-[#3979E6] text-white text-xs font-black cursor-pointer disabled:opacity-50"
                 >
                   {isLoading ? 'جاري الإضافة...' : 'حفظ المستخدم'}
-                </button>
+                </MotionButton>
               </div>
             </form>
-          </div>
-        </div>
+        </MotionModal>
       )}
 
       {/* MODAL 2: Edit User */}
       {isEditModalOpen && selectedUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs" dir="rtl">
-          <div className="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] p-6 shadow-2xl text-[#1E293B] dark:text-[#E2E8F0]">
+        <MotionModal
+          key="edit-user-modal"
+          backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs"
+          panelClassName="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] p-6 shadow-2xl text-[#1E293B] dark:text-[#E2E8F0]"
+          onBackdropClick={() => setIsEditModalOpen(false)}
+        >
             <div className="flex items-center justify-between pb-3 border-b border-[#DCE3ED] dark:border-[#2D3B4D] mb-4">
               <h4 className="text-base font-bold flex items-center gap-2 text-[#1E293B] dark:text-[#E2E8F0]">
                 <Edit2 className="w-5 h-5 text-[#3156C9] dark:text-[#60A5FA]" />
@@ -918,29 +927,32 @@ export const UserManagementSection: React.FC<UserManagementSectionProps> = ({
               )}
 
               <div className="flex justify-end gap-2.5 mt-2 pt-3 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
-                <button
+                <MotionButton
                   type="button"
                   onClick={() => setIsEditModalOpen(false)}
                   className="px-4 py-2 rounded-xl bg-[#EDF1F7] dark:bg-[#26364B] text-[#1E293B] dark:text-[#E2E8F0] text-xs font-bold hover:bg-[#E2E8F0] dark:hover:bg-[#2D3B4D] cursor-pointer"
                 >
                   إلغاء
-                </button>
-                <button
+                </MotionButton>
+                <MotionButton
                   type="submit"
                   className="px-5 py-2 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#3156C9] dark:hover:bg-[#3979E6] text-white text-xs font-black cursor-pointer"
                 >
                   حفظ التعديلات
-                </button>
+                </MotionButton>
               </div>
             </form>
-          </div>
-        </div>
+        </MotionModal>
       )}
 
       {/* MODAL 3: Reset Password */}
       {isResetPasswordModalOpen && selectedUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs" dir="rtl">
-          <div className="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] p-6 shadow-2xl text-[#1E293B] dark:text-[#E2E8F0]">
+        <MotionModal
+          key="reset-password-modal"
+          backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs"
+          panelClassName="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] p-6 shadow-2xl text-[#1E293B] dark:text-[#E2E8F0]"
+          onBackdropClick={() => setIsResetPasswordModalOpen(false)}
+        >
             <div className="flex items-center justify-between pb-3 border-b border-[#DCE3ED] dark:border-[#2D3B4D] mb-4">
               <h4 className="text-base font-bold flex items-center gap-2 text-[#3156C9] dark:text-[#60A5FA]">
                 <KeyRound className="w-5 h-5" />
@@ -982,30 +994,33 @@ export const UserManagementSection: React.FC<UserManagementSectionProps> = ({
               </div>
 
               <div className="flex justify-end gap-2.5 mt-2 pt-3 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
-                <button
+                <MotionButton
                   type="button"
                   onClick={() => setIsResetPasswordModalOpen(false)}
                   className="px-4 py-2 rounded-xl bg-[#EDF1F7] dark:bg-[#26364B] text-[#1E293B] dark:text-[#E2E8F0] text-xs font-bold hover:bg-[#E2E8F0] dark:hover:bg-[#2D3B4D] cursor-pointer"
                 >
                   إلغاء
-                </button>
-                <button
+                </MotionButton>
+                <MotionButton
                   type="submit"
                   disabled={isLoading}
                   className="px-5 py-2 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#3156C9] dark:hover:bg-[#3979E6] text-white text-xs font-black cursor-pointer disabled:opacity-50"
                 >
                   {isLoading ? 'جاري الحفظ...' : 'تأكيد التعيين'}
-                </button>
+                </MotionButton>
               </div>
             </form>
-          </div>
-        </div>
+        </MotionModal>
       )}
 
       {/* MODAL 4: Delete User Confirmation */}
       {isDeleteModalOpen && selectedUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs" dir="rtl">
-          <div className="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] p-6 shadow-2xl text-[#1E293B] dark:text-[#E2E8F0]">
+        <MotionModal
+          key="delete-user-modal"
+          backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs"
+          panelClassName="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] p-6 shadow-2xl text-[#1E293B] dark:text-[#E2E8F0]"
+          onBackdropClick={() => setIsDeleteModalOpen(false)}
+        >
             <div className="flex items-center gap-3 text-[#C83D4B] dark:text-[#E35D6A] mb-4">
               <div className="p-2.5 rounded-2xl bg-[#E35D6A]/10 dark:bg-[#E35D6A]/15 border border-[#E35D6A]/30">
                 <Trash2 className="w-6 h-6" />
@@ -1021,41 +1036,35 @@ export const UserManagementSection: React.FC<UserManagementSectionProps> = ({
             </p>
 
             <div className="flex justify-end gap-2.5 pt-3 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
-              <button
+              <MotionButton
                 type="button"
                 onClick={() => setIsDeleteModalOpen(false)}
                 className="px-4 py-2 rounded-xl bg-[#EDF1F7] dark:bg-[#26364B] text-[#1E293B] dark:text-[#E2E8F0] text-xs font-bold hover:bg-[#E2E8F0] dark:hover:bg-[#2D3B4D] cursor-pointer"
               >
                 إلغاء
-              </button>
-              <button
+              </MotionButton>
+              <MotionButton
                 type="button"
                 onClick={handleDeleteUser}
                 className="px-5 py-2 rounded-xl bg-[#C83D4B] hover:bg-[#B02E3C] text-white text-xs font-black cursor-pointer"
               >
                 نعم، احذف المستخدم
-              </button>
+              </MotionButton>
             </div>
-          </div>
-        </div>
+        </MotionModal>
       )}
 
-      </>}
+      </AnimatePresence>}
 
-      {section === 'email' && <>
+      {section === 'email' && <AnimatePresence>
       {/* MODAL 5: Gmail SMTP Setup Instructions */}
       {isSmtpHelpOpen && (
-        <div 
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs animate-in fade-in duration-200" 
-          dir="rtl"
-          onClick={() => setIsSmtpHelpOpen(false)}
+        <MotionModal
+          key="smtp-help-modal"
+          backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs"
+          panelClassName="w-full max-w-lg max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] p-6 sm:p-8 shadow-2xl text-[#1E293B] dark:text-[#E2E8F0] relative"
+          onBackdropClick={() => setIsSmtpHelpOpen(false)}
         >
-          <div 
-            className="w-full max-w-lg max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] p-6 sm:p-8 shadow-2xl text-[#1E293B] dark:text-[#E2E8F0] relative animate-in zoom-in-95 duration-200"
-            onClick={(e) => e.stopPropagation()}
-            onKeyDown={(e) => { if (e.key === 'Escape') setIsSmtpHelpOpen(false); }}
-            tabIndex={-1}
-          >
             <button
               type="button"
               onClick={() => setIsSmtpHelpOpen(false)}
@@ -1093,7 +1102,7 @@ export const UserManagementSection: React.FC<UserManagementSectionProps> = ({
                   <button
                     type="button"
                     onClick={handleOpenGoogleLink}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#3156C9]/8 dark:bg-[#2785F5]/12 hover:bg-[#3156C9]/15 dark:hover:bg-[#2785F5]/20 text-[#3156C9] dark:text-[#60A5FA] text-xs font-bold self-start transition-all cursor-pointer border border-[#3156C9]/25 dark:border-[#2785F5]/25"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#3156C9]/8 dark:bg-[#2785F5]/12 hover:bg-[#3156C9]/15 dark:hover:bg-[#2785F5]/20 text-[#3156C9] dark:text-[#60A5FA] text-xs font-bold self-start transition-colors cursor-pointer border border-[#3156C9]/25 dark:border-[#2785F5]/25"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                     فتح صفحة إنشاء كلمة مرور التطبيقات
@@ -1119,17 +1128,16 @@ export const UserManagementSection: React.FC<UserManagementSectionProps> = ({
               </span>
             </div>
 
-            <button
+            <MotionButton
               type="button"
               onClick={() => setIsSmtpHelpOpen(false)}
-              className="w-full h-12 rounded-2xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#3156C9] dark:hover:bg-[#3979E6] text-white font-black text-sm transition-all shadow-sm cursor-pointer"
+              className="w-full h-12 rounded-2xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#3156C9] dark:hover:bg-[#3979E6] text-white font-black text-sm transition-colors shadow-sm cursor-pointer"
             >
               فهمت، العودة للإعدادات
-            </button>
-          </div>
-        </div>
+            </MotionButton>
+        </MotionModal>
       )}
-      </>}
+      </AnimatePresence>}
     </div>
   );
 };

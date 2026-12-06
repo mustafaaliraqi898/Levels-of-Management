@@ -1,0 +1,15 @@
+{
+  "provider": "github",
+  "owner": "mustafaaliraqi898",
+  "updatesRepo": "SchoolGrades-Updates",
+  "sourceRepo": "SchoolGrades",
+  "updatesRepoUrl": "https://github.com/mustafaaliraqi898/SchoolGrades-Updates",
+  "defaultChannel": "stable",
+  "autoDownload": false,
+  "autoInstallOnAppQuit": false,
+  "allowDowngrade": false,
+  "securityGraceDays": 7,
+  "preUpdateBackupKeepCount": 5,
+  "requireHttps": true,
+  "requireSha512Verification": true
+}

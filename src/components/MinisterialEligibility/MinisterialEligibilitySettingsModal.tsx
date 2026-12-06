@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { MinisterialEligibilitySettings, AssistanceMarkConfig } from '../../types';
 import { X, Plus, Trash2, Check, Settings2, Edit3, Save } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
+import { MotionButton, MotionModal } from '../../motion/primitives';
 
 interface MinisterialEligibilitySettingsModalProps {
   isOpen: boolean;
@@ -45,8 +47,6 @@ export const MinisterialEligibilitySettingsModal: React.FC<MinisterialEligibilit
       setErrorMsg(null);
     }
   }, [isOpen, settings]);
-
-  if (!isOpen) return null;
 
   const handleAddAssistance = () => {
     if (!newName.trim()) {
@@ -156,8 +156,13 @@ export const MinisterialEligibilitySettingsModal: React.FC<MinisterialEligibilit
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#111C2A]/70 backdrop-blur-xs p-4 select-none">
-      <div className="relative w-full max-w-2xl max-h-[92dvh] flex flex-col rounded-2xl bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+    <AnimatePresence>
+      {isOpen && (
+        <MotionModal
+          backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-[#111C2A]/70 backdrop-blur-xs p-4 select-none"
+          panelClassName="relative w-full max-w-2xl max-h-[92dvh] flex flex-col rounded-2xl bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] shadow-2xl overflow-hidden"
+          onBackdropClick={onClose}
+        >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#F8FAFC] dark:bg-[#162231] px-5 py-4 shrink-0">
           <div className="flex items-center gap-2.5">
@@ -430,23 +435,24 @@ export const MinisterialEligibilitySettingsModal: React.FC<MinisterialEligibilit
 
         {/* Footer */}
         <div className="flex items-center justify-end gap-2.5 border-t border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#F8FAFC] dark:bg-[#162231] px-5 py-3.5 shrink-0">
-          <button
+          <MotionButton
             type="button"
             onClick={onClose}
             className="px-4 py-2.5 rounded-xl border border-[#DCE3ED] bg-white text-xs font-bold text-[#64748B] hover:bg-[#EDF1F7] dark:border-[#2D3B4D] dark:bg-[#1C2939] dark:text-[#94A3B8] dark:hover:bg-[#26364B] transition-colors cursor-pointer"
           >
             إلغاء
-          </button>
-          <button
+          </MotionButton>
+          <MotionButton
             type="button"
             onClick={handleSaveAll}
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#3156C9] text-xs font-bold text-white shadow-sm hover:bg-[#274DBB] transition-colors cursor-pointer"
           >
             <Check className="w-4 h-4" />
             <span>حفظ الإعدادات</span>
-          </button>
+          </MotionButton>
         </div>
-      </div>
-    </div>
+        </MotionModal>
+      )}
+    </AnimatePresence>
   );
 };

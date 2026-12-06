@@ -17,6 +17,9 @@ import {
   Layers3,
 } from 'lucide-react';
 import { AuthSession, TeacherWorkspaceAssignment, TeacherWorkspaceData } from '../../types';
+import { AnimatePresence, motion } from 'motion/react';
+import { MotionButton, MotionModal } from '../../motion/primitives';
+import { EASE_OUT_EXPO, staggerContainerVariants, staggerItemVariants } from '../../motion/tokens';
 
 interface Props {
   session: AuthSession;
@@ -171,18 +174,18 @@ export const TeacherWorkspaceView: React.FC<Props> = ({
           </div>
 
           <div className="flex items-center gap-2">
-            <button type="button" onClick={onToggleTheme} title={theme === 'dark' ? 'الوضع الفاتح' : 'الوضع الداكن'} className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#DCE3ED] dark:border-[#40516A] bg-[#F4F6FA] dark:bg-[#26364B] text-[#475569] dark:text-[#CBD5E1] transition hover:border-[#3156C9]">
+            <MotionButton type="button" onClick={onToggleTheme} title={theme === 'dark' ? 'الوضع الفاتح' : 'الوضع الداكن'} className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#DCE3ED] dark:border-[#40516A] bg-[#F4F6FA] dark:bg-[#26364B] text-[#475569] dark:text-[#CBD5E1] transition-colors hover:border-[#3156C9] cursor-pointer">
               {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
-            <button type="button" onClick={() => { setProfileOpen(true); setProfileError(''); setProfileSuccess(''); }} className="flex items-center gap-2 rounded-xl border border-[#DCE3ED] dark:border-[#40516A] bg-[#F4F6FA] dark:bg-[#26364B] px-2.5 py-2 text-xs font-bold transition hover:border-[#3156C9]">
+            </MotionButton>
+            <MotionButton type="button" onClick={() => { setProfileOpen(true); setProfileError(''); setProfileSuccess(''); }} className="flex items-center gap-2 rounded-xl border border-[#DCE3ED] dark:border-[#40516A] bg-[#F4F6FA] dark:bg-[#26364B] px-2.5 py-2 text-xs font-bold transition-colors hover:border-[#3156C9] cursor-pointer">
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#3156C9]/10 text-[#3156C9] dark:bg-[#60A5FA]/15 dark:text-[#93C5FD]">{initials}</span>
               <span className="hidden max-w-32 truncate sm:inline">{displayName}</span>
               <UserRound className="h-4 w-4 text-[#64748B] dark:text-[#A8B5C7]" />
-            </button>
-            <button type="button" onClick={onLogout} className="flex h-10 items-center gap-2 rounded-xl border border-[#F1C7CB] bg-[#FFF5F5] px-3 text-xs font-bold text-[#C2414B] transition hover:bg-[#FDE8E9] dark:border-[#743B48] dark:bg-[#3A2631] dark:text-[#FCA5A5] dark:hover:bg-[#4A2B37]">
+            </MotionButton>
+            <MotionButton type="button" onClick={onLogout} className="flex h-10 items-center gap-2 rounded-xl border border-[#F1C7CB] bg-[#FFF5F5] px-3 text-xs font-bold text-[#C2414B] transition-colors hover:bg-[#FDE8E9] dark:border-[#743B48] dark:bg-[#3A2631] dark:text-[#FCA5A5] dark:hover:bg-[#4A2B37] cursor-pointer">
               <LogOut className="h-4 w-4" />
               <span className="hidden sm:inline">خروج</span>
-            </button>
+            </MotionButton>
           </div>
         </div>
       </header>
@@ -208,7 +211,12 @@ export const TeacherWorkspaceView: React.FC<Props> = ({
           </div>
         </section>
 
-        <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <motion.section
+          variants={staggerContainerVariants}
+          initial="hidden"
+          animate="visible"
+          className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
+        >
           {[
             { label: 'إجمالي التكليفات', value: assignments.length, icon: BookOpen, tone: 'bg-[#3156C9]/10 text-[#3156C9] dark:bg-[#60A5FA]/15 dark:text-[#93C5FD]' },
             { label: 'الصفوف المكلف بها', value: classCount, icon: GraduationCap, tone: 'bg-[#0D9488]/10 text-[#0D9488] dark:bg-[#2DD4BF]/15 dark:text-[#5EEAD4]' },
@@ -217,7 +225,13 @@ export const TeacherWorkspaceView: React.FC<Props> = ({
           ].map((item) => {
             const Icon = item.icon;
             return (
-              <div key={item.label} className={panelClass + ' flex items-center gap-4 p-4'}>
+              <motion.div
+                key={item.label}
+                variants={staggerItemVariants}
+                whileHover={{ y: -2 }}
+                transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
+                className={panelClass + ' flex items-center gap-4 p-4'}
+              >
                 <div className={'flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ' + item.tone}>
                   <Icon className="h-5 w-5" />
                 </div>
@@ -225,10 +239,10 @@ export const TeacherWorkspaceView: React.FC<Props> = ({
                   <p className="text-xs font-semibold text-[#64748B] dark:text-[#A8B5C7]">{item.label}</p>
                   <p className="mt-1 text-2xl font-black tabular-nums">{item.value}</p>
                 </div>
-              </div>
+              </motion.div>
             );
           })}
-        </section>
+        </motion.section>
 
         <section className={panelClass + ' overflow-hidden'}>
           <div className="flex flex-col gap-4 border-b border-[#E6EBF2] p-5 dark:border-[#34445A] sm:flex-row sm:items-center sm:justify-between">
@@ -269,7 +283,15 @@ export const TeacherWorkspaceView: React.FC<Props> = ({
               {visibleAssignments.map((item: TeacherWorkspaceAssignment) => {
                 const selected = selectedAssignmentId === item.id;
                 return (
-                  <button key={item.id} type="button" onClick={() => setSelectedAssignmentId(item.id)} className={'group rounded-2xl border p-4 text-right transition-all hover:-translate-y-0.5 hover:shadow-md ' + (selected ? 'border-[#3156C9] bg-[#3156C9]/5 shadow-md shadow-[#3156C9]/10 dark:border-[#60A5FA] dark:bg-[#60A5FA]/10' : 'border-[#DCE3ED] bg-white hover:border-[#9CB4EA] dark:border-[#40516A] dark:bg-[#202E40] dark:hover:border-[#607FAF]')}>
+                  <motion.button
+                    key={item.id}
+                    type="button"
+                    whileHover={{ y: -2 }}
+                    whileTap={{ scale: 0.985 }}
+                    transition={{ duration: 0.14, ease: EASE_OUT_EXPO }}
+                    onClick={() => setSelectedAssignmentId(item.id)}
+                    className={'group rounded-2xl border p-4 text-right transition-colors hover:shadow-md cursor-pointer ' + (selected ? 'border-[#3156C9] bg-[#3156C9]/5 shadow-md shadow-[#3156C9]/10 dark:border-[#60A5FA] dark:bg-[#60A5FA]/10' : 'border-[#DCE3ED] bg-white hover:border-[#9CB4EA] dark:border-[#40516A] dark:bg-[#202E40] dark:hover:border-[#607FAF]')}
+                  >
                     <div className="mb-4 flex items-center justify-between gap-2">
                       <span className="rounded-lg bg-[#3156C9]/10 px-2.5 py-1 text-[11px] font-bold text-[#3156C9] dark:bg-[#60A5FA]/15 dark:text-[#93C5FD]">{item.academicYearName}</span>
                       {selected ? <CheckCircle2 className="h-5 w-5 text-[#3156C9] dark:text-[#60A5FA]" /> : <span className="h-5 w-5 rounded-full border border-[#CBD5E1] dark:border-[#64748B]" />}
@@ -280,7 +302,7 @@ export const TeacherWorkspaceView: React.FC<Props> = ({
                       <span className="rounded-lg bg-[#F4F6FA] px-2.5 py-1.5 text-[11px] font-bold text-[#475569] dark:bg-[#26364B] dark:text-[#CBD5E1]">الشعبة: {item.sectionName}</span>
                       <span className="rounded-lg bg-[#F4F6FA] px-2.5 py-1.5 text-[11px] font-bold text-[#475569] dark:bg-[#26364B] dark:text-[#CBD5E1]">الدرجة: {item.maxScore}</span>
                     </div>
-                  </button>
+                  </motion.button>
                 );
               })}
             </div>
@@ -311,15 +333,20 @@ export const TeacherWorkspaceView: React.FC<Props> = ({
         )}
       </main>
 
+      <AnimatePresence>
       {profileOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1524]/65 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) setProfileOpen(false); }}>
-          <section className="max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#DCE3ED] bg-white p-5 text-[#1E293B] shadow-2xl dark:border-[#40516A] dark:bg-[#1C2939] dark:text-[#E2E8F0] sm:p-7">
+        <MotionModal
+          key="teacher-profile-modal"
+          backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1524]/65 p-4 backdrop-blur-sm"
+          panelClassName="max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#DCE3ED] bg-white p-5 text-[#1E293B] shadow-2xl dark:border-[#40516A] dark:bg-[#1C2939] dark:text-[#E2E8F0] sm:p-7"
+          onBackdropClick={() => setProfileOpen(false)}
+        >
             <div className="mb-5 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#3156C9]/10 text-[#3156C9] dark:bg-[#60A5FA]/15 dark:text-[#93C5FD]"><UserRound className="h-5 w-5" /></div>
                 <div><h3 className="font-black">الملف الشخصي</h3><p className="text-xs text-[#64748B] dark:text-[#A8B5C7]">تحديث بيانات حساب المدرس</p></div>
               </div>
-              <button type="button" onClick={() => setProfileOpen(false)} className="rounded-lg p-2 text-[#64748B] hover:bg-[#F4F6FA] dark:text-[#A8B5C7] dark:hover:bg-[#26364B]"><X className="h-5 w-5" /></button>
+              <button type="button" onClick={() => setProfileOpen(false)} className="rounded-lg p-2 text-[#64748B] hover:bg-[#F4F6FA] dark:text-[#A8B5C7] dark:hover:bg-[#26364B] cursor-pointer"><X className="h-5 w-5" /></button>
             </div>
             {profileError && <div className="mb-4 rounded-xl border border-[#E35D6A]/30 bg-[#E35D6A]/10 p-3 text-xs font-bold text-[#C83D4B] dark:text-[#FCA5A5]">{profileError}</div>}
             {profileSuccess && <div className="mb-4 rounded-xl border border-[#10B981]/30 bg-[#10B981]/10 p-3 text-xs font-bold text-[#059669] dark:text-[#6EE7B7]">{profileSuccess}</div>}
@@ -335,16 +362,16 @@ export const TeacherWorkspaceView: React.FC<Props> = ({
                 </div>
               </div>
               <div className="flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setProfileOpen(false)} className="rounded-xl border border-[#DCE3ED] px-4 py-2.5 text-xs font-bold dark:border-[#40516A]">إغلاق</button>
-                <button type="submit" disabled={profileBusy} className="flex items-center gap-2 rounded-xl bg-[#3156C9] px-5 py-2.5 text-xs font-black text-white shadow-md shadow-[#3156C9]/20 transition hover:bg-[#2749B0] disabled:opacity-50 dark:bg-[#3979E6]">
+                <MotionButton type="button" onClick={() => setProfileOpen(false)} className="rounded-xl border border-[#DCE3ED] px-4 py-2.5 text-xs font-bold dark:border-[#40516A] cursor-pointer">إغلاق</MotionButton>
+                <MotionButton type="submit" disabled={profileBusy} className="flex items-center gap-2 rounded-xl bg-[#3156C9] px-5 py-2.5 text-xs font-black text-white shadow-md shadow-[#3156C9]/20 transition-colors hover:bg-[#2749B0] disabled:opacity-50 dark:bg-[#3979E6] cursor-pointer">
                   {profileBusy ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" /> : <Save className="h-4 w-4" />}
                   حفظ التغييرات
-                </button>
+                </MotionButton>
               </div>
             </form>
-          </section>
-        </div>
+        </MotionModal>
       )}
+      </AnimatePresence>
     </div>
   );
 };

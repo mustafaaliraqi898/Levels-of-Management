@@ -42,6 +42,8 @@ import {
   Eye,
   ShieldCheck,
 } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
+import { MotionButton, MotionModal } from '../../motion/primitives';
 
 interface GeneralExemptionPredictionViewProps {
   academicYears: AcademicYear[];
@@ -985,19 +987,14 @@ export const GeneralExemptionPredictionView: React.FC<
       </div>
 
       {/* 7. Student Per-Subject Details & Live Virtual Term 2 Simulator Modal */}
+      <AnimatePresence>
       {selectedPrediction && liveSimulationSummary && (
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-[#111C2A]/75 backdrop-blur-xs p-3 sm:p-6"
-          role="presentation"
-          onClick={closeStudentSimulator}
+        <MotionModal
+          backdropClassName="fixed inset-0 z-[100] flex items-center justify-center bg-[#111C2A]/75 backdrop-blur-xs p-3 sm:p-6"
+          panelClassName="w-full max-w-5xl max-h-[92dvh] overflow-y-auto rounded-2xl bg-white dark:bg-[#172235] border border-[#DCE5F2] dark:border-[#2B3B52] shadow-2xl app-card-surface"
+          onBackdropClick={closeStudentSimulator}
+          ariaLabelledBy="prediction-simulator-title"
         >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="prediction-simulator-title"
-            className="w-full max-w-5xl max-h-[92dvh] overflow-y-auto rounded-2xl bg-white dark:bg-[#172235] border border-[#DCE5F2] dark:border-[#2B3B52] shadow-2xl app-card-surface"
-            onClick={(e) => e.stopPropagation()}
-          >
             {/* Modal Header */}
             <div className="px-4 sm:px-5 py-3.5 bg-[#F5F8FD] dark:bg-[#1B2A40] border-b border-[#DCE5F2] dark:border-[#2B3B52] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
@@ -1021,33 +1018,33 @@ export const GeneralExemptionPredictionView: React.FC<
               <div className="flex flex-wrap items-center gap-2 justify-end">
                 {(selectedPrediction.status === 'achievable' ||
                   selectedPrediction.status === 'needs_high_scores') && (
-                  <button
+                  <MotionButton
                     type="button"
                     onClick={applyRecommendedToSimulator}
                     className="px-3 py-2 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
                     <span>تعبئة القيم المقترحة للتنبؤ</span>
-                  </button>
+                  </MotionButton>
                 )}
 
-                <button
+                <MotionButton
                   type="button"
                   onClick={resetSimulatorToActual}
                   className="px-3 py-2 rounded-xl bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] border border-[#DCE3ED] dark:border-[#34465F] text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>إعادة ضبط</span>
-                </button>
+                </MotionButton>
 
-                <button
+                <MotionButton
                   type="button"
                   onClick={closeStudentSimulator}
                   className="px-3 py-2 rounded-xl bg-white dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#3B4D66] text-[#475569] dark:text-[#C5D1E2] text-xs font-bold hover:bg-[#F1F5F9] dark:hover:bg-[#31435C] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                   <span>إغلاق</span>
-                </button>
+                </MotionButton>
               </div>
             </div>
 
@@ -1350,9 +1347,9 @@ export const GeneralExemptionPredictionView: React.FC<
                 </span>
               </div>
             </div>
-          </div>
-        </div>
+        </MotionModal>
       )}
+      </AnimatePresence>
     </div>
   );
 };

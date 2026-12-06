@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { ShieldCheck, User, Lock, AlertCircle, Loader2 } from 'lucide-react';
 import { authService } from '../../services/auth';
+import { motion } from 'motion/react';
+import { MotionButton } from '../../motion/primitives';
+import { EASE_OUT_EXPO } from '../../motion/tokens';
 
 export const SetupWizard: React.FC = () => {
   const [username, setUsername] = useState('');
@@ -44,7 +47,12 @@ export const SetupWizard: React.FC = () => {
 
   return (
     <div className="min-h-dvh bg-[#F4F6FA] dark:bg-[#111C2A] text-[#1E293B] dark:text-[#E2E8F0] flex items-center justify-center p-4 transition-colors duration-200" dir="rtl">
-      <div className="max-w-md w-full bg-white dark:bg-[#1C2939] rounded-2xl border border-[#DCE3ED] dark:border-[#2D3B4D] shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-500">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.96, y: 10 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ duration: 0.28, ease: EASE_OUT_EXPO }}
+        className="max-w-md w-full bg-white dark:bg-[#1C2939] rounded-2xl border border-[#DCE3ED] dark:border-[#2D3B4D] shadow-2xl overflow-hidden"
+      >
         <div className="p-8">
           <div className="flex justify-center mb-6">
             <div className="bg-[#3156C9]/10 dark:bg-[#60A5FA]/15 p-4 rounded-2xl border border-[#3156C9]/25 dark:border-[#60A5FA]/30">
@@ -108,17 +116,17 @@ export const SetupWizard: React.FC = () => {
               </div>
             )}
 
-            <button
+            <MotionButton
               type="submit"
               disabled={loading}
-              className="w-full bg-[#3156C9] hover:bg-[#2749B0] dark:hover:bg-[#3979E6] text-white disabled:opacity-50 font-bold py-3.5 rounded-[10px] shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full bg-[#3156C9] hover:bg-[#2749B0] dark:hover:bg-[#3979E6] text-white disabled:opacity-50 font-bold py-3.5 rounded-[10px] shadow-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
             >
               {loading ? (
                 <Loader2 className="w-6 h-6 animate-spin" />
               ) : (
                 'إنشاء الحساب والبدء'
               )}
-            </button>
+            </MotionButton>
           </form>
         </div>
 
@@ -127,7 +135,7 @@ export const SetupWizard: React.FC = () => {
             ملاحظة: هذا الحساب يمتلك كامل الصلاحيات لإدارة النظام، يرجى حفظ بيانات الدخول في مكان آمن.
           </p>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 };

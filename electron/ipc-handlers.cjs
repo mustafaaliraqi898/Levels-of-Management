@@ -5,7 +5,8 @@ function registerIpcHandlers(ipcMain, dependencies) {
   const { 
     app, mainWindow, db, smtpService, resetService, 
     sessionManager, validateSender, requireAuth, 
-    requireAdminRole, handleInitDb, lanTeacherServer, getLanTeacherServer, licenseManager, onLicenseActivated 
+    requireAdminRole, handleInitDb, lanTeacherServer, getLanTeacherServer, licenseManager, onLicenseActivated,
+    updaterService
   } = dependencies;
 
   ipcMain.handle('license:getStatus', (event) => {
@@ -365,6 +366,66 @@ function registerIpcHandlers(ipcMain, dependencies) {
       console.error('Failed to enumerate installed system fonts:', err);
       return { success: false, fonts: [], error: err?.message || 'تعذر قراءة خطوط النظام' };
     }
+  });
+
+  ipcMain.handle('updater:getState', (event) => {
+    requireAuth(event);
+    if (!updaterService) return null;
+    return updaterService.getState();
+  });
+
+  ipcMain.handle('updater:checkForUpdates', async (event, options = {}) => {
+    requireAdminRole(event);
+    if (!updaterService) return { success: false, error: 'خدمة التحديث غير مهيأة.' };
+    return updaterService.checkForUpdates(options || {});
+  });
+
+  ipcMain.handle('updater:downloadUpdate', async (event) => {
+    requireAdminRole(event);
+    if (!updaterService) return { success: false, error: 'خدمة التحديث غير مهيأة.' };
+    return updaterService.downloadUpdate();
+  });
+
+  ipcMain.handle('updater:deferUpdate', (event) => {
+    requireAdminRole(event);
+    if (!updaterService) return { success: false, error: 'خدمة التحديث غير مهيأة.' };
+    return updaterService.deferUpdate();
+  });
+
+  ipcMain.handle('updater:installUpdate', async (event, options = {}) => {
+    requireAdminRole(event);
+    if (!updaterService) return { success: false, error: 'خدمة التحديث غير مهيأة.' };
+    return updaterService.installUpdate(options || {});
+  });
+
+  ipcMain.handle('updater:setChannel', (event, channel, betaFeedUrl) => {
+    requireAdminRole(event);
+    if (!updaterService) return null;
+    return updaterService.setChannel(channel, betaFeedUrl);
+  });
+
+  ipcMain.handle('updater:setUnsavedEdits', (event, hasUnsaved) => {
+    requireAuth(event);
+    if (!updaterService) return { hasUnsavedEdits: false };
+    return updaterService.setUnsavedEditsFlag(hasUnsaved);
+  });
+
+  ipcMain.handle('updater:clearRecoveryBanner', (event) => {
+    requireAdminRole(event);
+    if (!updaterService) return { success: false };
+    return updaterService.clearRecoveryBanner();
+  });
+
+  ipcMain.handle('updater:getHistory', async (event) => {
+    requireAdminRole(event);
+    if (!updaterService) return { history: [], backups: [], schemaVersion: 0, migrations: [], dbLocation: null };
+    return updaterService.getHistory();
+  });
+
+  ipcMain.handle('updater:rollbackDatabaseBackup', async (event, backupPath) => {
+    requireAdminRole(event);
+    if (!updaterService) return { success: false, error: 'خدمة التحديث غير مهيأة.' };
+    return updaterService.rollbackDatabaseBackup(backupPath);
   });
 }
 

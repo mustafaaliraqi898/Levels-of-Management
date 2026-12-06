@@ -20,6 +20,7 @@ import {
   Check,
 } from 'lucide-react';
 import { StudentStatusBadge } from '../Common/StudentStatusBadge';
+import { MotionButton, MotionModal } from '../../motion/primitives';
 
 interface ExportCertificatesPdfModalProps {
   isOpen: boolean;
@@ -556,11 +557,11 @@ export const ExportCertificatesPdfModal: React.FC<ExportCertificatesPdfModalProp
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[#111C2A]/75 backdrop-blur-sm select-none"
-      dir="rtl"
+    <MotionModal
+      backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[#111C2A]/75 backdrop-blur-sm select-none"
+      panelClassName="w-full max-w-2xl bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl shadow-2xl overflow-hidden text-[#1E293B] dark:text-[#E2E8F0] flex flex-col max-h-[92dvh]"
+      onBackdropClick={!isGenerating ? onClose : undefined}
     >
-      <div className="w-full max-w-2xl bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl shadow-2xl overflow-hidden text-[#1E293B] dark:text-[#E2E8F0] flex flex-col max-h-[92dvh]">
         {/* Modal Header */}
         <div className="p-4 sm:p-5 border-b border-[#DCE3ED] dark:border-[#2D3B4D] flex items-center justify-between bg-[#F8FAFC] dark:bg-[#202E40]">
           <div className="flex items-center gap-3">
@@ -767,21 +768,21 @@ export const ExportCertificatesPdfModal: React.FC<ExportCertificatesPdfModalProp
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto justify-end">
-            <button
+            <MotionButton
               type="button"
               disabled={isGenerating}
               onClick={onClose}
               className="px-4 py-2.5 rounded-xl bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] border border-[#DCE3ED] dark:border-[#2D3B4D] text-xs font-bold cursor-pointer disabled:opacity-50"
             >
               إلغاء
-            </button>
+            </MotionButton>
 
             {/* Option B: Export as Images (PNG) */}
-            <button
+            <MotionButton
               type="button"
               disabled={isGenerating || selectedStudents.length === 0}
               onClick={handleExportImages}
-              className="px-4 py-2.5 rounded-xl bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#3156C9] dark:text-[#60A5FA] border border-[#DCE3ED] dark:border-[#2D3B4D] text-xs font-bold flex items-center gap-2 cursor-pointer transition-all disabled:opacity-50"
+              className="px-4 py-2.5 rounded-xl bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#3156C9] dark:text-[#60A5FA] border border-[#DCE3ED] dark:border-[#2D3B4D] text-xs font-bold flex items-center gap-2 cursor-pointer transition-colors disabled:opacity-50"
               title="تصدير شهادات الطلبة كملفات صور PNG عالية الدقة (في ملف ZIP إذا كانوا متعددين)"
             >
               {isGenerating && exportMode === 'images' ? (
@@ -795,10 +796,10 @@ export const ExportCertificatesPdfModal: React.FC<ExportCertificatesPdfModalProp
                   <span>تصدير كصور (PNG)</span>
                 </>
               )}
-            </button>
+            </MotionButton>
 
             {/* Option A: Export as PDF */}
-            <button
+            <MotionButton
               type="button"
               disabled={isGenerating || selectedStudents.length === 0}
               onClick={handleExportPdf}
@@ -816,10 +817,9 @@ export const ExportCertificatesPdfModal: React.FC<ExportCertificatesPdfModalProp
                   <span>تصدير كملف PDF ({selectedStudents.length})</span>
                 </>
               )}
-            </button>
+            </MotionButton>
           </div>
         </div>
-      </div>
-    </div>
+    </MotionModal>
   );
 };

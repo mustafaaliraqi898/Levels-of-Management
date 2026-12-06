@@ -23,17 +23,25 @@ import {
   Award,
   ArrowRight,
   Copy,
+  CloudDownload,
 } from 'lucide-react';
 import { UserManagementSection } from './UserManagementSection';
 import { AdminDecisionSettingsSection } from './AdminDecisionSettingsSection';
+import { UpdatesSettingsSection } from './UpdatesSettingsSection';
+import { UpdaterState } from '../../types';
 import { processLogoFile } from '../../utils/imageUtils';
 import { SchoolLogo } from '../Common/SchoolLogo';
+import { AnimatePresence, motion } from 'motion/react';
+import { MotionButton, MotionModal } from '../../motion/primitives';
+import { EASE_OUT_EXPO, staggerContainerVariants, staggerItemVariants } from '../../motion/tokens';
 
 interface SettingsViewProps {
   settings: AppSettings;
   currentUserId?: string;
   userRole?: UserRole;
   currentAcademicYearId?: string;
+  updaterState?: UpdaterState | null;
+  onUpdaterStateChange?: (state: UpdaterState) => void;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
@@ -41,8 +49,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   currentUserId,
   userRole = 'admin',
   currentAcademicYearId,
+  updaterState,
+  onUpdaterStateChange,
 }) => {
-  const [activeSection, setActiveSection] = useState<'home' | 'school' | 'grades' | 'ministerial' | 'users' | 'security' | 'email' | 'license'>('home');
+  const [activeSection, setActiveSection] = useState<'home' | 'school' | 'grades' | 'ministerial' | 'users' | 'security' | 'email' | 'license' | 'updates'>('home');
   const [licenseStatus, setLicenseStatus] = useState<{ activated: boolean; deviceCode: string; licenseId?: string; issuedAt?: string; edition?: string; error?: string } | null>(null);
   const [licenseLoading, setLicenseLoading] = useState(false);
   const [licenseMessage, setLicenseMessage] = useState('');
@@ -239,7 +249,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] p-5 rounded-2xl shadow-sm dark:shadow-xl flex flex-wrap items-center justify-between gap-3 app-card-surface">
         <h1 className="text-xl sm:text-2xl font-black text-[#1E293B] dark:text-[#E2E8F0] flex items-center gap-2">
           <Settings className="w-6 h-6 text-[#3156C9] dark:text-[#60A5FA] shrink-0" />
-          <span>{activeSection === 'home' ? 'إعدادات النظام' : ({ school: 'بيانات المدرسة والهوية', grades: 'إعدادات الدرجات والتقريب', ministerial: 'الضوابط الوزارية والإكمال', users: 'إدارة المستخدمين والصلاحيات', security: 'الأمان ورمز الدخول', email: 'البريد الإلكتروني والاستعادة', license: 'إدارة الترخيص' } as const)[activeSection]}</span>
+          <span>{activeSection === 'home' ? 'إعدادات النظام' : ({ school: 'بيانات المدرسة والهوية', grades: 'إعدادات الدرجات والتقريب', ministerial: 'الضوابط الوزارية والإكمال', users: 'إدارة المستخدمين والصلاحيات', security: 'الأمان ورمز الدخول', email: 'البريد الإلكتروني والاستعادة', license: 'إدارة الترخيص', updates: 'التحديثات' } as const)[activeSection]}</span>
         </h1>
         {activeSection !== 'home' && (
           <button type="button" onClick={() => setActiveSection('home')} className="px-4 py-2 rounded-xl bg-[#EDF1F7] dark:bg-[#26364B] hover:bg-[#E2E8F0] dark:hover:bg-[#2D3B4D] border border-[#DCE3ED] dark:border-[#2D3B4D] text-[#3156C9] dark:text-[#60A5FA] text-xs font-bold flex items-center gap-2 shrink-0 cursor-pointer">
@@ -249,7 +259,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       </div>
 
       {activeSection === 'home' && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+        <motion.div
+          variants={staggerContainerVariants}
+          initial="hidden"
+          animate="visible"
+          className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"
+        >
           {[
             { id: 'school' as const, title: 'بيانات المدرسة والهوية', description: 'اسم المدرسة والشعارات والترويسة الرسمية', Icon: School, tone: 'text-[#3156C9] dark:text-[#60A5FA]', bg: 'bg-[#3156C9]/10 dark:bg-[#2785F5]/15' },
             { id: 'grades' as const, title: 'إعدادات الدرجات', description: 'قواعد التقريب وحماية الدرجات السابقة', Icon: Calculator, tone: 'text-[#059669] dark:text-[#10B981]', bg: 'bg-[#10B981]/10 dark:bg-[#10B981]/15' },
@@ -258,19 +273,29 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             { id: 'security' as const, title: 'الأمان ورمز الدخول', description: 'تحديث رمز الدخول وحماية النظام', Icon: Lock, tone: 'text-[#0D9488] dark:text-[#2DD4BF]', bg: 'bg-[#0D9488]/10 dark:bg-[#0D9488]/15', adminOnly: true },
             { id: 'email' as const, title: 'البريد الإلكتروني والاستعادة', description: 'إعداد Gmail لإرسال رموز استعادة كلمة المرور', Icon: Mail, tone: 'text-[#DB2777] dark:text-[#F472B6]', bg: 'bg-[#DB2777]/10 dark:bg-[#DB2777]/15', adminOnly: true },
             { id: 'license' as const, title: 'إدارة الترخيص', description: 'حالة التفعيل ورمز الجهاز ومعلومات النسخة المرخّصة', Icon: KeyRound, tone: 'text-[#7C3AED] dark:text-[#A78BFA]', bg: 'bg-[#7C3AED]/10 dark:bg-[#7C3AED]/15', adminOnly: true },
+            { id: 'updates' as const, title: 'التحديثات', description: 'الإصدار الحالي، التحقق من التحديثات وسجل النسخ الاحتياطية', Icon: CloudDownload, tone: 'text-[#0284C7] dark:text-[#38BDF8]', bg: 'bg-[#0284C7]/10 dark:bg-[#38BDF8]/15', adminOnly: true },
           ].filter((item) => !item.adminOnly || userRole === 'admin').map(({ id, title, description, Icon, tone, bg }) => (
-            <button key={id} type="button" onClick={() => setActiveSection(id)} className="group text-right bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl p-5 shadow-sm hover:shadow-md hover:border-[#3156C9]/50 dark:hover:border-[#60A5FA]/50 transition-all app-card-surface">
+            <motion.button
+              key={id}
+              type="button"
+              variants={staggerItemVariants}
+              whileHover={{ y: -3 }}
+              whileTap={{ scale: 0.985 }}
+              transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
+              onClick={() => setActiveSection(id)}
+              className="group text-right bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl p-5 shadow-sm hover:shadow-md hover:border-[#3156C9]/50 dark:hover:border-[#60A5FA]/50 transition-colors cursor-pointer app-card-surface"
+            >
               <div className="flex items-center gap-3">
-                <span className={`w-12 h-12 rounded-xl ${bg} ${tone} flex items-center justify-center shrink-0`}><Icon className="w-6 h-6" /></span>
+                <span className={`w-12 h-12 rounded-xl ${bg} ${tone} flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-105`}><Icon className="w-6 h-6" /></span>
                 <span className="flex-1 min-w-0">
                   <span className="block text-sm font-black text-[#1E293B] dark:text-[#E2E8F0]">{title}</span>
                   <span className="block text-xs text-[#64748B] dark:text-[#8493A8] mt-1 leading-relaxed">{description}</span>
                 </span>
                 <ArrowRight className="w-4 h-4 text-[#94A3B8] group-hover:text-[#3156C9] dark:group-hover:text-[#60A5FA] transition-colors" />
               </div>
-            </button>
+            </motion.button>
           ))}
-        </div>
+        </motion.div>
       )}
 
       {savedSuccess && (
@@ -730,9 +755,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       )}
 
       {/* Access Code Update Modal */}
+      <AnimatePresence>
       {isAccessCodeModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs" dir="rtl">
-          <div className="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] p-6 shadow-2xl text-[#1E293B] dark:text-[#E2E8F0]">
+        <MotionModal
+          backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs"
+          panelClassName="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] p-6 shadow-2xl text-[#1E293B] dark:text-[#E2E8F0]"
+          onBackdropClick={() => setIsAccessCodeModalOpen(false)}
+        >
             <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
               <div className="flex items-center gap-2.5">
                 <div className="p-2.5 rounded-xl bg-[#3156C9]/10 dark:bg-[#2785F5]/15 text-[#3156C9] dark:text-[#60A5FA] border border-[#3156C9]/25 dark:border-[#2785F5]/30">
@@ -809,14 +838,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </div>
 
               <div className="flex items-center justify-end gap-2.5 mt-2 pt-3 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
-                <button
+                <MotionButton
                   type="button"
                   onClick={() => setIsAccessCodeModalOpen(false)}
                   className="px-4 py-2 rounded-xl text-xs font-bold bg-[#EDF1F7] dark:bg-[#26364B] text-[#1E293B] dark:text-[#E2E8F0] hover:bg-[#E2E8F0] dark:hover:bg-[#2D3B4D] cursor-pointer"
                 >
                   إلغاء
-                </button>
-                <button
+                </MotionButton>
+                <MotionButton
                   type="submit"
                   disabled={isAccessCodeLoading}
                   className="px-5 py-2 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#3156C9] dark:hover:bg-[#3979E6] text-white text-xs font-black flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50"
@@ -829,12 +858,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       <span>حفظ الرمز في SQLite</span>
                     </>
                   )}
-                </button>
+                </MotionButton>
               </div>
             </form>
-          </div>
-        </div>
+        </MotionModal>
       )}
+      </AnimatePresence>
 
       {/* 7. User Accounts & Access Control (Admin-Only Section) */}
       {activeSection === 'users' && userRole === 'admin' && (
@@ -842,6 +871,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       )}
       {activeSection === 'email' && userRole === 'admin' && (
         <UserManagementSection currentUserId={currentUserId || ''} section="email" />
+      )}
+      {activeSection === 'updates' && userRole === 'admin' && (
+        <UpdatesSettingsSection
+          externalState={updaterState}
+          onStateUpdated={onUpdaterStateChange}
+        />
       )}
     </div>
   );

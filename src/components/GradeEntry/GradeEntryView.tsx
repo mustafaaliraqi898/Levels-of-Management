@@ -1,4 +1,6 @@
 import React, { useState, useMemo } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { EASE_OUT_EXPO, SPRING_SNAPPY } from '../../motion/tokens';
 import {
   AcademicYear,
   SchoolClass,
@@ -525,12 +527,56 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
 
       {/* Entry mode switch: the original subject mode remains unchanged */}
       <div className="flex justify-end gap-2 rounded-2xl border border-[#DCE3ED] bg-white/80 p-2 dark:border-[#2D3B4D] dark:bg-[#1C2939]">
-        <button type="button" onClick={() => setEntryMode('subject')} className={`rounded-xl px-4 py-2 text-sm font-bold transition-colors ${entryMode === 'subject' ? 'bg-[#3156C9] text-white shadow-sm dark:bg-[#3975F2]' : 'border border-[#DCE3ED] bg-white text-[#475569] dark:border-[#34465F] dark:bg-[#202F45] dark:text-[#D9E6FA]'}`}>الإدخال حسب المادة</button>
-        <button type="button" onClick={() => setEntryMode('student')} className={`rounded-xl px-4 py-2 text-sm font-bold transition-colors ${entryMode === 'student' ? 'bg-[#3156C9] text-white shadow-sm dark:bg-[#3975F2]' : 'border border-[#DCE3ED] bg-white text-[#475569] dark:border-[#34465F] dark:bg-[#202F45] dark:text-[#D9E6FA]'}`}>الإدخال حسب الطالب</button>
+        <motion.button
+          type="button"
+          onClick={() => setEntryMode('subject')}
+          whileTap={{ scale: 0.97 }}
+          className={`relative rounded-xl px-4 py-2 text-sm font-bold transition-colors cursor-pointer ${
+            entryMode === 'subject'
+              ? 'text-white'
+              : 'border border-[#DCE3ED] bg-white text-[#475569] hover:border-[#3156C9] dark:border-[#34465F] dark:bg-[#202F45] dark:text-[#D9E6FA]'
+          }`}
+        >
+          {entryMode === 'subject' && (
+            <motion.span
+              layoutId="grade-entry-mode-pill"
+              transition={SPRING_SNAPPY}
+              className="absolute inset-0 rounded-xl bg-[#3156C9] shadow-sm dark:bg-[#3975F2] pointer-events-none"
+            />
+          )}
+          <span className="relative z-10">الإدخال حسب المادة</span>
+        </motion.button>
+        <motion.button
+          type="button"
+          onClick={() => setEntryMode('student')}
+          whileTap={{ scale: 0.97 }}
+          className={`relative rounded-xl px-4 py-2 text-sm font-bold transition-colors cursor-pointer ${
+            entryMode === 'student'
+              ? 'text-white'
+              : 'border border-[#DCE3ED] bg-white text-[#475569] hover:border-[#3156C9] dark:border-[#34465F] dark:bg-[#202F45] dark:text-[#D9E6FA]'
+          }`}
+        >
+          {entryMode === 'student' && (
+            <motion.span
+              layoutId="grade-entry-mode-pill"
+              transition={SPRING_SNAPPY}
+              className="absolute inset-0 rounded-xl bg-[#3156C9] shadow-sm dark:bg-[#3975F2] pointer-events-none"
+            />
+          )}
+          <span className="relative z-10">الإدخال حسب الطالب</span>
+        </motion.button>
       </div>
 
+      <AnimatePresence initial={false}>
       {entryMode === 'student' && (
-        <section className="rounded-2xl border border-[#B9D1E8] bg-white p-4 shadow-sm dark:border-[#344B64] dark:bg-[#1C2939]">
+        <motion.section
+          key="student-entry-selector"
+          initial={{ opacity: 0, y: -6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.18, ease: EASE_OUT_EXPO }}
+          className="rounded-2xl border border-[#B9D1E8] bg-white p-4 shadow-sm dark:border-[#344B64] dark:bg-[#1C2939]"
+        >
           <label className="mb-2 block text-sm font-bold text-[#3156C9] dark:text-[#9AB8FF]">اختيار الطالب لعرض جميع مواده</label>
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
             <select value={selectedStudentId} onChange={(e) => setSelectedStudentId(e.target.value)} className="h-12 w-full sm:flex-1 min-w-0 rounded-xl border border-[#DCE3ED] bg-[#F8FAFC] px-3 text-sm font-bold text-[#1E293B] outline-none focus:border-[#3156C9] dark:border-[#34465F] dark:bg-[#202F45] dark:text-[#E2E8F0]">
@@ -538,31 +584,34 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
               {sectionStudents.map((student) => <option key={student.id} value={student.id}>{student.seatNumber} - {student.name}</option>)}
             </select>
             <div className="flex items-center gap-2 shrink-0">
-              <button
+              <motion.button
                 type="button"
                 onClick={handlePrevStudent}
                 disabled={!canGoPrevStudent}
+                whileTap={!canGoPrevStudent ? undefined : { scale: 0.96 }}
                 title="الانتقال إلى الطالب السابق"
                 className="h-12 flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#DCE3ED] bg-[#F8FAFC] px-3.5 text-xs sm:text-sm font-bold text-[#1E293B] transition-colors hover:border-[#3156C9] hover:bg-[#EEF3FC] hover:text-[#3156C9] disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:border-[#DCE3ED] disabled:hover:bg-[#F8FAFC] disabled:hover:text-[#1E293B] dark:border-[#34465F] dark:bg-[#202F45] dark:text-[#E2E8F0] dark:hover:border-[#60A5FA] dark:hover:bg-[#293B56] dark:hover:text-[#93C5FD] dark:disabled:hover:border-[#34465F] dark:disabled:hover:bg-[#202F45] dark:disabled:hover:text-[#E2E8F0] cursor-pointer"
               >
                 <ChevronRight className="w-4 h-4 shrink-0" />
                 <span>السابق</span>
-              </button>
-              <button
+              </motion.button>
+              <motion.button
                 type="button"
                 onClick={handleNextStudent}
                 disabled={!canGoNextStudent}
+                whileTap={!canGoNextStudent ? undefined : { scale: 0.96 }}
                 title="الانتقال إلى الطالب التالي"
                 className="h-12 flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#DCE3ED] bg-[#F8FAFC] px-3.5 text-xs sm:text-sm font-bold text-[#1E293B] transition-colors hover:border-[#3156C9] hover:bg-[#EEF3FC] hover:text-[#3156C9] disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:border-[#DCE3ED] disabled:hover:bg-[#F8FAFC] disabled:hover:text-[#1E293B] dark:border-[#34465F] dark:bg-[#202F45] dark:text-[#E2E8F0] dark:hover:border-[#60A5FA] dark:hover:bg-[#293B56] dark:hover:text-[#93C5FD] dark:disabled:hover:border-[#34465F] dark:disabled:hover:bg-[#202F45] dark:disabled:hover:text-[#E2E8F0] cursor-pointer"
               >
                 <span>التالي</span>
                 <ChevronLeft className="w-4 h-4 shrink-0" />
-              </button>
+              </motion.button>
             </div>
           </div>
           {selectedStudentId && <p className="mt-2 text-xs text-[#64748B] dark:text-[#8493A8]">ستظهر مواد الطالب أدناه، مع الالتزام بتنبيهات تعديل الدرجات وشروط الإعفاء والإكمال.</p>}
-        </section>
+        </motion.section>
       )}
+      </AnimatePresence>
 
       {/* 4. Stage Selector (المرحلة الدراسية المطلوبة لإدخال الدرجات) */}
       <StageSelector

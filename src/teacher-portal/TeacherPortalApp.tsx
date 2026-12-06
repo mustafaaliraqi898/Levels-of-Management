@@ -1,5 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { BookOpen, GraduationCap, KeyRound, LogOut, RefreshCw, ShieldCheck, Sun, Moon, UserRound, Save, LockKeyhole, Users } from 'lucide-react';
+import { motion } from 'motion/react';
+import { MotionButton } from '../motion/primitives';
+import { EASE_OUT_EXPO } from '../motion/tokens';
 
 type GradeField = 'term1Score' | 'midtermScore' | 'term2Score' | 'finalExamScore' | 'secondRoundScore';
 type GradeValueField = GradeField | 'termYearlyScore' | 'finalScore' | 'secondRoundFinalScore';
@@ -378,11 +381,16 @@ export default function TeacherPortalApp({ previewMode = false }: { previewMode?
   if (!workspace) {
     return (
       <div dir="rtl" className={`min-h-screen px-4 py-10 ${rootClass}`}>
-        <div className="mx-auto flex min-h-[75vh] max-w-md flex-col justify-center">
+        <motion.div
+          initial={{ opacity: 0, y: 12, scale: 0.985 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
+          className="mx-auto flex min-h-[75vh] max-w-md flex-col justify-center"
+        >
           <div className="mb-6 flex justify-end">
-            <button onClick={() => setDark(!dark)} className="rounded-xl border border-slate-300 p-2" aria-label="تبديل المظهر">
+            <MotionButton onClick={() => setDark(!dark)} className="rounded-xl border border-slate-300 p-2 cursor-pointer" aria-label="تبديل المظهر">
               {dark ? <Sun size={18} /> : <Moon size={18} />}
-            </button>
+            </MotionButton>
           </div>
           <div className="mb-6 text-center">
             <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-600/20">
@@ -402,12 +410,12 @@ export default function TeacherPortalApp({ previewMode = false }: { previewMode?
               <input type="password" autoComplete="current-password" className={inputClass} value={password} onChange={(e) => setPassword(e.target.value)} required disabled={previewMode} />
             </label>
             {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">{error}</p>}
-            <button disabled={busy || previewMode} className="w-full rounded-xl bg-blue-600 px-4 py-3 font-bold text-white transition hover:bg-blue-700 disabled:opacity-60">
+            <MotionButton disabled={busy || previewMode} className="w-full rounded-xl bg-blue-600 px-4 py-3 font-bold text-white transition-colors hover:bg-blue-700 disabled:opacity-60 cursor-pointer">
               {previewMode ? 'زر الدخول — معاينة فقط' : busy ? 'جارٍ تسجيل الدخول...' : 'دخول'}
-            </button>
+            </MotionButton>
           </form>
           <p className="mt-5 text-center text-xs text-slate-500 dark:text-slate-400">{previewMode ? 'هذه معاينة لشاشة تسجيل الدخول التي تظهر للمدرس بعد مسح رمز QR. تسجيل الدخول غير مفعّل في المعاينة.' : 'هذه البوابة تعمل داخل شبكة المدرسة فقط.'}</p>
-        </div>
+        </motion.div>
       </div>
     );
   }
@@ -423,18 +431,23 @@ export default function TeacherPortalApp({ previewMode = false }: { previewMode?
             <div><h1 className="font-black">بوابة المدرّس</h1><p className="text-xs text-slate-500 dark:text-slate-400">{previewMode ? 'حساب تجريبي — عرض جميع المواد والشعب' : 'نظام إدارة الدرجات المدرسية'}</p></div>
           </div>
           <div className="flex items-center gap-2">
-            <button onClick={() => setDark(!dark)} className="rounded-xl border border-slate-200 p-2 dark:border-slate-700" aria-label="تبديل المظهر">{dark ? <Sun size={18} /> : <Moon size={18} />}</button>
-            <button onClick={logout} disabled={busy} className="flex items-center gap-2 rounded-xl border border-rose-200 px-3 py-2 text-sm font-bold text-rose-600 dark:border-rose-900"><LogOut size={16} /> خروج</button>
+            <MotionButton onClick={() => setDark(!dark)} className="rounded-xl border border-slate-200 p-2 dark:border-slate-700 cursor-pointer" aria-label="تبديل المظهر">{dark ? <Sun size={18} /> : <Moon size={18} />}</MotionButton>
+            <MotionButton onClick={logout} disabled={busy} className="flex items-center gap-2 rounded-xl border border-rose-200 px-3 py-2 text-sm font-bold text-rose-600 dark:border-rose-900 cursor-pointer"><LogOut size={16} /> خروج</MotionButton>
           </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-7">
-        <section className="rounded-3xl bg-gradient-to-l from-blue-900 via-blue-700 to-blue-500 p-6 text-white shadow-lg shadow-blue-900/10 sm:p-8">
+        <motion.section
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
+          className="rounded-3xl bg-gradient-to-l from-blue-900 via-blue-700 to-blue-500 p-6 text-white shadow-lg shadow-blue-900/10 sm:p-8"
+        >
           <div className="flex items-center gap-2 text-xs font-bold text-blue-100"><UserRound size={15} /> {previewMode ? 'حساب تجريبي شامل' : 'حساب مدرس مستقل'}</div>
           <h2 className="mt-3 text-2xl font-black sm:text-3xl">أهلاً وسهلاً، {workspace.teacher.fullName || workspace.teacher.username}</h2>
           <p className="mt-2 max-w-2xl text-sm leading-7 text-blue-100">{previewMode ? 'هذا حساب تجريبي يتيح استعراض جميع الصفوف والمواد والشعب. بيانات الطلاب والدرجات افتراضية.' : 'اختر العام والصف والمادة من تكليفاتك لعرض الشعب التابعة لها. لا تظهر لك إلا المواد والصفوف المسندة إلى حسابك.'}</p>
-        </section>
+        </motion.section>
 
         <section className={`${cardClass} grid gap-4 p-5 sm:grid-cols-3 dark:border-slate-700 dark:bg-slate-800`}>
           <label className="space-y-2 text-sm font-bold">
@@ -469,12 +482,17 @@ export default function TeacherPortalApp({ previewMode = false }: { previewMode?
               <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-bold text-blue-700 dark:bg-blue-950 dark:text-blue-300">{sections.length} شعبة</span>
             </div>
             {sections.map((item) => (
-              <article key={item.id} className={`${cardClass} overflow-hidden dark:border-slate-700 dark:bg-slate-800`}>
+              <motion.article
+                key={item.id}
+                whileHover={{ y: -1 }}
+                transition={{ duration: 0.14, ease: EASE_OUT_EXPO }}
+                className={`${cardClass} overflow-hidden dark:border-slate-700 dark:bg-slate-800`}
+              >
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-700">
                   <div><h4 className="font-black">{item.sectionName}</h4><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{item.className} · {item.subjectName} · {item.academicYearName}</p></div>
-                  <button onClick={() => void openRoster(item.id)} disabled={rosterLoading} className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50">{selectedAssignmentId === item.id && rosterLoading ? 'جارٍ التحميل...' : 'فتح سجل الدرجات'}</button>
+                  <MotionButton onClick={() => void openRoster(item.id)} disabled={rosterLoading} className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50 cursor-pointer">{selectedAssignmentId === item.id && rosterLoading ? 'جارٍ التحميل...' : 'فتح سجل الدرجات'}</MotionButton>
                 </div>
-              </article>
+              </motion.article>
             ))}
           </section>
         )}

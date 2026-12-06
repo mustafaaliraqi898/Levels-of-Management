@@ -38,6 +38,8 @@ import {
   FileCheck,
 } from 'lucide-react';
 import { StudentStatusBadge } from '../Common/StudentStatusBadge';
+import { AnimatePresence } from 'motion/react';
+import { MotionButton, MotionModal } from '../../motion/primitives';
 
 interface DecisionMarksViewProps {
   academicYears: AcademicYear[];
@@ -825,10 +827,14 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
       </div>
 
       {/* Bulk automatic distribution preview */}
+      <AnimatePresence>
       {bulkPreview && (
-        <div className="no-print fixed inset-0 z-50 flex items-center justify-center bg-[#111C2A]/75 p-3 backdrop-blur-xs">
-          <div className="flex max-h-[92dvh] w-full max-w-4xl flex-col gap-4 overflow-y-auto rounded-2xl border border-[#DCE3ED] bg-white p-4 sm:p-5 shadow-2xl dark:border-[#2D3B4D] dark:bg-[#1C2939]">
-            <div className="flex items-center justify-between border-b border-[#DCE3ED] pb-3 dark:border-[#2D3B4D]"><div><h3 className="font-black text-[#1E293B] dark:text-[#E2E8F0]">معاينة التوزيع التلقائي للكل</h3><p className="mt-1 text-xs text-[#64748B] dark:text-[#A8B5C7]">راجع توزيع درجات القرار على الطلبة قبل اعتماد التنفيذ</p></div><button type="button" onClick={()=>setBulkPreview(null)} className="rounded-lg p-2 text-[#64748B] hover:bg-[#EDF1F7] dark:text-[#A8B5C7] dark:hover:bg-[#26364B]"><X className="h-5 w-5"/></button></div>
+        <MotionModal
+          backdropClassName="no-print fixed inset-0 z-50 flex items-center justify-center bg-[#111C2A]/75 p-3 backdrop-blur-xs"
+          panelClassName="flex max-h-[92dvh] w-full max-w-4xl flex-col gap-4 overflow-y-auto rounded-2xl border border-[#DCE3ED] bg-white p-4 sm:p-5 shadow-2xl dark:border-[#2D3B4D] dark:bg-[#1C2939]"
+          onBackdropClick={() => setBulkPreview(null)}
+        >
+            <div className="flex items-center justify-between border-b border-[#DCE3ED] pb-3 dark:border-[#2D3B4D]"><div><h3 className="font-black text-[#1E293B] dark:text-[#E2E8F0]">معاينة التوزيع التلقائي للكل</h3><p className="mt-1 text-xs text-[#64748B] dark:text-[#A8B5C7]">راجع توزيع درجات القرار على الطلبة قبل اعتماد التنفيذ</p></div><button type="button" onClick={()=>setBulkPreview(null)} className="rounded-lg p-2 text-[#64748B] hover:bg-[#EDF1F7] dark:text-[#A8B5C7] dark:hover:bg-[#26364B] cursor-pointer"><X className="h-5 w-5"/></button></div>
             <div className="rounded-xl border border-[#DCE3ED] dark:border-[#2D3B4D] p-3"><p className="text-sm font-bold mb-2 text-[#1E293B] dark:text-[#E2E8F0]">طريقة المفاضلة عند تساوي المواد</p><div className="flex flex-wrap gap-2">
               <button type="button" onClick={()=>handleBuildBulkPreview('manual')} className={`rounded-xl px-3 py-2 text-xs font-bold border transition-colors ${bulkPreview.preference==='manual'?'bg-[#3156C9] text-white border-[#3156C9] shadow-sm':'bg-white dark:bg-[#202E40] text-[#475569] dark:text-[#A8B5C7] border-[#DCE3ED] dark:border-[#2D3B4D]'}`}>تحديد المادة يدوياً</button>
               <button type="button" onClick={()=>handleBuildBulkPreview('higherYearly')} className={`rounded-xl px-3 py-2 text-xs font-bold border transition-colors ${bulkPreview.preference==='higherYearly'?'bg-[#3156C9] text-white border-[#3156C9] shadow-sm':'bg-white dark:bg-[#202E40] text-[#475569] dark:text-[#A8B5C7] border-[#DCE3ED] dark:border-[#2D3B4D]'}`}>حسب السعي السنوي الأعلى</button>
@@ -837,15 +843,19 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2"><div className="rounded-xl bg-blue-50 dark:bg-blue-900/20 p-3"><p className="text-xs">الطلبة</p><p className="text-xl font-black text-blue-700 dark:text-blue-300">{bulkPreview.students.length}</p></div><div className="rounded-xl bg-violet-50 dark:bg-violet-900/20 p-3"><p className="text-xs">المواد</p><p className="text-xl font-black text-violet-700 dark:text-violet-300">{bulkPreview.students.reduce((s,x)=>s+x.items.length,0)}</p></div><div className="rounded-xl bg-emerald-50 dark:bg-emerald-900/20 p-3"><p className="text-xs">الدرجات الموزعة</p><p className="text-xl font-black text-emerald-700 dark:text-emerald-300">{bulkPreview.totalMarks}</p></div><div className="rounded-xl bg-amber-50 dark:bg-amber-900/20 p-3"><p className="text-xs">تعادل يحتاج مراجعة</p><p className="text-xl font-black text-amber-700 dark:text-amber-300">{bulkPreview.tieCases.length}</p></div></div>
             <div className="overflow-x-auto rounded-xl border border-[#DCE3ED] dark:border-[#2D3B4D]"><table className="w-full text-right text-sm"><thead className="bg-[#EDF1F7] dark:bg-[#26364B] text-xs"><tr><th className="p-3">الطالب</th><th className="p-3">المواد التي ستمنح</th><th className="p-3 text-center">مجموع الدرجات</th></tr></thead><tbody className="divide-y divide-[#DCE3ED] dark:divide-[#2D3B4D]">{bulkPreview.students.map(({student,items})=><tr key={student.id}><td className="p-3 font-bold">{student.name}</td><td className="p-3">{items.map(x=>x.subject.name+' (+'+x.neededMarks+')').join('، ')}</td><td className="p-3 text-center font-bold text-emerald-600">{items.reduce((s,x)=>s+x.neededMarks,0)}</td></tr>)}</tbody></table></div>
             {bulkPreview.tieCases.length>0&&<div className="rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-900/20 p-3 text-sm text-amber-800 dark:text-amber-300"><p className="font-black">حالات التعادل التي لم يتجاوزها التوزيع</p><ul className="mt-2 list-disc pr-5">{bulkPreview.tieCases.map(x=><li key={x.student.id}>{x.student.name}: {x.subjects.map(s=>s.name).join('، ')}</li>)}</ul><p className="mt-2 text-xs">هذه الحالات تُترك دون منح في التوزيع الجماعي، ويمكن مراجعتها واختيار المادة من التوزيع الفردي.</p></div>}
-            <div className="flex flex-wrap justify-end gap-2"><button type="button" onClick={()=>setBulkPreview(null)} className="rounded-xl border border-[#DCE3ED] px-4 py-2 text-xs font-bold text-[#475569] dark:border-[#2D3B4D] dark:text-[#A8B5C7]">إلغاء</button><button type="button" onClick={handleConfirmBulkGrant} disabled={!bulkPreview.students.some(x=>x.items.length)} className="rounded-xl bg-emerald-700 px-5 py-2 text-xs font-bold text-white disabled:opacity-40">اعتماد التوزيع للكل</button></div>
-          </div>
-        </div>
+            <div className="flex flex-wrap justify-end gap-2"><MotionButton type="button" onClick={()=>setBulkPreview(null)} className="rounded-xl border border-[#DCE3ED] px-4 py-2 text-xs font-bold text-[#475569] dark:border-[#2D3B4D] dark:text-[#A8B5C7] cursor-pointer">إلغاء</MotionButton><MotionButton type="button" onClick={handleConfirmBulkGrant} disabled={!bulkPreview.students.some(x=>x.items.length)} className="rounded-xl bg-emerald-700 px-5 py-2 text-xs font-bold text-white disabled:opacity-40 cursor-pointer">اعتماد التوزيع للكل</MotionButton></div>
+        </MotionModal>
       )}
+      </AnimatePresence>
 
       {/* Automatic distribution preview */}
+      <AnimatePresence>
       {autoGrantPreview && (
-        <div className="no-print fixed inset-0 z-50 flex items-center justify-center bg-[#111C2A]/75 p-4 backdrop-blur-xs">
-          <div className="flex max-h-[92dvh] w-full max-w-2xl flex-col gap-4 overflow-y-auto rounded-2xl border border-[#DCE3ED] bg-white p-5 shadow-2xl dark:border-[#2D3B4D] dark:bg-[#1C2939]">
+        <MotionModal
+          backdropClassName="no-print fixed inset-0 z-50 flex items-center justify-center bg-[#111C2A]/75 p-4 backdrop-blur-xs"
+          panelClassName="flex max-h-[92dvh] w-full max-w-2xl flex-col gap-4 overflow-y-auto rounded-2xl border border-[#DCE3ED] bg-white p-5 shadow-2xl dark:border-[#2D3B4D] dark:bg-[#1C2939]"
+          onBackdropClick={() => setAutoGrantPreview(null)}
+        >
             <div className="flex items-center justify-between border-b border-[#DCE3ED] pb-3 dark:border-[#2D3B4D]">
               <div>
                 <h3 className="font-black text-[#1E293B] dark:text-[#E2E8F0]">معاينة توزيع القرار تلقائياً</h3>
@@ -905,17 +915,21 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
               <div><span className="text-[#64748B] dark:text-[#A8B5C7]">الرصيد بعد التوزيع</span><p className="mt-1 font-black text-[#059669]">{autoGrantPreview.balanceAfter} درجة</p></div>
             </div>
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setAutoGrantPreview(null)} className="rounded-xl border border-[#DCE3ED] px-4 py-2 text-xs font-bold text-[#475569] dark:border-[#2D3B4D] dark:text-[#A8B5C7]">رجوع</button>
-              <button type="button" onClick={handleConfirmAutoGrant} disabled={autoGrantPreview.items.length === 0} className="rounded-xl bg-[#3156C9] px-5 py-2 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">اعتماد التوزيع</button>
+              <MotionButton type="button" onClick={() => setAutoGrantPreview(null)} className="rounded-xl border border-[#DCE3ED] px-4 py-2 text-xs font-bold text-[#475569] dark:border-[#2D3B4D] dark:text-[#A8B5C7] cursor-pointer">رجوع</MotionButton>
+              <MotionButton type="button" onClick={handleConfirmAutoGrant} disabled={autoGrantPreview.items.length === 0} className="rounded-xl bg-[#3156C9] px-5 py-2 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer">اعتماد التوزيع</MotionButton>
             </div>
-          </div>
-        </div>
+        </MotionModal>
       )}
+      </AnimatePresence>
 
       {/* Confirmation Modal */}
+      <AnimatePresence>
       {grantModalData && (
-        <div className="no-print fixed inset-0 z-50 bg-[#111C2A]/75 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in">
-          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl w-full max-w-lg max-h-[92dvh] overflow-y-auto p-6 shadow-2xl flex flex-col gap-5">
+        <MotionModal
+          backdropClassName="no-print fixed inset-0 z-50 bg-[#111C2A]/75 backdrop-blur-xs flex items-center justify-center p-4"
+          panelClassName="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl w-full max-w-lg max-h-[92dvh] overflow-y-auto p-6 shadow-2xl flex flex-col gap-5"
+          onBackdropClick={() => setGrantModalData(null)}
+        >
             <div className="flex items-center justify-between pb-4 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-[#3156C9]/10 dark:bg-[#2785F5]/15 border border-[#3156C9]/25 dark:border-[#2785F5]/30 flex items-center justify-center text-[#3156C9] dark:text-[#60A5FA]">
@@ -972,24 +986,24 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
             </div>
 
             <div className="flex items-center justify-end gap-3 pt-2">
-              <button
+              <MotionButton
                 type="button"
                 onClick={() => setGrantModalData(null)}
                 className="px-4 py-2 rounded-xl bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] border border-[#DCE3ED] dark:border-[#2D3B4D] text-xs font-bold transition-colors cursor-pointer"
               >
                 إلغاء
-              </button>
-              <button
+              </MotionButton>
+              <MotionButton
                 type="button"
                 onClick={handleConfirmGrant}
                 className="px-5 py-2 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#3156C9] dark:hover:bg-[#3979E6] text-white text-xs font-bold transition-colors shadow-sm cursor-pointer"
               >
                 موافق (منح القرار)
-              </button>
+              </MotionButton>
             </div>
-          </div>
-        </div>
+        </MotionModal>
       )}
+      </AnimatePresence>
     </div>
   );
 };

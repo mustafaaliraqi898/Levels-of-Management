@@ -37,6 +37,8 @@ import {
   Copy,
 } from 'lucide-react';
 import { StudentStatusBadge } from '../Common/StudentStatusBadge';
+import { AnimatePresence } from 'motion/react';
+import { MotionButton, MotionModal } from '../../motion/primitives';
 
 interface StudentPromotionViewProps {
   academicYears: AcademicYear[];
@@ -1581,10 +1583,15 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
         </div>
       </div>
 
+      <AnimatePresence>
       {/* SECTION 5: Review & Confirmation Modal */}
       {isReviewModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in" dir="rtl">
-          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] max-w-2xl w-full max-h-[92dvh] flex flex-col shadow-2xl text-[#1E293B] dark:text-[#E2E8F0]">
+        <MotionModal
+          key="promotion-review-modal"
+          backdropClassName="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
+          panelClassName="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] max-w-2xl w-full max-h-[92dvh] flex flex-col shadow-2xl text-[#1E293B] dark:text-[#E2E8F0]"
+          onBackdropClick={() => { if (!isSubmitting) setIsReviewModalOpen(false); }}
+        >
             {/* Modal Header */}
             <div className="p-5 border-b border-[#DCE3ED] dark:border-[#2D3B4D] flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -1656,15 +1663,15 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
 
             {/* Modal Actions */}
             <div className="p-4 border-t border-[#DCE3ED] dark:border-[#2D3B4D] flex items-center justify-end gap-3">
-              <button
+              <MotionButton
                 type="button"
                 disabled={isSubmitting}
                 onClick={() => setIsReviewModalOpen(false)}
                 className="px-4 py-2 rounded-xl bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] border border-[#DCE3ED] dark:border-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
               >
                 العودة للتعديل (إلغاء)
-              </button>
-              <button
+              </MotionButton>
+              <MotionButton
                 type="button"
                 disabled={isSubmitting}
                 onClick={handleConfirmAndExecutePromotion}
@@ -1672,16 +1679,22 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
               >
                 <Check className="w-4 h-4" />
                 <span>{isSubmitting ? 'جاري تنفيذ وحفظ الترحيل...' : 'تأكيد وتنفيذ عملية الترحيل نهائياً'}</span>
-              </button>
+              </MotionButton>
             </div>
-          </div>
-        </div>
+        </MotionModal>
       )}
 
       {/* Modal: Inline Add Academic Year */}
       {isAddYearModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in" dir="rtl">
-          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] max-w-md w-full max-h-[92dvh] overflow-y-auto p-6 shadow-2xl flex flex-col gap-4 text-[#1E293B] dark:text-[#E2E8F0]">
+        <MotionModal
+          key="promotion-add-year-modal"
+          backdropClassName="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
+          panelClassName="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] max-w-md w-full max-h-[92dvh] overflow-y-auto p-6 shadow-2xl flex flex-col gap-4 text-[#1E293B] dark:text-[#E2E8F0]"
+          onBackdropClick={() => {
+            setIsAddYearModalOpen(false);
+            setAddYearError(null);
+          }}
+        >
             <div className="flex items-center justify-between pb-3 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
               <h3 className="text-base font-bold flex items-center gap-2">
                 <Calendar className="w-4 h-4 text-[#3156C9] dark:text-[#60A5FA]" />
@@ -1715,29 +1728,35 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
             </div>
 
             <div className="flex items-center justify-end gap-3 pt-2 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
-              <button
+              <MotionButton
                 type="button"
                 onClick={() => setIsAddYearModalOpen(false)}
                 className="px-4 py-2 rounded-xl bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] border border-[#DCE3ED] dark:border-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] text-xs font-bold transition-colors cursor-pointer"
               >
                 إلغاء
-              </button>
-              <button
+              </MotionButton>
+              <MotionButton
                 type="button"
                 onClick={handleCreateAcademicYear}
                 className="px-5 py-2 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#3156C9] dark:hover:bg-[#3979E6] text-white text-xs font-black transition-colors shadow-sm cursor-pointer"
               >
                 إنشاء العام الدراسي
-              </button>
+              </MotionButton>
             </div>
-          </div>
-        </div>
+        </MotionModal>
       )}
 
       {/* Modal: Inline Add Section to Target Class */}
       {isAddSectionModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in" dir="rtl">
-          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] max-w-md w-full max-h-[92dvh] overflow-y-auto p-6 shadow-2xl flex flex-col gap-4 text-[#1E293B] dark:text-[#E2E8F0]">
+        <MotionModal
+          key="promotion-add-section-modal"
+          backdropClassName="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
+          panelClassName="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] max-w-md w-full max-h-[92dvh] overflow-y-auto p-6 shadow-2xl flex flex-col gap-4 text-[#1E293B] dark:text-[#E2E8F0]"
+          onBackdropClick={() => {
+            setIsAddSectionModalOpen(false);
+            setAddSectionError(null);
+          }}
+        >
             <div className="flex items-center justify-between pb-3 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
               <h3 className="text-base font-bold flex items-center gap-2">
                 <Layers className="w-4 h-4 text-[#3156C9] dark:text-[#60A5FA]" />
@@ -1771,24 +1790,24 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
             </div>
 
             <div className="flex items-center justify-end gap-3 pt-2 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
-              <button
+              <MotionButton
                 type="button"
                 onClick={() => setIsAddSectionModalOpen(false)}
                 className="px-4 py-2 rounded-xl bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] border border-[#DCE3ED] dark:border-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] text-xs font-bold transition-colors cursor-pointer"
               >
                 إلغاء
-              </button>
-              <button
+              </MotionButton>
+              <MotionButton
                 type="button"
                 onClick={handleCreateSection}
                 className="px-5 py-2 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#3156C9] dark:hover:bg-[#3979E6] text-white text-xs font-black transition-colors shadow-sm cursor-pointer"
               >
                 إضافة الشعبة
-              </button>
+              </MotionButton>
             </div>
-          </div>
-        </div>
+        </MotionModal>
       )}
+      </AnimatePresence>
     </div>
   );
 };

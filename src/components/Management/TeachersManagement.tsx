@@ -5,6 +5,9 @@ import { generateSalt, hashPassword } from '../../services/auth';
 import { Copy, Edit2, Plus, Save, Trash2, UserPlus, KeyRound, Power, X, Globe, Wifi, RefreshCw, QrCode, Eye } from 'lucide-react';
 import * as QRCode from 'qrcode';
 import TeacherPortalApp from '../../teacher-portal/TeacherPortalApp';
+import { AnimatePresence, motion } from 'motion/react';
+import { MotionButton, MotionModal } from '../../motion/primitives';
+import { EASE_OUT_EXPO } from '../../motion/tokens';
 
 interface Props {
   classes: SchoolClass[];
@@ -325,16 +328,16 @@ export const TeachersManagement: React.FC<Props> = ({ classes, sections, subject
       </div>
 
       <div className="mt-4 flex flex-wrap gap-2">
-        <button type="button" onClick={() => setShowTeacherPreview(true)} className="inline-flex items-center gap-2 rounded-xl border border-[#3156C9] px-4 py-2.5 text-xs font-bold text-[#3156C9] dark:text-[#93C5FD]">
+        <MotionButton type="button" subtleHover onClick={() => setShowTeacherPreview(true)} className="inline-flex items-center gap-2 rounded-xl border border-[#3156C9] px-4 py-2.5 text-xs font-bold text-[#3156C9] dark:text-[#93C5FD] cursor-pointer">
           <Eye className="h-4 w-4" /> معاينة صفحة المدرس
-        </button>
-        <button type="button" onClick={openWindowsHotspotSettings} disabled={hotspotOpening} className="inline-flex items-center gap-2 rounded-xl bg-[#3156C9] px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">
+        </MotionButton>
+        <MotionButton type="button" subtleHover onClick={openWindowsHotspotSettings} disabled={hotspotOpening} className="inline-flex items-center gap-2 rounded-xl bg-[#3156C9] px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50 cursor-pointer">
           {hotspotOpening ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Wifi className="h-4 w-4" />}
           {hotspotOpening ? 'جارٍ فتح الإعدادات...' : 'إعداد نقطة اتصال الحاسبة'}
-        </button>
-        <button type="button" onClick={() => void refreshLanStatus()} disabled={lanRefreshing} className="inline-flex items-center gap-2 rounded-xl border border-[#DCE3ED] dark:border-[#40516A] px-4 py-2.5 text-xs font-bold text-[#334155] dark:text-[#D6E0EE] disabled:opacity-50">
+        </MotionButton>
+        <MotionButton type="button" subtleHover onClick={() => void refreshLanStatus()} disabled={lanRefreshing} className="inline-flex items-center gap-2 rounded-xl border border-[#DCE3ED] dark:border-[#40516A] px-4 py-2.5 text-xs font-bold text-[#334155] dark:text-[#D6E0EE] disabled:opacity-50 cursor-pointer">
           <RefreshCw className={`h-4 w-4 ${lanRefreshing ? 'animate-spin' : ''}`} /> تحديث الشبكة
-        </button>
+        </MotionButton>
       </div>
 
       {lanStatus.addresses.length > 0 ? <>
@@ -372,17 +375,24 @@ export const TeachersManagement: React.FC<Props> = ({ classes, sections, subject
       </div>}
       <p className="mt-3 text-[11px] leading-6 text-[#64748B] dark:text-[#A8B5C7]">ملاحظة: اسم شبكة Wi-Fi وكلمة مرورها تضبطهما من Windows أو الراوتر. إذا طلب جدار حماية Windows السماح للتطبيق، اختر الشبكات الخاصة. يجب إبقاء الحاسبة والبرنامج قيد التشغيل طوال فترة إدخال الدرجات.</p>
     </section>}
-    {showTeacherPreview && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 p-2 sm:p-5" role="dialog" aria-modal="true" aria-label="معاينة بوابة المدرس">
-      <div className="flex max-h-[96vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+    <AnimatePresence>
+    {showTeacherPreview && (
+      <MotionModal
+        key="teacher-preview-modal"
+        backdropClassName="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-2 sm:p-5"
+        panelClassName="flex max-h-[96vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+        onBackdropClick={() => setShowTeacherPreview(false)}
+      >
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3" dir="rtl">
           <div><h3 className="text-sm font-black text-slate-800">معاينة صفحة المدرس</h3><p className="mt-1 text-[11px] text-slate-500">معاينة حساب المدرس التجريبي — جميع الصفوف والمواد والشعب</p></div>
-          <button type="button" onClick={() => setShowTeacherPreview(false)} className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-100" aria-label="إغلاق المعاينة"><X className="h-5 w-5" /></button>
+          <button type="button" onClick={() => setShowTeacherPreview(false)} className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-100 cursor-pointer" aria-label="إغلاق المعاينة"><X className="h-5 w-5" /></button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto">
           <TeacherPortalApp previewMode />
         </div>
-      </div>
-    </div>}
+      </MotionModal>
+    )}
+    </AnimatePresence>
     <section className="rounded-2xl border border-[#DCE3ED] dark:border-[#40516A] bg-white dark:bg-[#1C2939] p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div><h3 className="text-sm font-black text-[#1E293B] dark:text-[#E2E8F0]">التحكم بفترة إدخال الدرجات</h3><p className="mt-1 text-xs text-[#64748B] dark:text-[#A8B5C7]">افتح نوعاً واحداً من الدرجات للمدرسين، وتبقى بقية الدرجات للمعاينة فقط.</p></div>
@@ -441,9 +451,17 @@ export const TeachersManagement: React.FC<Props> = ({ classes, sections, subject
     <section className="rounded-2xl border border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] p-5">
       <h3 className="font-black mb-3">حسابات المدرسين</h3>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-        {teachers.map(teacher=><button type="button" key={teacher.id} onClick={()=>loadAssignments(teacher.id)} className={`text-right rounded-xl border p-3 transition-colors ${selectedTeacherId===teacher.id?'border-[#3156C9] bg-[#3156C9]/5':'border-[#DCE3ED] dark:border-[#40516A] hover:border-[#3156C9]/50'}`}>
+        {teachers.map(teacher=><motion.button
+          type="button"
+          key={teacher.id}
+          whileHover={{ y: -2 }}
+          whileTap={{ scale: 0.985 }}
+          transition={{ duration: 0.14, ease: EASE_OUT_EXPO }}
+          onClick={()=>loadAssignments(teacher.id)}
+          className={`text-right rounded-xl border p-3 transition-colors cursor-pointer ${selectedTeacherId===teacher.id?'border-[#3156C9] bg-[#3156C9]/5':'border-[#DCE3ED] dark:border-[#40516A] hover:border-[#3156C9]/50'}`}
+        >
           <div className="font-bold text-sm">{teacher.fullName || teacher.username}</div><div className="text-xs text-[#64748B] mt-1" dir="ltr">@{teacher.username}</div><div className={`text-xs font-bold mt-2 ${teacher.isActive?'text-emerald-600':'text-rose-500'}`}>{teacher.isActive?'مفعّل':'معطّل'}</div>
-        </button>)}
+        </motion.button>)}
         {!teachers.length && <p className="text-sm text-[#64748B]">لا توجد حسابات مدرسين بعد.</p>}
       </div>
     </section>
