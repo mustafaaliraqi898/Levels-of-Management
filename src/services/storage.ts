@@ -3567,6 +3567,17 @@ export class LocalStorageEngine {
       this.state.adminCardTemplate = JSON.parse(JSON.stringify(DEFAULT_STUDENT_CARD_TEMPLATE));
     }
     const copy: StudentCardTemplateConfig = JSON.parse(JSON.stringify(this.state.adminCardTemplate));
+    // First-use heading is a normal text element and remains editable in the designer.
+    if (!Array.isArray(copy.elements) || copy.elements.length === 0) {
+      copy.elements = [{
+        id: 'admin-school-heading', type: 'text', zone: 'header',
+        x: 25, y: 2, width: 50, height: 10, zIndex: 100, visible: true,
+        text: 'ادارة\\nاعدادية داقوق للبنين',
+        fontFamily: 'Cairo', fontSize: 12, fontWeight: 'bold',
+        fontColor: '#0F172A', textAlign: 'center', verticalAlign: 'middle',
+        direction: 'rtl', lineHeight: 1.25,
+      }];
+    }
     const clampMargin = (val: unknown) =>
       typeof val === 'number' && Number.isFinite(val)
         ? Math.max(0, Math.min(25, Math.round(val * 10) / 10))
