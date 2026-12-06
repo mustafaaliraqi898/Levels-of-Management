@@ -290,6 +290,46 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
       });
   }, [students, selectedClassId, selectedYearId, sectionsById]);
 
+  // Number separately across all non-final and final classes in the selected academic year.
+  // The stored seatNumber remains unchanged; this value is only for administration cards.
+  const adminSequenceByStudentId = useMemo(() => {
+    const ordered: Record<'non_final' | 'final', Student[]> = { non_final: [], final: [] };
+    const classById = new Map(classes.map((item) => [item.id, item]));
+    students
+      .filter((student) => student.academicYearId === selectedYearId)
+      .forEach((student) => {
+        const type = classById.get(student.classId)?.classType === 'final' ? 'final' : 'non_final';
+        ordered[type].push(student);
+      });
+
+    const sequenceMap = new Map<string, number>();
+    (['non_final', 'final'] as const).forEach((type) => {
+      ordered[type].sort((a, b) => {
+        const classA = classById.get(a.classId);
+        const classB = classById.get(b.classId);
+        const classOrder = (classA?.order ?? 0) - (classB?.order ?? 0);
+        if (classOrder !== 0) return classOrder;
+        const classNameOrder = (classA?.name || '').localeCompare(classB?.name || '', 'ar');
+        if (classNameOrder !== 0) return classNameOrder;
+        const sectionA = sectionsById[a.sectionId]?.name || '';
+        const sectionB = sectionsById[b.sectionId]?.name || '';
+        const sectionOrder = sectionA.localeCompare(sectionB, 'ar');
+        if (sectionOrder !== 0) return sectionOrder;
+        const seatOrder = (a.seatNumber || 0) - (b.seatNumber || 0);
+        if (seatOrder !== 0) return seatOrder;
+        return a.name.localeCompare(b.name, 'ar');
+      });
+      ordered[type].forEach((student, index) => sequenceMap.set(student.id, index + 1));
+    });
+    return sequenceMap;
+  }, [students, classes, sectionsById, selectedYearId]);
+
+  const withAdminSequence = (student: Student): Student => ({
+    ...student,
+    seatNumber: adminSequenceByStudentId.get(student.id) ?? student.seatNumber,
+  });
+  const adminCardTargetStudent = targetStudent ? withAdminSequence(targetStudent) : null;
+
   // Read-only explicit user-fetched snapshots per student (starts empty on open — zero auto-fetch)
   const [cardFetchedSnapshotsByKey, setCardFetchedSnapshotsByKey] = useState<
     Record<string, AdminCardFetchedSnapshot>
@@ -497,7 +537,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
 
     return (
       <StudentGradeCard
-        student={targetStudent}
+        student={adminCardTargetStudent || targetStudent}
         academicYearId={selectedYearId}
         academicYearName={activeYear?.name}
         classId={selectedClassId}
@@ -725,7 +765,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
       {adminCardMode === 'designer' ? (
         <AdminCardDesigner
           initialConfig={adminCardTemplate}
-          student={targetStudent}
+          student={adminCardTargetStudent || targetStudent}
           academicYearName={activeYear?.name}
           className={activeClass?.name}
           sectionName={activeSection?.name}
@@ -945,7 +985,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
               dir="rtl"
             >
               <StudentGradeCard
-                student={entry.student}
+                student={withAdminSequence(entry.student)}
                 academicYearId={entry.student.academicYearId || selectedYearId}
                 academicYearName={activeYear?.name}
                 classId={entry.student.classId || selectedClassId}
