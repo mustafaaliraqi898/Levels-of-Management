@@ -4142,7 +4142,14 @@ export const AdminCardDesigner: React.FC<AdminCardDesignerProps> = ({
                     <span className="font-bold text-[#3156C9] dark:text-[#60A5FA]">
                       {`${selectedElement.prefixLabel ?? ''}${resolveStudentCardDynamicValue(
                         selectedElement.dynamicField,
-                        { student, academicYearName, className, sectionName, settings }
+                        {
+                          student,
+                          academicYearName,
+                          className,
+                          sectionName,
+                          settings,
+                          adminStudentSequence: adminStudentSequence ?? 1,
+                        }
                       )}${selectedElement.suffixLabel ?? ''}`}
                     </span>
                   </div>

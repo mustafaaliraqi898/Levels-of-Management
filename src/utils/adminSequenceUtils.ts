@@ -1,105 +1,364 @@
-import { SchoolClass, Section, Student } from '../types';
+import {
+  AdminCardSequenceOrderConfig,
+  SchoolClass,
+  Section,
+  Student,
+} from '../types';
+import { filterClassesByAcademicYear } from './academicYearUtils';
+
+export interface AdminSequenceSectionEntry {
+  section: Section;
+  schoolClass: SchoolClass;
+}
+
+export interface AdminSequenceSectionSummary {
+  sectionId: string;
+  classId: string;
+  className: string;
+  sectionName: string;
+  classType: 'non_final' | 'final';
+  classOrder: number;
+  studentCount: number;
+  rangeStart: number | null;
+  rangeEnd: number | null;
+}
+
+export interface ResolvedAdminSequenceGroups {
+  nonFinalSections: AdminSequenceSectionEntry[];
+  finalSections: AdminSequenceSectionEntry[];
+}
+
+export interface AdminSequencePreviewResult {
+  nonFinalSummaries: AdminSequenceSectionSummary[];
+  finalSummaries: AdminSequenceSectionSummary[];
+  nonFinalTotalStudents: number;
+  finalTotalStudents: number;
+}
+
+function compareDefaultClassAndSection(
+  a: AdminSequenceSectionEntry,
+  b: AdminSequenceSectionEntry
+): number {
+  const orderA =
+    typeof a.schoolClass.order === 'number' && Number.isFinite(a.schoolClass.order)
+      ? a.schoolClass.order
+      : 9999;
+  const orderB =
+    typeof b.schoolClass.order === 'number' && Number.isFinite(b.schoolClass.order)
+      ? b.schoolClass.order
+      : 9999;
+  if (orderA !== orderB) return orderA - orderB;
+
+  const classComp = (a.schoolClass.name || '').localeCompare(b.schoolClass.name || '', 'ar');
+  if (classComp !== 0) return classComp;
+
+  const secComp = (a.section.name || '').localeCompare(b.section.name || '', 'ar');
+  if (secComp !== 0) return secComp;
+
+  return (a.section.id || '').localeCompare(b.section.id || '');
+}
+
+function compareStudentsWithinSection(a: Student, b: Student): number {
+  const seatA =
+    typeof a.seatNumber === 'number' && Number.isFinite(a.seatNumber) ? a.seatNumber : 99999;
+  const seatB =
+    typeof b.seatNumber === 'number' && Number.isFinite(b.seatNumber) ? b.seatNumber : 99999;
+  if (seatA !== seatB) return seatA - seatB;
+
+  const nameComp = (a.name || '').localeCompare(b.name || '', 'ar');
+  if (nameComp !== 0) return nameComp;
+
+  return (a.id || '').localeCompare(b.id || '');
+}
+
+function reconcileOrderedGroup(
+  defaultEntries: AdminSequenceSectionEntry[],
+  savedSectionIds?: string[] | null
+): AdminSequenceSectionEntry[] {
+  if (!Array.isArray(savedSectionIds) || savedSectionIds.length === 0) {
+    return defaultEntries.slice();
+  }
+
+  const byId = new Map<string, AdminSequenceSectionEntry>();
+  defaultEntries.forEach((entry) => byId.set(entry.section.id, entry));
+
+  const seen = new Set<string>();
+  const ordered: AdminSequenceSectionEntry[] = [];
+
+  for (const secId of savedSectionIds) {
+    if (!secId || seen.has(secId)) continue;
+    const match = byId.get(secId);
+    if (match) {
+      ordered.push(match);
+      seen.add(secId);
+    }
+  }
+
+  for (const entry of defaultEntries) {
+    if (!seen.has(entry.section.id)) {
+      ordered.push(entry);
+      seen.add(entry.section.id);
+    }
+  }
+
+  return ordered;
+}
+
+/**
+ * Resolves and reconciles the ordered section lists for both groups (non-final and final)
+ * for a given academic year:
+ * - Newly added sections appear automatically in their appropriate group.
+ * - Deleted sections are cleanly excluded.
+ * - Classes whose `classType` changed between 'non_final' and 'final' are moved automatically.
+ * - Saved custom drag-and-drop ordering is preserved for all existing sections.
+ */
+export function resolveAdminSequenceGroups(
+  classes: SchoolClass[],
+  sections: Section[],
+  academicYearId: string,
+  savedOrder?: AdminCardSequenceOrderConfig | null,
+  defaultYearId?: string
+): ResolvedAdminSequenceGroups {
+  if (!academicYearId) {
+    return { nonFinalSections: [], finalSections: [] };
+  }
+
+  const yearClasses = filterClassesByAcademicYear(
+    classes,
+    academicYearId,
+    defaultYearId || academicYearId
+  );
+
+  const nonFinalClassMap = new Map<string, SchoolClass>();
+  const finalClassMap = new Map<string, SchoolClass>();
+
+  yearClasses.forEach((cls) => {
+    if (cls.classType === 'final') {
+      finalClassMap.set(cls.id, cls);
+    } else {
+      nonFinalClassMap.set(cls.id, cls);
+    }
+  });
+
+  const defaultNonFinal: AdminSequenceSectionEntry[] = [];
+  const defaultFinal: AdminSequenceSectionEntry[] = [];
+
+  sections.forEach((sec) => {
+    const nonFinalCls = nonFinalClassMap.get(sec.classId);
+    if (nonFinalCls) {
+      defaultNonFinal.push({ section: sec, schoolClass: nonFinalCls });
+      return;
+    }
+    const finalCls = finalClassMap.get(sec.classId);
+    if (finalCls) {
+      defaultFinal.push({ section: sec, schoolClass: finalCls });
+    }
+  });
+
+  defaultNonFinal.sort(compareDefaultClassAndSection);
+  defaultFinal.sort(compareDefaultClassAndSection);
+
+  return {
+    nonFinalSections: reconcileOrderedGroup(defaultNonFinal, savedOrder?.nonFinalSectionIds),
+    finalSections: reconcileOrderedGroup(defaultFinal, savedOrder?.finalSectionIds),
+  };
+}
 
 /**
  * Calculates independent student sequences exclusively for the Admin Grade Card section.
  *
- * Requirements:
+ * Rules:
  * 1. Dedicated sequence exclusively for admin grade cards, independent of stored `seatNumber` in SQLite.
- * 2. Divided into two distinct groups based on class type (`classType: 'non_final' | 'final'` in `classes`):
- *    - Non-final classes (الصفوف غير المنتهية): Starts at 1 and increments sequentially across all non-final classes.
- *    - Final classes (الصفوف المنتهية): Independent sequence starting at 1 and incrementing sequentially across all final classes.
- * 3. Based on class type registered in class settings ('final' vs 'non_final' or default).
- * 4. Calculated per the selected academic year (`academicYearId`).
- * 5. Stable and deterministic sorting:
- *    - Class order (ascending), then Class name (Arabic localeCompare).
- *    - Section name (Arabic localeCompare).
- *    - Student seatNumber (ascending), then Student name (Arabic localeCompare), then student ID.
- * 6. Returns a mapping of studentId -> independentSequenceNumber.
- * 7. Never mutates SQLite `seatNumber` or stored student records.
+ * 2. Divided into two independent groups based on `classType` ('non_final' vs 'final'):
+ *    - Non-final group starts at 1 and increments continuously across all ordered non-final sections.
+ *    - Final group starts independently at 1 and increments continuously across all ordered final sections.
+ * 3. Uses the admin-saved class/section ordering (`savedOrder`), reconciled with live classes & sections.
+ * 4. Calculated globally per academic year (`academicYearId`) so exporting or previewing a single section
+ *    always uses the student's true global sequence rather than restarting at 1.
+ * 5. Never mutates `seatNumber` or any student/grade data.
  */
 export function calculateAdminStudentSequences(
   students: Student[],
   classes: SchoolClass[],
   sections: Section[],
-  academicYearId: string
+  academicYearId: string,
+  savedOrder?: AdminCardSequenceOrderConfig | null,
+  defaultYearId?: string
 ): Record<string, number> {
   const sequenceMap: Record<string, number> = {};
   if (!academicYearId) return sequenceMap;
 
-  // Filter students for the specified academic year
   const yearStudents = students.filter((s) => s.academicYearId === academicYearId);
   if (yearStudents.length === 0) return sequenceMap;
 
-  // Map classes by id for quick lookup
   const classMap = new Map<string, SchoolClass>();
   classes.forEach((c) => classMap.set(c.id, c));
 
-  // Map sections by id for quick lookup
-  const sectionMap = new Map<string, Section>();
-  sections.forEach((sec) => sectionMap.set(sec.id, sec));
-
-  // Deterministic comparator for stable ordering
-  const compareStudents = (a: Student, b: Student): number => {
-    const classA = classMap.get(a.classId);
-    const classB = classMap.get(b.classId);
-
-    // 1. Class order
-    const orderA = typeof classA?.order === 'number' && Number.isFinite(classA.order) ? classA.order : 9999;
-    const orderB = typeof classB?.order === 'number' && Number.isFinite(classB.order) ? classB.order : 9999;
-    if (orderA !== orderB) return orderA - orderB;
-
-    // 2. Class name
-    const classNameA = classA?.name || '';
-    const classNameB = classB?.name || '';
-    const classComp = classNameA.localeCompare(classNameB, 'ar');
-    if (classComp !== 0) return classComp;
-
-    // 3. Section name
-    const secA = sectionMap.get(a.sectionId)?.name || '';
-    const secB = sectionMap.get(b.sectionId)?.name || '';
-    const secComp = secA.localeCompare(secB, 'ar');
-    if (secComp !== 0) return secComp;
-
-    // 4. Student seatNumber
-    const seatA = typeof a.seatNumber === 'number' && Number.isFinite(a.seatNumber) ? a.seatNumber : 99999;
-    const seatB = typeof b.seatNumber === 'number' && Number.isFinite(b.seatNumber) ? b.seatNumber : 99999;
-    if (seatA !== seatB) return seatA - seatB;
-
-    // 5. Student name
-    const nameComp = (a.name || '').localeCompare(b.name || '', 'ar');
-    if (nameComp !== 0) return nameComp;
-
-    // 6. Student ID fallback
-    return (a.id || '').localeCompare(b.id || '');
-  };
-
-  // Partition students into non-final and final groups
-  const nonFinalStudents: Student[] = [];
-  const finalStudents: Student[] = [];
-
-  yearStudents.forEach((student) => {
-    const classObj = classMap.get(student.classId);
-    const isFinal = classObj?.classType === 'final';
-    if (isFinal) {
-      finalStudents.push(student);
+  const studentsBySection = new Map<string, Student[]>();
+  yearStudents.forEach((stu) => {
+    const secKey = stu.sectionId || '';
+    const list = studentsBySection.get(secKey);
+    if (list) {
+      list.push(stu);
     } else {
-      nonFinalStudents.push(student);
+      studentsBySection.set(secKey, [stu]);
     }
   });
 
-  // Sort each group deterministically
-  nonFinalStudents.sort(compareStudents);
-  finalStudents.sort(compareStudents);
-
-  // Assign sequential sequence starting from 1 for non-final classes
-  nonFinalStudents.forEach((student, index) => {
-    sequenceMap[student.id] = index + 1;
+  studentsBySection.forEach((list) => {
+    list.sort(compareStudentsWithinSection);
   });
 
-  // Assign independent sequential sequence starting from 1 for final classes
-  finalStudents.forEach((student, index) => {
-    sequenceMap[student.id] = index + 1;
+  const { nonFinalSections, finalSections } = resolveAdminSequenceGroups(
+    classes,
+    sections,
+    academicYearId,
+    savedOrder,
+    defaultYearId
+  );
+
+  const assignedStudentIds = new Set<string>();
+
+  // 1. Non-final group (starts at 1)
+  let nonFinalCounter = 1;
+  nonFinalSections.forEach(({ section }) => {
+    const list = studentsBySection.get(section.id) || [];
+    list.forEach((stu) => {
+      sequenceMap[stu.id] = nonFinalCounter++;
+      assignedStudentIds.add(stu.id);
+    });
+  });
+
+  // Fallback for any non-final students not matched to an active section
+  const orphanNonFinal = yearStudents
+    .filter(
+      (stu) =>
+        !assignedStudentIds.has(stu.id) && classMap.get(stu.classId)?.classType !== 'final'
+    )
+    .sort((a, b) => {
+      const clsA = classMap.get(a.classId);
+      const clsB = classMap.get(b.classId);
+      const orderDiff = (clsA?.order ?? 9999) - (clsB?.order ?? 9999);
+      if (orderDiff !== 0) return orderDiff;
+      return compareStudentsWithinSection(a, b);
+    });
+  orphanNonFinal.forEach((stu) => {
+    sequenceMap[stu.id] = nonFinalCounter++;
+    assignedStudentIds.add(stu.id);
+  });
+
+  // 2. Final group (independent sequence starting at 1)
+  let finalCounter = 1;
+  finalSections.forEach(({ section }) => {
+    const list = studentsBySection.get(section.id) || [];
+    list.forEach((stu) => {
+      sequenceMap[stu.id] = finalCounter++;
+      assignedStudentIds.add(stu.id);
+    });
+  });
+
+  // Fallback for any final students not matched to an active section
+  const orphanFinal = yearStudents
+    .filter(
+      (stu) =>
+        !assignedStudentIds.has(stu.id) && classMap.get(stu.classId)?.classType === 'final'
+    )
+    .sort((a, b) => {
+      const clsA = classMap.get(a.classId);
+      const clsB = classMap.get(b.classId);
+      const orderDiff = (clsA?.order ?? 9999) - (clsB?.order ?? 9999);
+      if (orderDiff !== 0) return orderDiff;
+      return compareStudentsWithinSection(a, b);
+    });
+  orphanFinal.forEach((stu) => {
+    sequenceMap[stu.id] = finalCounter++;
+    assignedStudentIds.add(stu.id);
   });
 
   return sequenceMap;
+}
+
+/**
+ * Generates live section summaries with student counts and resulting sequence ranges
+ * for previewing inside the Admin Sequence Order Settings UI prior to or after saving.
+ */
+export function buildAdminSequencePreviewSummaries(
+  students: Student[],
+  classes: SchoolClass[],
+  sections: Section[],
+  academicYearId: string,
+  draftOrder?: Partial<AdminCardSequenceOrderConfig> | null,
+  defaultYearId?: string
+): AdminSequencePreviewResult {
+  const normalizedDraft: AdminCardSequenceOrderConfig | null = academicYearId
+    ? {
+        academicYearId,
+        nonFinalSectionIds: Array.isArray(draftOrder?.nonFinalSectionIds)
+          ? draftOrder.nonFinalSectionIds
+          : [],
+        finalSectionIds: Array.isArray(draftOrder?.finalSectionIds)
+          ? draftOrder.finalSectionIds
+          : [],
+      }
+    : null;
+
+  const { nonFinalSections, finalSections } = resolveAdminSequenceGroups(
+    classes,
+    sections,
+    academicYearId,
+    normalizedDraft,
+    defaultYearId
+  );
+
+  const countBySection = new Map<string, number>();
+  students.forEach((stu) => {
+    if (stu.academicYearId !== academicYearId) return;
+    const secId = stu.sectionId || '';
+    countBySection.set(secId, (countBySection.get(secId) || 0) + 1);
+  });
+
+  const buildGroupSummaries = (
+    entries: AdminSequenceSectionEntry[],
+    groupType: 'non_final' | 'final'
+  ): { summaries: AdminSequenceSectionSummary[]; totalStudents: number } => {
+    let counter = 1;
+    let totalStudents = 0;
+
+    const summaries: AdminSequenceSectionSummary[] = entries.map(({ section, schoolClass }) => {
+      const studentCount = countBySection.get(section.id) || 0;
+      let rangeStart: number | null = null;
+      let rangeEnd: number | null = null;
+
+      if (studentCount > 0) {
+        rangeStart = counter;
+        rangeEnd = counter + studentCount - 1;
+        counter += studentCount;
+        totalStudents += studentCount;
+      }
+
+      return {
+        sectionId: section.id,
+        classId: schoolClass.id,
+        className: schoolClass.name,
+        sectionName: section.name,
+        classType: groupType,
+        classOrder: typeof schoolClass.order === 'number' ? schoolClass.order : 9999,
+        studentCount,
+        rangeStart,
+        rangeEnd,
+      };
+    });
+
+    return { summaries, totalStudents };
+  };
+
+  const nonFinalRes = buildGroupSummaries(nonFinalSections, 'non_final');
+  const finalRes = buildGroupSummaries(finalSections, 'final');
+
+  return {
+    nonFinalSummaries: nonFinalRes.summaries,
+    finalSummaries: finalRes.summaries,
+    nonFinalTotalStudents: nonFinalRes.totalStudents,
+    finalTotalStudents: finalRes.totalStudents,
+  };
 }

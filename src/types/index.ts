@@ -531,6 +531,13 @@ export interface ExportedAdminCardTemplateFile {
   templateConfig: StudentCardTemplateConfig;
 }
 
+export interface AdminCardSequenceOrderConfig {
+  academicYearId: string;
+  nonFinalSectionIds: string[];
+  finalSectionIds: string[];
+  updatedAt?: string;
+}
+
 export interface DecisionGrantRecord {
   id: string; // `${academicYearId}_${classId}_${sectionId}_${studentId}_${subjectId}_${round}`
   academicYearId: string;

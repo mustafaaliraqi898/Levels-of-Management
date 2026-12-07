@@ -14,6 +14,7 @@ import {
   CertificateTemplateConfig,
   StudentCardElement,
   StudentCardTemplateConfig,
+  AdminCardSequenceOrderConfig,
   AcademicYearDecisionSettings,
   DecisionGrantRecord,
   StudentPromotionBatchLog,
@@ -155,6 +156,7 @@ export interface DatabaseState {
   certificateTemplate?: CertificateTemplateConfig;
   studentCardTemplate?: StudentCardTemplateConfig;
   adminCardTemplate?: StudentCardTemplateConfig;
+  adminCardSequenceOrder?: Record<string, AdminCardSequenceOrderConfig>;
   users?: UserAccount[];
   promotionLogs?: StudentPromotionBatchLog[];
   activityLogs?: SystemActivityLog[];
@@ -493,6 +495,15 @@ export class LocalStorageEngine {
           } catch (e) {
             console.warn('Failed parsing admin_card_template from SQLite', e);
           }
+        } else if (row.key === 'admin_card_sequence_order') {
+          try {
+            const parsed = JSON.parse(row.value);
+            if (parsed && typeof parsed === 'object') {
+              this.state.adminCardSequenceOrder = parsed;
+            }
+          } catch (e) {
+            console.warn('Failed parsing admin_card_sequence_order from SQLite', e);
+          }
         } else if (row.key === 'ministerial_eligibility_settings') {
           try {
             const parsed = JSON.parse(row.value);
@@ -651,6 +662,9 @@ export class LocalStorageEngine {
       }
       if (state.adminCardTemplate) {
         await db.saveSettings('admin_card_template', state.adminCardTemplate);
+      }
+      if (state.adminCardSequenceOrder) {
+        await db.saveSettings('admin_card_sequence_order', state.adminCardSequenceOrder);
       }
       if (state.ministerialEligibilitySettings) {
         await db.saveSettings('ministerial_eligibility_settings', state.ministerialEligibilitySettings);
@@ -3759,6 +3773,121 @@ export class LocalStorageEngine {
     });
     await this.notify(true);
     return JSON.parse(JSON.stringify(empty));
+  }
+
+  public getAdminCardSequenceOrder(academicYearId: string): AdminCardSequenceOrderConfig | null {
+    if (!academicYearId) return null;
+    const saved = this.state.adminCardSequenceOrder?.[academicYearId];
+    if (!saved) return null;
+    return JSON.parse(JSON.stringify(saved));
+  }
+
+  public getAllAdminCardSequenceOrders(): Record<string, AdminCardSequenceOrderConfig> {
+    return JSON.parse(JSON.stringify(this.state.adminCardSequenceOrder || {}));
+  }
+
+  public async saveAdminCardSequenceOrder(
+    config: AdminCardSequenceOrderConfig
+  ): Promise<{ success: boolean; error?: string; data?: AdminCardSequenceOrderConfig }> {
+    const perm = this.checkWritePermission();
+    if (!perm.allowed) {
+      return { success: false, error: perm.error || 'ليس لديك صلاحية تعديل ترتيب التسلسل الإداري' };
+    }
+    if (!config?.academicYearId) {
+      return { success: false, error: 'معرف العام الدراسي مطلوب لحفظ ترتيب التسلسل' };
+    }
+
+    const dedupeIds = (ids: unknown): string[] => {
+      if (!Array.isArray(ids)) return [];
+      const seen = new Set<string>();
+      const out: string[] = [];
+      for (const raw of ids) {
+        if (typeof raw !== 'string') continue;
+        const clean = raw.trim();
+        if (!clean || seen.has(clean)) continue;
+        seen.add(clean);
+        out.push(clean);
+      }
+      return out;
+    };
+
+    const cleanConfig: AdminCardSequenceOrderConfig = {
+      academicYearId: config.academicYearId,
+      nonFinalSectionIds: dedupeIds(config.nonFinalSectionIds),
+      finalSectionIds: dedupeIds(config.finalSectionIds),
+      updatedAt: new Date().toISOString(),
+    };
+
+    const prevMap = this.state.adminCardSequenceOrder
+      ? JSON.parse(JSON.stringify(this.state.adminCardSequenceOrder))
+      : undefined;
+    const prevActivityLogs = [...(this.state.activityLogs || [])];
+    const prevEntry = prevMap?.[cleanConfig.academicYearId];
+    const hasChanged =
+      JSON.stringify(prevEntry?.nonFinalSectionIds || []) !==
+        JSON.stringify(cleanConfig.nonFinalSectionIds) ||
+      JSON.stringify(prevEntry?.finalSectionIds || []) !==
+        JSON.stringify(cleanConfig.finalSectionIds);
+
+    this.state.adminCardSequenceOrder = {
+      ...(this.state.adminCardSequenceOrder || {}),
+      [cleanConfig.academicYearId]: cleanConfig,
+    };
+
+    try {
+      if (hasChanged || !prevEntry) {
+        this.appendActivityLog({
+          actionType: 'update',
+          sectionKey: 'templates',
+          entityType: 'admin_card_sequence_order',
+          entityId: cleanConfig.academicYearId,
+          entityName: 'ترتيب تسلسل بطاقة درجات الإدارة',
+          description: `تحديث وحفظ ترتيب تسلسل الصفوف والشعب لبطاقة درجات الإدارة (${cleanConfig.nonFinalSectionIds.length} شعبة غير منتهية، ${cleanConfig.finalSectionIds.length} شعبة منتهية)`,
+        });
+      }
+      await this.notify(true);
+      return { success: true, data: JSON.parse(JSON.stringify(cleanConfig)) };
+    } catch (err: any) {
+      this.state.adminCardSequenceOrder = prevMap;
+      this.state.activityLogs = prevActivityLogs;
+      return { success: false, error: err?.message || 'فشل حفظ ترتيب التسلسل الإداري' };
+    }
+  }
+
+  public async resetAdminCardSequenceOrder(
+    academicYearId: string
+  ): Promise<{ success: boolean; error?: string }> {
+    const perm = this.checkWritePermission();
+    if (!perm.allowed) {
+      return { success: false, error: perm.error || 'ليس لديك صلاحية إعادة ضبط ترتيب التسلسل' };
+    }
+    if (!academicYearId) {
+      return { success: false, error: 'معرف العام الدراسي مطلوب' };
+    }
+    const prevMap = this.state.adminCardSequenceOrder
+      ? JSON.parse(JSON.stringify(this.state.adminCardSequenceOrder))
+      : undefined;
+    const prevActivityLogs = [...(this.state.activityLogs || [])];
+    const nextMap = { ...(this.state.adminCardSequenceOrder || {}) };
+    delete nextMap[academicYearId];
+    this.state.adminCardSequenceOrder = nextMap;
+
+    try {
+      this.appendActivityLog({
+        actionType: 'update',
+        sectionKey: 'templates',
+        entityType: 'admin_card_sequence_order',
+        entityId: academicYearId,
+        entityName: 'ترتيب تسلسل بطاقة درجات الإدارة',
+        description: 'إعادة ضبط ترتيب تسلسل بطاقة درجات الإدارة إلى الترتيب الافتراضي للصفوف والشعب',
+      });
+      await this.notify(true);
+      return { success: true };
+    } catch (err: any) {
+      this.state.adminCardSequenceOrder = prevMap;
+      this.state.activityLogs = prevActivityLogs;
+      return { success: false, error: err?.message || 'فشل إعادة ضبط ترتيب التسلسل' };
+    }
   }
 
   public async createManualBackup() {

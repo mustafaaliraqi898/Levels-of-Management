@@ -1,6 +1,7 @@
 import React, { useMemo, useState, useEffect, useCallback } from 'react';
 import {
   AcademicYear,
+  AdminCardSequenceOrderConfig,
   AppSettings,
   GradeRecord,
   PaperSize,
@@ -22,6 +23,7 @@ import {
   ClipboardCheck,
   Eye,
   IdCard,
+  ListOrdered,
   PenTool,
   Printer,
   RotateCcw,
@@ -39,6 +41,7 @@ import {
   ExportAllStudentCardsModal,
 } from '../Reports/ExportAllStudentCardsModal';
 import { AdminCardDesigner } from './AdminCardDesigner';
+import { AdminSequenceOrderSettings } from './AdminSequenceOrderSettings';
 
 interface AdminGradeCardViewProps {
   academicYears: AcademicYear[];
@@ -226,9 +229,32 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
   const activeYear = academicYears.find((y) => y.id === selectedYearId);
   const targetStudent = sectionStudents.find((s) => s.id === selectedStudentId);
 
+  const [adminSequenceOrderConfig, setAdminSequenceOrderConfig] =
+    useState<AdminCardSequenceOrderConfig | null>(() =>
+      db.getAdminCardSequenceOrder(selectedYearId)
+    );
+
+  useEffect(() => {
+    const syncOrder = () => {
+      setAdminSequenceOrderConfig(db.getAdminCardSequenceOrder(selectedYearId));
+    };
+    syncOrder();
+    const unsub = db.subscribe(syncOrder);
+    return () => {
+      unsub();
+    };
+  }, [selectedYearId]);
+
   const adminStudentSequenceMap = useMemo(() => {
-    return calculateAdminStudentSequences(students, classes, sections, selectedYearId);
-  }, [students, classes, sections, selectedYearId]);
+    return calculateAdminStudentSequences(
+      students,
+      classes,
+      sections,
+      selectedYearId,
+      adminSequenceOrderConfig,
+      currentYear?.id
+    );
+  }, [students, classes, sections, selectedYearId, adminSequenceOrderConfig, currentYear?.id]);
 
   const initialPaperPrefs = useMemo(() => loadSavedAdminCardPaperPrefs(), []);
   const [showPrintPreview, setShowPrintPreview] = useState(false);
@@ -253,7 +279,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
     }
   }, [adminCardPaperSize, adminCardOrientation]);
 
-  const [adminCardMode, setAdminCardMode] = useState<'preview' | 'designer'>('preview');
+  const [adminCardMode, setAdminCardMode] = useState<'preview' | 'designer' | 'sequence_order'>('preview');
   const [adminCardTemplate, setAdminCardTemplate] = useState<StudentCardTemplateConfig>(() =>
     db.getAdminCardTemplate()
   );
@@ -286,6 +312,11 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
       .filter((s) => s.classId === selectedClassId && s.academicYearId === selectedYearId)
       .slice()
       .sort((a, b) => {
+        const seqA = adminStudentSequenceMap[a.id];
+        const seqB = adminStudentSequenceMap[b.id];
+        if (seqA !== undefined && seqB !== undefined && seqA !== seqB) {
+          return seqA - seqB;
+        }
         if (a.sectionId !== b.sectionId) {
           const secA = sectionsById[a.sectionId]?.name || '';
           const secB = sectionsById[b.sectionId]?.name || '';
@@ -293,7 +324,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
         }
         return a.seatNumber - b.seatNumber;
       });
-  }, [students, selectedClassId, selectedYearId, sectionsById]);
+  }, [students, selectedClassId, selectedYearId, sectionsById, adminStudentSequenceMap]);
 
   // Read-only explicit user-fetched snapshots per student (starts empty on open — zero auto-fetch)
   const [cardFetchedSnapshotsByKey, setCardFetchedSnapshotsByKey] = useState<
@@ -577,7 +608,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
             <span>وضع العمل في بطاقة درجات الإدارة:</span>
           </div>
 
-          <div className="flex items-center gap-1.5 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[10px] p-1">
+          <div className="flex items-center gap-1.5 flex-wrap bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[10px] p-1">
             <button
               type="button"
               onClick={() => setAdminCardMode('preview')}
@@ -604,6 +635,18 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
             >
               <PenTool className="w-3.5 h-3.5" />
               <span>محرر تصميم البطاقة</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setAdminCardMode('sequence_order')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                adminCardMode === 'sequence_order'
+                  ? 'bg-[#0F766E] text-white shadow-xs'
+                  : 'text-[#0F766E] dark:text-[#34D399] hover:bg-[#0F766E]/12'
+              }`}
+            >
+              <ListOrdered className="w-3.5 h-3.5" />
+              <span>إعداد ترتيب التسلسل</span>
             </button>
           </div>
         </div>
@@ -727,7 +770,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
         </div>
       </div>
 
-      {/* Preview OR Free-Form Designer Area */}
+      {/* Preview OR Free-Form Designer OR Sequence Order Area */}
       {adminCardMode === 'designer' ? (
         <AdminCardDesigner
           initialConfig={adminCardTemplate}
@@ -756,6 +799,18 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
           onOpenPrintPreview={() => setShowPrintPreview(true)}
           onOpenBatchExport={() => setShowBatchExportModal(true)}
           onExitEditor={() => setAdminCardMode('preview')}
+        />
+      ) : adminCardMode === 'sequence_order' ? (
+        <AdminSequenceOrderSettings
+          academicYearId={selectedYearId}
+          academicYear={activeYear}
+          defaultYearId={currentYear?.id}
+          classes={classes}
+          sections={sections}
+          students={students}
+          savedOrder={adminSequenceOrderConfig}
+          onOrderSaved={(saved) => setAdminSequenceOrderConfig(saved)}
+          onExitSettings={() => setAdminCardMode('preview')}
         />
       ) : (
         <div className="flex flex-col items-center gap-3 w-full">
