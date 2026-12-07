@@ -38,6 +38,7 @@ interface ExportAllStudentCardsModalProps {
     refreshGradesBeforeExport: boolean;
     gradePeriodScope: BatchGradePeriodScope;
   }) => void;
+  adminStudentSequences?: Record<string, number>;
 }
 
 export const ExportAllStudentCardsModal: React.FC<ExportAllStudentCardsModalProps> = ({
@@ -56,6 +57,7 @@ export const ExportAllStudentCardsModal: React.FC<ExportAllStudentCardsModalProp
   orientation,
   onOrientationChange,
   onGenerateExport,
+  adminStudentSequences,
 }) => {
   const [scope, setScope] = useState<BatchExportScope>('current_section');
   const [gradePeriodScope, setGradePeriodScope] = useState<BatchGradePeriodScope>('all');
@@ -379,7 +381,7 @@ export const ExportAllStudentCardsModal: React.FC<ExportAllStudentCardsModalProp
                           className="sr-only"
                         />
                         <span className="text-[11px] font-mono font-bold text-[#64748B] dark:text-[#94A3B8] shrink-0">
-                          #{stu.seatNumber}
+                          #{adminStudentSequences?.[stu.id] ?? stu.seatNumber}
                         </span>
                         <span className="text-xs font-bold text-[#1E293B] dark:text-[#E2E8F0] truncate">
                           {stu.name}

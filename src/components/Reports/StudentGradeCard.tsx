@@ -34,6 +34,7 @@ interface StudentGradeCardProps {
   paperSize?: PaperSize;
   orientation?: 'portrait' | 'landscape';
   templateConfig?: StudentCardTemplateConfig;
+  adminStudentSequence?: number | string | null;
 }
 
 /**
@@ -54,6 +55,7 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
   evaluation,
   gradesLoaded = false,
   finalStatusSummary,
+  adminStudentSequence,
 }) => {
   const [storedTemplate, setStoredTemplate] = useState<StudentCardTemplateConfig>(() =>
     templateConfig || db.getStudentCardTemplate()
@@ -91,6 +93,7 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
       evaluation={evaluation}
       gradesLoaded={gradesLoaded}
       finalStatusSummary={finalStatusSummary}
+      adminStudentSequence={adminStudentSequence}
     />
   );
 };

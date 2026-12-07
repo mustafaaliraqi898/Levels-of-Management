@@ -366,7 +366,8 @@ export type StudentCardDynamicField =
   | 'registrationNumber'
   | 'academicYear'
   | 'schoolName'
-  | 'directorName';
+  | 'directorName'
+  | 'adminSequence';
 
 export type StudentCardZone = 'header' | 'footer';
 

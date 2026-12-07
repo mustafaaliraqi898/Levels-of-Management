@@ -12,6 +12,7 @@ import {
   ExemptionSettings,
   UserAccount,
   CertificateTemplateConfig,
+  StudentCardElement,
   StudentCardTemplateConfig,
   AcademicYearDecisionSettings,
   DecisionGrantRecord,
@@ -84,6 +85,45 @@ export const DEFAULT_STUDENT_CARD_COLUMNS = [
 
 export const DEFAULT_STUDENT_CARD_TEMPLATE: StudentCardTemplateConfig = {
   elements: [],
+  designMarginsMm: { top: 0, right: 0, bottom: 0, left: 0 },
+  headerHeightPercent: 25,
+  footerHeightPercent: 20,
+  tableHeaderBgColor: '#E1F2F7',
+  tableHeaderTextColor: '#0F172A',
+  tableConfig: {
+    bodyRowHeightMode: 'auto',
+    headerTextWrap: true,
+    tableWidthPercent: 100,
+    tableHorizontalAlign: 'center',
+    columns: DEFAULT_STUDENT_CARD_COLUMNS,
+  },
+  version: 1,
+};
+
+export const DEFAULT_ADMIN_SCHOOL_NAME_ELEMENT_ID = 'admin-header-school-name';
+export const DEFAULT_ADMIN_SCHOOL_NAME_TEXT = 'ادارة\nاعدادية داقوق للبنين';
+
+export const createDefaultAdminSchoolNameElement = (): StudentCardElement => ({
+  id: DEFAULT_ADMIN_SCHOOL_NAME_ELEMENT_ID,
+  type: 'text',
+  zone: 'header',
+  text: DEFAULT_ADMIN_SCHOOL_NAME_TEXT,
+  x: 25,
+  y: 2,
+  width: 50,
+  height: 9,
+  fontFamily: 'Cairo',
+  fontSize: 12,
+  fontWeight: 'bold',
+  fontColor: '#0F172A',
+  textAlign: 'center',
+  verticalAlign: 'middle',
+  zIndex: 10,
+  visible: true,
+});
+
+export const DEFAULT_ADMIN_CARD_TEMPLATE: StudentCardTemplateConfig = {
+  elements: [createDefaultAdminSchoolNameElement()],
   designMarginsMm: { top: 0, right: 0, bottom: 0, left: 0 },
   headerHeightPercent: 25,
   footerHeightPercent: 20,
@@ -3564,9 +3604,18 @@ export class LocalStorageEngine {
 
   public getAdminCardTemplate(): StudentCardTemplateConfig {
     if (!this.state.adminCardTemplate || !Array.isArray(this.state.adminCardTemplate.elements)) {
-      this.state.adminCardTemplate = JSON.parse(JSON.stringify(DEFAULT_STUDENT_CARD_TEMPLATE));
+      this.state.adminCardTemplate = JSON.parse(JSON.stringify(DEFAULT_ADMIN_CARD_TEMPLATE));
     }
-    const copy: StudentCardTemplateConfig = JSON.parse(JSON.stringify(this.state.adminCardTemplate));
+    const adminTemplate = this.state.adminCardTemplate!;
+    const hasAdminSchoolName = adminTemplate.elements.some(
+      (el) =>
+        el.id === DEFAULT_ADMIN_SCHOOL_NAME_ELEMENT_ID ||
+        (el.type === 'text' && el.text?.includes('اعدادية داقوق للبنين'))
+    );
+    if (!hasAdminSchoolName) {
+      adminTemplate.elements.unshift(createDefaultAdminSchoolNameElement());
+    }
+    const copy: StudentCardTemplateConfig = JSON.parse(JSON.stringify(adminTemplate));
     const clampMargin = (val: unknown) =>
       typeof val === 'number' && Number.isFinite(val)
         ? Math.max(0, Math.min(25, Math.round(val * 10) / 10))
@@ -3698,7 +3747,7 @@ export class LocalStorageEngine {
   public async resetAdminCardTemplate(): Promise<StudentCardTemplateConfig> {
     const perm = this.checkWritePermission();
     if (!perm.allowed) return this.getAdminCardTemplate();
-    const empty: StudentCardTemplateConfig = JSON.parse(JSON.stringify(DEFAULT_STUDENT_CARD_TEMPLATE));
+    const empty: StudentCardTemplateConfig = JSON.parse(JSON.stringify(DEFAULT_ADMIN_CARD_TEMPLATE));
     this.state.adminCardTemplate = empty;
     this.appendActivityLog({
       actionType: 'update',

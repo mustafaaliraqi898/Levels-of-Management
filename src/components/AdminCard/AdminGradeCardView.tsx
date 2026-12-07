@@ -13,6 +13,7 @@ import {
 } from '../../types';
 import { buildGradeKey, db } from '../../services/storage';
 import { filterClassesByAcademicYear } from '../../utils/academicYearUtils';
+import { calculateAdminStudentSequences } from '../../utils/adminSequenceUtils';
 import { evaluateStudentAcademicYearDecisions } from '../../services/calculations';
 import { getStudentReportFinalStatus } from '../../utils/exemptionUtils';
 import { getPaperDimensionsMm, PAPER_SIZE_SPECS } from '../../services/printService';
@@ -224,6 +225,10 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
   const activeSection = sections.find((s) => s.id === selectedSectionId);
   const activeYear = academicYears.find((y) => y.id === selectedYearId);
   const targetStudent = sectionStudents.find((s) => s.id === selectedStudentId);
+
+  const adminStudentSequenceMap = useMemo(() => {
+    return calculateAdminStudentSequences(students, classes, sections, selectedYearId);
+  }, [students, classes, sections, selectedYearId]);
 
   const initialPaperPrefs = useMemo(() => loadSavedAdminCardPaperPrefs(), []);
   const [showPrintPreview, setShowPrintPreview] = useState(false);
@@ -513,6 +518,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
         paperSize={adminCardPaperSize}
         orientation={adminCardOrientation}
         templateConfig={adminCardMode === 'designer' ? liveDesignerConfig : adminCardTemplate}
+        adminStudentSequence={targetStudent ? adminStudentSequenceMap[targetStudent.id] : undefined}
       />
     );
   };
@@ -687,7 +693,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
               >
                 {sectionStudents.map((s) => (
                   <option key={s.id} value={s.id}>
-                    #{s.seatNumber} - {s.name}
+                    #{adminStudentSequenceMap[s.id] ?? s.seatNumber} - {s.name}
                     {s.status === 'affiliated' ? ' (انتساب)' : ''}
                   </option>
                 ))}
@@ -741,6 +747,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
           onFetchGrades={handleFetchAdminCardGrades}
           onClearFetchedGrades={handleClearAdminCardGrades}
           finalStatusSummary={activeCardGradesSnapshot?.finalStatusSummary}
+          adminStudentSequence={targetStudent ? adminStudentSequenceMap[targetStudent.id] : 1}
           onSaved={(saved) => {
             setAdminCardTemplate(saved);
             setLiveDesignerConfig(saved);
@@ -905,6 +912,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
         orientation={adminCardOrientation}
         onOrientationChange={setAdminCardOrientation}
         onGenerateExport={handleGenerateBatchCardsExport}
+        adminStudentSequences={adminStudentSequenceMap}
       />
 
       {/* Batch Multi-Page Print / PDF Preview Modal */}
@@ -963,6 +971,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
                 templateConfig={
                   adminCardMode === 'designer' ? liveDesignerConfig : adminCardTemplate
                 }
+                adminStudentSequence={adminStudentSequenceMap[entry.student.id]}
               />
             </div>
           ))}

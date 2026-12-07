@@ -400,6 +400,7 @@ export interface StudentCardDynamicContext {
   className?: string;
   sectionName?: string;
   settings: AppSettings;
+  adminStudentSequence?: number | string | null;
 }
 
 export const DYNAMIC_FIELD_METADATA: Array<{
@@ -457,6 +458,15 @@ export const DYNAMIC_FIELD_METADATA: Array<{
     defaultFontSize: 9.5,
   },
   {
+    field: 'adminSequence',
+    label: 'تسلسل الإدارة',
+    defaultPrefix: '',
+    defaultZone: 'header',
+    defaultWidth: 22,
+    defaultHeight: 5,
+    defaultFontSize: 9.5,
+  },
+  {
     field: 'registrationNumber',
     label: 'رقم القيد',
     defaultPrefix: '',
@@ -498,7 +508,7 @@ export function resolveStudentCardDynamicValue(
   field: StudentCardDynamicField | undefined,
   ctx: StudentCardDynamicContext
 ): string {
-  const { student, academicYearName, className, sectionName, settings } = ctx;
+  const { student, academicYearName, className, sectionName, settings, adminStudentSequence } = ctx;
   const storeSettings = db.getState()?.settings;
   const resolvedSchoolName =
     settings?.schoolName?.trim() ||
@@ -525,6 +535,16 @@ export function resolveStudentCardDynamicValue(
       return parts.join(' ') || '—';
     }
     case 'seatNumber':
+      if (adminStudentSequence !== undefined && adminStudentSequence !== null) {
+        return String(adminStudentSequence);
+      }
+      return student?.seatNumber !== undefined && student?.seatNumber !== null
+        ? String(student.seatNumber)
+        : '—';
+    case 'adminSequence':
+      if (adminStudentSequence !== undefined && adminStudentSequence !== null) {
+        return String(adminStudentSequence);
+      }
       return student?.seatNumber !== undefined && student?.seatNumber !== null
         ? String(student.seatNumber)
         : '—';
@@ -552,6 +572,8 @@ const TOKEN_ALIAS_MAP: Record<string, StudentCardDynamicField> = {
   class_and_section: 'classAndSection',
   seatnumber: 'seatNumber',
   seat_number: 'seatNumber',
+  adminsequence: 'adminSequence',
+  admin_sequence: 'adminSequence',
   registrationnumber: 'registrationNumber',
   registration_number: 'registrationNumber',
   academicyear: 'academicYear',
@@ -653,6 +675,7 @@ interface StudentCardCanvasProps {
     finalStatusText?: string;
     finalStatusBadgeClass?: string;
   } | null;
+  adminStudentSequence?: number | string | null;
 }
 
 function resolveValidFontPt(val: number | null | undefined, min = 5, max = 16): number | null {
@@ -691,6 +714,7 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
   evaluation,
   gradesLoaded = false,
   finalStatusSummary,
+  adminStudentSequence,
 }) => {
   const [editingTextId, setEditingTextId] = useState<string | null>(null);
 
@@ -712,6 +736,7 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
     className,
     sectionName,
     settings,
+    adminStudentSequence,
   };
 
   const designMargins = resolveStudentCardDesignMargins(config);

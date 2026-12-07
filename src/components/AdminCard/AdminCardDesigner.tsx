@@ -124,6 +124,7 @@ interface AdminCardDesignerProps {
     finalStatusText?: string;
     finalStatusBadgeClass?: string;
   } | null;
+  adminStudentSequence?: number | string | null;
 }
 
 const COLOR_SWATCHES = [
@@ -664,6 +665,7 @@ export const AdminCardDesigner: React.FC<AdminCardDesignerProps> = ({
   onFetchGrades,
   onClearFetchedGrades,
   finalStatusSummary,
+  adminStudentSequence,
 }) => {
   const [config, setConfig] = useState<StudentCardTemplateConfig>(() => {
     const base = JSON.parse(
@@ -4078,6 +4080,7 @@ export const AdminCardDesigner: React.FC<AdminCardDesignerProps> = ({
                         className,
                         sectionName,
                         settings,
+                        adminStudentSequence: adminStudentSequence ?? 1,
                       }) || '—'}
                     </div>
                   </div>
@@ -5617,6 +5620,7 @@ export const AdminCardDesigner: React.FC<AdminCardDesignerProps> = ({
                   evaluation={evaluation}
                   gradesLoaded={effectiveGradesLoaded}
                   finalStatusSummary={finalStatusSummary}
+                  adminStudentSequence={adminStudentSequence ?? 1}
                 />
               </div>
             </div>
