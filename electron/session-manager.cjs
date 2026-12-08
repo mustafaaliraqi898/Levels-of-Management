@@ -10,6 +10,23 @@ const activeSessions = new Map(); // webContents.id -> session
 // Computed canonical production file path: <project_root>/dist/index.html
 const EXPECTED_PROD_PATH = path.resolve(__dirname, '../dist/index.html');
 
+let electronApp = null;
+try {
+  const electronRuntime = require('electron');
+  if (electronRuntime && typeof electronRuntime === 'object' && electronRuntime.app) {
+    electronApp = electronRuntime.app;
+  }
+} catch {
+  // Node-based unit tests run without an Electron runtime.
+}
+
+function isDevelopmentRuntime() {
+  if (electronApp && typeof electronApp.isPackaged === 'boolean') {
+    return !electronApp.isPackaged;
+  }
+  return process.env.NODE_ENV === 'development';
+}
+
 function validateSender(event, customExpectedProdPath) {
   if (!event || !event.senderFrame) return false;
   const urlString = event.senderFrame.url;
@@ -26,7 +43,7 @@ function validateSender(event, customExpectedProdPath) {
       return false;
     }
 
-    if (process.env.NODE_ENV === 'development') {
+    if (isDevelopmentRuntime()) {
       // Strictly allow only local dev server
       return (
         parsedUrl.protocol === 'http:' &&
