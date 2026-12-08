@@ -280,6 +280,7 @@ function registerIpcHandlers(ipcMain, dependencies) {
   
   ipcMain.handle('db:createBackup', (event) => {
     requireAdminRole(event);
+    assertLicense();
     return db.createBackup();
   });
   
@@ -303,16 +304,19 @@ function registerIpcHandlers(ipcMain, dependencies) {
 
   ipcMain.handle('db:getBackupsInfo', (event) => {
     requireAdminRole(event);
+    assertLicense();
     return db.getBackupsInfo();
   });
   
   ipcMain.handle('db:exportSql', (event) => {
     requireAdminRole(event);
+    assertLicense();
     return db.exportSql();
   });
   
   ipcMain.handle('db:restoreDb', async (event) => { 
-    requireAdminRole(event); 
+    requireAdminRole(event);
+    assertLicense(); 
 
     const { canceled, filePaths } = await dialog.showOpenDialog(mainWindow, {
       title: 'اختر ملف قاعدة البيانات للاستعادة (.db)',
