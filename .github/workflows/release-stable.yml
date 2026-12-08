@@ -24,6 +24,11 @@ on:
         required: false
         default: 'تحسينات في الأداء واستقرار النظام وحماية قاعدة البيانات.'
         type: string
+      publish:
+        description: 'Publish the stable release after uploading and verifying all assets'
+        required: true
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -115,16 +120,18 @@ jobs:
           $body = "<!-- SCHOOLGRADES_UPDATE_META: $metaJson -->`n`n### ما الجديد في الإصدار $($env:RELEASE_VERSION)`n`n$notes"
           Set-Content -Path "release/RELEASE_NOTES.md" -Value $body -Encoding UTF8
 
-      - name: Create Draft Release in Public Updates Repository (Manual Review Required)
-        uses: softprops/action-gh-release@v2
+      - name: Create or Publish Release in Public Updates Repository
+        uses: softprops/action-gh-release@v3
         with:
           repository: mustafaaliraqi898/SchoolGrades-Updates
           token: ${{ secrets.GH_UPDATES_TOKEN }}
           tag_name: ${{ env.RELEASE_TAG }}
+          target_commitish: main
           name: "SchoolGrades v${{ env.RELEASE_VERSION }}"
           body_path: release/RELEASE_NOTES.md
-          draft: true
+          draft: ${{ inputs.publish != true }}
           prerelease: false
+          overwrite_files: true
           fail_on_unmatched_files: true
           files: |
             release/*.exe
