@@ -35,17 +35,16 @@ function buildTpmIdentityScript() {
     "    if ($computer -and $computer.UUID) { $rawUuid = [string]$computer.UUID }",
     "  }",
     "} catch {",
-    "  $message = $_.Exception.Message.Replace('\\\\', '\\\\\\\\').Replace('\\\"', '\\\\\\"')",
-    "  Write-Output ('{\\"Success\\":false,\\"ErrorCode\\":\\"SMBIOS_UUID_UNAVAILABLE\\",\\"ErrorMessage\\":\\"' + $message + '\\"}')",
+    "  Write-Output ([pscustomobject]@{Success=$false; ErrorCode='SMBIOS_UUID_UNAVAILABLE'; ErrorMessage=$_.Exception.Message} | ConvertTo-Json -Compress)",
     "  exit 0",
     "}",
     "if (-not $rawUuid -or [string]::IsNullOrWhiteSpace($rawUuid)) {",
-    "  Write-Output '{\\"Success\\":false,\\"ErrorCode\\":\\"SMBIOS_UUID_UNAVAILABLE\\",\\"ErrorMessage\\":\\"تعذر استخراج معرّف SMBIOS UUID.\\"}'",
+    "  Write-Output ([pscustomobject]@{Success=$false; ErrorCode='SMBIOS_UUID_UNAVAILABLE'; ErrorMessage='تعذر استخراج معرّف SMBIOS UUID.'} | ConvertTo-Json -Compress)",
     "  exit 0",
     "}",
     "$uuid = $rawUuid.Trim().ToUpperInvariant()",
-    "Write-Output ('{\\"Success\\":true,\\"Mode\\":\\"SMBIOS\\",\\"EkHash\\":\\"\\",\\"SmbiosUuid\\":\\"' + $uuid + '\\"}')",
-  ].join("\\n");
+    "Write-Output ([pscustomobject]@{Success=$true; Mode='SMBIOS'; SmbiosUuid=$uuid} | ConvertTo-Json -Compress)",
+  ].join("\n");
 }
 function parseTpmIdentityOutput(rawOutput) {
   const trimmed = String(rawOutput || '').trim();
@@ -78,7 +77,9 @@ function parseTpmIdentityOutput(rawOutput) {
     throw error;
   }
 
-  // Ignore legacy TPM fields; current identity is based on SMBIOS UUID only.\n  const ekHash = null;\n  const smbiosUuid = String(identity.SmbiosUuid || '').trim().toUpperCase();
+  // Ignore legacy TPM fields; current identity is based on SMBIOS UUID only.
+  const ekHash = null;
+  const smbiosUuid = String(identity.SmbiosUuid || '').trim().toUpperCase();
 
   if (
     !/^[A-F0-9-]{32,36}$/.test(smbiosUuid) ||
@@ -91,7 +92,9 @@ function parseTpmIdentityOutput(rawOutput) {
     throw error;
   }
 
-  return {\n    mode: 'SMBIOS',\n    ekHash,
+  return {
+    mode: 'SMBIOS',
+    ekHash,
     smbiosUuid,
     tpmStatus: identity.TpmStatus || (ekHash ? 'AVAILABLE' : 'UNAVAILABLE'),
   };
@@ -119,14 +122,20 @@ function computeSmbiosDeviceCode(smbiosUuid) {
 }
 
 function readDeviceIdentity(options = {}) {
-  const identity = (options && options.smbiosUuid)\n    ? {\n        mode: 'SMBIOS',\n        ekHash: null,
+  const identity = (options && options.smbiosUuid)
+    ? {
+        mode: 'SMBIOS',
+        ekHash: null,
         smbiosUuid: String(options.smbiosUuid).trim().toUpperCase(),
         tpmStatus: options.tpmStatus || (options.ekHash ? 'AVAILABLE' : 'UNAVAILABLE'),
       }
     : readTpmIdentity(options);
 
   const smbiosDeviceCode = computeSmbiosDeviceCode(identity.smbiosUuid);
-  const tpmDeviceCode = null;\n  const currentDeviceCode = smbiosDeviceCode;\n  // Legacy TPM serials remain supported by the saved SMBIOS binding in getStatus().\n  const candidateCodes = [smbiosDeviceCode];
+  const tpmDeviceCode = null;
+  const currentDeviceCode = smbiosDeviceCode;
+  // Legacy TPM serials remain supported by the saved SMBIOS binding in getStatus().
+  const candidateCodes = [smbiosDeviceCode];
 
   return {
     ...identity,
@@ -181,7 +190,10 @@ function readTpmIdentity(options = {}) {
   return parseTpmIdentityOutput(output);
 }
 
-function getDeviceCode(options = {}) {\n  if (options && options.smbiosUuid) return computeSmbiosDeviceCode(options.smbiosUuid);\n  return readDeviceIdentity(options).currentDeviceCode;\n}
+function getDeviceCode(options = {}) {
+  if (options && options.smbiosUuid) return computeSmbiosDeviceCode(options.smbiosUuid);
+  return readDeviceIdentity(options).currentDeviceCode;
+}
 
 function resolvePublicKeyPath(options = {}) {
   const envPath = options.envPublicKeyPath !== undefined
