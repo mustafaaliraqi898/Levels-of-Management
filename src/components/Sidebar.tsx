@@ -443,13 +443,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   جميع الحقوق محفوظة © 2026
                 </span>
                 <span className="font-mono font-medium text-[#475569] dark:text-[#8493A8]">
-                  v1.2.0
+                  v1.1.2
                 </span>
               </div>
             </div>
           ) : (
             <div className="flex flex-col items-center justify-center py-1 group relative">
-              <span className="font-mono text-[10px] text-[#475569] dark:text-[#8493A8] font-medium">v1.2.0</span>
+              <span className="font-mono text-[10px] text-[#475569] dark:text-[#8493A8] font-medium">v1.1.2</span>
               <div className="hidden md:flex flex-col absolute right-full bottom-0 mr-3 p-2.5 border border-[#DCE3ED] dark:border-[#2F4156] bg-white dark:bg-[#1E2C3E] text-[#1E293B] dark:text-[#E2E8F0] rounded-xl shadow-xl z-50 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 gap-1 min-w-[210px] text-center" dir="rtl">
                 <div className="flex items-center justify-center gap-1.5 text-xs whitespace-nowrap">
                   <span className="text-[#475569] dark:text-[#9FB0C4]">فكرة وإشراف</span>
@@ -464,7 +464,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <div className="border-t border-[#DCE3ED] dark:border-[#263547] my-1" />
                 <div className="flex items-center justify-between text-[9px] text-[#475569] dark:text-[#8493A8] gap-2">
                   <span>جميع الحقوق محفوظة © 2026</span>
-                  <span className="font-mono">v1.2.0</span>
+                  <span className="font-mono">v1.1.2</span>
                 </div>
                 <div className="absolute top-1/2 -translate-y-1/2 -right-1.5 w-3 h-3 border-t border-r rotate-45 bg-white dark:bg-[#1E2C3E] border-[#DCE3ED] dark:border-[#2F4156]" />
               </div>
