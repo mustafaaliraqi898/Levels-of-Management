@@ -375,7 +375,7 @@ async function runDeviceCodeTests() {
   {
     const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'package.json'), 'utf8'));
     const currentVersion = pkg.version;
-    assert.match(currentVersion, /^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$/, 'package.json must contain a valid semantic version');
+    assert.match(currentVersion, /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/, 'package.json must contain a valid semantic version');
 
     assert.equal(compareSemver(currentVersion, currentVersion), 0, 'current version matches itself');
     assert.equal(compareSemver(`${currentVersion}-beta.1`, currentVersion), -1, 'stable release sorts after its prerelease');
