@@ -642,17 +642,30 @@ async function run() {
       TpmStatus: 'AVAILABLE',
     });
 
-    // Verify legacy license via packaged resourcesPath PEM file when TPM is readable
-    const mgrTpm = createLicenseManager(path.join(appDataDir, 'legacy'), {
+    // Preserve an already-activated legacy TPM license through its SMBIOS binding.
+    // Fresh activations use SMBIOS-only codes; TPM is no longer queried.
+    const legacyDir = path.join(appDataDir, 'legacy');
+    fs.mkdirSync(legacyDir, { recursive: true });
+    fs.writeFileSync(path.join(legacyDir, 'permanent-license.json'), JSON.stringify({
+      version: 2,
+      licenseCode: oldSerial,
+      licenseType: 'permanent',
+    }), 'utf8');
+    const mgrTpm = createLicenseManager(legacyDir, {
       resourcesPath: simResourcesDir,
       envPublicKeyPath: '',
       ignoreEnvPublicKey: true,
       platform: 'win32',
-      execPowerShell: () => tpmUserWinOutput,
+      execPowerShell: () => standardUserWinOutput,
       anchorDirs: [],
       useWindowsRegistry: false,
     });
-    assert.equal(mgrTpm.activate(oldSerial).activated, true);
+    assert.equal(mgrTpm.getStatus().activated, true);
+    assert.equal(
+      JSON.parse(fs.readFileSync(path.join(legacyDir, 'permanent-license.json'), 'utf8')).boundSmbiosUuid,
+      smbiosUuid,
+      'Legacy saved license should be bound to the current SMBIOS UUID during migration'
+    );
 
     // Verify new SMBIOS license via packaged resourcesPath PEM file on Standard User without Admin
     const mgrSmbios = createLicenseManager(path.join(appDataDir, 'smbios'), {
@@ -666,7 +679,7 @@ async function run() {
     });
     assert.equal(mgrSmbios.activate(newSerial).activated, true);
     assert.equal(mgrSmbios.getStatus().activated, true);
-    console.log('  ✅ 18. Packaged resourcesPath PEM verification accepts legacy TPM & new SMBIOS SGP1 licenses');
+    console.log('  ✅ 18. Packaged resourcesPath PEM verification preserves saved legacy TPM licenses and accepts new SMBIOS SGP1 licenses');
   }
 
   // ---------------------------------------------------------------------------
