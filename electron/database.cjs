@@ -32,7 +32,7 @@ function getAppPackageVersion() {
     const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
     if (pkg && pkg.version) return String(pkg.version);
   } catch {}
-  return '1.0.0';
+  return '1.0.1';
 }
 
 function resolveUserDataPath() {

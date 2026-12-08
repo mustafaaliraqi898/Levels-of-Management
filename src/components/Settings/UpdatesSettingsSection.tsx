@@ -299,7 +299,7 @@ export const UpdatesSettingsSection: React.FC<UpdatesSettingsSectionProps> = ({
           <div className="p-4 rounded-xl bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]">
             <span className="block text-xs text-[#64748B] dark:text-[#8493A8] mb-1">الإصدار الحالي</span>
             <span dir="ltr" className="font-mono font-black text-sm text-[#1E293B] dark:text-[#E2E8F0]">
-              v{state?.currentVersion || '1.0.0'}
+              v{state?.currentVersion || '1.0.1'}
             </span>
           </div>
           <div className="p-4 rounded-xl bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]">

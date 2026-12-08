@@ -141,7 +141,7 @@ async function getAppliedMigrations(query, get) {
 async function runMigrations(adapter, options = {}) {
   const { run, get, query, createPreMigrationSnapshot, restorePreMigrationSnapshot } = adapter;
   const migrationsList = options.migrations || MIGRATIONS;
-  const appVersion = options.appVersion || '1.0.0';
+  const appVersion = options.appVersion || '1.0.1';
 
   await ensureMigrationsTable(run);
   const applied = await getAppliedMigrations(query, get);

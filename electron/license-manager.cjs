@@ -77,9 +77,8 @@ function buildTpmIdentityScript() {
     "    Write-Output $out",
     "    exit 0",
     "}",
-    "# 2. TPM EK Extraction",
-    "$tpmFound = $false",
-    "$tpmReady = $false",
+    "# 2. TPM EK Extraction (attempt as standard user, fallback to SMBIOS UUID if unavailable)",
+    "$tpmStatus = 'UNAVAILABLE'",
     "# Method A: Windows 10 & 11 via TrustedPlatformModule",
     "$hasTpmModule = $false",
     "try {",
@@ -89,36 +88,22 @@ function buildTpmIdentityScript() {
     "    }",
     "} catch {}",
     "if ($hasTpmModule -and (Get-Command Get-Tpm -ErrorAction SilentlyContinue)) {",
+    "    $tpmPresent = $false",
+    "    $tpmReady = $false",
     "    try {",
-    "        $tpmObj = Get-Tpm -ErrorAction Stop",
+    "        $tpmObj = Get-Tpm -ErrorAction SilentlyContinue",
     "        if ($tpmObj) {",
-    "            $tpmFound = [bool]$tpmObj.TpmPresent",
+    "            $tpmPresent = [bool]$tpmObj.TpmPresent",
     "            $tpmReady = [bool]($tpmObj.TpmReady -and $tpmObj.TpmEnabled -and $tpmObj.TpmActivated)",
-    "            if (-not $tpmFound) {",
-    "                $errorCode = 'TPM_NOT_PRESENT'",
-    "                $errorMessage = 'شريحة الأمان TPM غير موجودة في هذا الجهاز أو معطلة في إعدادات اللوحة الأم (BIOS/UEFI).'",
-    "                $out = '{\"Success\":false,\"ErrorCode\":\"' + (Escape-JsonString $errorCode) + '\",\"ErrorMessage\":\"' + (Escape-JsonString $errorMessage) + '\"}'",
-    "                Write-Output $out",
-    "                exit 0",
-    "            }",
-    "            if (-not $tpmReady) {",
-    "                $errorCode = 'TPM_NOT_READY'",
-    "                $errorMessage = 'شريحة TPM موجودة لكنها غير مفعلة أو غير جاهزة للاستخدام (TPM Not Ready). يرجى تهيئتها وجعلها جاهزة من أداة tpm.msc في Windows.'",
-    "                $out = '{\"Success\":false,\"ErrorCode\":\"' + (Escape-JsonString $errorCode) + '\",\"ErrorMessage\":\"' + (Escape-JsonString $errorMessage) + '\"}'",
-    "                Write-Output $out",
-    "                exit 0",
-    "            }",
+    "            if (-not $tpmPresent) { $tpmStatus = 'TPM_NOT_PRESENT' }",
+    "            elseif (-not $tpmReady) { $tpmStatus = 'TPM_NOT_READY' }",
     "        }",
     "    } catch {",
     "        if ($_.Exception -and ($_.Exception.Message -match 'Access.*denied|Unauthorized|0x80070005')) {",
-    "            $errorCode = 'TPM_ACCESS_DENIED'",
-    "            $errorMessage = 'لا تتوفر صلاحيات كافية للوصول إلى شريحة TPM. يرجى تشغيل البرنامج كمسؤول (Run as Administrator).'",
-    "            $out = '{\"Success\":false,\"ErrorCode\":\"' + (Escape-JsonString $errorCode) + '\",\"ErrorMessage\":\"' + (Escape-JsonString $errorMessage) + '\"}'",
-    "            Write-Output $out",
-    "            exit 0",
+    "            $tpmStatus = 'TPM_ACCESS_DENIED'",
     "        }",
     "    }",
-    "    if (Get-Command Get-TpmEndorsementKeyInfo -ErrorAction SilentlyContinue) {",
+    "    if ((Get-Command Get-TpmEndorsementKeyInfo -ErrorAction SilentlyContinue)) {",
     "        try {",
     "            $ekInfo = Get-TpmEndorsementKeyInfo -HashAlgorithm SHA256 -ErrorAction Stop",
     "            if ($ekInfo) {",
@@ -153,11 +138,7 @@ function buildTpmIdentityScript() {
     "        } catch {",
     "            $ex = $_.Exception",
     "            if ($ex -and ($ex.Message -match 'Access.*denied|Unauthorized|0x80070005|0x80280005')) {",
-    "                $errorCode = 'TPM_ACCESS_DENIED'",
-    "                $errorMessage = 'لا تتوفر صلاحيات كافية لقراءة مفتاح TPM EK. يرجى تشغيل البرنامج كمسؤول (Run as Administrator).'",
-    "                $out = '{\"Success\":false,\"ErrorCode\":\"' + (Escape-JsonString $errorCode) + '\",\"ErrorMessage\":\"' + (Escape-JsonString $errorMessage) + '\"}'",
-    "                Write-Output $out",
-    "                exit 0",
+    "                $tpmStatus = 'TPM_ACCESS_DENIED'",
     "            }",
     "        }",
     "        if (-not $resultEkHash) {",
@@ -207,78 +188,46 @@ function buildTpmIdentityScript() {
     "            $wmiTpm = Get-WmiObject -Namespace \"root\\CIMv2\\Security\\MicrosoftTpm\" -Class Win32_Tpm -ErrorAction SilentlyContinue",
     "        }",
     "        if ($wmiTpm) {",
-    "            $tpmFound = $true",
     "            $isEn = $wmiTpm.IsEnabled_InitialValue",
     "            $isAct = $wmiTpm.IsActivated_InitialValue",
     "            if ($null -ne $isEn -and $null -ne $isAct -and (-not $isEn -or -not $isAct)) {",
-    "                $errorCode = 'TPM_NOT_READY'",
-    "                $errorMessage = 'شريحة TPM موجودة ولكنها غير مفعّلة في إعدادات الأمان (TPM is Disabled or Inactive).'",
-    "                $out = '{\"Success\":false,\"ErrorCode\":\"' + (Escape-JsonString $errorCode) + '\",\"ErrorMessage\":\"' + (Escape-JsonString $errorMessage) + '\"}'",
-    "                Write-Output $out",
-    "                exit 0",
-    "            }",
-    "            $res = $null",
-    "            try { $res = $wmiTpm.GetEndorsementKeyInfo(2) } catch {}",
-    "            if (-not $res -or $res.ReturnValue -ne 0 -or -not $res.PublicKeyHash) {",
-    "                try { $res = $wmiTpm.GetEndorsementKeyInfo(0) } catch {}",
-    "            }",
-    "            if ($res -and $res.ReturnValue -eq 0) {",
-    "                if ($res.PublicKeyHash -and $res.PublicKeyHash -is [byte[]]) {",
-    "                    $cand = ([System.BitConverter]::ToString($res.PublicKeyHash) -replace '-').ToUpperInvariant()",
-    "                    if ($cand.Length -eq 64 -and $cand -match '^[A-F0-9]{64}$') {",
-    "                        $resultEkHash = $cand",
-    "                    }",
+    "                $tpmStatus = 'TPM_NOT_READY'",
+    "            } else {",
+    "                $res = $null",
+    "                try { $res = $wmiTpm.GetEndorsementKeyInfo(2) } catch {}",
+    "                if (-not $res -or $res.ReturnValue -ne 0 -or -not $res.PublicKeyHash) {",
+    "                    try { $res = $wmiTpm.GetEndorsementKeyInfo(0) } catch {}",
     "                }",
-    "                if (-not $resultEkHash -and $res.PublicKey -and $res.PublicKey -is [byte[]]) {",
-    "                    $sha = [System.Security.Cryptography.SHA256]::Create()",
-    "                    $cand = ([System.BitConverter]::ToString($sha.ComputeHash($res.PublicKey)) -replace '-').ToUpperInvariant()",
-    "                    if ($cand.Length -eq 64 -and $cand -match '^[A-F0-9]{64}$') {",
-    "                        $resultEkHash = $cand",
+    "                if ($res -and $res.ReturnValue -eq 0) {",
+    "                    if ($res.PublicKeyHash -and $res.PublicKeyHash -is [byte[]]) {",
+    "                        $cand = ([System.BitConverter]::ToString($res.PublicKeyHash) -replace '-').ToUpperInvariant()",
+    "                        if ($cand.Length -eq 64 -and $cand -match '^[A-F0-9]{64}$') {",
+    "                            $resultEkHash = $cand",
+    "                        }",
     "                    }",
+    "                    if (-not $resultEkHash -and $res.PublicKey -and $res.PublicKey -is [byte[]]) {",
+    "                        $sha = [System.Security.Cryptography.SHA256]::Create()",
+    "                        $cand = ([System.BitConverter]::ToString($sha.ComputeHash($res.PublicKey)) -replace '-').ToUpperInvariant()",
+    "                        if ($cand.Length -eq 64 -and $cand -match '^[A-F0-9]{64}$') {",
+    "                            $resultEkHash = $cand",
+    "                        }",
+    "                    }",
+    "                } elseif ($res -and ($res.ReturnValue -eq 2147942405 -or $res.ReturnValue -eq 0x80070005 -or $res.ReturnValue -eq 0x80280005)) {",
+    "                    $tpmStatus = 'TPM_ACCESS_DENIED'",
     "                }",
-    "            } elseif ($res -and ($res.ReturnValue -eq 2147942405 -or $res.ReturnValue -eq 0x80070005 -or $res.ReturnValue -eq 0x80280005)) {",
-    "                $errorCode = 'TPM_ACCESS_DENIED'",
-    "                $errorMessage = 'لا تتوفر صلاحيات كافية لقراءة TPM EK من خلال WMI. يرجى تشغيل البرنامج كمسؤول (Run as Administrator).'",
-    "                $out = '{\"Success\":false,\"ErrorCode\":\"' + (Escape-JsonString $errorCode) + '\",\"ErrorMessage\":\"' + (Escape-JsonString $errorMessage) + '\"}'",
-    "                Write-Output $out",
-    "                exit 0",
     "            }",
     "        }",
     "    } catch {",
     "        if ($_.Exception -and ($_.Exception.Message -match 'Access.*denied|Unauthorized|0x80070005')) {",
-    "            $errorCode = 'TPM_ACCESS_DENIED'",
-    "            $errorMessage = 'تم رفض الوصول أثناء محاولة قراءة TPM. يرجى تشغيل البرنامج كمسؤول (Run as Administrator).'",
-    "            $out = '{\"Success\":false,\"ErrorCode\":\"' + (Escape-JsonString $errorCode) + '\",\"ErrorMessage\":\"' + (Escape-JsonString $errorMessage) + '\"}'",
-    "            Write-Output $out",
-    "            exit 0",
+    "            $tpmStatus = 'TPM_ACCESS_DENIED'",
     "        }",
     "    }",
     "}",
-    "# Diagnostic check if ekHash is missing",
-    "if (-not $resultEkHash) {",
-    "    if (-not $tpmFound) {",
-    "        $osVer = [System.Environment]::OSVersion.Version",
-    "        if ($osVer.Major -lt 6 -or ($osVer.Major -eq 6 -and $osVer.Minor -le 1)) {",
-    "            $errorCode = 'TPM_NOT_SUPPORTED_ON_WIN7'",
-    "            $errorMessage = 'استخراج TPM EK غير مدعوم على هذا الجهاز أو إصدار Windows 7 (يتطلب توفر شريحة TPM 1.2 مفعلة ومعرفة في WMI وصلاحيات مسؤول). لا يمكن تفعيل الترخيص دون TPM EK.'",
-    "        } else {",
-    "            $errorCode = 'TPM_NOT_PRESENT'",
-    "            $errorMessage = 'شريحة الأمان TPM غير موجودة في هذا الجهاز أو معطلة في إعدادات اللوحة الأم (BIOS/UEFI).'",
-    "        }",
-    "    } else {",
-    "        $errorCode = 'TPM_EK_READ_FAILED'",
-    "        $errorMessage = 'تعذر استخراج المفتاح العام لـ TPM Endorsement Key أو حساب بصمة SHA-256 الخاصة به. تأكد من تهيئة TPM وتشغيل البرنامج كمسؤول.'",
-    "    }",
-    "    $out = '{\"Success\":false,\"ErrorCode\":\"' + (Escape-JsonString $errorCode) + '\",\"ErrorMessage\":\"' + (Escape-JsonString $errorMessage) + '\"}'",
-    "    Write-Output $out",
-    "    exit 0",
+    "if ($resultEkHash -and ($resultEkHash -match '^[A-F0-9]{64}$')) {",
+    "    $out = '{\"Success\":true,\"Mode\":\"TPM\",\"EkHash\":\"' + $resultEkHash + '\",\"SmbiosUuid\":\"' + (Escape-JsonString $resultSmbiosUuid) + '\",\"TpmStatus\":\"AVAILABLE\"}'",
+    "} else {",
+    "    $out = '{\"Success\":true,\"Mode\":\"SMBIOS\",\"EkHash\":\"\",\"SmbiosUuid\":\"' + (Escape-JsonString $resultSmbiosUuid) + '\",\"TpmStatus\":\"' + (Escape-JsonString $tpmStatus) + '\"}'",
     "}",
-    "if (-not ($resultEkHash -match '^[A-F0-9]{64}$')) {",
-    "    $out = '{\"Success\":false,\"ErrorCode\":\"TPM_EK_HASH_INVALID\",\"ErrorMessage\":\"قيمة بصمة TPM EK غير صالحة (يجب أن تتكون من 64 خانة سداسية عشرية بنظام SHA-256).\"}'",
-    "    Write-Output $out",
-    "    exit 0",
-    "}",
-    "$out = '{\"Success\":true,\"EkHash\":\"' + $resultEkHash + '\",\"SmbiosUuid\":\"' + (Escape-JsonString $resultSmbiosUuid) + '\"}'",
     "Write-Output $out"
   ].join("\n");
 }
@@ -314,14 +263,9 @@ function parseTpmIdentityOutput(rawOutput) {
     throw error;
   }
 
-  const ekHash = String(identity.EkHash || '').replace(/[^A-F0-9]/gi, '').toUpperCase();
+  const rawEk = String(identity.EkHash || '').replace(/[^A-F0-9]/gi, '').toUpperCase();
+  const ekHash = /^[A-F0-9]{64}$/.test(rawEk) ? rawEk : null;
   const smbiosUuid = String(identity.SmbiosUuid || '').trim().toUpperCase();
-
-  if (!/^[A-F0-9]{64}$/.test(ekHash)) {
-    const error = new Error('قيمة بصمة TPM EK غير صالحة؛ يجب أن تتكون من 64 خانة سداسية عشرية (SHA-256).');
-    error.code = 'TPM_EK_HASH_INVALID';
-    throw error;
-  }
 
   if (
     !/^[A-F0-9-]{32,36}$/.test(smbiosUuid) ||
@@ -334,7 +278,62 @@ function parseTpmIdentityOutput(rawOutput) {
     throw error;
   }
 
-  return { ekHash, smbiosUuid };
+  const mode = (identity.Mode === 'TPM' && ekHash) ? 'TPM' : (ekHash ? 'TPM' : 'SMBIOS');
+
+  return {
+    mode,
+    ekHash,
+    smbiosUuid,
+    tpmStatus: identity.TpmStatus || (ekHash ? 'AVAILABLE' : 'UNAVAILABLE'),
+  };
+}
+
+function computeTpmDeviceCode(ekHash, smbiosUuid) {
+  const cleanEk = String(ekHash || '').replace(/[^A-F0-9]/gi, '').toUpperCase();
+  const cleanUuid = String(smbiosUuid || '').trim().toUpperCase();
+  const digest = crypto.createHash('sha256')
+    .update('LevelsOfManagement|permanent-license|v2|TPM_EK:' + cleanEk + '|SMBIOS_UUID:' + cleanUuid, 'utf8')
+    .digest('hex')
+    .slice(0, 32)
+    .toUpperCase();
+  return digest.match(/.{1,4}/g).join('-');
+}
+
+function computeSmbiosDeviceCode(smbiosUuid) {
+  const cleanUuid = String(smbiosUuid || '').trim().toUpperCase();
+  const digest = crypto.createHash('sha256')
+    .update('LevelsOfManagement|permanent-license|v2|SMBIOS_UUID:' + cleanUuid, 'utf8')
+    .digest('hex')
+    .slice(0, 32)
+    .toUpperCase();
+  return digest.match(/.{1,4}/g).join('-');
+}
+
+function readDeviceIdentity(options = {}) {
+  const identity = (options && options.smbiosUuid)
+    ? {
+        mode: options.ekHash ? 'TPM' : 'SMBIOS',
+        ekHash: options.ekHash ? String(options.ekHash).replace(/[^A-F0-9]/gi, '').toUpperCase() : null,
+        smbiosUuid: String(options.smbiosUuid).trim().toUpperCase(),
+        tpmStatus: options.tpmStatus || (options.ekHash ? 'AVAILABLE' : 'UNAVAILABLE'),
+      }
+    : readTpmIdentity(options);
+
+  const smbiosDeviceCode = computeSmbiosDeviceCode(identity.smbiosUuid);
+  const tpmDeviceCode = identity.ekHash ? computeTpmDeviceCode(identity.ekHash, identity.smbiosUuid) : null;
+  const currentDeviceCode = tpmDeviceCode || smbiosDeviceCode;
+
+  const candidateCodes = [];
+  if (tpmDeviceCode) candidateCodes.push(tpmDeviceCode);
+  candidateCodes.push(smbiosDeviceCode);
+
+  return {
+    ...identity,
+    currentDeviceCode,
+    tpmDeviceCode,
+    smbiosDeviceCode,
+    candidateCodes,
+  };
 }
 
 function readTpmIdentity(options = {}) {
@@ -382,31 +381,61 @@ function readTpmIdentity(options = {}) {
 }
 
 function getDeviceCode(options = {}) {
-  const { ekHash, smbiosUuid } = (options && options.ekHash && options.smbiosUuid)
-    ? options
-    : readTpmIdentity(options);
-  const digest = crypto.createHash('sha256')
-    .update('LevelsOfManagement|permanent-license|v2|TPM_EK:' + ekHash + '|SMBIOS_UUID:' + smbiosUuid, 'utf8')
-    .digest('hex')
-    .slice(0, 32)
-    .toUpperCase();
-  return digest.match(/.{1,4}/g).join('-');
+  if (options && options.ekHash && options.smbiosUuid) {
+    return computeTpmDeviceCode(options.ekHash, options.smbiosUuid);
+  }
+  if (options && !options.ekHash && options.smbiosUuid) {
+    return computeSmbiosDeviceCode(options.smbiosUuid);
+  }
+  return readDeviceIdentity(options).currentDeviceCode;
 }
 
-function getPublicKey(publicKeyOverride) {
+function resolvePublicKeyPath(options = {}) {
+  const envPath = options.envPublicKeyPath !== undefined
+    ? options.envPublicKeyPath
+    : process.env.LEVELS_LICENSE_PUBLIC_KEY_PATH;
+  if (envPath) {
+    return path.resolve(envPath);
+  }
+
+  const resourcesPath = options.resourcesPath !== undefined ? options.resourcesPath : process.resourcesPath;
+  const execPath = options.execPath !== undefined ? options.execPath : process.execPath;
+
+  const candidates = [
+    resourcesPath ? path.join(resourcesPath, 'license-public-key.pem') : null,
+    path.join(__dirname, '..', 'resources', 'license-public-key.pem'),
+    execPath ? path.join(path.dirname(execPath), 'resources', 'license-public-key.pem') : null,
+  ].filter(Boolean);
+
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) {
+      return candidate;
+    }
+  }
+
+  return candidates[0];
+}
+
+function getPublicKey(publicKeyOverride, options = {}) {
   if (publicKeyOverride) return publicKeyOverride;
-  if (process.env.LEVELS_LICENSE_PUBLIC_KEY) return process.env.LEVELS_LICENSE_PUBLIC_KEY.replace(/\\n/g, '\n');
-  const keyPath = process.env.LEVELS_LICENSE_PUBLIC_KEY_PATH
-    ? path.resolve(process.env.LEVELS_LICENSE_PUBLIC_KEY_PATH)
-    : (process.resourcesPath
-      ? path.join(process.resourcesPath, 'license-public-key.pem')
-      : path.join(__dirname, '..', 'resources', 'license-public-key.pem'));
-  if (!fs.existsSync(keyPath)) {
+  if (!options.ignoreEnvPublicKey && process.env.LEVELS_LICENSE_PUBLIC_KEY) {
+    return process.env.LEVELS_LICENSE_PUBLIC_KEY.replace(/\\n/g, '\n');
+  }
+  const keyPath = resolvePublicKeyPath(options);
+  if (!keyPath || !fs.existsSync(keyPath)) {
     throw new Error('مفتاح التحقق العام غير مثبت. انسخ المفتاح العام من تطبيق الهاتف إلى resources/license-public-key.pem ثم أعد بناء البرنامج.');
   }
   const key = fs.readFileSync(keyPath, 'utf8').trim();
   if (!key.includes('-----BEGIN PUBLIC KEY-----') || !key.includes('-----END PUBLIC KEY-----') || key.includes('PASTE_ANDROID_PUBLIC_KEY_HERE')) {
     throw new Error('ملف المفتاح العام غير مهيأ. استبدل محتواه بالمفتاح العام المنسوخ من تطبيق الهاتف.');
+  }
+  try {
+    const parsedKey = crypto.createPublicKey(key);
+    if (parsedKey.asymmetricKeyType !== 'ec') {
+      throw new Error('Invalid key type');
+    }
+  } catch {
+    throw new Error('ملف المفتاح العام للترخيص تالف أو بصيغة غير صالحة.');
   }
   return key;
 }
@@ -453,7 +482,7 @@ function parseLicenseCode(code, options = {}) {
   if (parts.length !== 3 || parts[0] !== 'SGP1') throw new Error('صيغة السيريال غير صحيحة.');
   const payloadBytes = decodeBase64Url(parts[1], 'بيانات السيريال');
   const signature = decodeBase64Url(parts[2], 'التوقيع الرقمي');
-  const publicKey = getPublicKey(options.publicKey);
+  const publicKey = getPublicKey(options.publicKey, options);
   const valid = crypto.verify('sha256', Buffer.from(parts[1], 'utf8'), publicKey, signature);
   if (!valid) throw new Error('السيريال غير معتمد أو تم التلاعب به.');
 
@@ -480,7 +509,21 @@ function parseLicenseCode(code, options = {}) {
     throw new Error('بيانات الترخيص لا تحتوي على رمز الجهاز.');
   }
   const normalizedPayloadDevice = normalizeDeviceCode(payload.deviceCode);
-  if (normalizedPayloadDevice !== normalizeDeviceCode(options.deviceCode || getDeviceCode())) {
+  let acceptedNormalizedCodes = [];
+  if (Array.isArray(options.acceptedDeviceCodes) && options.acceptedDeviceCodes.length > 0) {
+    acceptedNormalizedCodes = options.acceptedDeviceCodes.map(normalizeDeviceCode);
+  } else if (options.deviceCode) {
+    acceptedNormalizedCodes = [normalizeDeviceCode(options.deviceCode)];
+  } else {
+    try {
+      const devId = readDeviceIdentity(options);
+      acceptedNormalizedCodes = devId.candidateCodes.map(normalizeDeviceCode);
+    } catch {
+      acceptedNormalizedCodes = [normalizeDeviceCode(getDeviceCode(options))];
+    }
+  }
+
+  if (!acceptedNormalizedCodes.includes(normalizedPayloadDevice)) {
     throw new Error('هذا السيريال مخصص لجهاز آخر.');
   }
 
@@ -645,7 +688,9 @@ function createLicenseManager(userDataPath, options = {}) {
   const ledgerPath = path.join(userDataPath, LEDGER_FILE);
   const anchorDirs = Array.isArray(options.anchorDirs) ? options.anchorDirs : resolveDefaultAnchorDirs();
   const anchorFiles = [ledgerPath, ...anchorDirs.map((dir) => path.join(dir, ANCHOR_FILE))];
-  const readDeviceCode = options.getDeviceCode || getDeviceCode;
+  const readDeviceCode = typeof options.getDeviceCode === 'function'
+    ? () => options.getDeviceCode()
+    : () => getDeviceCode(options);
   const hasCustomClock = typeof options.now === 'function';
   const getSystemNowMs = () => {
     const val = hasCustomClock ? Number(options.now()) : Date.now();
@@ -720,10 +765,11 @@ function createLicenseManager(userDataPath, options = {}) {
     };
   }
 
-  function loadMergedLedger(normalizedDeviceCode) {
+  function loadMergedLedger(normalizedDeviceCode, alternateCodes = []) {
     const validLedgers = [];
     let corruptionDetected = false;
     let totalPresentStores = 0;
+    const acceptedCodes = [normalizedDeviceCode, ...(Array.isArray(alternateCodes) ? alternateCodes.map(normalizeDeviceCode) : [])];
 
     for (const filePath of anchorFiles) {
       if (!fs.existsSync(filePath)) continue;
@@ -731,7 +777,7 @@ function createLicenseManager(userDataPath, options = {}) {
       try {
         const raw = fs.readFileSync(filePath, 'utf8');
         const parsed = decodeEnvelope(raw);
-        if (!parsed || parsed.deviceCode !== normalizedDeviceCode || !verifyRecordHmac(parsed, normalizedDeviceCode)) {
+        if (!parsed || !acceptedCodes.includes(parsed.deviceCode) || !verifyRecordHmac(parsed, parsed.deviceCode)) {
           corruptionDetected = true;
           continue;
         }
@@ -749,7 +795,7 @@ function createLicenseManager(userDataPath, options = {}) {
         if (rawReg) {
           totalPresentStores++;
           const parsedReg = decodeEnvelope(rawReg);
-          if (!parsedReg || parsedReg.deviceCode !== normalizedDeviceCode || !verifyRecordHmac(parsedReg, normalizedDeviceCode)) {
+          if (!parsedReg || !acceptedCodes.includes(parsedReg.deviceCode) || !verifyRecordHmac(parsedReg, parsedReg.deviceCode)) {
             corruptionDetected = true;
           } else {
             validLedgers.push(parsedReg);
@@ -851,17 +897,20 @@ function createLicenseManager(userDataPath, options = {}) {
   function getStatus() {
     let deviceCode = '';
     try {
+      const devIdentity = (typeof options.getDeviceCode === 'function')
+        ? null
+        : (() => { try { return readDeviceIdentity(options); } catch { return null; } })();
+
       deviceCode = readDeviceCode();
       const normalizedDevice = normalizeDeviceCode(deviceCode);
-      const mergedInfo = loadMergedLedger(normalizedDevice);
-      const systemNowMs = getSystemNowMs();
-      const monoFloorMs = getSessionMonotonicFloorMs();
-
-      if (mergedInfo.corruptionDetected) {
-        emitSecurityEvent('ANCHOR_TAMPERED', { code: 'ANCHOR_INTEGRITY' });
-      }
+      const candidateCodes = devIdentity
+        ? devIdentity.candidateCodes.map(normalizeDeviceCode)
+        : [normalizedDevice];
 
       if (!fs.existsSync(licensePath)) {
+        const mergedInfo = loadMergedLedger(normalizedDevice, candidateCodes);
+        const systemNowMs = getSystemNowMs();
+        const monoFloorMs = getSessionMonotonicFloorMs();
         const floor = Math.max(mergedInfo.ledger.lastTrustedTimeMs || 0, monoFloorMs || 0);
         const clockTampered = floor > 0 && (systemNowMs + CLOCK_ROLLBACK_TOLERANCE_MS) < floor;
         if (!clockTampered) {
@@ -889,16 +938,50 @@ function createLicenseManager(userDataPath, options = {}) {
         };
       }
 
+      const acceptedCodesForSaved = [...candidateCodes];
+      let savedPayloadDevice = '';
+      try {
+        const parts = String(saved.licenseCode || '').trim().split('.');
+        if (parts.length === 3 && parts[0] === 'SGP1') {
+          const payloadRaw = Buffer.from(parts[1], 'base64url').toString('utf8');
+          const p = JSON.parse(payloadRaw);
+          if (p && p.deviceCode) {
+            savedPayloadDevice = normalizeDeviceCode(p.deviceCode);
+          }
+        }
+      } catch {}
+
+      if (savedPayloadDevice && !acceptedCodesForSaved.includes(savedPayloadDevice)) {
+        const currentSmbiosUuid = devIdentity ? devIdentity.smbiosUuid : null;
+        if (currentSmbiosUuid) {
+          if (saved.boundSmbiosUuid === currentSmbiosUuid) {
+            acceptedCodesForSaved.push(savedPayloadDevice);
+          } else if (!saved.boundSmbiosUuid) {
+            acceptedCodesForSaved.push(savedPayloadDevice);
+            try {
+              writeFileAtomic(licensePath, JSON.stringify({
+                ...saved,
+                boundSmbiosUuid: currentSmbiosUuid,
+              }));
+            } catch {}
+          }
+        }
+      }
+
       const payload = parseLicenseCode(saved.licenseCode, {
         publicKey: options.publicKey,
-        deviceCode: normalizedDevice,
+        resourcesPath: options.resourcesPath,
+        execPath: options.execPath,
+        envPublicKeyPath: options.envPublicKeyPath,
+        ignoreEnvPublicKey: options.ignoreEnvPublicKey,
+        acceptedDeviceCodes: acceptedCodesForSaved,
       });
 
       // Permanent license: preserve existing behavior completely without expiration or clock-lock interference
       if (payload.licenseType === 'permanent') {
         return {
           activated: true,
-          deviceCode,
+          deviceCode: payload.deviceCode || deviceCode,
           licenseId: payload.licenseId,
           issuedAt: payload.issuedAt,
           edition: 'perpetual',
@@ -913,7 +996,21 @@ function createLicenseManager(userDataPath, options = {}) {
       }
 
       // Trial license validation & integrity cross-checks
+      const activeTrialDevice = acceptedCodesForSaved.includes(normalizedDevice)
+        ? normalizedDevice
+        : (savedPayloadDevice || normalizedDevice);
+
+      const mergedInfo = loadMergedLedger(activeTrialDevice, acceptedCodesForSaved);
+      const systemNowMs = getSystemNowMs();
+      const monoFloorMs = getSessionMonotonicFloorMs();
+
+      if (mergedInfo.corruptionDetected) {
+        emitSecurityEvent('ANCHOR_TAMPERED', { code: 'ANCHOR_INTEGRITY' });
+      }
+
       const expectedSerialDigest = sha256Hex(saved.licenseCode);
+      const isSavedHmacValid = verifyRecordHmac(saved, activeTrialDevice) || (savedPayloadDevice && verifyRecordHmac(saved, savedPayloadDevice));
+
       if (
         !saved ||
         saved.licenseType !== 'trial' ||
@@ -922,7 +1019,7 @@ function createLicenseManager(userDataPath, options = {}) {
         saved.serialDigest !== expectedSerialDigest ||
         !Number.isFinite(Number(saved.trialStartedAtMs)) ||
         !Number.isFinite(Number(saved.expiresAtMs)) ||
-        !verifyRecordHmac(saved, normalizedDevice)
+        !isSavedHmacValid
       ) {
         emitSecurityEvent('TRIAL_FILE_TAMPERED', { licenseId: payload.licenseId, code: 'TAMPERED_LICENSE_DATA' });
         return {
@@ -1100,14 +1197,25 @@ function createLicenseManager(userDataPath, options = {}) {
 
   function activate(licenseCode) {
     const trimmedCode = String(licenseCode || '').trim();
-    const deviceCode = readDeviceCode();
-    const normalizedDevice = normalizeDeviceCode(deviceCode);
+    const devIdentity = (typeof options.getDeviceCode === 'function')
+      ? null
+      : (() => { try { return readDeviceIdentity(options); } catch { return null; } })();
+
+    const candidateCodes = devIdentity
+      ? devIdentity.candidateCodes.map(normalizeDeviceCode)
+      : [normalizeDeviceCode(readDeviceCode())];
+    const normalizedDevice = candidateCodes[0];
+
     const payload = parseLicenseCode(trimmedCode, {
       publicKey: options.publicKey,
-      deviceCode: normalizedDevice,
+      resourcesPath: options.resourcesPath,
+      execPath: options.execPath,
+      envPublicKeyPath: options.envPublicKeyPath,
+      ignoreEnvPublicKey: options.ignoreEnvPublicKey,
+      acceptedDeviceCodes: candidateCodes,
     });
 
-    const mergedInfo = loadMergedLedger(normalizedDevice);
+    const mergedInfo = loadMergedLedger(normalizedDevice, candidateCodes);
     const systemNowMs = getSystemNowMs();
     const monoFloorMs = getSessionMonotonicFloorMs();
 
@@ -1121,6 +1229,7 @@ function createLicenseManager(userDataPath, options = {}) {
         licenseCode: trimmedCode,
         licenseId: payload.licenseId,
         licenseType: 'permanent',
+        boundSmbiosUuid: devIdentity ? devIdentity.smbiosUuid : undefined,
       }));
       emitSecurityEvent('PERMANENT_ACTIVATED', { licenseId: payload.licenseId, code: 'PERMANENT_ACTIVATED' });
       return getStatus();
@@ -1233,9 +1342,14 @@ function createLicenseManager(userDataPath, options = {}) {
 module.exports = {
   createLicenseManager,
   getDeviceCode,
+  getPublicKey,
+  resolvePublicKeyPath,
   parseLicenseCode,
   normalizeDeviceCode,
   readTpmIdentity,
+  readDeviceIdentity,
+  computeTpmDeviceCode,
+  computeSmbiosDeviceCode,
   buildTpmIdentityScript,
   parseTpmIdentityOutput,
   DAY_MS,

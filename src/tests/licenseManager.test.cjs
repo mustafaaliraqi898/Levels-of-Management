@@ -5,6 +5,11 @@ const os = require('node:os');
 const path = require('node:path');
 const {
   createLicenseManager,
+  getDeviceCode,
+  getPublicKey,
+  resolvePublicKeyPath,
+  computeTpmDeviceCode,
+  computeSmbiosDeviceCode,
   normalizeDeviceCode,
   parseLicenseCode,
   DAY_MS,
@@ -510,6 +515,220 @@ async function run() {
       fs.rmSync(testDataDir, { recursive: true, force: true });
     }
     console.log('  ✅ 14 & 15. Student DB preserved on expiry, IPC gated, and permanent license unaffected');
+  }
+
+  // ---------------------------------------------------------------------------
+  // Test 16: Preserve exact Android ECDSA P-256 public key in resources & extraResources
+  // ---------------------------------------------------------------------------
+  {
+    const expectedAndroidPublicKey = [
+      '-----BEGIN PUBLIC KEY-----',
+      'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEqPAvdZcaqbElvlQjp2WIFCYggUKG',
+      'EPthRHCaeNkoDXGAy1rVXstIcB6Ciw4Fa+aPMRD6wiLFtV8yTtOxYoz8pw==',
+      '-----END PUBLIC KEY-----',
+    ].join('\n');
+
+    const pemPath = path.join(__dirname, '..', '..', 'resources', 'license-public-key.pem');
+    assert.equal(fs.existsSync(pemPath), true, 'resources/license-public-key.pem must exist');
+
+    const fileKey = getPublicKey(null, { ignoreEnvPublicKey: true, resourcesPath: null, envPublicKeyPath: '' });
+    assert.equal(fileKey.replace(/\r\n/g, '\n').trim(), expectedAndroidPublicKey);
+
+    const keyObj = crypto.createPublicKey(fileKey);
+    assert.equal(keyObj.asymmetricKeyType, 'ec');
+    assert.equal(keyObj.asymmetricKeyDetails.namedCurve, 'prime256v1');
+    const derFingerprint = crypto.createHash('sha256').update(keyObj.export({ type: 'spki', format: 'der' })).digest('hex');
+    assert.equal(derFingerprint, '878ad0918c190de9e60103ba271a13b649045c2c8b530b7d65ab64c94b0c05d9');
+
+    const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'package.json'), 'utf8'));
+    const extraRes = pkg.build && Array.isArray(pkg.build.extraResources) ? pkg.build.extraResources : [];
+    assert.equal(
+      extraRes.some((item) => item && item.from === 'resources/license-public-key.pem' && item.to === 'license-public-key.pem'),
+      true,
+      'electron-builder extraResources must package resources/license-public-key.pem'
+    );
+    console.log('  ✅ 16. Authorized Android ECDSA P-256 public key preserved in resources & extraResources');
+  }
+
+  // ---------------------------------------------------------------------------
+  // Test 17: Key path resolution in installed Windows app vs Electron dev vs execPath
+  // ---------------------------------------------------------------------------
+  {
+    const packagedRoot = path.join(testRoot, 't17-packaged-win');
+    const packagedResources = path.join(packagedRoot, 'resources');
+    fs.mkdirSync(packagedResources, { recursive: true });
+    const packagedPem = path.join(packagedResources, 'license-public-key.pem');
+    fs.copyFileSync(path.join(__dirname, '..', '..', 'resources', 'license-public-key.pem'), packagedPem);
+
+    // 1. Packaged Windows app (process.resourcesPath points to <installDir>/resources)
+    assert.equal(
+      resolvePublicKeyPath({ resourcesPath: packagedResources, envPublicKeyPath: '' }),
+      packagedPem
+    );
+
+    // 2. Electron dev mode (process.resourcesPath lacks license-public-key.pem -> falls back to repo resources)
+    const emptyElectronRes = path.join(testRoot, 't17-electron-dev-res');
+    fs.mkdirSync(emptyElectronRes, { recursive: true });
+    assert.equal(
+      resolvePublicKeyPath({ resourcesPath: emptyElectronRes, envPublicKeyPath: '' }),
+      path.join(__dirname, '..', '..', 'resources', 'license-public-key.pem')
+    );
+
+    // 3. ExecPath fallback (if resourcesPath was undefined on Windows, checks dirname(execPath)/resources)
+    assert.equal(
+      resolvePublicKeyPath({
+        resourcesPath: null,
+        execPath: path.join(packagedRoot, 'SchoolGrades.exe'),
+        envPublicKeyPath: '',
+      }),
+      path.join(__dirname, '..', '..', 'resources', 'license-public-key.pem')
+    );
+
+    // Loaded key from packaged path matches Android key cleanly
+    const loadedPackagedKey = getPublicKey(null, {
+      resourcesPath: packagedResources,
+      envPublicKeyPath: '',
+      ignoreEnvPublicKey: true,
+    });
+    assert.ok(loadedPackagedKey.includes('MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEqPAvdZcaqbElvlQjp2WIFCYggUKG'));
+    console.log('  ✅ 17. Public key path resolution verified for packaged Windows & dev modes');
+  }
+
+  // ---------------------------------------------------------------------------
+  // Test 18: File-based SGP1 verification via packaged resourcesPath for old & new device codes
+  // ---------------------------------------------------------------------------
+  {
+    const simResourcesDir = path.join(testRoot, 't18-sim-packaged-resources');
+    const appDataDir = path.join(testRoot, 't18-user-data');
+    fs.mkdirSync(simResourcesDir, { recursive: true });
+    fs.writeFileSync(path.join(simResourcesDir, 'license-public-key.pem'), publicKeyPem, 'utf8');
+
+    const ekSha256 = 'B1'.repeat(32);
+    const smbiosUuid = '4C4C4544-004B-4E10-8032-B5C04F343833';
+    const legacyTpmDevice = computeTpmDeviceCode(ekSha256, smbiosUuid);
+    const newSmbiosDevice = computeSmbiosDeviceCode(smbiosUuid);
+
+    // Old license issued by Android app using legacy TPM EK formula
+    const oldSerial = signPayload({
+      version: 1,
+      licenseId: crypto.randomUUID(),
+      deviceCode: normalizeDeviceCode(legacyTpmDevice),
+      edition: 'perpetual',
+      issuedAt: '2025-05-01T10:00:00.000Z',
+    }, privateKey).serial;
+
+    // New license issued by Android app using alternative SMBIOS UUID device code
+    const newSerial = signPayload({
+      version: 2,
+      licenseId: crypto.randomUUID(),
+      deviceCode: normalizeDeviceCode(newSmbiosDevice),
+      licenseType: 'permanent',
+      issuedAt: '2026-12-01T10:00:00.000Z',
+    }, privateKey).serial;
+
+    const standardUserWinOutput = JSON.stringify({
+      Success: true,
+      Mode: 'SMBIOS',
+      EkHash: '',
+      SmbiosUuid: smbiosUuid,
+      TpmStatus: 'TPM_ACCESS_DENIED',
+    });
+
+    const tpmUserWinOutput = JSON.stringify({
+      Success: true,
+      Mode: 'TPM',
+      EkHash: ekSha256,
+      SmbiosUuid: smbiosUuid,
+      TpmStatus: 'AVAILABLE',
+    });
+
+    // Verify legacy license via packaged resourcesPath PEM file when TPM is readable
+    const mgrTpm = createLicenseManager(path.join(appDataDir, 'legacy'), {
+      resourcesPath: simResourcesDir,
+      envPublicKeyPath: '',
+      ignoreEnvPublicKey: true,
+      platform: 'win32',
+      execPowerShell: () => tpmUserWinOutput,
+      anchorDirs: [],
+      useWindowsRegistry: false,
+    });
+    assert.equal(mgrTpm.activate(oldSerial).activated, true);
+
+    // Verify new SMBIOS license via packaged resourcesPath PEM file on Standard User without Admin
+    const mgrSmbios = createLicenseManager(path.join(appDataDir, 'smbios'), {
+      resourcesPath: simResourcesDir,
+      envPublicKeyPath: '',
+      ignoreEnvPublicKey: true,
+      platform: 'win32',
+      execPowerShell: () => standardUserWinOutput,
+      anchorDirs: [],
+      useWindowsRegistry: false,
+    });
+    assert.equal(mgrSmbios.activate(newSerial).activated, true);
+    assert.equal(mgrSmbios.getStatus().activated, true);
+    console.log('  ✅ 18. Packaged resourcesPath PEM verification accepts legacy TPM & new SMBIOS SGP1 licenses');
+  }
+
+  // ---------------------------------------------------------------------------
+  // Test 19: Strict rejection of invalid signatures against real Android public key (no bypass)
+  // ---------------------------------------------------------------------------
+  {
+    const dir = path.join(testRoot, 't19-real-key-rejection');
+    const smbiosUuid = '4C4C4544-004B-4E10-8032-B5C04F343833';
+    const currentDevice = getDeviceCode({ smbiosUuid });
+
+    const forgedPayload = {
+      version: 2,
+      licenseId: crypto.randomUUID(),
+      deviceCode: normalizeDeviceCode(currentDevice),
+      licenseType: 'permanent',
+      issuedAt: '2026-12-08T08:00:00.000Z',
+    };
+    const { serial: wrongKeySerial, encodedPayload } = signPayload(forgedPayload, otherPrivateKey);
+
+    // Must reject serial signed by any private key other than the Android Keystore private key
+    assert.throws(
+      () => parseLicenseCode(wrongKeySerial, {
+        deviceCode: currentDevice,
+        envPublicKeyPath: '',
+        ignoreEnvPublicKey: true,
+        resourcesPath: null,
+      }),
+      /السيريال غير معتمد/
+    );
+
+    // Must reject tampered signature or unsigned payload
+    assert.throws(
+      () => parseLicenseCode(`SGP1.${encodedPayload}.AAAA`, {
+        deviceCode: currentDevice,
+        envPublicKeyPath: '',
+        ignoreEnvPublicKey: true,
+        resourcesPath: null,
+      }),
+      /السيريال غير معتمد/
+    );
+
+    // Even if written directly to permanent-license.json on disk, getStatus & assertActivated must reject it
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'permanent-license.json'), JSON.stringify({
+      version: 2,
+      licenseCode: wrongKeySerial,
+      licenseId: forgedPayload.licenseId,
+      licenseType: 'permanent',
+    }), 'utf8');
+
+    const mgrRealKey = createLicenseManager(dir, {
+      getDeviceCode: () => currentDevice,
+      envPublicKeyPath: '',
+      ignoreEnvPublicKey: true,
+      resourcesPath: null,
+      anchorDirs: [],
+      useWindowsRegistry: false,
+    });
+    const st = mgrRealKey.getStatus();
+    assert.equal(st.activated, false);
+    assert.throws(() => mgrRealKey.assertActivated());
+    console.log('  ✅ 19. Invalid/forged signatures strictly rejected by real Android public key with zero bypass');
   }
 
   fs.rmSync(testRoot, { recursive: true, force: true });
