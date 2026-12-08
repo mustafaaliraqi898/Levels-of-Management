@@ -78,9 +78,7 @@ function parseTpmIdentityOutput(rawOutput) {
     throw error;
   }
 
-  const rawEk = String(identity.EkHash || '').replace(/[^A-F0-9]/gi, '').toUpperCase();
-  const ekHash = /^[A-F0-9]{64}$/.test(rawEk) ? rawEk : null;
-  const smbiosUuid = String(identity.SmbiosUuid || '').trim().toUpperCase();
+  // Ignore legacy TPM fields; current identity is based on SMBIOS UUID only.\n  const ekHash = null;\n  const smbiosUuid = String(identity.SmbiosUuid || '').trim().toUpperCase();
 
   if (
     !/^[A-F0-9-]{32,36}$/.test(smbiosUuid) ||
@@ -93,11 +91,7 @@ function parseTpmIdentityOutput(rawOutput) {
     throw error;
   }
 
-  const mode = (identity.Mode === 'TPM' && ekHash) ? 'TPM' : (ekHash ? 'TPM' : 'SMBIOS');
-
-  return {
-    mode,
-    ekHash,
+  return {\n    mode: 'SMBIOS',\n    ekHash,
     smbiosUuid,
     tpmStatus: identity.TpmStatus || (ekHash ? 'AVAILABLE' : 'UNAVAILABLE'),
   };
@@ -125,22 +119,14 @@ function computeSmbiosDeviceCode(smbiosUuid) {
 }
 
 function readDeviceIdentity(options = {}) {
-  const identity = (options && options.smbiosUuid)
-    ? {
-        mode: options.ekHash ? 'TPM' : 'SMBIOS',
-        ekHash: options.ekHash ? String(options.ekHash).replace(/[^A-F0-9]/gi, '').toUpperCase() : null,
+  const identity = (options && options.smbiosUuid)\n    ? {\n        mode: 'SMBIOS',\n        ekHash: null,
         smbiosUuid: String(options.smbiosUuid).trim().toUpperCase(),
         tpmStatus: options.tpmStatus || (options.ekHash ? 'AVAILABLE' : 'UNAVAILABLE'),
       }
     : readTpmIdentity(options);
 
   const smbiosDeviceCode = computeSmbiosDeviceCode(identity.smbiosUuid);
-  const tpmDeviceCode = identity.ekHash ? computeTpmDeviceCode(identity.ekHash, identity.smbiosUuid) : null;
-  const currentDeviceCode = tpmDeviceCode || smbiosDeviceCode;
-
-  const candidateCodes = [];
-  if (tpmDeviceCode) candidateCodes.push(tpmDeviceCode);
-  candidateCodes.push(smbiosDeviceCode);
+  const tpmDeviceCode = null;\n  const currentDeviceCode = smbiosDeviceCode;\n  // Legacy TPM serials remain supported by the saved SMBIOS binding in getStatus().\n  const candidateCodes = [smbiosDeviceCode];
 
   return {
     ...identity,
@@ -195,15 +181,7 @@ function readTpmIdentity(options = {}) {
   return parseTpmIdentityOutput(output);
 }
 
-function getDeviceCode(options = {}) {
-  if (options && options.ekHash && options.smbiosUuid) {
-    return computeTpmDeviceCode(options.ekHash, options.smbiosUuid);
-  }
-  if (options && !options.ekHash && options.smbiosUuid) {
-    return computeSmbiosDeviceCode(options.smbiosUuid);
-  }
-  return readDeviceIdentity(options).currentDeviceCode;
-}
+function getDeviceCode(options = {}) {\n  if (options && options.smbiosUuid) return computeSmbiosDeviceCode(options.smbiosUuid);\n  return readDeviceIdentity(options).currentDeviceCode;\n}
 
 function resolvePublicKeyPath(options = {}) {
   const envPath = options.envPublicKeyPath !== undefined
