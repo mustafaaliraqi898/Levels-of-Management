@@ -30,9 +30,14 @@ function signPayload(payload, privateKey) {
 
 function createMemoryRegistryStore() {
   let value = null;
+  let integrityKey = null;
   return {
     read: () => value,
     write: (v) => { value = v; },
+    getOrCreateIntegrityKey: () => {
+      if (!integrityKey) integrityKey = crypto.randomBytes(32);
+      return Buffer.from(integrityKey);
+    },
     peek: () => value,
   };
 }
@@ -263,6 +268,10 @@ async function run() {
       registryStore,
     });
     mgr1.activate(trialSerial);
+    const firstSavedRecord = JSON.parse(fs.readFileSync(path.join(dir, 'permanent-license.json'), 'utf8'));
+    assert.equal(firstSavedRecord.hmacVersion, 2, 'new trial records must use the random protected integrity key');
+    const firstLedger = Buffer.from(registryStore.peek(), 'base64url').toString('utf8');
+    assert.equal(JSON.parse(firstLedger).hmacVersion, 2, 'new ledger records must use HMAC version 2');
 
     // Advance 6 days
     nowMs = t0 + 6 * DAY_MS;
