@@ -39,6 +39,9 @@ function createMemoryRegistryStore() {
       return Buffer.from(integrityKey);
     },
     peek: () => value,
+    replaceIntegrityKey: (nextKey = crypto.randomBytes(32)) => {
+      integrityKey = Buffer.from(nextKey);
+    },
   };
 }
 
@@ -333,6 +336,32 @@ async function run() {
     assert.equal(missingAnchorStatus.activated, false);
     assert.equal(missingAnchorStatus.errorCode, 'TRIAL_LEDGER_MISSING');
     console.log('  ✅ Missing all independent trial anchors fails closed');
+
+    // Replacing the DPAPI-equivalent random key must invalidate every HMAC v2
+    // record. The manager must fail closed and must not silently re-sign data.
+    const keyRotationDir = path.join(testRoot, 't6-key-rotation');
+    const keyRotationAnchor = path.join(testRoot, 't6-key-rotation-anchor');
+    const keyRotationRegistry = createMemoryRegistryStore();
+    const keyRotationManager = createLicenseManager(keyRotationDir, {
+      publicKey: publicKeyPem,
+      getDeviceCode: () => deviceCode,
+      now: () => t0,
+      anchorDirs: [keyRotationAnchor],
+      registryStore: keyRotationRegistry,
+    });
+    keyRotationManager.activate(trialSerial);
+    keyRotationRegistry.replaceIntegrityKey();
+    const managerAfterKeyReplacement = createLicenseManager(keyRotationDir, {
+      publicKey: publicKeyPem,
+      getDeviceCode: () => deviceCode,
+      now: () => t0 + DAY_MS,
+      anchorDirs: [keyRotationAnchor],
+      registryStore: keyRotationRegistry,
+    });
+    const replacedKeyStatus = managerAfterKeyReplacement.getStatus();
+    assert.equal(replacedKeyStatus.activated, false);
+    assert.equal(replacedKeyStatus.errorCode, 'TAMPERED_LICENSE_DATA');
+    console.log('  ✅ Replaced integrity key invalidates old HMAC records (fail closed)');
   }
 
   // ---------------------------------------------------------------------------
