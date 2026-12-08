@@ -313,7 +313,14 @@ async function run() {
     fs.rmSync(path.join(wipeAnchor, '.sg-lic-anchor.dat'), { force: true });
     wipeRegistry.write(null);
     wipeNow = t0 + 2 * DAY_MS;
-    const missingAnchorStatus = wipeManager.getStatus();
+    const wipeManagerAfterRemoval = createLicenseManager(wipeDir, {
+      publicKey: publicKeyPem,
+      getDeviceCode: () => deviceCode,
+      now: () => wipeNow,
+      anchorDirs: [wipeAnchor],
+      registryStore: wipeRegistry,
+    });
+    const missingAnchorStatus = wipeManagerAfterRemoval.getStatus();
     assert.equal(missingAnchorStatus.activated, false);
     assert.equal(missingAnchorStatus.errorCode, 'TRIAL_LEDGER_MISSING');
     console.log('  ✅ Missing all independent trial anchors fails closed');
