@@ -506,13 +506,20 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
           let resolvedClass: SchoolClass | undefined;
 
           if (row.className.trim()) {
-            const matchingClasses = classes.filter(
+            // Resolve the class only inside the academic year selected for this import.
+            // Class names can legitimately repeat across different academic years.
+            const importYearClasses = filterClassesByAcademicYear(
+              classes,
+              importYearId,
+              currentYear?.id
+            );
+            const matchingClasses = importYearClasses.filter(
               (schoolClass) => normalizeSchoolLabel(schoolClass.name) === normalizeSchoolLabel(row.className)
             );
             if (matchingClasses.length === 0) {
               errors.push(`الصف «${row.className}» غير موجود في النظام؛ تأكد من كتابة اسمه كما هو مسجل.`);
             } else if (matchingClasses.length > 1) {
-              errors.push(`اسم الصف «${row.className}» غير فريد في النظام، ولا يمكن تحديده تلقائياً.`);
+              errors.push(`اسم الصف «${row.className}» مكرر ضمن العام الدراسي المحدد، ولا يمكن تحديده تلقائياً.`);
             } else {
               resolvedClass = matchingClasses[0];
               classId = resolvedClass.id;
