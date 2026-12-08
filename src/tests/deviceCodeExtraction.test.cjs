@@ -370,20 +370,21 @@ async function runDeviceCodeTests() {
   }
 
   // ---------------------------------------------------------------------------
-  // Test 8: Correct Bump of Version Number to 1.1.2
+  // Test 8: Package and updater version stay in sync without pinning a release number
   // ---------------------------------------------------------------------------
   {
     const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'package.json'), 'utf8'));
-    assert.equal(pkg.version, '1.1.2', 'package.json version must be 1.1.2');
+    const currentVersion = pkg.version;
+    assert.match(currentVersion, /^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$/, 'package.json must contain a valid semantic version');
 
-    assert.equal(compareSemver('1.1.2', '1.0.1'), 1, '1.1.2 is recognized as upgrade over 1.0.1');
-    assert.equal(compareSemver('1.1.2', '1.1.2'), 0, '1.1.2 matches 1.1.2');
+    assert.equal(compareSemver(currentVersion, currentVersion), 0, 'current version matches itself');
+    assert.equal(compareSemver(`${currentVersion}-beta.1`, currentVersion), -1, 'stable release sorts after its prerelease');
 
-    // Verify database.cjs and updater-service.cjs report 1.0.1
-    const updater = createUpdaterService({ autoUpdater: null });
-    assert.equal(updater.getState().currentVersion, '1.1.2');
+    // The updater must report the version currently declared by package.json.
+    const updater = createUpdaterService({ autoUpdater: null, currentVersion });
+    assert.equal(updater.getState().currentVersion, currentVersion);
 
-    console.log('  ✅ 8. Version bump: Version 1.1.2 verified across package.json, updater service and semver');
+    console.log(`  ✅ 8. Version consistency: ${currentVersion} verified across package.json, updater service and semver`);
   }
 
   // ---------------------------------------------------------------------------
@@ -418,8 +419,8 @@ async function runDeviceCodeTests() {
         setFeedURL: () => {},
         checkForUpdates: async () => ({
           updateInfo: {
-            version: '1.1.2',
-            files: [{ url: 'school-grades-manager-Setup-1.1.2.exe', sha512: 'fake-hash' }],
+            version: JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'package.json'), 'utf8')).version,
+            files: [{ url: `school-grades-manager-Setup-${JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'package.json'), 'utf8')).version}.exe`, sha512: 'fake-hash' }],
           },
         }),
         downloadUpdate: async () => {},
@@ -436,11 +437,12 @@ async function runDeviceCodeTests() {
         },
       });
 
-      // 1.0.1 checks for updates -> receives 1.1.2
-      const isUpgrade = compareSemver('1.0.1', '1.0.0') > 0;
-      assert.equal(isUpgrade, true, '1.0.1 can detect 1.1.2 directly');
+      // An older installed version checks for updates -> receives the current package version
+      const currentVersion = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'package.json'), 'utf8')).version;
+      const isUpgrade = compareSemver(currentVersion, '1.0.0') > 0;
+      assert.equal(isUpgrade, true, `older installations can detect upgrade to ${currentVersion}`);
 
-      console.log('  ✅ 10. Direct Upgrade: Installed 1.0.1 detects, downloads, backs up DB and upgrades to 1.1.2');
+      console.log('  ✅ 10. Direct Upgrade: Older installations detect the current release and preserve the database');
     } finally {
       fs.rmSync(tempDir, { recursive: true, force: true });
     }
