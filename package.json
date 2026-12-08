@@ -28,7 +28,7 @@
     "electron:dev": "node scripts/generate-icon.mjs && NODE_ENV=development electron electron/main.cjs",
     "electron:build": "node scripts/generate-icon.mjs && vite build && electron-builder",
     "test:device-code": "node scripts/run-test.cjs node src/tests/deviceCodeExtraction.test.cjs",
-    "test:license": "npm run test:device-code && NODE_ENV=test node src/tests/licenseManager.test.cjs"
+    "test:license": "npm run test:device-code && node scripts/run-test.cjs node src/tests/licenseManager.test.cjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
