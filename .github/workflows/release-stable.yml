@@ -70,8 +70,8 @@ jobs:
 
       - name: Install Dependencies
         run: |
-          npm install
-          npm install @rolldown/binding-win32-x64-msvc@1.2.14 lightningcss-win32-x64-msvc@1.32.0 --no-save
+          npm install --prefer-online --no-audit --no-fund
+          npm install @rolldown/binding-win32-x64-msvc@1.2.14 lightningcss-win32-x64-msvc@1.32.0 --no-save --prefer-online --no-audit --no-fund
           Get-ChildItem -Path "node_modules" -Recurse -Directory -Filter "lightningcss" | ForEach-Object {
             $destFile = Join-Path $_.FullName "lightningcss.win32-x64-msvc.node"
             $srcFile = "node_modules/lightningcss-win32-x64-msvc/lightningcss.win32-x64-msvc.node"
