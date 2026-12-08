@@ -910,16 +910,38 @@ function createLicenseManager(userDataPath, options = {}) {
           errorCode: 'TAMPERED_LICENSE_DATA',
           error: 'تعذر التحقق من سلامة سجل الفترة التجريبية المحفوظ.',
         };
-      } else {
-        // Re-seed surviving ledger copy from authenticated primary trial record
-        mergedInfo.ledger.trials[payload.licenseId] = {
+      } else if (mergedInfo.totalPresentStores === 0) {
+        // Never recreate a missing trial ledger from the primary file alone.
+        // The ledger is the independent activation-time anchor; if every copy
+        // disappeared, fail closed rather than silently granting a fresh trust state.
+        emitSecurityEvent('TRIAL_LEDGER_MISSING', { licenseId: payload.licenseId, code: 'TRIAL_LEDGER_MISSING' });
+        return {
+          activated: false,
+          deviceCode,
           licenseId: payload.licenseId,
-          serialDigest: expectedSerialDigest,
+          issuedAt: payload.issuedAt,
+          edition: 'trial',
+          licenseType: 'trial',
           durationDays: payload.durationDays,
-          trialStartedAtMs,
-          expiresAtMs: expectedExpiresAtMs,
+          trialStartedAt: new Date(trialStartedAtMs).toISOString(),
+          expiresAt: new Date(expectedExpiresAtMs).toISOString(),
+          errorCode: 'TRIAL_LEDGER_MISSING',
+          error: 'تعذر العثور على سجل التفعيل المستقل للفترة التجريبية. لا يمكن إعادة إنشاء السجل تلقائياً؛ يرجى التواصل مع الدعم.',
         };
-        persistLedger(mergedInfo.ledger, normalizedDevice, { forceRegistry: true });
+      } else {
+        // A valid surviving ledger copy exists, but it does not yet contain this
+        // trial (for example, a restored primary file). Do not invent a start date.
+        return {
+          activated: false,
+          deviceCode,
+          licenseId: payload.licenseId,
+          issuedAt: payload.issuedAt,
+          edition: 'trial',
+          licenseType: 'trial',
+          durationDays: payload.durationDays,
+          errorCode: 'TRIAL_ANCHOR_MISSING',
+          error: 'سجل التفعيل لا يحتوي على هذا الترخيص التجريبي. يلزم التحقق من سلامة بيانات التفعيل.',
+        };
       }
 
       const trustedFloorMs = Math.max(
