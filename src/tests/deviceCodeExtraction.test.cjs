@@ -19,6 +19,19 @@ const {
 const db = require('../../electron/database.cjs');
 const { createUpdaterService, compareSemver } = require('../../electron/updater-service.cjs');
 
+function createMemoryLicenseRegistryStore() {
+  let ledger = null;
+  let integrityKey = null;
+  return {
+    read: () => ledger,
+    write: (value) => { ledger = value; },
+    getOrCreateIntegrityKey: () => {
+      if (!integrityKey) integrityKey = crypto.randomBytes(32);
+      return Buffer.from(integrityKey);
+    },
+  };
+}
+
 function signPayload(payload, privateKey) {
   const encodedPayload = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
   const signature = crypto.sign('sha256', Buffer.from(encodedPayload, 'utf8'), privateKey).toString('base64url');
@@ -263,12 +276,17 @@ async function runDeviceCodeTests() {
       };
       const { serial: trialSerial } = signPayload(trialPayload, privateKey);
 
+      // Simulate the same Windows DPAPI-backed registry across app updates.
+      // DPAPI's protected random key survives the TPM -> SMBIOS code migration.
+      const trialRegistryStore = createMemoryLicenseRegistryStore();
+
       // Activate in v1.0.0 with legacy TPM code
       const mgrV100 = createLicenseManager(trialDir, {
         publicKey: publicKeyPem,
         getDeviceCode: () => legacyTpmCode,
         now: () => nowMs,
         anchorDirs: [],
+        registryStore: trialRegistryStore,
       });
       mgrV100.activate(trialSerial);
 
@@ -282,6 +300,7 @@ async function runDeviceCodeTests() {
         execPowerShell: () => standardUserOutput,
         now: () => nowMs,
         anchorDirs: [],
+        registryStore: trialRegistryStore,
       });
 
       const trialStatusAfterUpdate = mgrV101.getStatus();
