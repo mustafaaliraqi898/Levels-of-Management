@@ -141,44 +141,31 @@ async function runDeviceCodeTests() {
   }
 
   // ---------------------------------------------------------------------------
-  // Test 4: Using TPM when Available, Transitioning to SMBIOS when Reading Fails
-  // ---------------------------------------------------------------------------
+  // Test 4: SMBIOS-only identity even when legacy TPM data is present
   {
-    const expectedTpmCode = computeTpmDeviceCode(sampleEkSha256, sampleSmbiosUuid);
     const expectedSmbiosCode = computeSmbiosDeviceCode(sampleSmbiosUuid);
-    assert.notEqual(expectedTpmCode, expectedSmbiosCode, 'TPM code and SMBIOS fallback code are distinct');
-
-    // Scenario A: TPM is available and readable
-    const tpmOutput = JSON.stringify({
+    const legacyTpmOutput = JSON.stringify({
       Success: true,
       Mode: 'TPM',
       EkHash: sampleEkSha256,
       SmbiosUuid: sampleSmbiosUuid,
       TpmStatus: 'AVAILABLE',
     });
-    const codeWithTpm = getDeviceCode({ platform: 'win32', execPowerShell: () => tpmOutput });
-    assert.equal(codeWithTpm, expectedTpmCode);
+    const code = getDeviceCode({ platform: 'win32', execPowerShell: () => legacyTpmOutput });
+    assert.equal(code, expectedSmbiosCode, 'TPM data from older machines must not change the current SMBIOS device code');
 
-    // Scenario B: TPM is missing or throws access denied -> seamlessly transitions to SMBIOS
-    const nonAdminOutput = JSON.stringify({
-      Success: true,
-      Mode: 'SMBIOS',
-      EkHash: '',
-      SmbiosUuid: sampleSmbiosUuid,
-      TpmStatus: 'TPM_ACCESS_DENIED',
-    });
-    const codeWithoutTpm = getDeviceCode({ platform: 'win32', execPowerShell: () => nonAdminOutput });
-    assert.equal(codeWithoutTpm, expectedSmbiosCode);
+    const identity = readDeviceIdentity({ platform: 'win32', execPowerShell: () => legacyTpmOutput });
+    assert.equal(identity.mode, 'SMBIOS');
+    assert.equal(identity.ekHash, null);
+    assert.deepEqual(identity.candidateCodes, [expectedSmbiosCode]);
+    assert.equal(identity.currentDeviceCode, expectedSmbiosCode);
 
-    // Both candidate codes are available for verification
-    const idWithTpm = readDeviceIdentity({ platform: 'win32', execPowerShell: () => tpmOutput });
-    assert.ok(idWithTpm.candidateCodes.includes(expectedTpmCode));
-    assert.ok(idWithTpm.candidateCodes.includes(expectedSmbiosCode));
-
-    console.log('  ✅ 4. Transitioning: Uses TPM when available, smoothly uses SMBIOS when TPM reading fails');
+    const script = buildTpmIdentityScript();
+    assert.match(script, /Win32_ComputerSystemProduct/);
+    assert.doesNotMatch(script, /Get-Tpm|Get-TpmEndorsementKeyInfo|Win32_Tpm/);
+    console.log('  ✅ 4. SMBIOS-only: TPM is not queried and legacy TPM output cannot change the device code');
   }
 
-  // ---------------------------------------------------------------------------
   // Test 5: Backwards Compatibility with Old Licenses (TPM EK formula)
   // ---------------------------------------------------------------------------
   {
@@ -364,20 +351,20 @@ async function runDeviceCodeTests() {
   }
 
   // ---------------------------------------------------------------------------
-  // Test 8: Correct Bump of Version Number to 1.0.1
+  // Test 8: Correct Bump of Version Number to 1.1.2
   // ---------------------------------------------------------------------------
   {
     const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'package.json'), 'utf8'));
-    assert.equal(pkg.version, '1.0.1', 'package.json version must be 1.0.1');
+    assert.equal(pkg.version, '1.1.2', 'package.json version must be 1.1.2');
 
-    assert.equal(compareSemver('1.0.1', '1.0.0'), 1, '1.0.1 is recognized as upgrade over 1.0.0');
-    assert.equal(compareSemver('1.0.1', '1.0.1'), 0, '1.0.1 matches 1.0.1');
+    assert.equal(compareSemver('1.1.2', '1.0.1'), 1, '1.1.2 is recognized as upgrade over 1.0.1');
+    assert.equal(compareSemver('1.1.2', '1.1.2'), 0, '1.1.2 matches 1.1.2');
 
     // Verify database.cjs and updater-service.cjs report 1.0.1
     const updater = createUpdaterService({ autoUpdater: null });
-    assert.equal(updater.getState().currentVersion, '1.0.1');
+    assert.equal(updater.getState().currentVersion, '1.1.2');
 
-    console.log('  ✅ 8. Version bump: Version 1.0.1 verified across package.json, updater service and semver');
+    console.log('  ✅ 8. Version bump: Version 1.1.2 verified across package.json, updater service and semver');
   }
 
   // ---------------------------------------------------------------------------
@@ -412,8 +399,8 @@ async function runDeviceCodeTests() {
         setFeedURL: () => {},
         checkForUpdates: async () => ({
           updateInfo: {
-            version: '1.0.1',
-            files: [{ url: 'school-grades-manager-Setup-1.0.1.exe', sha512: 'fake-hash' }],
+            version: '1.1.2',
+            files: [{ url: 'school-grades-manager-Setup-1.1.2.exe', sha512: 'fake-hash' }],
           },
         }),
         downloadUpdate: async () => {},
@@ -430,11 +417,11 @@ async function runDeviceCodeTests() {
         },
       });
 
-      // 1.0.0 checks for updates -> receives 1.0.1
+      // 1.0.1 checks for updates -> receives 1.1.2
       const isUpgrade = compareSemver('1.0.1', '1.0.0') > 0;
-      assert.equal(isUpgrade, true, '1.0.0 can detect 1.0.1 directly');
+      assert.equal(isUpgrade, true, '1.0.1 can detect 1.1.2 directly');
 
-      console.log('  ✅ 10. Direct Upgrade: Installed 1.0.0 detects, downloads, backs up DB and upgrades to 1.0.1');
+      console.log('  ✅ 10. Direct Upgrade: Installed 1.0.1 detects, downloads, backs up DB and upgrades to 1.1.2');
     } finally {
       fs.rmSync(tempDir, { recursive: true, force: true });
     }
