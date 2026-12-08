@@ -78,6 +78,11 @@ async function flushLicenseSecurityEvents() {
 }
 
 const licenseManager = createLicenseManager(app.getPath('userData'), {
+  // Production always uses the pinned Android-issued public key. Test/development
+  // injection remains available without affecting packaged Windows installations.
+  allowPublicKeyOverride: !app.isPackaged,
+  ignoreEnvPublicKey: app.isPackaged,
+  ignoreEnvPublicKeyPath: app.isPackaged,
   onSecurityEvent: (event) => {
     pendingLicenseEvents.push(event);
     if (pendingLicenseEvents.length > 50) pendingLicenseEvents.shift();
@@ -167,7 +172,7 @@ function createWindow() {
   });
 
   // Load from local build or local dev server
-  const isDev = process.env.NODE_ENV === 'development';
+  const isDev = !app.isPackaged;
   if (isDev) {
     mainWindow.loadURL('http://localhost:3000');
   } else {
@@ -178,7 +183,7 @@ function createWindow() {
   mainWindow.webContents.on('will-navigate', (event, navigationUrl) => {
     try {
       const parsed = new URL(navigationUrl);
-      if (process.env.NODE_ENV === 'development') {
+      if (!app.isPackaged) {
         if (parsed.protocol === 'http:' && parsed.hostname === 'localhost' && parsed.port === '3000') return;
       } else {
         if (parsed.protocol === 'file:') return;
