@@ -760,6 +760,7 @@ function createLicenseManager(userDataPath, options = {}) {
 
       const acceptedCodesForSaved = [...candidateCodes];
       let savedPayloadDevice = '';
+      let savedPayloadType = null;
       try {
         const parts = String(saved.licenseCode || '').trim().split('.');
         if (parts.length === 3 && parts[0] === 'SGP1') {
@@ -767,11 +768,18 @@ function createLicenseManager(userDataPath, options = {}) {
           const p = JSON.parse(payloadRaw);
           if (p && p.deviceCode) {
             savedPayloadDevice = normalizeDeviceCode(p.deviceCode);
+            savedPayloadType = resolveLicenseType(p).licenseType;
           }
         }
       } catch {}
 
-      if (savedPayloadDevice && !acceptedCodesForSaved.includes(savedPayloadDevice)) {
+      // The SMBIOS migration exception exists solely for legacy permanent
+      // licenses. Never let a trial serial use this compatibility path.
+      if (
+        savedPayloadType === 'permanent' &&
+        savedPayloadDevice &&
+        !acceptedCodesForSaved.includes(savedPayloadDevice)
+      ) {
         const currentSmbiosUuid = devIdentity ? devIdentity.smbiosUuid : null;
         if (currentSmbiosUuid) {
           if (saved.boundSmbiosUuid === currentSmbiosUuid) {
