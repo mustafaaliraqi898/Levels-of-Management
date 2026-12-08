@@ -405,19 +405,23 @@ function deriveIntegrityKey(normalizedDeviceCode) {
     .digest();
 }
 
-function computeRecordHmac(recordWithoutHmac, normalizedDeviceCode) {
-  const key = deriveIntegrityKey(normalizedDeviceCode);
+function computeRecordHmac(recordWithoutHmac, normalizedDeviceCode, integrityKey = null) {
+  const key = integrityKey ? Buffer.from(integrityKey) : deriveIntegrityKey(normalizedDeviceCode);
   return crypto
     .createHmac('sha256', key)
     .update(canonicalStringify(recordWithoutHmac), 'utf8')
     .digest('hex');
 }
 
-function verifyRecordHmac(record, normalizedDeviceCode) {
+function verifyRecordHmac(record, normalizedDeviceCode, integrityKey = null) {
   if (!record || typeof record !== 'object' || typeof record.hmac !== 'string') return false;
   if (!/^[a-f0-9]{64}$/i.test(record.hmac)) return false;
   const { hmac, ...rest } = record;
-  const expected = computeRecordHmac(rest, normalizedDeviceCode);
+  // Version 2 records must use the DPAPI-protected random key. Legacy records
+  // remain readable during migration, but are never emitted again.
+  if (record.hmacVersion !== undefined && record.hmacVersion !== 2) return false;
+  if (record.hmacVersion === 2 && !integrityKey) return false;
+  const expected = computeRecordHmac(rest, normalizedDeviceCode, record.hmacVersion === 2 ? integrityKey : null);
   const actualBuf = Buffer.from(hmac.toLowerCase(), 'utf8');
   const expectedBuf = Buffer.from(expected.toLowerCase(), 'utf8');
   if (actualBuf.length !== expectedBuf.length) return false;
@@ -500,6 +504,36 @@ function createWindowsRegistryStore(normalizedDeviceCode) {
         timeout: 8000,
       });
     },
+    getOrCreateIntegrityKey() {
+      if (process.platform !== 'win32') throw new Error('DPAPI متاح على Windows فقط.');
+      const keyName = 'IntegrityKeyV2';
+      const script = [
+        "$ErrorActionPreference = 'Stop'",
+        "Add-Type -AssemblyName System.Security",
+        `$regPath = '${REGISTRY_KEY_PATH}'`,
+        "if (-not (Test-Path $regPath)) { New-Item -Path $regPath -Force | Out-Null }",
+        `$entropy = [Convert]::FromBase64String('${entropyBase64}')`,
+        `$prop = Get-ItemProperty -Path $regPath -Name '${keyName}' -ErrorAction SilentlyContinue`,
+        "if ($prop -and $prop.IntegrityKeyV2) {",
+        "  $cipher = [Convert]::FromBase64String([string]$prop.IntegrityKeyV2)",
+        "  $plain = [System.Security.Cryptography.ProtectedData]::Unprotect($cipher, $entropy, [System.Security.Cryptography.DataProtectionScope]::CurrentUser)",
+        "  [Convert]::ToBase64String($plain)",
+        "} else {",
+        "  $plain = New-Object byte[] 32",
+        "  $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()",
+        "  $rng.GetBytes($plain)",
+        "  $cipher = [System.Security.Cryptography.ProtectedData]::Protect($plain, $entropy, [System.Security.Cryptography.DataProtectionScope]::CurrentUser)",
+        `Set-ItemProperty -Path $regPath -Name '${keyName}' -Value ([Convert]::ToBase64String($cipher)) -Type String`,
+        "  [Convert]::ToBase64String($plain)",
+        "}"
+      ].join('; ');
+      const out = execFileSync(resolvePowerShellExecutable(), ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script], {
+        encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], timeout: 8000,
+      }).trim();
+      const key = Buffer.from(out, 'base64');
+      if (key.length !== 32) throw new Error('تعذر تحميل مفتاح سلامة الترخيص المحمي بواسطة Windows DPAPI.');
+      return key;
+    },
   };
 }
 
@@ -529,6 +563,28 @@ function createLicenseManager(userDataPath, options = {}) {
 
   let registryStoreInstance = options.registryStore || null;
   let registryCache = { loaded: false, raw: null };
+  let cachedIntegrityKey = null;
+  function getIntegrityKey(normalizedDeviceCode) {
+    if (cachedIntegrityKey) return cachedIntegrityKey;
+    if (typeof options.getIntegrityKey === 'function') {
+      const supplied = Buffer.from(options.getIntegrityKey(normalizedDeviceCode));
+      if (supplied.length !== 32) throw new Error('مفتاح سلامة الترخيص غير صالح.');
+      cachedIntegrityKey = supplied;
+      return cachedIntegrityKey;
+    }
+    const registry = getRegistryAdapter(normalizedDeviceCode);
+    if (registry && typeof registry.getOrCreateIntegrityKey === 'function') {
+      cachedIntegrityKey = Buffer.from(registry.getOrCreateIntegrityKey());
+      if (cachedIntegrityKey.length !== 32) throw new Error('مفتاح سلامة الترخيص المحمي غير صالح.');
+      return cachedIntegrityKey;
+    }
+    // Non-Windows test/development adapters retain deterministic legacy behavior.
+    if (process.platform !== 'win32' || options.useWindowsRegistry === false || options.registryStore) {
+      cachedIntegrityKey = deriveIntegrityKey(normalizedDeviceCode);
+      return cachedIntegrityKey;
+    }
+    throw new Error('تعذر الوصول إلى مفتاح حماية الترخيص المحفوظ بواسطة Windows DPAPI.');
+  }
   let lastRegistryWriteMs = 0;
   let lastLoggedIncidentKey = '';
 
@@ -574,6 +630,7 @@ function createLicenseManager(userDataPath, options = {}) {
   function buildSignedLedger(ledgerData, normalizedDeviceCode) {
     const body = {
       version: 1,
+      hmacVersion: 2,
       deviceCode: normalizedDeviceCode,
       lastTrustedTimeMs: Math.floor(Number(ledgerData.lastTrustedTimeMs) || 0),
       trials: ledgerData.trials || {},
@@ -581,7 +638,7 @@ function createLicenseManager(userDataPath, options = {}) {
     };
     return {
       ...body,
-      hmac: computeRecordHmac(body, normalizedDeviceCode),
+      hmac: computeRecordHmac(body, normalizedDeviceCode, getIntegrityKey(normalizedDeviceCode)),
     };
   }
 
@@ -597,7 +654,7 @@ function createLicenseManager(userDataPath, options = {}) {
       try {
         const raw = fs.readFileSync(filePath, 'utf8');
         const parsed = decodeEnvelope(raw);
-        if (!parsed || !acceptedCodes.includes(parsed.deviceCode) || !verifyRecordHmac(parsed, parsed.deviceCode)) {
+        if (!parsed || !acceptedCodes.includes(parsed.deviceCode) || !verifyRecordHmac(parsed, parsed.deviceCode, getIntegrityKey(normalizedDeviceCode))) {
           corruptionDetected = true;
           continue;
         }
@@ -615,7 +672,7 @@ function createLicenseManager(userDataPath, options = {}) {
         if (rawReg) {
           totalPresentStores++;
           const parsedReg = decodeEnvelope(rawReg);
-          if (!parsedReg || !acceptedCodes.includes(parsedReg.deviceCode) || !verifyRecordHmac(parsedReg, parsedReg.deviceCode)) {
+          if (!parsedReg || !acceptedCodes.includes(parsedReg.deviceCode) || !verifyRecordHmac(parsedReg, parsedReg.deviceCode, getIntegrityKey(normalizedDeviceCode))) {
             corruptionDetected = true;
           } else {
             validLedgers.push(parsedReg);
@@ -795,7 +852,7 @@ function createLicenseManager(userDataPath, options = {}) {
             } catch {}
           } else if (!saved.boundSmbiosUuid && savedPayloadType === 'trial') {
             const legacyDevice = savedPayloadDevice;
-            const legacyRecordAuthenticated = verifyRecordHmac(saved, legacyDevice);
+            const legacyRecordAuthenticated = verifyRecordHmac(saved, legacyDevice, getIntegrityKey(normalizedDevice));
             let legacyLedgerAuthenticated = false;
             if (legacyRecordAuthenticated && saved.licenseId) {
               try {
@@ -867,7 +924,7 @@ function createLicenseManager(userDataPath, options = {}) {
       }
 
       const expectedSerialDigest = sha256Hex(saved.licenseCode);
-      const isSavedHmacValid = verifyRecordHmac(saved, activeTrialDevice) || (savedPayloadDevice && verifyRecordHmac(saved, savedPayloadDevice));
+      const integrityKey = getIntegrityKey(activeTrialDevice);\n      const isSavedHmacValid = verifyRecordHmac(saved, activeTrialDevice, integrityKey) || (savedPayloadDevice && verifyRecordHmac(saved, savedPayloadDevice, integrityKey));
 
       if (
         !saved ||
@@ -1164,6 +1221,7 @@ function createLicenseManager(userDataPath, options = {}) {
 
     const primaryBody = {
       version: 2,
+      hmacVersion: 2,
       licenseCode: trimmedCode,
       serialDigest,
       licenseId: payload.licenseId,
@@ -1174,7 +1232,7 @@ function createLicenseManager(userDataPath, options = {}) {
     };
     const signedPrimary = {
       ...primaryBody,
-      hmac: computeRecordHmac(primaryBody, normalizedDevice),
+      hmac: computeRecordHmac(primaryBody, normalizedDevice, getIntegrityKey(normalizedDevice)),
     };
     writeFileAtomic(licensePath, JSON.stringify(signedPrimary));
 
