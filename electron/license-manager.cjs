@@ -777,14 +777,16 @@ function createLicenseManager(userDataPath, options = {}) {
     }
   }
 
-  function getStatus() {
+  let cachedStatus = null;
+
+  function verifyLicenseStatus() {
     let deviceCode = '';
     try {
       const devIdentity = (typeof options.getDeviceCode === 'function')
         ? null
         : (() => { try { return readDeviceIdentity(options); } catch { return null; } })();
 
-      deviceCode = readDeviceCode();
+      deviceCode = devIdentity ? devIdentity.currentDeviceCode : readDeviceCode();
       const normalizedDevice = normalizeDeviceCode(deviceCode);
       const candidateCodes = devIdentity
         ? devIdentity.candidateCodes.map(normalizeDeviceCode)
@@ -1151,6 +1153,15 @@ function createLicenseManager(userDataPath, options = {}) {
     }
   }
 
+  function getStatus() {
+    // Packaged production sessions verify the license once at startup. All
+    // subsequent IPC guards and UI reads reuse this immutable session result.
+    if (options.cacheStatus === true && cachedStatus) return { ...cachedStatus };
+    const status = verifyLicenseStatus();
+    if (options.cacheStatus === true) cachedStatus = { ...status };
+    return status;
+  }
+
   function activate(licenseCode) {
     const trimmedCode = String(licenseCode || '').trim();
     const devIdentity = (typeof options.getDeviceCode === 'function')
@@ -1190,6 +1201,7 @@ function createLicenseManager(userDataPath, options = {}) {
         boundSmbiosUuid: devIdentity ? devIdentity.smbiosUuid : undefined,
       }));
       emitSecurityEvent('PERMANENT_ACTIVATED', { licenseId: payload.licenseId, code: 'PERMANENT_ACTIVATED' });
+      cachedStatus = null;
       return getStatus();
     }
 
@@ -1264,6 +1276,7 @@ function createLicenseManager(userDataPath, options = {}) {
       });
     }
 
+    cachedStatus = null;
     return getStatus();
   }
 
