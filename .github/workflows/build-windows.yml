@@ -13,6 +13,7 @@ on:
       - design/dashboard-stat-cards-dual-theme
       - feature/lan-teacher-portal
       - feature/teacher-portal-preview
+      - fix/1.1.2-smbios-license
 
 permissions:
   contents: read
