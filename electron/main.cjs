@@ -17,8 +17,6 @@ const { createUpdaterService } = require('./updater-service.cjs');
 let lanTeacherServer = null;
 let databaseIsReady = false;
 let updaterService = null;
-let licenseCheckTimer = null;
-let lastNotifiedLicenseKey = '';
 const pendingLicenseEvents = [];
 
 function describeLicenseSecurityEvent(event) {
@@ -83,6 +81,8 @@ const licenseManager = createLicenseManager(app.getPath('userData'), {
   allowPublicKeyOverride: !app.isPackaged,
   ignoreEnvPublicKey: app.isPackaged,
   ignoreEnvPublicKeyPath: app.isPackaged,
+  // Verify once per packaged app session; IPC authorization uses the cached result.
+  cacheStatus: app.isPackaged,
   onSecurityEvent: (event) => {
     pendingLicenseEvents.push(event);
     if (pendingLicenseEvents.length > 50) pendingLicenseEvents.shift();
@@ -213,6 +213,10 @@ function createWindow() {
 const { validateSender, requireAuth, requireAdminRole } = sessionManager;
 
 app.whenReady().then(async () => {
+  // Complete the only full license/device-identity verification for this session
+  // before initializing the UI. Later checks reuse the in-memory verified result.
+  licenseManager.getStatus();
+
   let databaseReady = await handleInitDb();
   databaseIsReady = databaseReady.success;
 
@@ -243,22 +247,6 @@ app.whenReady().then(async () => {
 
   await flushLicenseSecurityEvents();
   startLanTeacherServer();
-
-  licenseCheckTimer = setInterval(() => {
-    const currentStatus = licenseManager.getStatus();
-    if (!currentStatus.activated) {
-      stopLanTeacherServerIfRunning();
-    }
-    const statusKey = `${currentStatus.activated}:${currentStatus.expired}:${currentStatus.clockTampered}:${currentStatus.errorCode || ''}`;
-    if (statusKey !== lastNotifiedLicenseKey) {
-      lastNotifiedLicenseKey = statusKey;
-      if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) {
-        mainWindow.webContents.send('license:status-changed', currentStatus);
-      }
-    }
-    void flushLicenseSecurityEvents();
-  }, 60 * 1000);
-  if (typeof licenseCheckTimer.unref === 'function') licenseCheckTimer.unref();
 
   const { registerIpcHandlers } = require('./ipc-handlers.cjs');
   registerIpcHandlers(ipcMain, { 
@@ -497,10 +485,6 @@ app.whenReady().then(async () => {
 
   app.on('before-quit', () => {
     isQuitting = true;
-    if (licenseCheckTimer) {
-      clearInterval(licenseCheckTimer);
-      licenseCheckTimer = null;
-    }
     licenseManager.recordHeartbeat();
     if (lanTeacherServer) {
       void lanTeacherServer.close().catch((error) => console.warn('Teacher LAN server shutdown warning:', error));
