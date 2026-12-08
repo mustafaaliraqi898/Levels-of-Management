@@ -294,6 +294,29 @@ async function run() {
     assert.equal(afterReinstallActivate.trialStartedAt, new Date(t0).toISOString());
     assert.equal(afterReinstallActivate.remainingDays, 0);
     console.log('  ✅ 6 & 13. Deleting normal activation file or reinstalling cannot reset trial start date');
+
+    // Removing every independent ledger copy must fail closed, never reseed
+    // a new trusted start date from the primary license file alone.
+    const wipeDir = path.join(testRoot, 't6-all-anchors-removed');
+    const wipeAnchor = path.join(testRoot, 't6-all-anchors-removed-anchor');
+    let wipeNow = t0;
+    const wipeRegistry = createMemoryRegistryStore();
+    const wipeManager = createLicenseManager(wipeDir, {
+      publicKey: publicKeyPem,
+      getDeviceCode: () => deviceCode,
+      now: () => wipeNow,
+      anchorDirs: [wipeAnchor],
+      registryStore: wipeRegistry,
+    });
+    wipeManager.activate(trialSerial);
+    fs.rmSync(path.join(wipeDir, 'license-ledger.dat'), { force: true });
+    fs.rmSync(path.join(wipeAnchor, '.sg-lic-anchor.dat'), { force: true });
+    wipeRegistry.write(null);
+    wipeNow = t0 + 2 * DAY_MS;
+    const missingAnchorStatus = wipeManager.getStatus();
+    assert.equal(missingAnchorStatus.activated, false);
+    assert.equal(missingAnchorStatus.errorCode, 'TRIAL_LEDGER_MISSING');
+    console.log('  ✅ Missing all independent trial anchors fails closed');
   }
 
   // ---------------------------------------------------------------------------
