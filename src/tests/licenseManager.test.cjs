@@ -167,6 +167,42 @@ async function run() {
   }
 
   // ---------------------------------------------------------------------------
+  // Test: Packaged sessions verify once and reuse the in-memory license result
+  // ---------------------------------------------------------------------------
+  {
+    const dir = path.join(testRoot, 't-session-license-cache');
+    let identityReads = 0;
+    const payload = {
+      version: 2,
+      licenseId: crypto.randomUUID(),
+      deviceCode: normalizedDevice,
+      licenseType: 'permanent',
+      edition: 'permanent',
+      issuedAt: '2026-06-01T12:00:00.000Z',
+    };
+    const { serial } = signPayload(payload, privateKey);
+    const manager = createLicenseManager(dir, {
+      publicKey: publicKeyPem,
+      getDeviceCode: () => { identityReads += 1; return deviceCode; },
+      anchorDirs: [],
+      useWindowsRegistry: false,
+      cacheStatus: true,
+    });
+
+    assert.equal(manager.getStatus().activated, false);
+    assert.equal(identityReads, 1, 'startup verification reads device identity once');
+    assert.throws(() => manager.assertActivated(), (err) => err.code === 'LICENSE_REQUIRED');
+    assert.equal(identityReads, 1, 'IPC authorization reuses cached startup result');
+
+    const activated = manager.activate(serial);
+    assert.equal(activated.activated, true);
+    assert.equal(identityReads, 3, 'activation reads identity once and refreshes the session result');
+    assert.equal(manager.assertActivated().activated, true);
+    assert.equal(identityReads, 3, 'authorized operations do not re-read device identity');
+    console.log('  ✅ Session license cache: one startup verification, cached IPC guards, refresh after activation');
+  }
+
+  // ---------------------------------------------------------------------------
   // Tests 3, 4, 5, 10, 11: Valid trial, start on first activation, restart persistence,
   // accurate remaining days, and trial expiration detection
   // ---------------------------------------------------------------------------
