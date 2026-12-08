@@ -724,6 +724,7 @@ function createLicenseManager(userDataPath, options = {}) {
       corruptionDetected,
       validStoreCount: validLedgers.length,
       totalPresentStores,
+      needsKeyMigration: validLedgers.some((item) => item.hmacVersion !== 2),
     };
   }
 
@@ -924,7 +925,8 @@ function createLicenseManager(userDataPath, options = {}) {
       }
 
       const expectedSerialDigest = sha256Hex(saved.licenseCode);
-      const integrityKey = getIntegrityKey(activeTrialDevice);\n      const isSavedHmacValid = verifyRecordHmac(saved, activeTrialDevice, integrityKey) || (savedPayloadDevice && verifyRecordHmac(saved, savedPayloadDevice, integrityKey));
+      const integrityKey = getIntegrityKey(activeTrialDevice);
+      const isSavedHmacValid = verifyRecordHmac(saved, activeTrialDevice, integrityKey) || (savedPayloadDevice && verifyRecordHmac(saved, savedPayloadDevice, integrityKey));
 
       if (
         !saved ||
@@ -1035,6 +1037,18 @@ function createLicenseManager(userDataPath, options = {}) {
           errorCode: 'TRIAL_ANCHOR_MISSING',
           error: 'سجل التفعيل لا يحتوي على هذا الترخيص التجريبي. يلزم التحقق من سلامة بيانات التفعيل.',
         };
+      }
+
+      // Upgrade authenticated legacy HMAC records in place. The signed
+      // trial serial and activation timestamps remain unchanged.
+      if (ledgerTrial && (mergedInfo.needsKeyMigration || saved.hmacVersion !== 2)) {
+        persistLedger(mergedInfo.ledger, activeTrialDevice, { forceRegistry: true });
+        const { hmac: _legacyHmac, ...savedBody } = saved;
+        const upgradedBody = { ...savedBody, hmacVersion: 2 };
+        writeFileAtomic(licensePath, JSON.stringify({
+          ...upgradedBody,
+          hmac: computeRecordHmac(upgradedBody, activeTrialDevice, integrityKey),
+        }));
       }
 
       const trustedFloorMs = Math.max(
