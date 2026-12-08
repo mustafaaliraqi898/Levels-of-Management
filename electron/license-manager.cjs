@@ -773,10 +773,11 @@ function createLicenseManager(userDataPath, options = {}) {
         }
       } catch {}
 
-      // The SMBIOS migration exception exists solely for legacy permanent
-      // licenses. Never let a trial serial use this compatibility path.
+      // Legacy device-code migration. Permanent licenses retain their
+      // historical migration path. A legacy trial may migrate only when its
+      // primary HMAC and independent ledger entry both authenticate the same
+      // activation; a lone copied/edited primary file is never sufficient.
       if (
-        savedPayloadType === 'permanent' &&
         savedPayloadDevice &&
         !acceptedCodesForSaved.includes(savedPayloadDevice)
       ) {
@@ -784,7 +785,7 @@ function createLicenseManager(userDataPath, options = {}) {
         if (currentSmbiosUuid) {
           if (saved.boundSmbiosUuid === currentSmbiosUuid) {
             acceptedCodesForSaved.push(savedPayloadDevice);
-          } else if (!saved.boundSmbiosUuid) {
+          } else if (!saved.boundSmbiosUuid && savedPayloadType === 'permanent') {
             acceptedCodesForSaved.push(savedPayloadDevice);
             try {
               writeFileAtomic(licensePath, JSON.stringify({
@@ -792,6 +793,33 @@ function createLicenseManager(userDataPath, options = {}) {
                 boundSmbiosUuid: currentSmbiosUuid,
               }));
             } catch {}
+          } else if (!saved.boundSmbiosUuid && savedPayloadType === 'trial') {
+            const legacyDevice = savedPayloadDevice;
+            const legacyRecordAuthenticated = verifyRecordHmac(saved, legacyDevice);
+            let legacyLedgerAuthenticated = false;
+            if (legacyRecordAuthenticated && saved.licenseId) {
+              try {
+                const legacyLedgerInfo = loadMergedLedger(normalizedDevice, [legacyDevice]);
+                const legacyTrial = legacyLedgerInfo.ledger.trials[saved.licenseId];
+                legacyLedgerAuthenticated = Boolean(
+                  legacyTrial &&
+                  legacyTrial.licenseId === saved.licenseId &&
+                  legacyTrial.durationDays === Number(saved.durationDays) &&
+                  legacyTrial.trialStartedAtMs === Number(saved.trialStartedAtMs) &&
+                  legacyTrial.expiresAtMs === Number(saved.expiresAtMs) &&
+                  (!legacyTrial.serialDigest || legacyTrial.serialDigest === saved.serialDigest)
+                );
+              } catch {}
+            }
+            if (legacyRecordAuthenticated && legacyLedgerAuthenticated) {
+              acceptedCodesForSaved.push(legacyDevice);
+              try {
+                writeFileAtomic(licensePath, JSON.stringify({
+                  ...saved,
+                  boundSmbiosUuid: currentSmbiosUuid,
+                }));
+              } catch {}
+            }
           }
         }
       }
