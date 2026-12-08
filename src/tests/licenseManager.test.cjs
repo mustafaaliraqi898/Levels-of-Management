@@ -69,6 +69,7 @@ async function run() {
       publicKey: publicKeyPem,
       getDeviceCode: () => deviceCode,
       anchorDirs: [],
+      useWindowsRegistry: false,
     });
     const status = manager.getStatus();
     assert.equal(status.activated, true);
@@ -97,6 +98,7 @@ async function run() {
       publicKey: publicKeyPem,
       getDeviceCode: () => deviceCode,
       anchorDirs: [],
+      useWindowsRegistry: false,
     });
     assert.equal(manager.getStatus().activated, false);
     assert.throws(() => manager.assertActivated(), (err) => err.code === 'LICENSE_REQUIRED');
@@ -305,6 +307,7 @@ async function run() {
       getDeviceCode: () => deviceCode,
       now: () => nowMs,
       anchorDirs: [anchorDir],
+      useWindowsRegistry: false,
     });
     mgr.activate(serial);
     const savedPath = path.join(tamperDir, 'permanent-license.json');
@@ -444,6 +447,7 @@ async function run() {
       getDeviceCode: () => deviceCode,
       now: () => nowMs,
       anchorDirs: [],
+      useWindowsRegistry: false,
     });
     mgr.activate(trialSerial);
 
