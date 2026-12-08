@@ -134,9 +134,9 @@ function createUpdaterService(options = {}) {
     if (!currentVersion) {
       try {
         const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
-        currentVersion = pkg.version || '1.0.1';
+        currentVersion = pkg.version || '1.1.2';
       } catch {
-        currentVersion = '1.0.1';
+        currentVersion = '1.1.2';
       }
     }
   }
