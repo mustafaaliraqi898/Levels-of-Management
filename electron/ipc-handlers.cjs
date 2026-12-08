@@ -9,6 +9,12 @@ function registerIpcHandlers(ipcMain, dependencies) {
     updaterService
   } = dependencies;
 
+  const assertLicense = () => {
+    if (licenseManager && typeof licenseManager.assertActivated === 'function') {
+      licenseManager.assertActivated();
+    }
+  };
+
   ipcMain.handle('license:getStatus', (event) => {
     if (!validateSender(event)) return { activated: false, deviceCode: '' };
     return licenseManager.getStatus();
@@ -22,16 +28,24 @@ function registerIpcHandlers(ipcMain, dependencies) {
       if (status.activated && typeof onLicenseActivated === 'function') onLicenseActivated();
       return status;
     }
-    catch (error) { return { activated: false, error: error.message || 'فشل التفعيل.' }; }
+    catch (error) {
+      return {
+        activated: false,
+        errorCode: error.code || 'ACTIVATION_FAILED',
+        error: error.message || 'فشل التفعيل.'
+      };
+    }
   });
 
   ipcMain.handle('auth:createTeacherAccount', async (event, data) => {
     requireAdminRole(event);
+    assertLicense();
     return db.createTeacherAccount(data);
   });
 
   ipcMain.handle('teacher:openHotspotSettings', async (event) => {
     requireAdminRole(event);
+    assertLicense();
     if (process.platform !== 'win32') return { success: false, error: 'إعدادات نقطة الاتصال التلقائية متاحة على Windows فقط.' };
     try {
       await shell.openExternal('ms-settings:network-mobilehotspot');
@@ -43,6 +57,7 @@ function registerIpcHandlers(ipcMain, dependencies) {
 
   ipcMain.handle('teacher:getLanStatus', async (event) => {
     requireAdminRole(event);
+    assertLicense();
     const activeServer = typeof getLanTeacherServer === 'function' ? getLanTeacherServer() : lanTeacherServer;
     return {
       enabled: Boolean(activeServer?.server?.listening),
@@ -56,16 +71,19 @@ function registerIpcHandlers(ipcMain, dependencies) {
 
   ipcMain.handle('teacher:getGradeEntryControl', async (event, academicYearId) => {
     requireAdminRole(event);
+    assertLicense();
     return db.getTeacherGradeEntryControl(academicYearId);
   });
 
   ipcMain.handle('teacher:saveGradeEntryControl', async (event, academicYearId, activeField) => {
     const session = requireAdminRole(event);
+    assertLicense();
     return db.saveTeacherGradeEntryControl(academicYearId, activeField, session.user.id);
   });
 
   ipcMain.handle('teacher:getWorkspace', async (event) => {
     const session = requireAuth(event);
+    assertLicense();
     if (session.user.role !== 'teacher') {
       throw new Error('هذه الخدمة مخصصة لحسابات المدرسين فقط.');
     }
@@ -74,6 +92,7 @@ function registerIpcHandlers(ipcMain, dependencies) {
 
   ipcMain.handle('auth:updateOwnTeacherProfile', async (event, updates) => {
     const session = requireAuth(event);
+    assertLicense();
     if (session.user.role !== 'teacher') {
       throw new Error('هذه العملية مخصصة لحساب المدرس الحالي فقط.');
     }
@@ -86,7 +105,7 @@ function registerIpcHandlers(ipcMain, dependencies) {
   ipcMain.handle('auth:login', async (event, username, password) => {
     if (!validateSender(event)) return { success: false, error: 'Unauthorized origin' };
     
-    licenseManager.assertActivated();
+    assertLicense();
     const result = await db.verifyCredentials(username, password);
     if (result.success) {
       const session = sessionManager.createSession(event.sender.id, result.user);
@@ -99,7 +118,7 @@ function registerIpcHandlers(ipcMain, dependencies) {
   ipcMain.handle('auth:setupFirstAdmin', async (event, { username, password }) => {
     if (!validateSender(event)) return { success: false, error: 'Unauthorized origin' };
     
-    licenseManager.assertActivated();
+    assertLicense();
     const result = await db.setupFirstAdmin(username, password);
     if (result.success) {
       const session = sessionManager.createSession(event.sender.id, result.user);
@@ -152,6 +171,7 @@ function registerIpcHandlers(ipcMain, dependencies) {
 
   ipcMain.handle('auth:changePassword', async (event, currentPassword, newPassword) => {
     const session = requireAuth(event);
+    assertLicense();
     const verifyRes = await db.verifyCredentials(session.user.username, currentPassword);
     if (!verifyRes.success) {
       return { success: false, error: 'كلمة المرور الحالية غير صحيحة' };
@@ -166,6 +186,7 @@ function registerIpcHandlers(ipcMain, dependencies) {
 
   ipcMain.handle('auth:forceChangePassword', async (event, newPassword, adminEmail) => {
     const session = requireAuth(event);
+    assertLicense();
     if (!newPassword || newPassword.length < 6) {
       return { success: false, error: 'يجب ألا تقل كلمة المرور الجديدة عن 6 خانات/أحرف.' };
     }
@@ -179,6 +200,7 @@ function registerIpcHandlers(ipcMain, dependencies) {
 
   ipcMain.handle('auth:adminResetUserPassword', async (event, userId, newPassword) => {
     requireAdminRole(event);
+    assertLicense();
     if (!newPassword || newPassword.length < 6) {
       return { success: false, error: 'يجب ألا تقل كلمة المرور الجديدة عن 6 خانات/أحرف.' };
     }
@@ -189,6 +211,7 @@ function registerIpcHandlers(ipcMain, dependencies) {
 
   ipcMain.handle('db:updateUserPassword', async (event, id, newPassword) => {
     const session = requireAuth(event);
+    assertLicense();
     if (session.user.role !== 'admin' && session.user.id !== id) {
       throw new Error('Unauthorized');
     }
@@ -206,12 +229,14 @@ function registerIpcHandlers(ipcMain, dependencies) {
   });
   
   ipcMain.handle('smtp:saveConfig', (event, config) => { 
-    requireAdminRole(event); 
+    requireAdminRole(event);
+    assertLicense();
     return smtpService.saveSmtpConfig(config); 
   });
   
   ipcMain.handle('smtp:testConnection', (event, config) => { 
-    requireAdminRole(event); 
+    requireAdminRole(event);
+    assertLicense();
     return smtpService.testSmtpConnection(config); 
   });
 
@@ -221,36 +246,37 @@ function registerIpcHandlers(ipcMain, dependencies) {
   });
   
   ipcMain.handle('db:loadAll', (event) => {
-    licenseManager.assertActivated();
+    assertLicense();
     const session = requireAuth(event);
     if (session.user.role === 'teacher') throw new Error('حساب المدرس لا يملك صلاحية الوصول إلى بيانات لوحة الإدارة.');
     return db.loadAll();
   });
-  ipcMain.handle('db:saveSettings', (event, key, value) => { requireAdminRole(event); return db.saveSettings(key, value); });
-  ipcMain.handle('db:upsertUser', (event, user) => { requireAdminRole(event); return db.upsertUser(user); });
-  ipcMain.handle('db:getTeacherAssignments', (event, teacherId) => { requireAdminRole(event); return db.getTeacherAssignments(teacherId); });
-  ipcMain.handle('db:saveTeacherAssignments', (event, teacherId, assignments) => { requireAdminRole(event); return db.saveTeacherAssignments(teacherId, assignments); });
-  ipcMain.handle('db:upsertYear', (event, year) => { requireAdminRole(event); return db.upsertYear(year); });
-  ipcMain.handle('db:upsertClass', (event, cls) => { requireAdminRole(event); return db.upsertClass(cls); });
-  ipcMain.handle('db:upsertSection', (event, sec) => { requireAdminRole(event); return db.upsertSection(sec); });
-  ipcMain.handle('db:upsertSubject', (event, sub) => { requireAdminRole(event); return db.upsertSubject(sub); });
-  ipcMain.handle('db:upsertStudent', (event, stu) => { requireAdminRole(event); return db.upsertStudent(stu); });
-  ipcMain.handle('db:upsertGrade', (event, grade) => { requireAdminRole(event); return db.upsertGrade(grade); });
-  ipcMain.handle('db:saveExemptionSettings', (event, settings) => { requireAdminRole(event); return db.saveExemptionSettings(settings); });
-  ipcMain.handle('db:saveDecisionSettings', (event, settings) => { requireAdminRole(event); return db.saveDecisionSettings(settings); });
-  ipcMain.handle('db:upsertDecisionGrant', (event, grant) => { requireAdminRole(event); return db.upsertDecisionGrant(grant); });
-  ipcMain.handle('db:saveCertificateTemplate', (event, config, imageData) => { requireAdminRole(event); return db.saveCertificateTemplate(config, imageData); });
-  ipcMain.handle('db:upsertPromotionLog', (event, log) => { requireAdminRole(event); return db.upsertPromotionLog(log); });
-  ipcMain.handle('db:executeStudentPromotionBatch', (event, students, promotionLog) => { requireAdminRole(event); return db.executeStudentPromotionBatch(students, promotionLog); });
-  ipcMain.handle('db:insertActivityLog', (event, log) => { requireAdminRole(event); return db.insertActivityLog(log); });
+  ipcMain.handle('db:saveSettings', (event, key, value) => { requireAdminRole(event); assertLicense(); return db.saveSettings(key, value); });
+  ipcMain.handle('db:upsertUser', (event, user) => { requireAdminRole(event); assertLicense(); return db.upsertUser(user); });
+  ipcMain.handle('db:getTeacherAssignments', (event, teacherId) => { requireAdminRole(event); assertLicense(); return db.getTeacherAssignments(teacherId); });
+  ipcMain.handle('db:saveTeacherAssignments', (event, teacherId, assignments) => { requireAdminRole(event); assertLicense(); return db.saveTeacherAssignments(teacherId, assignments); });
+  ipcMain.handle('db:upsertYear', (event, year) => { requireAdminRole(event); assertLicense(); return db.upsertYear(year); });
+  ipcMain.handle('db:upsertClass', (event, cls) => { requireAdminRole(event); assertLicense(); return db.upsertClass(cls); });
+  ipcMain.handle('db:upsertSection', (event, sec) => { requireAdminRole(event); assertLicense(); return db.upsertSection(sec); });
+  ipcMain.handle('db:upsertSubject', (event, sub) => { requireAdminRole(event); assertLicense(); return db.upsertSubject(sub); });
+  ipcMain.handle('db:upsertStudent', (event, stu) => { requireAdminRole(event); assertLicense(); return db.upsertStudent(stu); });
+  ipcMain.handle('db:upsertGrade', (event, grade) => { requireAdminRole(event); assertLicense(); return db.upsertGrade(grade); });
+  ipcMain.handle('db:saveExemptionSettings', (event, settings) => { requireAdminRole(event); assertLicense(); return db.saveExemptionSettings(settings); });
+  ipcMain.handle('db:saveDecisionSettings', (event, settings) => { requireAdminRole(event); assertLicense(); return db.saveDecisionSettings(settings); });
+  ipcMain.handle('db:upsertDecisionGrant', (event, grant) => { requireAdminRole(event); assertLicense(); return db.upsertDecisionGrant(grant); });
+  ipcMain.handle('db:saveCertificateTemplate', (event, config, imageData) => { requireAdminRole(event); assertLicense(); return db.saveCertificateTemplate(config, imageData); });
+  ipcMain.handle('db:upsertPromotionLog', (event, log) => { requireAdminRole(event); assertLicense(); return db.upsertPromotionLog(log); });
+  ipcMain.handle('db:executeStudentPromotionBatch', (event, students, promotionLog) => { requireAdminRole(event); assertLicense(); return db.executeStudentPromotionBatch(students, promotionLog); });
+  ipcMain.handle('db:insertActivityLog', (event, log) => { requireAdminRole(event); assertLicense(); return db.insertActivityLog(log); });
   ipcMain.handle('db:queryActivityLogs', (event, params) => {
     const session = requireAuth(event);
+    assertLicense();
     if (session.user.role === 'teacher') throw new Error('لا يملك حساب المدرس صلاحية الاطلاع على سجلات الإدارة.');
     return db.queryActivityLogs(params);
   });
-  ipcMain.handle('db:deleteEntity', (event, table, id) => { requireAdminRole(event); return db.deleteEntity(table, id); });
-  ipcMain.handle('db:deleteStudentCascade', (event, studentId) => { requireAdminRole(event); return db.deleteStudentCascade(studentId); });
-  ipcMain.handle('db:deleteClassCascade', (event, classId) => { requireAdminRole(event); return db.deleteClassCascade(classId); });
+  ipcMain.handle('db:deleteEntity', (event, table, id) => { requireAdminRole(event); assertLicense(); return db.deleteEntity(table, id); });
+  ipcMain.handle('db:deleteStudentCascade', (event, studentId) => { requireAdminRole(event); assertLicense(); return db.deleteStudentCascade(studentId); });
+  ipcMain.handle('db:deleteClassCascade', (event, classId) => { requireAdminRole(event); assertLicense(); return db.deleteClassCascade(classId); });
   
   ipcMain.handle('db:createBackup', (event) => {
     requireAdminRole(event);
@@ -260,11 +286,13 @@ function registerIpcHandlers(ipcMain, dependencies) {
   ipcMain.handle('auth:setAccessCode', async (event, code, newAdminPassword) => {
     if (!validateSender(event)) return { success: false, error: 'Unauthorized origin' };
     requireAdminRole(event);
+    assertLicense();
     return await db.setAccessCode(code, newAdminPassword);
   });
 
   ipcMain.handle('auth:verifyAccessCode', async (event, code) => {
     if (!validateSender(event)) return false;
+    assertLicense();
     return await db.verifyAccessCode(code);
   });
 

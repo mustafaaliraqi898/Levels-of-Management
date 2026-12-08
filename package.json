@@ -27,7 +27,8 @@
     "test:all": "npm run test:security && npm run test:promotion && npm run test:print && npm run test:status && npm run test:recovery && npm run test:integration && npm run test:smtp && npm run test:activity && npm run test:analytics && npm run test:dashboard && npm run test:lan-portal && npm run test:license && npm run test:updater && npm run test:admin-card",
     "electron:dev": "node scripts/generate-icon.mjs && NODE_ENV=development electron electron/main.cjs",
     "electron:build": "node scripts/generate-icon.mjs && vite build && electron-builder",
-    "test:license": "NODE_ENV=test node src/tests/licenseManager.test.cjs"
+    "test:device-code": "NODE_ENV=test node src/tests/deviceCodeExtraction.test.cjs",
+    "test:license": "npm run test:device-code && NODE_ENV=test node src/tests/licenseManager.test.cjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

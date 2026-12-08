@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ActiveTab, AcademicYear, AuthSession, UpdaterState } from './types';
+import { ActiveTab, AcademicYear, AuthSession, LicenseStatus, UpdaterState } from './types';
 import { pageTransitionVariants } from './motion/tokens';
 import { db, DatabaseState } from './services/storage';
 import { authService } from './services/auth';
@@ -39,7 +39,12 @@ export default function App() {
   // Database reactive state
   const [dbState, setDbState] = useState<DatabaseState>(() => db.getState());
 
-  const [licenseActivated, setLicenseActivated] = useState<boolean | null>(() => window.electronAPI?.isElectron ? null : true);
+  const [licenseStatus, setLicenseStatus] = useState<LicenseStatus | null>(() =>
+    window.electronAPI?.isElectron
+      ? null
+      : { activated: true, deviceCode: '', licenseType: 'permanent', edition: 'perpetual' }
+  );
+  const licenseActivated = licenseStatus === null ? null : Boolean(licenseStatus.activated);
 
   // Setup Required status
   const [setupRequired, setSetupRequired] = useState<boolean | null>(null);
@@ -116,9 +121,43 @@ export default function App() {
   // Offline license verification happens before showing authentication or school data.
   useEffect(() => {
     if (!window.electronAPI?.isElectron) return;
-    window.electronAPI.license.getStatus()
-      .then((status) => setLicenseActivated(Boolean(status.activated)))
-      .catch(() => setLicenseActivated(false));
+    let active = true;
+
+    const refreshLicenseStatus = () => {
+      window.electronAPI?.license.getStatus()
+        .then((status) => {
+          if (!active) return;
+          setLicenseStatus(status);
+          if (!status.activated) {
+            authService.logout();
+            setAuthSession(null);
+          }
+        })
+        .catch(() => {
+          if (!active) return;
+          setLicenseStatus({ activated: false, deviceCode: '', error: 'تعذر التحقق من حالة الترخيص.' });
+        });
+    };
+
+    refreshLicenseStatus();
+
+    const unsubStatus = window.electronAPI.license.onStatusChanged?.((nextStatus) => {
+      if (!active) return;
+      setLicenseStatus(nextStatus);
+      if (!nextStatus.activated) {
+        authService.logout();
+        setAuthSession(null);
+      }
+    });
+
+    const handleFocus = () => refreshLicenseStatus();
+    window.addEventListener('focus', handleFocus);
+
+    return () => {
+      active = false;
+      window.removeEventListener('focus', handleFocus);
+      if (typeof unsubStatus === 'function') unsubStatus();
+    };
   }, []);
 
   // Check setup status
@@ -285,7 +324,18 @@ export default function App() {
   }
 
   if (!licenseActivated) {
-    return <LicenseActivationView onActivated={() => setLicenseActivated(true)} />;
+    return (
+      <LicenseActivationView
+        initialStatus={licenseStatus}
+        onActivated={(activatedStatus) => {
+          if (activatedStatus) {
+            setLicenseStatus(activatedStatus);
+          } else {
+            window.electronAPI?.license.getStatus().then((status) => setLicenseStatus(status)).catch(() => {});
+          }
+        }}
+      />
+    );
   }
 
   // Database Error View

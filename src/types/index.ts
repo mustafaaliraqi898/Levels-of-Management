@@ -770,13 +770,35 @@ export type ActiveTab =
   | 'backup'
   | 'settings';
 
+export type LicenseType = 'permanent' | 'trial';
+export type LicenseEdition = 'perpetual' | 'trial';
+
+export interface LicenseStatus {
+  activated: boolean;
+  deviceCode: string;
+  licenseId?: string;
+  issuedAt?: string;
+  edition?: LicenseEdition;
+  licenseType?: LicenseType;
+  durationDays?: number | null;
+  trialStartedAt?: string | null;
+  expiresAt?: string | null;
+  remainingDays?: number | null;
+  expired?: boolean;
+  clockTampered?: boolean;
+  lastTrustedTime?: string | null;
+  errorCode?: string;
+  error?: string;
+}
+
 declare global {
   interface Window {
     electronAPI?: {
       isElectron: boolean;
       license: {
-        getStatus: () => Promise<{ activated: boolean; deviceCode: string; licenseId?: string; issuedAt?: string; edition?: 'perpetual'; error?: string }>;
-        activate: (serial: string) => Promise<{ activated: boolean; deviceCode: string; licenseId?: string; issuedAt?: string; edition?: 'perpetual'; error?: string }>;
+        getStatus: () => Promise<LicenseStatus>;
+        activate: (serial: string) => Promise<LicenseStatus>;
+        onStatusChanged?: (callback: (status: LicenseStatus) => void) => () => void;
       };
       platform: string;
       version: string;

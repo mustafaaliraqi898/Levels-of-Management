@@ -88,7 +88,7 @@ function parseCookies(header = '') {
   return cookies;
 }
 
-function createLanTeacherServer({ db, appPath, onGradeSaved, port = Number(process.env.SCHOOL_GRADES_LAN_PORT || 4177), host = '0.0.0.0' }) {
+function createLanTeacherServer({ db, appPath, onGradeSaved, isLicenseValid = () => true, port = Number(process.env.SCHOOL_GRADES_LAN_PORT || 4177), host = '0.0.0.0' }) {
   if (!db || typeof db.verifyCredentials !== 'function' || typeof db.getTeacherWorkspace !== 'function') {
     throw new Error('خدمات قاعدة البيانات المطلوبة لبوابة المدرسين غير متاحة.');
   }
@@ -110,6 +110,13 @@ function createLanTeacherServer({ db, appPath, onGradeSaved, port = Number(proce
     next();
   });
   web.use(express.json({ limit: '32kb', strict: true }));
+
+  web.use('/api/teacher', (_req, res, next) => {
+    if (typeof isLicenseValid === 'function' && !isLicenseValid()) {
+      return res.status(403).json({ error: 'انتهت صلاحية ترخيص البرنامج أو الترخيص غير نشط.' });
+    }
+    next();
+  });
 
   const clearCookie = (res) => res.setHeader('Set-Cookie',
     `${SESSION_COOKIE}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0`);

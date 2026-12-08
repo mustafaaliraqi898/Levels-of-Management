@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { AppSettings, RoundingRule, UserRole } from '../../types';
+import { AppSettings, LicenseStatus, RoundingRule, UserRole } from '../../types';
 import { db } from '../../services/storage';
 import { ROUNDING_RULE_LABELS } from '../../services/calculations';
 import {
@@ -53,7 +53,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onUpdaterStateChange,
 }) => {
   const [activeSection, setActiveSection] = useState<'home' | 'school' | 'grades' | 'ministerial' | 'users' | 'security' | 'email' | 'license' | 'updates'>('home');
-  const [licenseStatus, setLicenseStatus] = useState<{ activated: boolean; deviceCode: string; licenseId?: string; issuedAt?: string; edition?: string; error?: string } | null>(null);
+  const [licenseStatus, setLicenseStatus] = useState<LicenseStatus | null>(null);
   const [licenseLoading, setLicenseLoading] = useState(false);
   const [licenseMessage, setLicenseMessage] = useState('');
   const [formData, setFormData] = useState<AppSettings>(settings);
@@ -692,19 +692,97 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
           {licenseLoading && <p className="text-sm text-[#64748B]">جارٍ قراءة معلومات الترخيص...</p>}
           {licenseMessage && <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-sm">{licenseMessage}</div>}
-          {licenseStatus && <>
-            <div className="flex items-center gap-2"><span className={licenseStatus.activated ? 'px-3 py-1 rounded-full text-xs font-black bg-emerald-500/10 text-emerald-600 border border-emerald-500/30' : 'px-3 py-1 rounded-full text-xs font-black bg-amber-500/10 text-amber-700 border border-amber-500/30'}>{licenseStatus.activated ? 'البرنامج مفعّل' : 'غير مفعّل'}</span><span className="text-xs text-[#64748B] dark:text-[#8493A8]">{licenseStatus.activated ? 'ترخيص دائم لهذا الجهاز' : 'يحتاج إلى إصدار ترخيص'}</span></div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="rounded-xl p-4 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]"><p className="text-xs text-[#64748B] dark:text-[#8493A8] mb-2">اسم المدرسة</p><p className="font-bold text-sm">{formData.schoolName || 'غير محدد'}</p></div>
-              <div className="rounded-xl p-4 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]"><p className="text-xs text-[#64748B] dark:text-[#8493A8] mb-2">نوع الترخيص</p><p className="font-bold text-sm">{licenseStatus.activated ? 'دائم — جهاز واحد' : 'لا يوجد ترخيص'}</p></div>
-              <div className="rounded-xl p-4 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] sm:col-span-2"><p className="text-xs text-[#64748B] dark:text-[#8493A8] mb-2">رمز الجهاز</p><div className="flex items-center gap-2"><code dir="ltr" className="flex-1 text-left break-all font-mono font-bold text-sm">{licenseStatus.deviceCode || 'غير متاح'}</code><button type="button" onClick={async () => { try { await navigator.clipboard.writeText(licenseStatus.deviceCode); setLicenseMessage('تم نسخ رمز الجهاز.'); } catch { setLicenseMessage('تعذر نسخ الرمز؛ يمكنك تحديده ونسخه يدوياً.'); } }} className="p-2 rounded-lg border border-[#DCE3ED] dark:border-[#40516A]" title="نسخ رمز الجهاز"><Copy className="w-4 h-4" /></button></div></div>
-              {licenseStatus.activated && <>
-                <div className="rounded-xl p-4 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]"><p className="text-xs text-[#64748B] dark:text-[#8493A8] mb-2">رقم الترخيص</p><code dir="ltr" className="text-xs break-all">{licenseStatus.licenseId || 'غير متاح'}</code></div>
-                <div className="rounded-xl p-4 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]"><p className="text-xs text-[#64748B] dark:text-[#8493A8] mb-2">تاريخ الإصدار</p><p className="font-bold text-sm">{licenseStatus.issuedAt ? new Date(licenseStatus.issuedAt).toLocaleString('ar-IQ') : 'غير متاح'}</p></div>
-              </>}
-            </div>
-            <p className="text-xs text-[#64748B] dark:text-[#8493A8] leading-6">السيريال الكامل لا يُعرض في هذه الصفحة حالياً؛ هذه الصفحة مخصصة لمراجعة حالة الترخيص وبيانات الجهاز. تبقى عملية التفعيل من شاشة التفعيل عند بدء التشغيل.</p>
-          </>}
+          {licenseStatus && (() => {
+            const isTrial = licenseStatus.licenseType === 'trial' || licenseStatus.edition === 'trial';
+            const isPermanent = !isTrial && (licenseStatus.licenseType === 'permanent' || licenseStatus.edition === 'perpetual' || licenseStatus.activated);
+            const isExpired = Boolean(licenseStatus.expired);
+            const statusBadgeClass = licenseStatus.activated
+              ? 'px-3 py-1 rounded-full text-xs font-black bg-emerald-500/10 text-emerald-600 border border-emerald-500/30'
+              : isExpired
+              ? 'px-3 py-1 rounded-full text-xs font-black bg-rose-500/10 text-rose-600 border border-rose-500/30'
+              : 'px-3 py-1 rounded-full text-xs font-black bg-amber-500/10 text-amber-700 border border-amber-500/30';
+            const statusBadgeLabel = licenseStatus.activated
+              ? 'نشط'
+              : isExpired
+              ? 'منتهٍ'
+              : 'غير مفعّل';
+            const statusSubtitle = isTrial
+              ? licenseStatus.activated
+                ? `فترة تجريبية نشطة (يتبقى ${licenseStatus.remainingDays ?? 0} يوم)`
+                : isExpired
+                ? 'انتهت الفترة التجريبية لهذا الجهاز'
+                : 'ترخيص تجريبي غير نشط'
+              : isPermanent
+              ? 'ترخيص دائم لهذا الجهاز'
+              : 'يحتاج إلى إصدار ترخيص';
+
+            return <>
+              <div className="flex items-center gap-2">
+                <span className={statusBadgeClass}>{statusBadgeLabel}</span>
+                <span className="text-xs text-[#64748B] dark:text-[#8493A8]">{statusSubtitle}</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="rounded-xl p-4 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]">
+                  <p className="text-xs text-[#64748B] dark:text-[#8493A8] mb-2">اسم المدرسة</p>
+                  <p className="font-bold text-sm">{formData.schoolName || 'غير محدد'}</p>
+                </div>
+                <div className="rounded-xl p-4 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]">
+                  <p className="text-xs text-[#64748B] dark:text-[#8493A8] mb-2">نوع الترخيص</p>
+                  <p className="font-bold text-sm">
+                    {isTrial
+                      ? `تجريبي${licenseStatus.durationDays ? ` (${licenseStatus.durationDays} يوم)` : ''}`
+                      : isPermanent
+                      ? 'دائم'
+                      : 'لا يوجد ترخيص'}
+                  </p>
+                </div>
+                <div className="rounded-xl p-4 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]">
+                  <p className="text-xs text-[#64748B] dark:text-[#8493A8] mb-2">حالة الترخيص</p>
+                  <p className="font-bold text-sm">{statusBadgeLabel}</p>
+                </div>
+                {isTrial && (
+                  <div className="rounded-xl p-4 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]">
+                    <p className="text-xs text-[#64748B] dark:text-[#8493A8] mb-2">عدد الأيام المتبقية</p>
+                    <p className={`font-black text-sm ${isExpired ? 'text-rose-600 dark:text-rose-400' : 'text-[#3156C9] dark:text-[#60A5FA]'}`}>
+                      {isExpired ? '0 يوم (منتهٍ)' : `${licenseStatus.remainingDays ?? 0} يوم`}
+                    </p>
+                  </div>
+                )}
+                {isTrial && (
+                  <>
+                    <div className="rounded-xl p-4 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]">
+                      <p className="text-xs text-[#64748B] dark:text-[#8493A8] mb-2">تاريخ بدء التجربة</p>
+                      <p className="font-bold text-sm">{licenseStatus.trialStartedAt ? new Date(licenseStatus.trialStartedAt).toLocaleString('ar-IQ') : 'غير متاح'}</p>
+                    </div>
+                    <div className="rounded-xl p-4 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]">
+                      <p className="text-xs text-[#64748B] dark:text-[#8493A8] mb-2">تاريخ انتهاء التجربة</p>
+                      <p className="font-bold text-sm">{licenseStatus.expiresAt ? new Date(licenseStatus.expiresAt).toLocaleString('ar-IQ') : 'غير متاح'}</p>
+                    </div>
+                  </>
+                )}
+                <div className="rounded-xl p-4 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] sm:col-span-2">
+                  <p className="text-xs text-[#64748B] dark:text-[#8493A8] mb-2">رمز الجهاز</p>
+                  <div className="flex items-center gap-2">
+                    <code dir="ltr" className="flex-1 text-left break-all font-mono font-bold text-sm">{licenseStatus.deviceCode || 'غير متاح'}</code>
+                    <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(licenseStatus.deviceCode); setLicenseMessage('تم نسخ رمز الجهاز.'); } catch { setLicenseMessage('تعذر نسخ الرمز؛ يمكنك تحديده ونسخه يدوياً.'); } }} className="p-2 rounded-lg border border-[#DCE3ED] dark:border-[#40516A]" title="نسخ رمز الجهاز"><Copy className="w-4 h-4" /></button>
+                  </div>
+                </div>
+                {(licenseStatus.activated || isTrial) && (
+                  <>
+                    <div className="rounded-xl p-4 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]">
+                      <p className="text-xs text-[#64748B] dark:text-[#8493A8] mb-2">رقم الترخيص</p>
+                      <code dir="ltr" className="text-xs break-all">{licenseStatus.licenseId || 'غير متاح'}</code>
+                    </div>
+                    <div className="rounded-xl p-4 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]">
+                      <p className="text-xs text-[#64748B] dark:text-[#8493A8] mb-2">تاريخ الإصدار</p>
+                      <p className="font-bold text-sm">{licenseStatus.issuedAt ? new Date(licenseStatus.issuedAt).toLocaleString('ar-IQ') : 'غير متاح'}</p>
+                    </div>
+                  </>
+                )}
+              </div>
+              <p className="text-xs text-[#64748B] dark:text-[#8493A8] leading-6">السيريال الكامل لا يُعرض في هذه الصفحة حالياً؛ هذه الصفحة مخصصة لمراجعة حالة الترخيص وبيانات الجهاز. تبقى عملية التفعيل من شاشة التفعيل عند بدء التشغيل.</p>
+            </>;
+          })()}
         </div>
       )}
 

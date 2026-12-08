@@ -17,7 +17,80 @@ const { createUpdaterService } = require('./updater-service.cjs');
 let lanTeacherServer = null;
 let databaseIsReady = false;
 let updaterService = null;
-const licenseManager = createLicenseManager(app.getPath('userData'));
+let licenseCheckTimer = null;
+let lastNotifiedLicenseKey = '';
+const pendingLicenseEvents = [];
+
+function describeLicenseSecurityEvent(event) {
+  switch (event.eventType) {
+    case 'CLOCK_ROLLBACK_DETECTED':
+    case 'CLOCK_ROLLBACK_ON_ACTIVATE':
+      return `تم رصد إرجاع ساعة النظام إلى (${event.systemTime || 'غير محدد'}) قبل آخر وقت موثوق (${event.lastTrustedTime || 'غير محدد'}).`;
+    case 'TRIAL_EXPIRED':
+      return `انتهت صلاحية الترخيص التجريبي (${event.expiresAt || ''}).`;
+    case 'TRIAL_ACTIVATED':
+      return `تم تفعيل الترخيص التجريبي لمدة ${event.durationDays || ''} يوم حتى (${event.expiresAt || ''}).`;
+    case 'PERMANENT_ACTIVATED':
+      return 'تم تفعيل الترخيص الدائم للبرنامج على هذا الجهاز.';
+    case 'TRIAL_FILE_TAMPERED':
+    case 'TRIAL_EXPIRY_TAMPERED':
+    case 'TRIAL_ANCHOR_MISMATCH':
+    case 'TRIAL_LEDGER_CORRUPTED':
+    case 'ANCHOR_TAMPERED':
+    case 'LICENSE_FILE_CORRUPTED':
+      return `تم رصد عدم تطابق أو تعديل غير مصرح به في بيانات الترخيص المحلية (${event.code || event.eventType}).`;
+    default:
+      return `حدث نظام الترخيص: ${event.eventType}`;
+  }
+}
+
+async function flushLicenseSecurityEvents() {
+  if (!databaseIsReady || pendingLicenseEvents.length === 0) return;
+  const batch = pendingLicenseEvents.splice(0, pendingLicenseEvents.length);
+  for (const event of batch) {
+    try {
+      await db.insertActivityLog({
+        id: `lic-${Date.now()}-${crypto.randomUUID()}`,
+        actorId: 'system-license',
+        actorUsername: 'نظام الحماية والترخيص',
+        actorRole: 'system',
+        actionType: event.eventType === 'TRIAL_ACTIVATED' || event.eventType === 'PERMANENT_ACTIVATED' ? 'create' : 'update',
+        sectionKey: 'settings',
+        sectionLabel: 'إعدادات النظام',
+        entityType: 'license',
+        entityId: event.licenseId || 'license',
+        entityName: 'ترخيص البرنامج',
+        description: describeLicenseSecurityEvent(event),
+        timestamp: event.timestamp || new Date().toISOString(),
+        metadata: {
+          code: event.code,
+          licenseId: event.licenseId,
+          expiresAt: event.expiresAt,
+          durationDays: event.durationDays,
+          systemTime: event.systemTime,
+          lastTrustedTime: event.lastTrustedTime,
+        },
+      });
+    } catch {
+      // Do not fail application startup or licensing if log insert fails
+    }
+  }
+}
+
+const licenseManager = createLicenseManager(app.getPath('userData'), {
+  onSecurityEvent: (event) => {
+    pendingLicenseEvents.push(event);
+    if (pendingLicenseEvents.length > 50) pendingLicenseEvents.shift();
+    void flushLicenseSecurityEvents();
+  },
+});
+
+function stopLanTeacherServerIfRunning() {
+  if (!lanTeacherServer) return;
+  const serverToClose = lanTeacherServer;
+  lanTeacherServer = null;
+  void serverToClose.close().catch((error) => console.warn('Teacher LAN server shutdown warning:', error));
+}
 
 function startLanTeacherServer() {
   if (!databaseIsReady || lanTeacherServer || !licenseManager.getStatus().activated) return;
@@ -25,6 +98,7 @@ function startLanTeacherServer() {
     lanTeacherServer = createLanTeacherServer({
       db,
       appPath: app.getAppPath(),
+      isLicenseValid: () => licenseManager.getStatus().activated,
       onGradeSaved: (change) => {
         if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) {
           mainWindow.webContents.send('teacher:grades-updated', change);
@@ -162,13 +236,34 @@ app.whenReady().then(async () => {
     databaseIsReady = databaseReady.success;
   }
 
+  await flushLicenseSecurityEvents();
   startLanTeacherServer();
+
+  licenseCheckTimer = setInterval(() => {
+    const currentStatus = licenseManager.getStatus();
+    if (!currentStatus.activated) {
+      stopLanTeacherServerIfRunning();
+    }
+    const statusKey = `${currentStatus.activated}:${currentStatus.expired}:${currentStatus.clockTampered}:${currentStatus.errorCode || ''}`;
+    if (statusKey !== lastNotifiedLicenseKey) {
+      lastNotifiedLicenseKey = statusKey;
+      if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) {
+        mainWindow.webContents.send('license:status-changed', currentStatus);
+      }
+    }
+    void flushLicenseSecurityEvents();
+  }, 60 * 1000);
+  if (typeof licenseCheckTimer.unref === 'function') licenseCheckTimer.unref();
 
   const { registerIpcHandlers } = require('./ipc-handlers.cjs');
   registerIpcHandlers(ipcMain, { 
     app, mainWindow, db, smtpService, resetService, 
     sessionManager, validateSender, requireAuth, 
-    requireAdminRole, handleInitDb, lanTeacherServer, getLanTeacherServer: () => lanTeacherServer, licenseManager, onLicenseActivated: startLanTeacherServer,
+    requireAdminRole, handleInitDb, lanTeacherServer, getLanTeacherServer: () => lanTeacherServer, licenseManager,
+    onLicenseActivated: () => {
+      startLanTeacherServer();
+      void flushLicenseSecurityEvents();
+    },
     updaterService,
   });
 
@@ -176,6 +271,7 @@ app.whenReady().then(async () => {
   // Print & PDF Export Services
   ipcMain.handle('print:getPrinters', async (event) => {
     requireAuth(event);
+    licenseManager.assertActivated();
     if (!mainWindow || !mainWindow.webContents) return [];
     try {
       const printers = await mainWindow.webContents.getPrintersAsync();
@@ -284,6 +380,7 @@ app.whenReady().then(async () => {
 
   ipcMain.handle('print:printDocument', async (event, options = {}) => {
     requireAuth(event);
+    licenseManager.assertActivated();
     if (!mainWindow || !mainWindow.webContents) {
       return { success: false, error: 'النافذة الرئيسية غير متاحة' };
     }
@@ -337,6 +434,7 @@ app.whenReady().then(async () => {
 
   ipcMain.handle('print:savePdf', async (event, options = {}) => {
     requireAuth(event);
+    licenseManager.assertActivated();
     if (!mainWindow || !mainWindow.webContents) {
       return { success: false, error: 'النافذة الرئيسية غير متاحة' };
     }
@@ -394,6 +492,11 @@ app.whenReady().then(async () => {
 
   app.on('before-quit', () => {
     isQuitting = true;
+    if (licenseCheckTimer) {
+      clearInterval(licenseCheckTimer);
+      licenseCheckTimer = null;
+    }
+    licenseManager.recordHeartbeat();
     if (lanTeacherServer) {
       void lanTeacherServer.close().catch((error) => console.warn('Teacher LAN server shutdown warning:', error));
       lanTeacherServer = null;

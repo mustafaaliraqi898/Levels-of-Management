@@ -7,6 +7,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
   license: {
     getStatus: () => ipcRenderer.invoke('license:getStatus'),
     activate: (serial) => ipcRenderer.invoke('license:activate', serial),
+    onStatusChanged: (callback) => {
+      const listener = (_event, status) => callback(status);
+      ipcRenderer.on('license:status-changed', listener);
+      return () => ipcRenderer.removeListener('license:status-changed', listener);
+    },
   },
   auth: {
     login: (username, password) => ipcRenderer.invoke('auth:login', username, password),
