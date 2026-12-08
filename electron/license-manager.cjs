@@ -11,6 +11,7 @@ const REGISTRY_KEY_PATH = 'HKCU:\\Software\\SchoolGrades\\Licensing';
 const REGISTRY_VALUE_NAME = 'TrialLedger';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_TRIAL_DAYS = 3650;
+const PINNED_PUBLIC_KEY = "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEqPAvdZcaqbElvlQjp2WIFCYggUKG\nEPthRHCaeNkoDXGAy1rVXstIcB6Ciw4Fa+aPMRD6wiLFtV8yTtOxYoz8pw==\n-----END PUBLIC KEY-----";
 const CLOCK_ROLLBACK_TOLERANCE_MS = 5 * 60 * 1000; // 5 minutes for harmless NTP drift
 
 function normalizeDeviceCode(value) {
@@ -146,6 +147,17 @@ function readDeviceIdentity(options = {}) {
   };
 }
 
+function resolvePowerShellExecutable() {
+  const systemRoot = process.env.SystemRoot || process.env.WINDIR || 'C:\\Windows';
+  const executable = path.join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  if (!fs.existsSync(executable)) {
+    const error = new Error('تعذر العثور على PowerShell في مجلد Windows الموثوق.');
+    error.code = 'POWERSHELL_NOT_FOUND';
+    throw error;
+  }
+  return executable;
+}
+
 function readTpmIdentity(options = {}) {
   const platform = options.platform || process.platform;
   if (platform !== 'win32') {
@@ -164,7 +176,7 @@ function readTpmIdentity(options = {}) {
 
   let output;
   try {
-    output = execFileSync('powershell.exe', [
+    output = execFileSync(resolvePowerShellExecutable(), [
       '-NoProfile',
       '-NonInteractive',
       '-ExecutionPolicy', 'Bypass',
@@ -196,9 +208,10 @@ function getDeviceCode(options = {}) {
 }
 
 function resolvePublicKeyPath(options = {}) {
-  const envPath = options.envPublicKeyPath !== undefined
-    ? options.envPublicKeyPath
-    : process.env.LEVELS_LICENSE_PUBLIC_KEY_PATH;
+  const allowEnvPath = options.allowPublicKeyOverride !== false && options.ignoreEnvPublicKeyPath !== true;
+  const envPath = allowEnvPath
+    ? (options.envPublicKeyPath !== undefined ? options.envPublicKeyPath : process.env.LEVELS_LICENSE_PUBLIC_KEY_PATH)
+    : null;
   if (envPath) {
     return path.resolve(envPath);
   }
@@ -222,6 +235,8 @@ function resolvePublicKeyPath(options = {}) {
 }
 
 function getPublicKey(publicKeyOverride, options = {}) {
+  const allowOverride = options.allowPublicKeyOverride !== false;
+  if (!allowOverride) return PINNED_PUBLIC_KEY;
   if (publicKeyOverride) return publicKeyOverride;
   if (!options.ignoreEnvPublicKey && process.env.LEVELS_LICENSE_PUBLIC_KEY) {
     return process.env.LEVELS_LICENSE_PUBLIC_KEY.replace(/\\n/g, '\n');
@@ -453,7 +468,7 @@ function createWindowsRegistryStore(normalizedDeviceCode) {
         `[System.Text.Encoding]::UTF8.GetString($plainBytes)`
       ].join('; ');
 
-      const out = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script], {
+      const out = execFileSync(resolvePowerShellExecutable(), ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script], {
         encoding: 'utf8',
         windowsHide: true,
         stdio: ['ignore', 'pipe', 'pipe'],
@@ -478,7 +493,7 @@ function createWindowsRegistryStore(normalizedDeviceCode) {
         `Set-ItemProperty -Path $regPath -Name '${REGISTRY_VALUE_NAME}' -Value $cipherBase64 -Type String`
       ].join('; ');
 
-      execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script], {
+      execFileSync(resolvePowerShellExecutable(), ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script], {
         encoding: 'utf8',
         windowsHide: true,
         stdio: ['ignore', 'pipe', 'pipe'],
@@ -775,6 +790,8 @@ function createLicenseManager(userDataPath, options = {}) {
 
       const payload = parseLicenseCode(saved.licenseCode, {
         publicKey: options.publicKey,
+        allowPublicKeyOverride: options.allowPublicKeyOverride,
+        ignoreEnvPublicKeyPath: options.ignoreEnvPublicKeyPath,
         resourcesPath: options.resourcesPath,
         execPath: options.execPath,
         envPublicKeyPath: options.envPublicKeyPath,
@@ -1013,6 +1030,8 @@ function createLicenseManager(userDataPath, options = {}) {
 
     const payload = parseLicenseCode(trimmedCode, {
       publicKey: options.publicKey,
+      allowPublicKeyOverride: options.allowPublicKeyOverride,
+      ignoreEnvPublicKeyPath: options.ignoreEnvPublicKeyPath,
       resourcesPath: options.resourcesPath,
       execPath: options.execPath,
       envPublicKeyPath: options.envPublicKeyPath,
