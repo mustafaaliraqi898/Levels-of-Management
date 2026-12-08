@@ -48,6 +48,47 @@ async function run() {
   const publicKeyPem = publicKey.export({ type: 'spki', format: 'pem' });
   const { privateKey: otherPrivateKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
 
+  // Production mode must ignore injected keys and environment-based key replacement.
+  {
+    const previousPublicKey = process.env.LEVELS_LICENSE_PUBLIC_KEY;
+    const previousPublicKeyPath = process.env.LEVELS_LICENSE_PUBLIC_KEY_PATH;
+    try {
+      process.env.LEVELS_LICENSE_PUBLIC_KEY = publicKeyPem;
+      process.env.LEVELS_LICENSE_PUBLIC_KEY_PATH = path.join(os.tmpdir(), 'attacker-public-key.pem');
+      const pinned = getPublicKey(publicKeyPem, {
+        allowPublicKeyOverride: false,
+        resourcesPath: testRoot,
+        execPath: path.join(testRoot, 'SchoolGrades.exe'),
+      });
+      assert.notEqual(
+        crypto.createPublicKey(pinned).export({ type: 'spki', format: 'der' }).toString('hex'),
+        publicKey.export({ type: 'spki', format: 'der' }).toString('hex')
+      );
+      const attackerPayload = {
+        version: 1,
+        licenseId: crypto.randomUUID(),
+        deviceCode: normalizedDevice,
+        edition: 'perpetual',
+        issuedAt: '2026-01-01T00:00:00.000Z',
+      };
+      const attackerSerial = signPayload(attackerPayload, privateKey).serial;
+      assert.throws(
+        () => parseLicenseCode(attackerSerial, {
+          publicKey: publicKeyPem,
+          allowPublicKeyOverride: false,
+          deviceCode,
+        }),
+        /السيريال غير معتمد/
+      );
+    } finally {
+      if (previousPublicKey === undefined) delete process.env.LEVELS_LICENSE_PUBLIC_KEY;
+      else process.env.LEVELS_LICENSE_PUBLIC_KEY = previousPublicKey;
+      if (previousPublicKeyPath === undefined) delete process.env.LEVELS_LICENSE_PUBLIC_KEY_PATH;
+      else process.env.LEVELS_LICENSE_PUBLIC_KEY_PATH = previousPublicKeyPath;
+    }
+    console.log('  ✅ Production key pin rejects injected keys and environment overrides');
+  }
+
   // ---------------------------------------------------------------------------
   // Test 1: Old permanent serial format & legacy saved file compatibility
   // ---------------------------------------------------------------------------
