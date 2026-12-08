@@ -455,6 +455,11 @@ function createWindowsRegistryStore(normalizedDeviceCode) {
     .createHash('sha256')
     .update('SchoolGrades|DPAPI|v1|' + normalizedDeviceCode, 'utf8')
     .digest('base64');
+  // Keep the key entropy stable across legacy TPM -> SMBIOS device-code migration.
+  const integrityEntropyBase64 = crypto
+    .createHash('sha256')
+    .update('SchoolGrades|IntegrityKey|DPAPI|v2', 'utf8')
+    .digest('base64');
 
   return {
     read() {
@@ -512,7 +517,7 @@ function createWindowsRegistryStore(normalizedDeviceCode) {
         "Add-Type -AssemblyName System.Security",
         `$regPath = '${REGISTRY_KEY_PATH}'`,
         "if (-not (Test-Path $regPath)) { New-Item -Path $regPath -Force | Out-Null }",
-        `$entropy = [Convert]::FromBase64String('${entropyBase64}')`,
+        `$entropy = [Convert]::FromBase64String('${integrityEntropyBase64}')`,
         `$prop = Get-ItemProperty -Path $regPath -Name '${keyName}' -ErrorAction SilentlyContinue`,
         "if ($prop -and $prop.IntegrityKeyV2) {",
         "  $cipher = [Convert]::FromBase64String([string]$prop.IntegrityKeyV2)",
@@ -526,7 +531,7 @@ function createWindowsRegistryStore(normalizedDeviceCode) {
         `Set-ItemProperty -Path $regPath -Name '${keyName}' -Value ([Convert]::ToBase64String($cipher)) -Type String`,
         "  [Convert]::ToBase64String($plain)",
         "}"
-      ].join('; ');
+      ].join('\n');
       const out = execFileSync(resolvePowerShellExecutable(), ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script], {
         encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], timeout: 8000,
       }).trim();
