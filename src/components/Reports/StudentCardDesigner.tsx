@@ -3025,39 +3025,83 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
                                     </div>
                                   </div>
 
-                                  <div className="flex items-center justify-between col-span-2 pt-1">
-                                    <label className="flex items-center gap-1.5 cursor-pointer text-[11px] text-[#475569] dark:text-[#CBD5E1]">
-                                      <input
-                                        type="checkbox"
-                                        checked={col.isVerticalHeader === true}
-                                        onChange={(e) => {
-                                          const checked = e.target.checked;
-                                          const nextCols = [...tableMetrics.columns];
-                                          nextCols[index] = { ...col, isVerticalHeader: checked };
-                                          updateTableConfig((prev) => ({ ...prev, columns: nextCols }));
-                                        }}
-                                        className="w-3.5 h-3.5 accent-[#3156C9]"
-                                      />
-                                      <span>عنوان عمودي (مائل)</span>
-                                    </label>
+                                  <div className="flex flex-col gap-2 col-span-2 pt-1 border-t border-[#DCE3ED]/60 dark:border-[#2D3B4D]/60">
+                                    <div className="flex items-center justify-between">
+                                      <label className="flex items-center gap-1.5 cursor-pointer text-[11px] text-[#475569] dark:text-[#CBD5E1]">
+                                        <input
+                                          type="checkbox"
+                                          checked={col.isVerticalHeader === true}
+                                          onChange={(e) => {
+                                            const checked = e.target.checked;
+                                            const nextCols = [...tableMetrics.columns];
+                                            nextCols[index] = {
+                                              ...col,
+                                              isVerticalHeader: checked,
+                                              verticalHeaderDirection: checked
+                                                ? (col.verticalHeaderDirection || config.tableConfig?.verticalHeaderDirection || 'normal')
+                                                : undefined,
+                                            };
+                                            updateTableConfig((prev) => ({ ...prev, columns: nextCols }));
+                                          }}
+                                          className="w-3.5 h-3.5 accent-[#3156C9]"
+                                        />
+                                        <span>عنوان عمودي (مائل)</span>
+                                      </label>
 
-                                    <div className="flex items-center gap-1">
-                                      <span className="text-[10px] text-[#64748B]">المحاذاة:</span>
-                                      <select
-                                        value={col.align || 'center'}
-                                        onChange={(e) => {
-                                          const alg = e.target.value as 'right' | 'center' | 'left';
-                                          const nextCols = [...tableMetrics.columns];
-                                          nextCols[index] = { ...col, align: alg };
-                                          updateTableConfig((prev) => ({ ...prev, columns: nextCols }));
-                                        }}
-                                        className="h-6 px-1 text-[10px] font-bold bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded"
-                                      >
-                                        <option value="right">يمين</option>
-                                        <option value="center">وسط</option>
-                                        <option value="left">يسار</option>
-                                      </select>
+                                      <div className="flex items-center gap-1">
+                                        <span className="text-[10px] text-[#64748B]">المحاذاة:</span>
+                                        <select
+                                          value={col.align || 'center'}
+                                          onChange={(e) => {
+                                            const alg = e.target.value as 'right' | 'center' | 'left';
+                                            const nextCols = [...tableMetrics.columns];
+                                            nextCols[index] = { ...col, align: alg };
+                                            updateTableConfig((prev) => ({ ...prev, columns: nextCols }));
+                                          }}
+                                          className="h-6 px-1 text-[10px] font-bold bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded"
+                                        >
+                                          <option value="right">يمين</option>
+                                          <option value="center">وسط</option>
+                                          <option value="left">يسار</option>
+                                        </select>
+                                      </div>
                                     </div>
+
+                                    {col.isVerticalHeader && (
+                                      <div className="flex items-center gap-2 p-2 bg-[#F1F5F9] dark:bg-[#16202C] rounded-lg border border-[#DCE3ED] dark:border-[#2D3B4D]">
+                                        <span className="text-[10px] font-bold text-[#64748B]">اتجاه الميل:</span>
+                                        <div className="flex items-center gap-3">
+                                          <label className="flex items-center gap-1 cursor-pointer text-[10px] font-bold text-[#334155] dark:text-[#CBD5E1]">
+                                            <input
+                                              type="radio"
+                                              name={`student-col-dir-${col.id}`}
+                                              checked={(col.verticalHeaderDirection || config.tableConfig?.verticalHeaderDirection || 'normal') === 'normal'}
+                                              onChange={() => {
+                                                const nextCols = [...tableMetrics.columns];
+                                                nextCols[index] = { ...col, verticalHeaderDirection: 'normal' };
+                                                updateTableConfig((prev) => ({ ...prev, columns: nextCols }));
+                                              }}
+                                              className="accent-[#3156C9]"
+                                            />
+                                            <span>الاتجاه الأول (افتراضي)</span>
+                                          </label>
+                                          <label className="flex items-center gap-1 cursor-pointer text-[10px] font-bold text-[#334155] dark:text-[#CBD5E1]">
+                                            <input
+                                              type="radio"
+                                              name={`student-col-dir-${col.id}`}
+                                              checked={(col.verticalHeaderDirection || config.tableConfig?.verticalHeaderDirection || 'normal') === 'opposite'}
+                                              onChange={() => {
+                                                const nextCols = [...tableMetrics.columns];
+                                                nextCols[index] = { ...col, verticalHeaderDirection: 'opposite' };
+                                                updateTableConfig((prev) => ({ ...prev, columns: nextCols }));
+                                              }}
+                                              className="accent-[#3156C9]"
+                                            />
+                                            <span>الاتجاه الثاني (المعاكس)</span>
+                                          </label>
+                                        </div>
+                                      </div>
+                                    )}
                                   </div>
                                 </div>
                               </div>
@@ -3255,6 +3299,46 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
                               }}
                               className="w-full accent-[#3156C9] cursor-pointer h-1.5"
                             />
+                          </div>
+                        </div>
+
+                        <div className="pt-2 border-t border-[#DCE3ED]/70 dark:border-[#2D3B4D]/70 flex flex-col gap-1.5">
+                          <span className="text-[11px] font-bold text-[#334155] dark:text-[#CBD5E1]">
+                            الاتجاه الافتراضي لعناوين الأعمدة المائلة
+                          </span>
+                          <div className="flex items-center gap-4 text-[11px]">
+                            <label className="flex items-center gap-1.5 cursor-pointer text-[#334155] dark:text-[#CBD5E1]">
+                              <input
+                                type="radio"
+                                name="student-table-vertical-direction"
+                                value="normal"
+                                checked={(config.tableConfig?.verticalHeaderDirection || 'normal') === 'normal'}
+                                onChange={() =>
+                                  updateTableConfig((prev) => ({
+                                    ...prev,
+                                    verticalHeaderDirection: 'normal',
+                                  }))
+                                }
+                                className="accent-[#3156C9]"
+                              />
+                              <span>الاتجاه الأول (افتراضي)</span>
+                            </label>
+                            <label className="flex items-center gap-1.5 cursor-pointer text-[#334155] dark:text-[#CBD5E1]">
+                              <input
+                                type="radio"
+                                name="student-table-vertical-direction"
+                                value="opposite"
+                                checked={config.tableConfig?.verticalHeaderDirection === 'opposite'}
+                                onChange={() =>
+                                  updateTableConfig((prev) => ({
+                                    ...prev,
+                                    verticalHeaderDirection: 'opposite',
+                                  }))
+                                }
+                                className="accent-[#3156C9]"
+                              />
+                              <span>الاتجاه الثاني (المعاكس)</span>
+                            </label>
                           </div>
                         </div>
                       </div>

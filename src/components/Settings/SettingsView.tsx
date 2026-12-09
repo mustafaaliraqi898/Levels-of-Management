@@ -35,6 +35,9 @@ import { AnimatePresence, motion } from 'motion/react';
 import { MotionButton, MotionModal } from '../../motion/primitives';
 import { EASE_OUT_EXPO, staggerContainerVariants, staggerItemVariants } from '../../motion/tokens';
 import { formatDisplayNumber, normalizeNumeralStyle, NumeralStyle } from '../../utils/numberFormat';
+import { mergeSettingsPreservingUnsavedEdits } from '../../utils/settingsMerge';
+
+export { mergeSettingsPreservingUnsavedEdits };
 
 interface SettingsViewProps {
   settings: AppSettings;
@@ -61,13 +64,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     ...settings,
     numeralStyle: normalizeNumeralStyle(settings.numeralStyle),
   }));
+  const prevSettingsRef = useRef<AppSettings>(settings);
   const [savedSuccess, setSavedSuccess] = useState(false);
 
   useEffect(() => {
-    setFormData({
-      ...settings,
-      numeralStyle: normalizeNumeralStyle(settings.numeralStyle),
-    });
+    const prevSettings = prevSettingsRef.current;
+    prevSettingsRef.current = settings;
+    setFormData((current) =>
+      mergeSettingsPreservingUnsavedEdits(current, prevSettings, settings)
+    );
   }, [settings]);
 
   const loadLicenseStatus = async () => {
@@ -140,7 +145,21 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    db.updateSettings(formData);
+    if (activeSection === 'school') {
+      db.updateSettings({
+        schoolName: formData.schoolName,
+        city: formData.city,
+        directorName: formData.directorName,
+      });
+    } else if (activeSection === 'grades') {
+      db.updateSettings({
+        roundingRule: formData.roundingRule,
+        numeralStyle: normalizeNumeralStyle(formData.numeralStyle),
+        confirmPreviousTermEdits: formData.confirmPreviousTermEdits,
+      });
+    } else {
+      db.updateSettings(formData);
+    }
     setSavedSuccess(true);
     setTimeout(() => setSavedSuccess(false), 2500);
   };
@@ -155,12 +174,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
     try {
       const result = await processLogoFile(file);
-      const updatedSettings: AppSettings = {
-        ...formData,
+      setFormData((prev) => ({
+        ...prev,
         schoolLogo: result.dataUrl,
-      };
-      setFormData(updatedSettings);
-      // Persist permanently immediately to system settings
+      }));
+      // Persist permanently immediately to system settings without touching other fields
       db.updateSettings({ schoolLogo: result.dataUrl });
       setLogoSuccess(
         `تم حفظ شعار المدرسة بنجاح بصيغة ${result.format} وبحجم محسن (${result.sizeKb} ك.ب).`
@@ -183,12 +201,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   const handleRemoveLogo = () => {
     setLogoError(null);
-    const updatedSettings: AppSettings = {
-      ...formData,
+    setFormData((prev) => ({
+      ...prev,
       schoolLogo: undefined,
-    };
-    setFormData(updatedSettings);
-    // Persist permanently immediately
+    }));
+    // Persist permanently immediately without touching other fields
     db.updateSettings({ schoolLogo: undefined });
     setLogoSuccess('تم حذف شعار المدرسة من النظام بنجاح.');
     setTimeout(() => setLogoSuccess(null), 3000);
@@ -204,12 +221,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
     try {
       const result = await processLogoFile(file);
-      const updatedSettings: AppSettings = {
-        ...formData,
+      setFormData((prev) => ({
+        ...prev,
         kuficLogo: result.dataUrl,
-      };
-      setFormData(updatedSettings);
-      // Persist permanently immediately to system settings
+      }));
+      // Persist permanently immediately to system settings without touching other fields
       db.updateSettings({ kuficLogo: result.dataUrl });
       setKuficSuccess(
         `تم حفظ شعار المدرسة بالخط الكوفي بنجاح بصيغة ${result.format} وبحجم محسن (${result.sizeKb} ك.ب).`
@@ -232,12 +248,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   const handleRemoveKuficLogo = () => {
     setKuficError(null);
-    const updatedSettings: AppSettings = {
-      ...formData,
+    setFormData((prev) => ({
+      ...prev,
       kuficLogo: undefined,
-    };
-    setFormData(updatedSettings);
-    // Persist permanently immediately
+    }));
+    // Persist permanently immediately without touching other fields
     db.updateSettings({ kuficLogo: undefined });
     setKuficSuccess('تم حذف الشعار الكوفي من النظام بنجاح.');
     setTimeout(() => setKuficSuccess(null), 3000);
@@ -328,7 +343,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <input
                 type="text"
                 value={formData.schoolName}
-                onChange={(e) => setFormData({ ...formData, schoolName: e.target.value })}
+                onChange={(e) => setFormData((prev) => ({ ...prev, schoolName: e.target.value }))}
                 className="w-full h-10 px-3 text-sm bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl text-[#1E293B] dark:text-[#E2E8F0] focus:border-[#2785F5] focus:outline-hidden font-bold"
                 required
               />
@@ -339,7 +354,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <input
                 type="text"
                 value={formData.city}
-                onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                onChange={(e) => setFormData((prev) => ({ ...prev, city: e.target.value }))}
                 className="w-full h-10 px-3 text-sm bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl text-[#1E293B] dark:text-[#E2E8F0] focus:border-[#2785F5] focus:outline-hidden"
                 required
               />
@@ -350,7 +365,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <input
                 type="text"
                 value={formData.directorName}
-                onChange={(e) => setFormData({ ...formData, directorName: e.target.value })}
+                onChange={(e) => setFormData((prev) => ({ ...prev, directorName: e.target.value }))}
                 className="w-full h-10 px-3 text-sm bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl text-[#1E293B] dark:text-[#E2E8F0] focus:border-[#2785F5] focus:outline-hidden"
                 required
               />

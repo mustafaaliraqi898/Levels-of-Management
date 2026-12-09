@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect, useCallback } from 'react';
+import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react';
 import {
   AcademicYear,
   AdminCardSequenceOrderConfig,
@@ -20,15 +20,18 @@ import { getStudentReportFinalStatus } from '../../utils/exemptionUtils';
 import { getPaperDimensionsMm, PAPER_SIZE_SPECS } from '../../services/printService';
 import { formatDisplayNumber, formatNumeralString } from '../../utils/numberFormat';
 import {
+  CheckCircle2,
   ChevronDown,
   ClipboardCheck,
   Eye,
   IdCard,
   ListOrdered,
   PenTool,
+  Plus,
   Printer,
   RotateCcw,
   Users,
+  X,
 } from 'lucide-react';
 import { PrintPreviewModal } from '../Common/PrintPreviewModal';
 import { InlineScaledPaperPreview } from '../Common/InlineScaledPaperPreview';
@@ -41,6 +44,7 @@ import {
   BatchGradePeriodScope,
   ExportAllStudentCardsModal,
 } from '../Reports/ExportAllStudentCardsModal';
+import { AddClassModal } from '../Management/AddClassModal';
 import { AdminCardDesigner } from './AdminCardDesigner';
 import { AdminSequenceOrderSettings } from './AdminSequenceOrderSettings';
 
@@ -159,14 +163,36 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
 }) => {
   const currentYear = academicYears.find((y) => y.isCurrent) || academicYears[0];
   const [selectedYearId, setSelectedYearId] = useState<string>(currentYear?.id || '');
+  const effectiveYearId = selectedYearId || currentYear?.id || '';
+
+  const [isAddClassModalOpen, setIsAddClassModalOpen] = useState(false);
+  const [classCreatedToast, setClassCreatedToast] = useState<string | null>(null);
+  const pendingCreatedClassIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!classCreatedToast) return;
+    const timer = setTimeout(() => setClassCreatedToast(null), 4000);
+    return () => clearTimeout(timer);
+  }, [classCreatedToast]);
 
   const availableClasses = useMemo(() => {
-    return filterClassesByAcademicYear(classes, selectedYearId, currentYear?.id);
-  }, [classes, selectedYearId, currentYear?.id]);
+    return filterClassesByAcademicYear(classes, effectiveYearId, currentYear?.id);
+  }, [classes, effectiveYearId, currentYear?.id]);
 
   const [selectedClassId, setSelectedClassId] = useState<string>(availableClasses[0]?.id || '');
 
   useEffect(() => {
+    const pendingId = pendingCreatedClassIdRef.current;
+    if (pendingId) {
+      if (availableClasses.some((c) => c.id === pendingId)) {
+        pendingCreatedClassIdRef.current = null;
+        if (selectedClassId !== pendingId) {
+          setSelectedClassId(pendingId);
+        }
+      }
+      return;
+    }
+
     if (availableClasses.length > 0) {
       if (!availableClasses.some((c) => c.id === selectedClassId)) {
         setSelectedClassId(availableClasses[0].id);
@@ -210,24 +236,28 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
         (s) =>
           s.classId === selectedClassId &&
           s.sectionId === selectedSectionId &&
-          s.academicYearId === selectedYearId
+          s.academicYearId === effectiveYearId
       )
       .sort((a, b) => a.seatNumber - b.seatNumber);
-  }, [students, selectedClassId, selectedSectionId, selectedYearId]);
+  }, [students, selectedClassId, selectedSectionId, effectiveYearId]);
 
   const [selectedStudentId, setSelectedStudentId] = useState<string>(
     sectionStudents[0]?.id || ''
   );
 
   useEffect(() => {
-    if (sectionStudents.length > 0 && !sectionStudents.some((s) => s.id === selectedStudentId)) {
-      setSelectedStudentId(sectionStudents[0].id);
+    if (sectionStudents.length > 0) {
+      if (!sectionStudents.some((s) => s.id === selectedStudentId)) {
+        setSelectedStudentId(sectionStudents[0].id);
+      }
+    } else if (selectedStudentId !== '') {
+      setSelectedStudentId('');
     }
   }, [sectionStudents, selectedStudentId]);
 
   const activeClass = classes.find((c) => c.id === selectedClassId);
   const activeSection = sections.find((s) => s.id === selectedSectionId);
-  const activeYear = academicYears.find((y) => y.id === selectedYearId);
+  const activeYear = academicYears.find((y) => y.id === effectiveYearId);
   const targetStudent = sectionStudents.find((s) => s.id === selectedStudentId);
 
   const [adminSequenceOrderConfig, setAdminSequenceOrderConfig] =
@@ -653,14 +683,14 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
         </div>
 
         {/* Filters */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 pt-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.65fr)_minmax(0,0.9fr)_minmax(0,1.2fr)_minmax(0,0.95fr)] gap-3 pt-2">
           <div>
             <label className="block text-[11px] font-bold text-[#64748B] dark:text-[#A8B5C7] mb-1">
               العام الدراسي
             </label>
             <div className="relative">
               <select
-                value={selectedYearId}
+                value={effectiveYearId}
                 onChange={(e) => setSelectedYearId(e.target.value)}
                 className="w-full h-9 px-3 text-xs bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[10px] text-[#1E293B] dark:text-[#E2E8F0] font-bold focus:outline-hidden focus:border-[#2785F5] appearance-none cursor-pointer"
               >
@@ -678,23 +708,34 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
             <label className="block text-[11px] font-bold text-[#64748B] dark:text-[#A8B5C7] mb-1">
               الصف
             </label>
-            <div className="relative">
-              <select
-                value={selectedClassId}
-                onChange={(e) => setSelectedClassId(e.target.value)}
-                className="w-full h-9 px-3 text-xs bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[10px] text-[#1E293B] dark:text-[#E2E8F0] font-bold focus:outline-hidden focus:border-[#2785F5] appearance-none cursor-pointer"
+            <div className="flex items-center gap-1.5">
+              <div className="relative flex-1 min-w-0">
+                <select
+                  value={selectedClassId}
+                  onChange={(e) => setSelectedClassId(e.target.value)}
+                  className="w-full h-9 px-3 text-xs bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[10px] text-[#1E293B] dark:text-[#E2E8F0] font-bold focus:outline-hidden focus:border-[#2785F5] appearance-none cursor-pointer"
+                >
+                  {availableClasses.length === 0 ? (
+                    <option value="">(لا توجد صفوف مسجلة لهذا العام)</option>
+                  ) : (
+                    availableClasses.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))
+                  )}
+                </select>
+                <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#8493A8] absolute left-2.5 top-2.5 pointer-events-none" />
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsAddClassModalOpen(true)}
+                className="h-9 px-2.5 shrink-0 rounded-[10px] bg-[#3156C9]/10 hover:bg-[#3156C9]/18 dark:bg-[#2785F5]/15 dark:hover:bg-[#2785F5]/25 text-[#3156C9] dark:text-[#60A5FA] border border-[#3156C9]/25 dark:border-[#2785F5]/30 font-bold text-[11px] flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+                title="إضافة صف دراسي جديد وربطه بالعام الدراسي المحدد"
               >
-                {availableClasses.length === 0 ? (
-                  <option value="">(لا توجد صفوف مسجلة لهذا العام)</option>
-                ) : (
-                  availableClasses.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))
-                )}
-              </select>
-              <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#8493A8] absolute left-2.5 top-2.5 pointer-events-none" />
+                <Plus className="w-3.5 h-3.5 shrink-0" />
+                <span>إضافة صف جديد</span>
+              </button>
             </div>
           </div>
 
@@ -732,15 +773,22 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
             <div className="relative">
               <select
                 value={selectedStudentId}
+                disabled={sectionStudents.length === 0}
                 onChange={(e) => setSelectedStudentId(e.target.value)}
-                className="w-full h-9 px-3 text-xs bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[10px] text-[#1E293B] dark:text-[#E2E8F0] font-bold focus:outline-hidden focus:border-[#2785F5] appearance-none cursor-pointer"
+                className={`w-full h-9 px-3 text-xs bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[10px] text-[#1E293B] dark:text-[#E2E8F0] font-bold focus:outline-hidden focus:border-[#2785F5] appearance-none cursor-pointer ${
+                  sectionStudents.length === 0 ? 'opacity-60 cursor-not-allowed' : ''
+                }`}
               >
-                {sectionStudents.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    #{formatDisplayNumber(adminStudentSequenceMap[s.id] ?? s.seatNumber, settings.numeralStyle)} - {s.name}
-                    {s.status === 'affiliated' ? ' (انتساب)' : ''}
-                  </option>
-                ))}
+                {sectionStudents.length === 0 ? (
+                  <option value="">(لا يوجد طلاب في هذه الشعبة)</option>
+                ) : (
+                  sectionStudents.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      #{formatDisplayNumber(adminStudentSequenceMap[s.id] ?? s.seatNumber, settings.numeralStyle)} - {s.name}
+                      {s.status === 'affiliated' ? ' (انتساب)' : ''}
+                    </option>
+                  ))
+                )}
               </select>
               <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#8493A8] absolute left-2.5 top-2.5 pointer-events-none" />
             </div>
@@ -938,7 +986,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
         customPaddingMm={activeCardDesignMargins}
         suggestedFileName={`بطاقة_درجات_الإدارة_${targetStudent?.name || 'طالب'}_${activeClass?.name || ''}`}
       >
-        <div className="bg-white text-slate-950 font-sans w-full flex-1 flex flex-col" dir="rtl">
+        <div className="bg-white text-slate-950 font-sans w-full flex-1 min-h-0 flex flex-col" dir="rtl">
           {renderAdminCardDocument()}
         </div>
       </PrintPreviewModal>
@@ -1033,6 +1081,39 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
           ))}
         </div>
       </PrintPreviewModal>
+
+      <AddClassModal
+        isOpen={isAddClassModalOpen}
+        onClose={() => setIsAddClassModalOpen(false)}
+        academicYearId={effectiveYearId}
+        academicYearName={activeYear?.name}
+        existingClassesCountForYear={availableClasses.length}
+        onCreated={({ schoolClass, sections: createdSections, message }) => {
+          pendingCreatedClassIdRef.current = schoolClass.id;
+          setSelectedClassId(schoolClass.id);
+          setSelectedSectionId(createdSections[0]?.id || '');
+          setSelectedStudentId('');
+          setClassCreatedToast(message);
+        }}
+      />
+
+      {classCreatedToast && (
+        <div
+          className="no-print fixed bottom-6 left-6 z-50 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 border text-sm font-bold bg-[#059669] dark:bg-[#10B981] text-white dark:text-[#0B1420] border-[#10B981]/50"
+          dir="rtl"
+        >
+          <CheckCircle2 className="w-5 h-5 shrink-0" />
+          <span>{classCreatedToast}</span>
+          <button
+            type="button"
+            onClick={() => setClassCreatedToast(null)}
+            className="p-1 hover:bg-black/20 rounded cursor-pointer mr-2"
+            aria-label="إغلاق التنبيه"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
     </div>
   );
 };

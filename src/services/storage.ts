@@ -14,6 +14,7 @@ import {
   CertificateTemplateConfig,
   StudentCardElement,
   StudentCardTemplateConfig,
+  TeacherGradeRecordTemplateConfig,
   AdminCardSequenceOrderConfig,
   AcademicYearDecisionSettings,
   DecisionGrantRecord,
@@ -58,6 +59,10 @@ import {
 } from './seedData';
 import { hashPassword, generateSalt } from '../utils/crypto';
 import { filterClassesByAcademicYear } from '../utils/academicYearUtils';
+import {
+  DEFAULT_TEACHER_GRADE_RECORD_TEMPLATE,
+  normalizeTeacherGradeRecordTemplate,
+} from '../utils/teacherGradeRecordUtils';
 
 
 
@@ -157,6 +162,7 @@ export interface DatabaseState {
   certificateTemplate?: CertificateTemplateConfig;
   studentCardTemplate?: StudentCardTemplateConfig;
   adminCardTemplate?: StudentCardTemplateConfig;
+  teacherGradeRecordTemplate?: TeacherGradeRecordTemplateConfig;
   adminCardSequenceOrder?: Record<string, AdminCardSequenceOrderConfig>;
   users?: UserAccount[];
   promotionLogs?: StudentPromotionBatchLog[];
@@ -503,6 +509,15 @@ export class LocalStorageEngine {
           } catch (e) {
             console.warn('Failed parsing admin_card_template from SQLite', e);
           }
+        } else if (row.key === 'teacher_grade_record_template') {
+          try {
+            const parsed = JSON.parse(row.value);
+            if (parsed && typeof parsed === 'object') {
+              this.state.teacherGradeRecordTemplate = normalizeTeacherGradeRecordTemplate(parsed);
+            }
+          } catch (e) {
+            console.warn('Failed parsing teacher_grade_record_template from SQLite', e);
+          }
         } else if (row.key === 'admin_card_sequence_order') {
           try {
             const parsed = JSON.parse(row.value);
@@ -671,6 +686,9 @@ export class LocalStorageEngine {
       }
       if (state.adminCardTemplate) {
         await db.saveSettings('admin_card_template', state.adminCardTemplate);
+      }
+      if (state.teacherGradeRecordTemplate) {
+        await db.saveSettings('teacher_grade_record_template', state.teacherGradeRecordTemplate);
       }
       if (state.adminCardSequenceOrder) {
         await db.saveSettings('admin_card_sequence_order', state.adminCardSequenceOrder);
@@ -3792,6 +3810,100 @@ export class LocalStorageEngine {
     });
     await this.notify(true);
     return JSON.parse(JSON.stringify(empty));
+  }
+
+  public getTeacherGradeRecordTemplate(): TeacherGradeRecordTemplateConfig {
+    if (
+      !this.state.teacherGradeRecordTemplate ||
+      !Array.isArray(this.state.teacherGradeRecordTemplate.elements)
+    ) {
+      this.state.teacherGradeRecordTemplate = normalizeTeacherGradeRecordTemplate(
+        DEFAULT_TEACHER_GRADE_RECORD_TEMPLATE
+      );
+    }
+    return normalizeTeacherGradeRecordTemplate(this.state.teacherGradeRecordTemplate);
+  }
+
+  public async saveTeacherGradeRecordTemplate(
+    config: TeacherGradeRecordTemplateConfig
+  ): Promise<{ success: boolean; error?: string }> {
+    const perm = this.checkWritePermission();
+    if (!perm.allowed) {
+      return {
+        success: false,
+        error: perm.error || 'ليس لديك صلاحية لحفظ تصميم سجل درجات المدرسين',
+      };
+    }
+
+    const normalized = normalizeTeacherGradeRecordTemplate(config);
+    const cleanConfig: TeacherGradeRecordTemplateConfig = {
+      ...normalized,
+      lastUpdated: new Date().toISOString(),
+      version: config.version || 1,
+    };
+
+    const prev = this.state.teacherGradeRecordTemplate;
+    const prevActivityLogs = [...(this.state.activityLogs || [])];
+    const stripMeta = (cfg?: TeacherGradeRecordTemplateConfig) =>
+      cfg ? JSON.stringify({ ...cfg, lastUpdated: undefined }) : '';
+    const hasChanged = stripMeta(prev) !== stripMeta(cleanConfig);
+    this.state.teacherGradeRecordTemplate = cleanConfig;
+
+    try {
+      if (hasChanged) {
+        const visibleColsCount = Object.values(
+          cleanConfig.tableConfig?.visibleGradeColumns || {}
+        ).filter(Boolean).length;
+        this.appendActivityLog({
+          actionType: 'update',
+          sectionKey: 'templates',
+          entityType: 'teacher_grade_record_template',
+          entityId: 'teacher_grade_record_template',
+          entityName: 'قالب سجل درجات المدرسين',
+          description: `تحديث تصميم وإعدادات سجل درجات المدرسين (${cleanConfig.elements.length} عنصر، ${visibleColsCount + 2} أعمدة ظاهرة)`,
+          changes: [
+            {
+              field: 'elements',
+              label: 'عدد العناصر',
+              oldValue: prev?.elements?.length ?? 0,
+              newValue: cleanConfig.elements.length,
+            },
+            {
+              field: 'tableHeaderBgColor',
+              label: 'لون ترويسة الجدول',
+              oldValue: prev?.tableHeaderBgColor || '#E1F2F7',
+              newValue: cleanConfig.tableHeaderBgColor || '#E1F2F7',
+            },
+          ],
+        });
+      }
+      await this.notify(true);
+      return { success: true };
+    } catch (err: any) {
+      this.state.teacherGradeRecordTemplate = prev;
+      this.state.activityLogs = prevActivityLogs;
+      return {
+        success: false,
+        error: err?.message || 'فشل حفظ تصميم سجل درجات المدرسين',
+      };
+    }
+  }
+
+  public async resetTeacherGradeRecordTemplate(): Promise<TeacherGradeRecordTemplateConfig> {
+    const perm = this.checkWritePermission();
+    if (!perm.allowed) return this.getTeacherGradeRecordTemplate();
+    const empty = normalizeTeacherGradeRecordTemplate(DEFAULT_TEACHER_GRADE_RECORD_TEMPLATE);
+    this.state.teacherGradeRecordTemplate = empty;
+    this.appendActivityLog({
+      actionType: 'update',
+      sectionKey: 'templates',
+      entityType: 'teacher_grade_record_template',
+      entityId: 'teacher_grade_record_template',
+      entityName: 'قالب سجل درجات المدرسين',
+      description: 'إعادة ضبط تصميم وإعدادات سجل درجات المدرسين إلى الوضع الافتراضي',
+    });
+    await this.notify(true);
+    return normalizeTeacherGradeRecordTemplate(empty);
   }
 
   public getAdminCardSequenceOrder(academicYearId: string): AdminCardSequenceOrderConfig | null {

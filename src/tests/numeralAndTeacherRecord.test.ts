@@ -46,8 +46,17 @@ const { db, LocalStorageEngine, buildGradeKey } = await import('../services/stor
 
 const {
   TEACHER_GRADE_RECORD_COLUMNS,
+  DEFAULT_TEACHER_GRADE_RECORD_TEMPLATE,
   buildTeacherGradeRecordEvaluationMap,
   buildTeacherGradeRecordRow,
+  isLockedTeacherGradeRecordColumn,
+  normalizeTeacherGradeRecordTemplate,
+  setTeacherGradeRecordColumnVisibility,
+  showAllTeacherGradeRecordColumns,
+  resolveTeacherGradeRecordVisibleColumns,
+  resolveTeacherGradeRecordTableMetrics,
+  paginateTeacherGradeRecordRows,
+  detectTeacherGradeRecordOverflow,
 } = await import('../utils/teacherGradeRecordUtils');
 
 import {
@@ -286,6 +295,240 @@ console.log('Test 4: Teacher Grade Record 8-column structure and independent stu
   assert.strictEqual(rows[1].termYearlyScore, 70);
   assert.strictEqual(rows[1].finalScore, 75);
   console.log('✓ Test 4 passed.');
+}
+
+// Test 5: Locked columns cannot be hidden even with malformed config
+console.log('Test 5: Locked columns (index, studentName) always remain visible...');
+{
+  assert.strictEqual(isLockedTeacherGradeRecordColumn('index'), true);
+  assert.strictEqual(isLockedTeacherGradeRecordColumn('studentName'), true);
+  assert.strictEqual(isLockedTeacherGradeRecordColumn('term1'), false);
+
+  const malformed = normalizeTeacherGradeRecordTemplate({
+    ...DEFAULT_TEACHER_GRADE_RECORD_TEMPLATE,
+    tableConfig: {
+      ...DEFAULT_TEACHER_GRADE_RECORD_TEMPLATE.tableConfig!,
+      visibleGradeColumns: {
+        term1: false,
+        midterm: false,
+        term2: false,
+        yearly: false,
+        finalExam: false,
+        final: false,
+      },
+      columns: DEFAULT_TEACHER_GRADE_RECORD_TEMPLATE.tableConfig!.columns.map((c) => ({
+        ...c,
+        visible: false,
+      })),
+    },
+  });
+
+  const visibleCols = resolveTeacherGradeRecordVisibleColumns(malformed);
+  assert.deepStrictEqual(
+    visibleCols.map((c) => c.key),
+    ['index', 'studentName'],
+    'Locked columns must remain visible even when all columns set visible=false'
+  );
+
+  // Also ensure setTeacherGradeRecordColumnVisibility refuses to hide locked columns
+  let lockedAttempt = normalizeTeacherGradeRecordTemplate(DEFAULT_TEACHER_GRADE_RECORD_TEMPLATE);
+  lockedAttempt = setTeacherGradeRecordColumnVisibility(lockedAttempt, 'index', false);
+  lockedAttempt = setTeacherGradeRecordColumnVisibility(lockedAttempt, 'studentName', false);
+  assert.strictEqual(resolveTeacherGradeRecordVisibleColumns(lockedAttempt).length, 8);
+  console.log('✓ Test 5 passed.');
+}
+
+// Test 6: Independent column toggling & proportional width redistribution
+console.log('Test 6: Independent toggling of 6 grade columns & proportional width redistribution...');
+{
+  let cfg = normalizeTeacherGradeRecordTemplate(DEFAULT_TEACHER_GRADE_RECORD_TEMPLATE);
+  cfg = setTeacherGradeRecordColumnVisibility(cfg, 'term1', false);
+  cfg = setTeacherGradeRecordColumnVisibility(cfg, 'midterm', false);
+  cfg = setTeacherGradeRecordColumnVisibility(cfg, 'term2', false);
+
+  const metricsA4 = resolveTeacherGradeRecordTableMetrics(cfg, 'A4', 'landscape');
+  assert.deepStrictEqual(
+    metricsA4.visibleColumns.map((c) => c.key),
+    ['index', 'studentName', 'yearly', 'finalExam', 'final']
+  );
+
+  // Hidden columns must have 0% and 0mm effective width
+  assert.strictEqual(metricsA4.columnWidthsPercent.term1, 0);
+  assert.strictEqual(metricsA4.columnWidthsPercent.midterm, 0);
+  assert.strictEqual(metricsA4.columnWidthsPercent.term2, 0);
+  assert.strictEqual(metricsA4.effectiveColumnWidthsMm.term1, 0);
+
+  // Visible columns percentages must sum to ~100% across paper sizes
+  const sumPctA4 = metricsA4.visibleColumns.reduce(
+    (acc, col) => acc + metricsA4.columnWidthsPercent[col.key],
+    0
+  );
+  assert.ok(Math.abs(sumPctA4 - 100) < 0.05, `A4 visible width pct sum expected ~100, got ${sumPctA4}`);
+
+  const metricsA5 = resolveTeacherGradeRecordTableMetrics(cfg, 'A5', 'portrait');
+  const sumPctA5 = metricsA5.visibleColumns.reduce(
+    (acc, col) => acc + metricsA5.columnWidthsPercent[col.key],
+    0
+  );
+  assert.ok(Math.abs(sumPctA5 - 100) < 0.05, `A5 visible width pct sum expected ~100, got ${sumPctA5}`);
+
+  // Restore all columns
+  const restored = showAllTeacherGradeRecordColumns(cfg);
+  assert.strictEqual(resolveTeacherGradeRecordVisibleColumns(restored).length, 8);
+  console.log('✓ Test 6 passed.');
+}
+
+// Test 7: Clean multi-page pagination without losing students
+console.log('Test 7: Multi-page pagination splits large rosters cleanly...');
+{
+  const manyRows = Array.from({ length: 48 }, (_, i) => ({
+    student: {
+      id: `stu-${i + 1}`,
+      name: `طالب رقم ${i + 1}`,
+      seatNumber: i + 1,
+      academicYearId: 'y2026',
+      classId: 'c-4sci',
+      sectionId: 'sec-a',
+    } as Student,
+    index: i + 1,
+    term1Score: 80,
+    midtermScore: 80,
+    term2Score: 80,
+    termYearlyScore: 80,
+    finalExamScore: 80,
+    finalScore: 80,
+    rawFinalScore: 80,
+    isGeneralExempt: false,
+    isIndividualExempt: false,
+    isDecisionGranted: false,
+  }));
+
+  const cfg = normalizeTeacherGradeRecordTemplate({
+    ...DEFAULT_TEACHER_GRADE_RECORD_TEMPLATE,
+    tableConfig: {
+      ...DEFAULT_TEACHER_GRADE_RECORD_TEMPLATE.tableConfig!,
+      bodyRowHeightMode: 'uniform',
+      uniformRowHeightMm: 8,
+    },
+  });
+
+  const metrics = resolveTeacherGradeRecordTableMetrics(cfg, 'A4', 'portrait');
+  const slices = paginateTeacherGradeRecordRows(manyRows, cfg, metrics);
+  assert.ok(slices.length > 1, 'Expected 48 uniform 8mm rows on A4 portrait to span multiple pages');
+
+  const flattenedIds = slices.flatMap((s) => s.rows.map((r) => r.student.id));
+  assert.strictEqual(flattenedIds.length, 48);
+  assert.strictEqual(flattenedIds[0], 'stu-1');
+  assert.strictEqual(flattenedIds[47], 'stu-48');
+  slices.forEach((slice, idx) => {
+    assert.strictEqual(slice.pageIndex, idx);
+    assert.strictEqual(slice.totalPages, slices.length);
+  });
+  console.log('✓ Test 7 passed.');
+}
+
+// Test 8: Storage isolation between Teacher Grade Record template and Admin Card template
+console.log('Test 8: Template persistence and strict isolation from Admin Card template...');
+{
+  const adminBefore = db.getAdminCardTemplate();
+  let tgrCfg = db.getTeacherGradeRecordTemplate();
+  tgrCfg = setTeacherGradeRecordColumnVisibility(tgrCfg, 'term1', false);
+  tgrCfg = {
+    ...tgrCfg,
+    tableHeaderBgColor: '#123456',
+  };
+
+  const saveRes = await db.saveTeacherGradeRecordTemplate(tgrCfg);
+  assert.strictEqual(saveRes.success, true);
+  assert.strictEqual(db.getTeacherGradeRecordTemplate().tableHeaderBgColor, '#123456');
+
+  // Verify stored grades untouched & Admin Card template untouched
+  const adminAfter = db.getAdminCardTemplate();
+  assert.deepStrictEqual(adminAfter.elements, adminBefore.elements);
+  assert.strictEqual(adminAfter.tableHeaderBgColor, adminBefore.tableHeaderBgColor);
+
+  // Reload from LocalStorageEngine
+  const reloadedEngine = new LocalStorageEngine();
+  const reloadedTgr = reloadedEngine.getTeacherGradeRecordTemplate();
+  assert.strictEqual(reloadedTgr.tableHeaderBgColor, '#123456');
+  const term1Col = reloadedTgr.tableConfig?.columns.find((c) => c.key === 'term1');
+  assert.strictEqual(term1Col?.visible, false);
+
+  // SQLite key isolation verification
+  process.env.NODE_ENV = 'test';
+  await sqliteDb._closeDb();
+  const testDataDir = path.join(process.cwd(), '.test-data-tgr-template');
+  if (fs.existsSync(testDataDir)) {
+    fs.rmSync(testDataDir, { recursive: true, force: true });
+  }
+  fs.mkdirSync(testDataDir, { recursive: true });
+  const prevCwd = process.cwd();
+  process.chdir(testDataDir);
+  try {
+    sqliteDb._reopenDb();
+    await sqliteDb.initDb();
+    await sqliteDb.saveSettings('teacher_grade_record_template', reloadedTgr);
+    await sqliteDb.saveSettings('admin_card_template', adminBefore);
+    await sqliteDb._closeDb();
+    sqliteDb._reopenDb();
+    const allData = await sqliteDb.loadAll();
+    const tgrRow = (allData.settings || []).find(
+      (r: any) => r.key === 'teacher_grade_record_template'
+    );
+    const admRow = (allData.settings || []).find(
+      (r: any) => r.key === 'admin_card_template'
+    );
+    assert.ok(tgrRow, 'SQLite must store teacher_grade_record_template independently');
+    assert.ok(admRow, 'SQLite must store admin_card_template independently');
+    assert.strictEqual(JSON.parse(tgrRow.value).tableHeaderBgColor, '#123456');
+    assert.notStrictEqual(JSON.parse(admRow.value).tableHeaderBgColor, '#123456');
+    await sqliteDb._closeDb();
+  } finally {
+    process.chdir(prevCwd);
+    if (fs.existsSync(testDataDir)) {
+      fs.rmSync(testDataDir, { recursive: true, force: true });
+    }
+  }
+
+  await db.resetTeacherGradeRecordTemplate();
+  console.log('✓ Test 8 passed.');
+}
+
+// Test 9: Overflow detection catches out-of-bounds elements
+console.log('Test 9: Overflow detection detects out-of-bounds elements and oversized column widths...');
+{
+  const okReport = detectTeacherGradeRecordOverflow(
+    DEFAULT_TEACHER_GRADE_RECORD_TEMPLATE,
+    'A4',
+    'landscape'
+  );
+  assert.strictEqual(okReport.overflowingElementIds.length, 0);
+
+  const badReport = detectTeacherGradeRecordOverflow(
+    {
+      ...DEFAULT_TEACHER_GRADE_RECORD_TEMPLATE,
+      elements: [
+        ...DEFAULT_TEACHER_GRADE_RECORD_TEMPLATE.elements,
+        {
+          id: 'bad-el',
+          type: 'text',
+          zone: 'header',
+          x: 92,
+          y: 5,
+          width: 20,
+          height: 5,
+          zIndex: 5,
+          visible: true,
+          text: 'overflow',
+        },
+      ],
+    },
+    'A5',
+    'portrait'
+  );
+  assert.strictEqual(badReport.hasOverflow, true);
+  assert.ok(badReport.overflowingElementIds.includes('bad-el'));
+  console.log('✓ Test 9 passed.');
 }
 
 console.log('All Numeral Display & Teacher Grade Record tests passed! 🎉');

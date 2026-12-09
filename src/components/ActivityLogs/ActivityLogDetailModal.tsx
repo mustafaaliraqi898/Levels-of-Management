@@ -85,6 +85,7 @@ const ENTITY_TYPE_LABELS: Record<string, string> = {
   certificate_template: 'قالب الشهادة التكريمية',
   student_card_template: 'قالب بطاقة درجات الطالب',
   admin_card_template: 'قالب بطاقة درجات الإدارة',
+  teacher_grade_record_template: 'قالب سجل درجات المدرسين',
   user: 'حساب مستخدم',
   system_settings: 'إعدادات النظام',
   smtp_config: 'إعدادات البريد (SMTP)',

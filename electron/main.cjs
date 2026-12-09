@@ -120,29 +120,9 @@ function startLanTeacherServer() {
   }
 }
 
-const { JSDOM } = require('jsdom');
-const createDOMPurify = require('dompurify');
+const { sanitizeAndWrapPrintHtml } = require('./print-sanitizer.cjs');
 
 let mainWindow = null;
-
-const windowDom = new JSDOM('');
-const DOMPurify = createDOMPurify(windowDom.window);
-
-// Domain-specific DOMPurify configuration for school reports
-const printPurifyConfig = {
-  ALLOWED_TAGS: [
-    'div', 'span', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'br', 'hr',
-    'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td',
-    'ul', 'ol', 'li', 'b', 'strong', 'i', 'em', 'u', 's', 'small',
-    'img', 'style', 'link', 'canvas'
-  ],
-  ALLOWED_ATTR: [
-    'style', 'class', 'id', 'dir', 'lang', 'width', 'height', 'src', 'alt', 'cellpadding', 'cellspacing', 'border', 'colspan', 'rowspan', 'rel', 'href', 'type'
-  ],
-  FORBID_TAGS: ['form', 'iframe', 'object', 'embed', 'script', 'applet', 'base'],
-  FORBID_ATTR: ['onerror', 'onclick', 'onload', 'onmouseover', 'onfocus', 'onblur'],
-  FORCE_BODY: true
-};
 
 async function handleInitDb() {
   try {
@@ -290,8 +270,10 @@ app.whenReady().then(async () => {
       throw new Error('حجم مستند الطباعة كبير جداً ويشكل خطراً على ذاكرة التطبيق.');
     }
 
-    // Robust HTML sanitization using DOMPurify
-    const sanitizedHtml = DOMPurify.sanitize(htmlContent, printPurifyConfig);
+    // Robust HTML sanitization using DOMPurify while preserving valid HTML5 document structure
+    const sanitizedHtml = sanitizeAndWrapPrintHtml(htmlContent, {
+      landscape: Boolean(landscape),
+    });
 
     const printWin = new BrowserWindow({
       show: false,
@@ -332,12 +314,26 @@ app.whenReady().then(async () => {
 
     printWin._tempHtmlFile = tempHtmlFile;
 
-    // Wait until document, fonts (Cairo, Tajawal, Amiri, system fallbacks), and images are decoded
+    // Wait until document, fonts (with offline-safe timeout), and images are decoded
     try {
       await printWin.webContents.executeJavaScript(`
         new Promise((resolve) => {
+          let settled = false;
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            resolve();
+          };
+          const safetyTimer = setTimeout(finish, 4500);
+
           const waitForResources = () => {
-            const fontPromise = document.fonts ? document.fonts.ready : Promise.resolve();
+            const fontReady = document.fonts && document.fonts.ready
+              ? Promise.race([
+                  document.fonts.ready.catch(() => {}),
+                  new Promise((res) => setTimeout(res, 1500)),
+                ])
+              : Promise.resolve();
+
             const imgPromises = Array.from(document.images).map((img) => {
               if (img.complete && img.naturalWidth > 0) {
                 if ('decode' in img && typeof img.decode === 'function') {
@@ -348,16 +344,24 @@ app.whenReady().then(async () => {
               return new Promise((res) => {
                 img.addEventListener('load', res, { once: true });
                 img.addEventListener('error', res, { once: true });
-                setTimeout(res, 2500); // 2.5s fallback per image
+                setTimeout(res, 2500);
               });
             });
 
-            Promise.all([fontPromise, Promise.all(imgPromises)]).then(() => {
-              setTimeout(resolve, 180); // stabilization tick
+            Promise.all([fontReady, Promise.all(imgPromises)]).then(() => {
+              const raf = typeof requestAnimationFrame === 'function'
+                ? (cb) => requestAnimationFrame(cb)
+                : (cb) => cb();
+              raf(() => {
+                setTimeout(() => {
+                  clearTimeout(safetyTimer);
+                  finish();
+                }, 180);
+              });
             });
           };
 
-          if (document.readyState === 'complete') {
+          if (document.readyState === 'complete' || document.readyState === 'interactive') {
             waitForResources();
           } else {
             window.addEventListener('load', waitForResources, { once: true });

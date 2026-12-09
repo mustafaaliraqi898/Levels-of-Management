@@ -368,7 +368,11 @@ export type StudentCardDynamicField =
   | 'academicYear'
   | 'schoolName'
   | 'directorName'
-  | 'adminSequence';
+  | 'adminSequence'
+  | 'subjectName'
+  | 'studentCount'
+  | 'maxScore'
+  | 'examCommitteeHead';
 
 export type StudentCardZone = 'header' | 'footer';
 
@@ -452,6 +456,7 @@ export interface StudentCardDynamicColumn {
   label: string;
   widthMm: number;
   isVerticalHeader?: boolean;
+  verticalHeaderDirection?: 'normal' | 'opposite';
   align?: 'right' | 'center' | 'left';
   fontSizePt?: number;
   bgColor?: string;
@@ -475,6 +480,7 @@ export interface StudentCardTableConfig {
   tableHorizontalAlign?: 'center' | 'right' | 'left'; // default 'center'
   headerRowHeightMm?: number | null;
   headerTextWrap?: boolean; // default true
+  verticalHeaderDirection?: 'normal' | 'opposite'; // default 'normal' (opposite rotates 180deg for alternative slanted angle)
   tableFontFamily?: string | null; // installed device font for the grades table
   tableBaseFontSizePt?: number | null; // general font size in pt
   headerFontSizePt?: number | null; // optional independent header font size in pt
@@ -537,6 +543,78 @@ export interface AdminCardSequenceOrderConfig {
   nonFinalSectionIds: string[];
   finalSectionIds: string[];
   updatedAt?: string;
+}
+
+export type TeacherGradeRecordGradeColumnKey =
+  | 'term1'
+  | 'midterm'
+  | 'term2'
+  | 'yearly'
+  | 'finalExam'
+  | 'final';
+
+export type TeacherGradeRecordColumnKey =
+  | 'index'
+  | 'studentName'
+  | TeacherGradeRecordGradeColumnKey;
+
+export interface TeacherGradeRecordColumnConfig {
+  id: string;
+  key: TeacherGradeRecordColumnKey;
+  label: string;
+  widthMm: number;
+  isVerticalHeader?: boolean;
+  verticalHeaderDirection?: 'normal' | 'opposite';
+  align?: 'right' | 'center' | 'left';
+  visible: boolean;
+  locked?: boolean;
+  bgColor?: string;
+  textColor?: string;
+}
+
+export interface TeacherGradeRecordTableConfig {
+  columns: TeacherGradeRecordColumnConfig[];
+  visibleGradeColumns: Record<TeacherGradeRecordGradeColumnKey, boolean>;
+  tableWidthPercent?: number | null;
+  tableHorizontalAlign?: 'center' | 'right' | 'left';
+  headerRowHeightMm?: number | null;
+  headerTextWrap?: boolean;
+  verticalHeaderDirection?: 'normal' | 'opposite'; // default 'normal' (opposite rotates 180deg for alternative slanted angle)
+  tableFontFamily?: string | null;
+  tableBaseFontSizePt?: number | null;
+  headerFontSizePt?: number | null;
+  indexFontSizePt?: number | null;
+  studentNameFontSizePt?: number | null;
+  gradeFontSizePt?: number | null;
+  bodyRowHeightMode?: 'auto' | 'uniform';
+  uniformRowHeightMm?: number | null;
+  customRowHeightsMm?: Record<string, number>;
+  showStatusTones?: boolean;
+}
+
+export interface TeacherGradeRecordTemplateConfig {
+  elements: StudentCardElement[];
+  designMarginsMm?: StudentCardDesignMarginsMm;
+  headerHeightPercent?: number;
+  footerHeightPercent?: number;
+  tableHeaderBgColor?: string;
+  tableHeaderTextColor?: string;
+  tableConfig?: TeacherGradeRecordTableConfig;
+  lastUpdated?: string;
+  version?: number;
+}
+
+export interface ExportedTeacherGradeRecordTemplateFile {
+  appType: 'school-grades-manager-teacher-grade-record-template';
+  formatVersion: 1;
+  exportedAt: string;
+  paperHint?: {
+    paperSize: PaperSize;
+    orientation: 'portrait' | 'landscape';
+  };
+  requiredFonts: string[];
+  embeddedSchoolLogo?: string;
+  templateConfig: TeacherGradeRecordTemplateConfig;
 }
 
 export interface DecisionGrantRecord {

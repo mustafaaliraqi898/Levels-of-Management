@@ -15,6 +15,9 @@ import {
   Section,
   Student,
   Subject,
+  TeacherGradeRecordColumnKey,
+  TeacherGradeRecordGradeColumnKey,
+  TeacherGradeRecordTemplateConfig,
 } from '../../types';
 import { buildGradeKey, db } from '../../services/storage';
 import { authService } from '../../services/auth';
@@ -23,13 +26,21 @@ import { formatScore, validateScoreInput } from '../../services/calculations';
 import { getPaperDimensionsMm, PAPER_SIZE_SPECS } from '../../services/printService';
 import {
   formatDisplayNumber,
-  formatDisplayScore,
   formatNumeralString,
 } from '../../utils/numberFormat';
 import {
   buildTeacherGradeRecordEvaluationMap,
   buildTeacherGradeRecordRow,
+  detectTeacherGradeRecordOverflow,
+  isLockedTeacherGradeRecordColumn,
+  normalizeTeacherGradeRecordDesignMargins,
+  normalizeTeacherGradeRecordTemplate,
+  paginateTeacherGradeRecordRows,
+  resolveTeacherGradeRecordTableMetrics,
+  setTeacherGradeRecordColumnVisibility,
+  showAllTeacherGradeRecordColumns,
   TEACHER_GRADE_RECORD_COLUMNS,
+  TeacherGradeRecordPageSlice,
   TeacherGradeRecordRowData,
   TeacherRecordEditableField,
 } from '../../utils/teacherGradeRecordUtils';
@@ -37,21 +48,33 @@ import {
   AlertCircle,
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardCheck,
   ClipboardList,
+  Columns3,
   Edit3,
   Eye,
+  EyeOff,
+  Layers,
   Lock,
+  PenTool,
   Printer,
-  School,
+  RotateCcw,
   Search,
   Table2,
   X,
 } from 'lucide-react';
 import { InlineScaledPaperPreview } from '../Common/InlineScaledPaperPreview';
 import { PrintPreviewModal } from '../Common/PrintPreviewModal';
-import { SchoolLogo } from '../Common/SchoolLogo';
 import { StudentStatusBadge } from '../Common/StudentStatusBadge';
 import { EditConfirmationModal } from '../GradeEntry/EditConfirmationModal';
+import { TeacherGradeRecordCanvas } from './TeacherGradeRecordCanvas';
+import { TeacherGradeRecordDesigner } from './TeacherGradeRecordDesigner';
+import {
+  ExportAllTeacherRecordsModal,
+  TeacherRecordBatchCandidate,
+} from './ExportAllTeacherRecordsModal';
 
 interface TeacherGradeRecordViewProps {
   academicYears: AcademicYear[];
@@ -64,14 +87,15 @@ interface TeacherGradeRecordViewProps {
 }
 
 const TEACHER_RECORD_PAPER_PREFS_KEY = 'school_app_teacher_grade_record_paper_prefs_v1';
-const TEACHER_RECORD_MARGINS_MM = { top: 10, right: 10, bottom: 10, left: 10 };
 
-const EDITABLE_FIELDS: TeacherRecordEditableField[] = [
-  'term1Score',
-  'midtermScore',
-  'term2Score',
-  'finalExamScore',
-];
+const COLUMN_KEY_TO_EDITABLE_FIELD: Partial<
+  Record<TeacherGradeRecordColumnKey, TeacherRecordEditableField>
+> = {
+  term1: 'term1Score',
+  midterm: 'midtermScore',
+  term2: 'term2Score',
+  finalExam: 'finalExamScore',
+};
 
 function loadSavedPaperPrefs(): {
   paperSize: PaperSize;
@@ -97,6 +121,21 @@ interface PendingConfirmation {
   field: TeacherRecordEditableField;
   fieldArabic: string;
   currentValue: number | null;
+}
+
+interface BatchExportPageEntry {
+  id: string;
+  sectionName: string;
+  subjectName: string;
+  maxScore: number;
+  totalStudentCount: number;
+  pageSlice: TeacherGradeRecordPageSlice<TeacherGradeRecordRowData>;
+}
+
+interface BatchExportSession {
+  pages: BatchExportPageEntry[];
+  recordCount: number;
+  includeGrades: boolean;
 }
 
 export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
@@ -189,9 +228,99 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
   const [orientation, setOrientation] = useState<'portrait' | 'landscape'>(
     initialPaperPrefs.orientation
   );
-  const [viewMode, setViewMode] = useState<'ledger' | 'preview'>('ledger');
+  const [viewMode, setViewMode] = useState<'ledger' | 'preview' | 'designer'>('ledger');
+  const viewModeRef = useRef(viewMode);
+  viewModeRef.current = viewMode;
+
   const [showPrintPreview, setShowPrintPreview] = useState(false);
+  const [showBatchExportModal, setShowBatchExportModal] = useState(false);
+  const [showBatchPrintPreview, setShowBatchPrintPreview] = useState(false);
+  const [batchExportSession, setBatchExportSession] = useState<BatchExportSession | null>(null);
+  const [gradesLoaded, setGradesLoaded] = useState<boolean>(true);
+  const [previewPageIndex, setPreviewPageIndex] = useState<number>(0);
   const [searchQuery, setSearchQuery] = useState('');
+
+  // Teacher Grade Record Custom Template Config (isolated from AdminGradeCardView)
+  const [templateConfig, setTemplateConfig] = useState<TeacherGradeRecordTemplateConfig>(() =>
+    db.getTeacherGradeRecordTemplate()
+  );
+  const [liveDesignerConfig, setLiveDesignerConfig] = useState<TeacherGradeRecordTemplateConfig>(
+    () => db.getTeacherGradeRecordTemplate()
+  );
+
+  useEffect(() => {
+    const unsub = db.subscribe(() => {
+      const latest = db.getTeacherGradeRecordTemplate();
+      setTemplateConfig(latest);
+      if (viewModeRef.current !== 'designer') {
+        setLiveDesignerConfig(latest);
+      }
+    });
+    return () => {
+      unsub();
+    };
+  }, []);
+
+  const activeTemplateConfig = useMemo(
+    () => normalizeTeacherGradeRecordTemplate(viewMode === 'designer' ? liveDesignerConfig : templateConfig),
+    [viewMode, liveDesignerConfig, templateConfig]
+  );
+
+  const activeDesignMargins = useMemo(
+    () => normalizeTeacherGradeRecordDesignMargins(activeTemplateConfig.designMarginsMm),
+    [activeTemplateConfig.designMarginsMm]
+  );
+
+  const activeTableMetrics = useMemo(
+    () => resolveTeacherGradeRecordTableMetrics(activeTemplateConfig, paperSize, orientation),
+    [activeTemplateConfig, paperSize, orientation]
+  );
+
+  const visibleColumns = activeTableMetrics.visibleColumns;
+  const visibleColumnKeys = useMemo(
+    () => new Set<TeacherGradeRecordColumnKey>(visibleColumns.map((c) => c.key)),
+    [visibleColumns]
+  );
+
+  const visibleEditableFields = useMemo(() => {
+    const list: TeacherRecordEditableField[] = [];
+    for (const col of visibleColumns) {
+      const mapped = COLUMN_KEY_TO_EDITABLE_FIELD[col.key];
+      if (mapped) list.push(mapped);
+    }
+    return list;
+  }, [visibleColumns]);
+
+  const hiddenGradeColumnsCount = useMemo(
+    () =>
+      activeTableMetrics.allColumns.filter(
+        (c) => !isLockedTeacherGradeRecordColumn(c.key) && !c.visible
+      ).length,
+    [activeTableMetrics.allColumns]
+  );
+
+  const handleToggleGradeColumn = useCallback(
+    (colKey: TeacherGradeRecordGradeColumnKey) => {
+      const targetCol = activeTableMetrics.allColumns.find((c) => c.key === colKey);
+      const currentlyVisible = targetCol ? targetCol.visible !== false : true;
+      const next = setTeacherGradeRecordColumnVisibility(
+        activeTemplateConfig,
+        colKey,
+        !currentlyVisible
+      );
+      setTemplateConfig(next);
+      setLiveDesignerConfig(next);
+      db.saveTeacherGradeRecordTemplate(next);
+    },
+    [activeTableMetrics.allColumns, activeTemplateConfig]
+  );
+
+  const handleShowAllColumns = useCallback(() => {
+    const next = showAllTeacherGradeRecordColumns(activeTemplateConfig);
+    setTemplateConfig(next);
+    setLiveDesignerConfig(next);
+    db.saveTeacherGradeRecordTemplate(next);
+  }, [activeTemplateConfig]);
 
   useEffect(() => {
     try {
@@ -289,6 +418,191 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
     return allRows.filter((row) => row.student.name.toLowerCase().includes(q));
   }, [allRows, searchQuery]);
 
+  // Pagination & overflow for Preview & Print
+  const paginatedSlices = useMemo(
+    () => paginateTeacherGradeRecordRows(allRows, activeTemplateConfig, activeTableMetrics),
+    [allRows, activeTemplateConfig, activeTableMetrics]
+  );
+
+  useEffect(() => {
+    if (previewPageIndex >= paginatedSlices.length) {
+      setPreviewPageIndex(Math.max(0, paginatedSlices.length - 1));
+    }
+  }, [previewPageIndex, paginatedSlices.length]);
+
+  const activePageSlice = paginatedSlices[previewPageIndex] || paginatedSlices[0];
+
+  const activeOverflowReport = useMemo(
+    () =>
+      detectTeacherGradeRecordOverflow(
+        activeTemplateConfig,
+        paperSize,
+        orientation
+      ),
+    [activeTemplateConfig, paperSize, orientation]
+  );
+
+  // Batch export candidates across sections × subjects of the selected class
+  const batchCandidates: TeacherRecordBatchCandidate[] = useMemo(() => {
+    const sectionPool: Array<{ id: string; name: string }> =
+      availableSections.length > 0
+        ? availableSections.map((s) => ({ id: s.id, name: s.name }))
+        : [{ id: '', name: 'عام' }];
+
+    const list: TeacherRecordBatchCandidate[] = [];
+    for (const sec of sectionPool) {
+      const secStudents = students.filter(
+        (s) =>
+          s.classId === selectedClassId &&
+          (s.sectionId || '') === sec.id &&
+          s.academicYearId === selectedYearId
+      );
+      for (const subj of classSubjects) {
+        let enteredCount = 0;
+        for (const stu of secStudents) {
+          const gKey = buildGradeKey(
+            selectedYearId,
+            selectedClassId,
+            sec.id,
+            subj.id,
+            stu.id
+          );
+          const rec = grades[gKey];
+          if (
+            rec &&
+            (rec.term1Score !== null ||
+              rec.midtermScore !== null ||
+              rec.term2Score !== null ||
+              rec.finalExamScore !== null)
+          ) {
+            enteredCount += 1;
+          }
+        }
+        list.push({
+          id: `${sec.id || 'none'}__${subj.id}`,
+          sectionId: sec.id,
+          sectionName: sec.name,
+          subject: subj,
+          studentCount: secStudents.length,
+          enteredCount,
+        });
+      }
+    }
+    return list;
+  }, [availableSections, students, selectedClassId, selectedYearId, classSubjects, grades]);
+
+  const handleGenerateBatchExport = useCallback(
+    ({
+      selectedItems,
+      includeGrades,
+    }: {
+      selectedItems: TeacherRecordBatchCandidate[];
+      includeGrades: boolean;
+    }) => {
+      const pages: BatchExportPageEntry[] = [];
+
+      // Group evaluation maps per section to avoid duplicate evaluation work
+      const evalCacheBySection: Record<
+        string,
+        ReturnType<typeof buildTeacherGradeRecordEvaluationMap>
+      > = {};
+
+      for (const item of selectedItems) {
+        const secStudents = students
+          .filter(
+            (s) =>
+              s.classId === selectedClassId &&
+              (s.sectionId || '') === item.sectionId &&
+              s.academicYearId === selectedYearId
+          )
+          .sort((a, b) => a.seatNumber - b.seatNumber);
+
+        const cacheKey = item.sectionId || '__none__';
+        if (!evalCacheBySection[cacheKey]) {
+          evalCacheBySection[cacheKey] = buildTeacherGradeRecordEvaluationMap({
+            students: secStudents,
+            academicYearId: selectedYearId,
+            classId: selectedClassId,
+            sectionId: item.sectionId,
+            classSubjects,
+            grades,
+            decisionSettings,
+            roundingRule: settings.roundingRule,
+            decisionGrants,
+            exemptionSettings,
+            isFinalClass,
+            buildGradeKeyFn: buildGradeKey,
+          });
+        }
+        const secEvalMap = evalCacheBySection[cacheKey];
+
+        const itemRows: TeacherGradeRecordRowData[] = secStudents.map((stu, idx) => {
+          const gKey = buildGradeKey(
+            selectedYearId,
+            selectedClassId,
+            item.sectionId,
+            item.subject.id,
+            stu.id
+          );
+          const r1GrantKey = `${selectedYearId}_${selectedClassId}_${item.sectionId}_${stu.id}_${item.subject.id}_round1`;
+          return buildTeacherGradeRecordRow({
+            student: stu,
+            index: idx + 1,
+            subjectId: item.subject.id,
+            gradeRecord: grades[gKey],
+            evaluation: secEvalMap[stu.id],
+            roundingRule: settings.roundingRule,
+            isFinalClass,
+            decisionGrant: decisionGrants[r1GrantKey],
+            schoolClass: activeClass,
+          });
+        });
+
+        const itemSlices = paginateTeacherGradeRecordRows(
+          itemRows,
+          activeTemplateConfig,
+          activeTableMetrics
+        );
+
+        itemSlices.forEach((slice, sIdx) => {
+          pages.push({
+            id: `${item.id}__p${sIdx}`,
+            sectionName: availableSections.length > 0 ? item.sectionName : '',
+            subjectName: item.subject.name,
+            maxScore: item.subject.maxScore || settings.maxScoreDefault || 100,
+            totalStudentCount: itemRows.length,
+            pageSlice: slice,
+          });
+        });
+      }
+
+      setBatchExportSession({
+        pages,
+        recordCount: selectedItems.length,
+        includeGrades,
+      });
+      setShowBatchExportModal(false);
+      setShowBatchPrintPreview(true);
+    },
+    [
+      students,
+      selectedClassId,
+      selectedYearId,
+      classSubjects,
+      grades,
+      decisionSettings,
+      settings.roundingRule,
+      settings.maxScoreDefault,
+      decisionGrants,
+      exemptionSettings,
+      isFinalClass,
+      activeClass,
+      activeTemplateConfig,
+      activeTableMetrics,
+      availableSections.length,
+    ]
+  );
+
   // Inline Editing State
   const [activeCell, setActiveCell] = useState<{
     rowIndex: number;
@@ -320,7 +634,7 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
       observer.observe(el);
       return () => observer.disconnect();
     }
-  }, [viewMode, filteredRows.length]);
+  }, [viewMode, filteredRows.length, visibleColumns.length]);
 
   useEffect(() => {
     setActiveCell(null);
@@ -437,15 +751,21 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
           setActiveCell(null);
         }
       } else if (moveTo === 'tab' || moveTo === 'prev') {
-        const fieldIdx = EDITABLE_FIELDS.indexOf(field);
+        const fieldsToTraverse = visibleEditableFields;
+        if (fieldsToTraverse.length === 0) {
+          setActiveCell(null);
+          return true;
+        }
+        const fieldIdx = fieldsToTraverse.indexOf(field);
+        const effectiveFieldIdx = fieldIdx === -1 ? 0 : fieldIdx;
         const direction = moveTo === 'tab' ? 1 : -1;
-        const total = filteredRows.length * EDITABLE_FIELDS.length;
-        const currentFlat = activeCell.rowIndex * EDITABLE_FIELDS.length + fieldIdx;
+        const total = filteredRows.length * fieldsToTraverse.length;
+        const currentFlat = activeCell.rowIndex * fieldsToTraverse.length + effectiveFieldIdx;
 
         let target: { rowIndex: number; field: TeacherRecordEditableField } | null = null;
         for (let idx = currentFlat + direction; idx >= 0 && idx < total; idx += direction) {
-          const rIdx = Math.floor(idx / EDITABLE_FIELDS.length);
-          const fld = EDITABLE_FIELDS[idx % EDITABLE_FIELDS.length];
+          const rIdx = Math.floor(idx / fieldsToTraverse.length);
+          const fld = fieldsToTraverse[idx % fieldsToTraverse.length];
           const candidate = filteredRows[rIdx];
           if (!candidate || isCellLocked(candidate, fld)) continue;
           target = { rowIndex: rIdx, field: fld };
@@ -678,198 +998,77 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
     );
   };
 
-  const renderPrintableSheet = () => {
-    if (!activeSubject) {
-      return (
-        <div className="py-12 text-center text-sm font-bold text-slate-500">
-          يرجى اختيار الصف والمادة الدراسية لعرض سجل درجات المدرسين.
-        </div>
-      );
-    }
-
-    const isCompactA5 = paperSize === 'A5';
+  // Column visibility quick toggle bar (used in both ledger & preview modes)
+  const renderColumnVisibilityBar = () => {
+    const gradeColumns = activeTableMetrics.allColumns.filter(
+      (col) => !isLockedTeacherGradeRecordColumn(col.key)
+    );
+    const lockedColumns = activeTableMetrics.allColumns.filter((col) =>
+      isLockedTeacherGradeRecordColumn(col.key)
+    );
 
     return (
-      <div className="w-full flex flex-col text-slate-950 bg-white font-sans" dir="rtl">
-        {/* Official School Header */}
-        <div className="border-b-2 border-slate-900 pb-2.5 mb-3">
-          <div className="flex items-center justify-between text-center gap-3">
-            <div className="text-right text-xs leading-relaxed">
-              <p className="font-bold text-slate-900">إدارة</p>
-              <p className="font-black text-slate-900">{settings.schoolName}</p>
-            </div>
+      <div className="no-print bg-[#F8FAFC] dark:bg-[#162130] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[12px] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-black text-[#1E293B] dark:text-[#E2E8F0]">
+            <Columns3 className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#60A5FA]" />
+            <span>أعمدة الدرجات الظاهرة:</span>
+          </span>
 
-            <div className="flex flex-col items-center">
-              {settings.schoolLogo ? (
-                <SchoolLogo
-                  logoUrl={settings.schoolLogo}
-                  schoolName={settings.schoolName}
-                  size={isCompactA5 ? 'sm' : 'md'}
-                  className="max-h-12 max-w-[96px] mb-1"
-                />
-              ) : (
-                <div className="w-10 h-10 rounded-full border-2 border-slate-900 flex items-center justify-center mb-1">
-                  <School className="w-5 h-5 text-slate-900" />
-                </div>
-              )}
-              <h2 className="font-black text-sm text-slate-900">سجل درجات المدرسين</h2>
-            </div>
-
-            <div className="text-right text-[11px] font-bold text-slate-800 space-y-0.5">
-              <p>
-                العام الدراسي: {formatNumeralString(activeYear?.name || '—', settings.numeralStyle)}
-              </p>
-              <p>
-                الصف: {activeClass?.name || '—'}
-                {activeSection?.name ? ` • الشعبة: ${activeSection.name}` : ''}
-              </p>
-              <p>المادة: {activeSubject.name}</p>
-            </div>
-          </div>
-
-          <div className="mt-2 pt-1.5 border-t border-slate-300 flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-slate-700">
-            <span>
-              المادة الدراسية: <strong className="text-slate-950">{activeSubject.name}</strong>
+          {/* Locked reference badges */}
+          {lockedColumns.map((col) => (
+            <span
+              key={col.key}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#EDF1F7] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] text-[10px] font-bold text-[#475569] dark:text-[#A8B5C7]"
+              title="عمود أساسي ثابت لا يمكن إخفاؤه"
+            >
+              <Lock className="w-2.5 h-2.5 text-[#64748B]" />
+              <span>{col.label}</span>
             </span>
-            <span>
-              الدرجة العظمى:{' '}
-              <strong className="text-slate-950 tabular-nums">
-                {formatDisplayNumber(maxScore, settings.numeralStyle)}
-              </strong>
-            </span>
-            <span>
-              عدد الطلبة:{' '}
-              <strong className="text-slate-950 tabular-nums">
-                {formatDisplayNumber(allRows.length, settings.numeralStyle)}
-              </strong>
-            </span>
-          </div>
-        </div>
+          ))}
 
-        {/* Exact 8-Column Middle Table */}
-        <table className="w-full border-collapse border border-slate-800 text-right">
-          <thead className="print:[display:table-header-group]">
-            <tr className="bg-slate-100 text-slate-950 font-black">
-              {TEACHER_GRADE_RECORD_COLUMNS.map((col, idx) => (
-                <th
+          {/* Toggleable grade column buttons */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {gradeColumns.map((col) => {
+              const isVisible = col.visible !== false;
+              const colKey = col.key as TeacherGradeRecordGradeColumnKey;
+              return (
+                <button
                   key={col.key}
-                  className={`border border-slate-800 ${
-                    isCompactA5 ? 'px-1 py-1 text-[10px]' : 'px-2 py-1.5 text-[11px]'
-                  } ${
-                    idx === 0
-                      ? 'text-center w-9'
-                      : idx === 1
-                      ? 'text-right min-w-[140px]'
-                      : 'text-center'
+                  type="button"
+                  onClick={() => handleToggleGradeColumn(colKey)}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
+                    isVisible
+                      ? 'bg-[#3156C9]/10 dark:bg-[#2785F5]/18 border-[#3156C9]/35 dark:border-[#60A5FA]/40 text-[#3156C9] dark:text-[#93C5FD]'
+                      : 'bg-white dark:bg-[#1C2939] border-[#DCE3ED] dark:border-[#2D3B4D] text-[#64748B] dark:text-[#8493A8] line-through opacity-75 hover:opacity-100'
                   }`}
+                  title={
+                    isVisible
+                      ? `انقر لإخفاء عمود (${col.label}) — تبقى الدرجات محفوظة`
+                      : `انقر لإظهار عمود (${col.label})`
+                  }
                 >
-                  {col.label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {allRows.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={8}
-                  className="border border-slate-800 py-8 text-center text-xs font-bold text-slate-500"
-                >
-                  لا يوجد طلاب مسجلون في هذا الصف والشعبة للعام الدراسي المحدد.
-                </td>
-              </tr>
-            ) : (
-              allRows.map((row) => (
-                <tr key={row.student.id} className="break-inside-avoid">
-                  <td
-                    className={`border border-slate-800 text-center font-mono tabular-nums font-bold ${
-                      isCompactA5 ? 'px-1 py-1 text-[10px]' : 'px-2 py-1.5 text-xs'
-                    }`}
-                  >
-                    {formatDisplayNumber(row.index, settings.numeralStyle)}
-                  </td>
-                  <td
-                    className={`border border-slate-800 font-bold text-slate-950 ${
-                      isCompactA5 ? 'px-1.5 py-1 text-[10px]' : 'px-2 py-1.5 text-xs'
-                    }`}
-                  >
-                    {row.student.name}
-                  </td>
-                  <td
-                    className={`border border-slate-800 text-center font-mono tabular-nums font-semibold ${
-                      isCompactA5 ? 'px-1 py-1 text-[10px]' : 'px-2 py-1.5 text-xs'
-                    }`}
-                  >
-                    {formatDisplayScore(row.term1Score, settings.numeralStyle, '')}
-                  </td>
-                  <td
-                    className={`border border-slate-800 text-center font-mono tabular-nums font-semibold ${
-                      isCompactA5 ? 'px-1 py-1 text-[10px]' : 'px-2 py-1.5 text-xs'
-                    }`}
-                  >
-                    {formatDisplayScore(row.midtermScore, settings.numeralStyle, '')}
-                  </td>
-                  <td
-                    className={`border border-slate-800 text-center font-mono tabular-nums font-semibold ${
-                      isCompactA5 ? 'px-1 py-1 text-[10px]' : 'px-2 py-1.5 text-xs'
-                    }`}
-                  >
-                    {formatDisplayScore(row.term2Score, settings.numeralStyle, '')}
-                  </td>
-                  <td
-                    className={`border border-slate-800 text-center font-mono tabular-nums font-bold bg-slate-50 ${
-                      isCompactA5 ? 'px-1 py-1 text-[10px]' : 'px-2 py-1.5 text-xs'
-                    }`}
-                  >
-                    {formatDisplayScore(row.termYearlyScore, settings.numeralStyle, '')}
-                  </td>
-                  <td
-                    className={`border border-slate-800 text-center font-mono tabular-nums font-semibold ${
-                      isCompactA5 ? 'px-1 py-1 text-[10px]' : 'px-2 py-1.5 text-xs'
-                    }`}
-                  >
-                    {row.isGeneralExempt
-                      ? 'إعفاء عام'
-                      : row.isIndividualExempt
-                      ? 'معفى'
-                      : formatDisplayScore(row.finalExamScore, settings.numeralStyle, '')}
-                  </td>
-                  <td
-                    className={`border border-slate-800 text-center font-mono tabular-nums font-black bg-slate-50 ${
-                      isCompactA5 ? 'px-1 py-1 text-[10px]' : 'px-2 py-1.5 text-xs'
-                    }`}
-                  >
-                    {row.isGeneralExempt
-                      ? 'إعفاء عام'
-                      : row.isIndividualExempt
-                      ? 'معفى'
-                      : formatDisplayScore(row.finalScore, settings.numeralStyle, '')}
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-
-        {/* Official Signature Footer */}
-        <div className="mt-5 pt-3 border-t border-slate-300 grid grid-cols-3 gap-4 text-center text-xs font-bold text-slate-900 break-inside-avoid">
-          <div className="space-y-4">
-            <p>مدرس المادة</p>
-            <p className="text-[11px] font-normal text-slate-600">التوقيع: ........................</p>
-          </div>
-          <div className="space-y-4">
-            <p>رئيس اللجنة الامتحانية</p>
-            <p className="text-[11px] font-semibold text-slate-700">
-              {settings.examCommitteeHead || '........................'}
-            </p>
-          </div>
-          <div className="space-y-4">
-            <p>مدير المدرسة</p>
-            <p className="text-[11px] font-semibold text-slate-700">
-              {settings.directorName || '........................'}
-            </p>
+                  {isVisible ? (
+                    <Eye className="w-3 h-3 shrink-0" />
+                  ) : (
+                    <EyeOff className="w-3 h-3 shrink-0" />
+                  )}
+                  <span>{col.label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
+
+        {hiddenGradeColumnsCount > 0 && (
+          <button
+            type="button"
+            onClick={handleShowAllColumns}
+            className="px-2.5 py-1 rounded-lg bg-[#0F766E]/10 hover:bg-[#0F766E]/20 text-[#0F766E] dark:text-[#34D399] border border-[#0F766E]/30 text-[11px] font-bold cursor-pointer transition-colors shrink-0"
+          >
+            إظهار كافة الأعمدة ({formatDisplayNumber(TEACHER_GRADE_RECORD_COLUMNS.length, settings.numeralStyle)})
+          </button>
+        )}
       </div>
     );
   };
@@ -885,11 +1084,21 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
               سجل درجات المدرسين
             </h1>
             <p className="text-xs text-[#64748B] dark:text-[#A8B5C7] mt-1">
-              سجل رصد ومعاينة وطباعة درجات الطلبة حسب المادة الدراسية بتصميم منسق جاهز للطباعة
+              سجل رصد وتخصيص ومعاينة وطباعة درجات الطلبة مع التحكم الكامل بالتصميم والأعمدة الظاهرة
             </p>
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              disabled={batchCandidates.length === 0}
+              onClick={() => setShowBatchExportModal(true)}
+              className="px-4 py-2.5 rounded-[10px] bg-[#0F766E]/12 hover:bg-[#0F766E]/20 disabled:opacity-45 text-[#0F766E] dark:text-[#34D399] border border-[#0F766E]/35 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
+            >
+              <Layers className="w-4 h-4" />
+              <span>تصدير شُعب ومواد متعددة</span>
+            </button>
+
             <button
               type="button"
               disabled={!activeSubject}
@@ -915,7 +1124,7 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
         {/* Mode Switcher Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
           <div className="flex items-center gap-2 text-xs font-bold text-[#64748B] dark:text-[#A8B5C7]">
-            <span>وضع العرض في سجل درجات المدرسين:</span>
+            <span>وضع العمل في سجل درجات المدرسين:</span>
             {isReadOnly && (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#A78BFA]/15 text-[#7C3AED] dark:text-[#C4B5FD] border border-[#A78BFA]/30 text-[11px]">
                 <Lock className="w-3 h-3" />
@@ -948,6 +1157,21 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
             >
               <Eye className="w-3.5 h-3.5" />
               <span>معاينة الورقة للطباعة</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setLiveDesignerConfig(templateConfig);
+                setViewMode('designer');
+              }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                viewMode === 'designer'
+                  ? 'bg-[#C5A15A] text-white shadow-xs'
+                  : 'text-[#8C6B2D] dark:text-[#E5C784] hover:bg-[#C5A15A]/12'
+              }`}
+            >
+              <PenTool className="w-3.5 h-3.5" />
+              <span>محرر وتخصيص السجل</span>
             </button>
           </div>
         </div>
@@ -1106,32 +1330,175 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
       </div>
 
       {/* Main Content */}
-      {viewMode === 'preview' ? (
+      {viewMode === 'designer' ? (
+        <TeacherGradeRecordDesigner
+          initialConfig={templateConfig}
+          rows={allRows}
+          academicYearName={activeYear?.name}
+          className={activeClass?.name}
+          sectionName={activeSection?.name}
+          subjectName={activeSubject?.name}
+          maxScore={maxScore}
+          settings={settings}
+          paperSize={paperSize}
+          orientation={orientation}
+          onPaperSizeChange={setPaperSize}
+          onOrientationChange={setOrientation}
+          gradesLoaded={gradesLoaded}
+          onToggleGradesLoaded={setGradesLoaded}
+          onSaved={(saved) => {
+            setTemplateConfig(saved);
+            setLiveDesignerConfig(saved);
+          }}
+          onLiveConfigChange={setLiveDesignerConfig}
+          onOpenPrintPreview={() => setShowPrintPreview(true)}
+          onOpenBatchExport={() => setShowBatchExportModal(true)}
+          onExitEditor={() => setViewMode('preview')}
+        />
+      ) : viewMode === 'preview' ? (
         <div className="flex flex-col items-center gap-3 w-full">
-          <div className="no-print w-full max-w-6xl bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[12px] px-4 py-2.5 shadow-xs flex flex-wrap items-center justify-between gap-2.5 text-[11px] font-bold text-[#64748B] dark:text-[#A8B5C7]">
-            <span>
-              حجم المعاينة الحالي: {activeDims.spec.label} —{' '}
-              {orientation === 'landscape' ? 'أفقي' : 'عمودي'}
-            </span>
-            <span>
-              المادة: <strong className="text-[#1E293B] dark:text-[#E2E8F0]">{activeSubject?.name || '—'}</strong> •{' '}
-              الطلبة:{' '}
-              <strong className="text-[#1E293B] dark:text-[#E2E8F0] tabular-nums">
-                {formatDisplayNumber(allRows.length, settings.numeralStyle)}
-              </strong>
-            </span>
+          <div className="no-print w-full max-w-6xl flex flex-col gap-2.5">
+            {renderColumnVisibilityBar()}
+
+            <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[12px] px-4 py-2.5 shadow-xs flex flex-wrap items-center justify-between gap-2.5 text-[11px] font-bold text-[#64748B] dark:text-[#A8B5C7]">
+              <div className="flex flex-wrap items-center gap-2">
+                <span>
+                  حجم المعاينة الحالي: {activeDims.spec.label} —{' '}
+                  {orientation === 'landscape' ? 'أفقي' : 'عمودي'}
+                </span>
+                <span>•</span>
+                <span>
+                  المادة:{' '}
+                  <strong className="text-[#1E293B] dark:text-[#E2E8F0]">
+                    {activeSubject?.name || '—'}
+                  </strong>
+                </span>
+                <span>•</span>
+                <span>
+                  الطلبة:{' '}
+                  <strong className="text-[#1E293B] dark:text-[#E2E8F0] tabular-nums">
+                    {formatDisplayNumber(allRows.length, settings.numeralStyle)}
+                  </strong>
+                </span>
+                <span
+                  className={`px-2 py-0.5 rounded-md border ${
+                    gradesLoaded
+                      ? 'bg-[#10B981]/10 border-[#10B981]/30 text-[#047857] dark:text-[#34D399]'
+                      : 'bg-slate-100 dark:bg-[#202E40] border-[#DCE3ED] dark:border-[#2D3B4D] text-[#475569] dark:text-[#A8B5C7]'
+                  }`}
+                >
+                  {gradesLoaded
+                    ? 'عرض بالدرجات المرصودة'
+                    : 'الدرجات مفرّغة مؤقتاً (سجل فارغ للرصد اليدوي)'}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2 flex-wrap">
+                {paginatedSlices.length > 1 && (
+                  <div className="flex items-center gap-1 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[10px] px-1.5 py-0.5">
+                    <button
+                      type="button"
+                      disabled={previewPageIndex <= 0}
+                      onClick={() => setPreviewPageIndex((p) => Math.max(0, p - 1))}
+                      className="p-1 rounded hover:bg-[#EDF1F7] dark:hover:bg-[#26364B] disabled:opacity-40 cursor-pointer"
+                      title="الصفحة السابقة"
+                    >
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                    <span className="px-1.5 tabular-nums text-[#1E293B] dark:text-[#E2E8F0]">
+                      صفحة {formatDisplayNumber(previewPageIndex + 1, settings.numeralStyle)} من{' '}
+                      {formatDisplayNumber(paginatedSlices.length, settings.numeralStyle)}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={previewPageIndex >= paginatedSlices.length - 1}
+                      onClick={() =>
+                        setPreviewPageIndex((p) => Math.min(paginatedSlices.length - 1, p + 1))
+                      }
+                      className="p-1 rounded hover:bg-[#EDF1F7] dark:hover:bg-[#26364B] disabled:opacity-40 cursor-pointer"
+                      title="الصفحة التالية"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setGradesLoaded((prev) => !prev)}
+                  className={`px-3 py-1.5 rounded-[10px] text-xs font-bold flex items-center gap-1.5 cursor-pointer border transition-colors ${
+                    gradesLoaded
+                      ? 'bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#475569] dark:text-[#A8B5C7] border-[#DCE3ED] dark:border-[#2D3B4D]'
+                      : 'bg-[#3156C9] hover:bg-[#2749B0] text-white border-[#3156C9]'
+                  }`}
+                  title={
+                    gradesLoaded
+                      ? 'إفراغ الدرجات مؤقتاً للطباعة كسجل يدوي دون المساس بالبيانات المحفوظة'
+                      : 'إعادة إظهار الدرجات المرصودة في المعاينة والطباعة'
+                  }
+                >
+                  {gradesLoaded ? (
+                    <>
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>إفراغ الدرجات مؤقتاً</span>
+                    </>
+                  ) : (
+                    <>
+                      <ClipboardCheck className="w-3.5 h-3.5" />
+                      <span>إظهار الدرجات</span>
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLiveDesignerConfig(templateConfig);
+                    setViewMode('designer');
+                  }}
+                  className="px-3 py-1.5 rounded-[10px] bg-[#C5A15A]/15 hover:bg-[#C5A15A]/25 text-[#8C6B2D] dark:text-[#E5C784] border border-[#C5A15A]/40 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  <PenTool className="w-3.5 h-3.5" />
+                  <span>فتح محرر التخصيص</span>
+                </button>
+              </div>
+            </div>
           </div>
 
-          <InlineScaledPaperPreview
-            paperSize={paperSize}
-            orientation={orientation}
-            designMargins={TEACHER_RECORD_MARGINS_MM}
-          >
-            {renderPrintableSheet()}
-          </InlineScaledPaperPreview>
+          {!activeSubject ? (
+            <div className="w-full max-w-4xl bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[14px] py-12 text-center text-sm font-bold text-[#64748B] dark:text-[#A8B5C7]">
+              يرجى اختيار الصف والمادة الدراسية لعرض سجل درجات المدرسين.
+            </div>
+          ) : (
+            <InlineScaledPaperPreview
+              paperSize={paperSize}
+              orientation={orientation}
+              designMargins={activeDesignMargins}
+              overflowReport={activeOverflowReport}
+            >
+              <TeacherGradeRecordCanvas
+                config={activeTemplateConfig}
+                pageSlice={activePageSlice}
+                tableMetrics={activeTableMetrics}
+                academicYearName={activeYear?.name}
+                className={activeClass?.name}
+                sectionName={activeSection?.name}
+                subjectName={activeSubject.name}
+                totalStudentCount={allRows.length}
+                maxScore={maxScore}
+                settings={settings}
+                paperSize={paperSize}
+                orientation={orientation}
+                gradesLoaded={gradesLoaded}
+              />
+            </InlineScaledPaperPreview>
+          )}
         </div>
       ) : (
         <div className="no-print bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[14px] shadow-xs p-4 sm:p-5 flex flex-col gap-4">
+          {/* Quick Column Visibility Toggle Strip */}
+          {renderColumnVisibilityBar()}
+
           {/* Quick Search & Summary Strip */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#64748B] dark:text-[#A8B5C7]">
@@ -1153,6 +1520,14 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
                 عدد الطلبة:{' '}
                 <strong className="text-[#1E293B] dark:text-[#E2E8F0] tabular-nums">
                   {formatDisplayNumber(filteredRows.length, settings.numeralStyle)}
+                </strong>
+              </span>
+              <span>•</span>
+              <span>
+                الأعمدة الظاهرة:{' '}
+                <strong className="text-[#0F766E] dark:text-[#34D399] tabular-nums">
+                  {formatDisplayNumber(visibleColumns.length, settings.numeralStyle)} /{' '}
+                  {formatDisplayNumber(TEACHER_GRADE_RECORD_COLUMNS.length, settings.numeralStyle)}
                 </strong>
               </span>
             </div>
@@ -1179,7 +1554,7 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
             </div>
           </div>
 
-          {/* Exact 8-Column Interactive Table */}
+          {/* Interactive Table (Respects Optional Visible Grade Columns) */}
           {!activeSubject ? (
             <div className="py-12 text-center text-sm font-bold text-[#64748B] dark:text-[#A8B5C7]">
               يرجى إضافة أو اختيار مادة دراسية لهذا الصف لعرض سجل درجات المدرسين.
@@ -1202,21 +1577,23 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
                     >
                       {TEACHER_GRADE_RECORD_COLUMNS[1].label}
                     </th>
-                    {TEACHER_GRADE_RECORD_COLUMNS.slice(2).map((col) => (
-                      <th
-                        key={col.key}
-                        className="px-3 py-3 text-center border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] min-w-[125px] whitespace-nowrap"
-                      >
-                        {col.label}
-                      </th>
-                    ))}
+                    {visibleColumns
+                      .filter((col) => col.key !== 'index' && col.key !== 'studentName')
+                      .map((col) => (
+                        <th
+                          key={col.key}
+                          className="px-3 py-3 text-center border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] min-w-[125px] whitespace-nowrap"
+                        >
+                          {col.label}
+                        </th>
+                      ))}
                   </tr>
                 </thead>
                 <tbody>
                   {filteredRows.length === 0 ? (
                     <tr>
                       <td
-                        colSpan={8}
+                        colSpan={Math.max(2, visibleColumns.length)}
                         className="py-10 text-center text-sm font-bold text-[#64748B] dark:text-[#A8B5C7]"
                       >
                         {allRows.length === 0
@@ -1253,24 +1630,30 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
                           </div>
                         </td>
 
-                        {renderInteractiveEditableCell(row, rowIdx, 'term1Score')}
-                        {renderInteractiveEditableCell(row, rowIdx, 'midtermScore')}
-                        {renderInteractiveEditableCell(row, rowIdx, 'term2Score')}
-                        {renderInteractiveComputedCell(
-                          row.termYearlyScore,
-                          `yearly_${row.student.id}`
-                        )}
-                        {renderInteractiveEditableCell(row, rowIdx, 'finalExamScore')}
-                        {renderInteractiveComputedCell(
-                          row.finalScore,
-                          `final_${row.student.id}`,
-                          {
-                            isGeneralExempt: row.isGeneralExempt,
-                            isIndividualExempt: row.isIndividualExempt,
-                            isDecisionGranted: row.isDecisionGranted,
-                            rawScore: row.rawFinalScore,
-                          }
-                        )}
+                        {visibleColumnKeys.has('term1') &&
+                          renderInteractiveEditableCell(row, rowIdx, 'term1Score')}
+                        {visibleColumnKeys.has('midterm') &&
+                          renderInteractiveEditableCell(row, rowIdx, 'midtermScore')}
+                        {visibleColumnKeys.has('term2') &&
+                          renderInteractiveEditableCell(row, rowIdx, 'term2Score')}
+                        {visibleColumnKeys.has('yearly') &&
+                          renderInteractiveComputedCell(
+                            row.termYearlyScore,
+                            `yearly_${row.student.id}`
+                          )}
+                        {visibleColumnKeys.has('finalExam') &&
+                          renderInteractiveEditableCell(row, rowIdx, 'finalExamScore')}
+                        {visibleColumnKeys.has('final') &&
+                          renderInteractiveComputedCell(
+                            row.finalScore,
+                            `final_${row.student.id}`,
+                            {
+                              isGeneralExempt: row.isGeneralExempt,
+                              isIndividualExempt: row.isIndividualExempt,
+                              isDecisionGranted: row.isDecisionGranted,
+                              rawScore: row.rawFinalScore,
+                            }
+                          )}
                       </tr>
                     ))
                   )}
@@ -1281,12 +1664,12 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
         </div>
       )}
 
-      {/* Print Preview Modal */}
+      {/* Single-Subject Print Preview Modal (handles single or auto-paginated multi-page cleanly) */}
       <PrintPreviewModal
         isOpen={showPrintPreview}
         onClose={() => setShowPrintPreview(false)}
         title={`سجل درجات المدرسين - ${activeSubject?.name || ''}`}
-        subtitle={`الصف: ${activeClass?.name || '—'} • الشعبة: ${activeSection?.name || '—'} • العام الدراسي: ${formatNumeralString(activeYear?.name || '—', settings.numeralStyle)}`}
+        subtitle={`الصف: ${activeClass?.name || '—'} • الشعبة: ${activeSection?.name || '—'} • العام الدراسي: ${formatNumeralString(activeYear?.name || '—', settings.numeralStyle)} • الصفحات: ${formatDisplayNumber(paginatedSlices.length, settings.numeralStyle)}`}
         defaultOrientation="landscape"
         orientation={orientation}
         onOrientationChange={setOrientation}
@@ -1295,10 +1678,140 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
         onPageSizeChange={setPaperSize}
         availablePageSizes={['A5', 'A4']}
         showPageSizeSelector={true}
-        customPaddingMm={TEACHER_RECORD_MARGINS_MM}
+        customPaddingMm={paginatedSlices.length <= 1 ? activeDesignMargins : undefined}
+        isBatchMultiPage={paginatedSlices.length > 1}
         suggestedFileName={`سجل_درجات_المدرسين_${activeSubject?.name || ''}_${activeClass?.name || ''}`}
       >
-        {renderPrintableSheet()}
+        {!activeSubject ? (
+          <div className="py-12 text-center text-sm font-bold text-slate-500">
+            يرجى اختيار الصف والمادة الدراسية لعرض سجل درجات المدرسين.
+          </div>
+        ) : paginatedSlices.length <= 1 ? (
+          <TeacherGradeRecordCanvas
+            config={activeTemplateConfig}
+            pageSlice={paginatedSlices[0] || activePageSlice}
+            tableMetrics={activeTableMetrics}
+            academicYearName={activeYear?.name}
+            className={activeClass?.name}
+            sectionName={activeSection?.name}
+            subjectName={activeSubject.name}
+            totalStudentCount={allRows.length}
+            maxScore={maxScore}
+            settings={settings}
+            paperSize={paperSize}
+            orientation={orientation}
+            gradesLoaded={gradesLoaded}
+          />
+        ) : (
+          <div
+            className="student-grade-card-batch flex flex-col gap-6 print:gap-0 print:block w-full"
+            dir="rtl"
+          >
+            {paginatedSlices.map((slice) => (
+              <div
+                key={`page_${slice.pageIndex}`}
+                style={{
+                  width: '100%',
+                  height: `${activeDims.heightMm}mm`,
+                  minHeight: `${activeDims.heightMm}mm`,
+                  padding: `${activeDesignMargins.top}mm ${activeDesignMargins.right}mm ${activeDesignMargins.bottom}mm ${activeDesignMargins.left}mm`,
+                }}
+                className="student-grade-card-batch-page bg-white text-slate-950 rounded-xs shadow-[0_12px_32px_rgba(15,23,42,0.16)] border border-slate-300 flex flex-col box-border print:shadow-none print:border-none print:p-0 print:rounded-none"
+                dir="rtl"
+              >
+                <TeacherGradeRecordCanvas
+                  config={activeTemplateConfig}
+                  pageSlice={slice}
+                  tableMetrics={activeTableMetrics}
+                  academicYearName={activeYear?.name}
+                  className={activeClass?.name}
+                  sectionName={activeSection?.name}
+                  subjectName={activeSubject.name}
+                  totalStudentCount={allRows.length}
+                  maxScore={maxScore}
+                  settings={settings}
+                  paperSize={paperSize}
+                  orientation={orientation}
+                  gradesLoaded={gradesLoaded}
+                />
+              </div>
+            ))}
+          </div>
+        )}
+      </PrintPreviewModal>
+
+      {/* Batch Export Modal (Multiple Sections / Subjects) */}
+      <ExportAllTeacherRecordsModal
+        isOpen={showBatchExportModal}
+        onClose={() => setShowBatchExportModal(false)}
+        academicYearName={activeYear?.name}
+        classNameStr={activeClass?.name}
+        currentSectionId={selectedSectionId}
+        currentSubjectId={selectedSubjectId}
+        sections={availableSections}
+        subjects={classSubjects}
+        candidates={batchCandidates}
+        paperSize={paperSize}
+        onPaperSizeChange={setPaperSize}
+        orientation={orientation}
+        onOrientationChange={setOrientation}
+        initialIncludeGrades={gradesLoaded}
+        onGenerateExport={handleGenerateBatchExport}
+      />
+
+      {/* Batch Multi-Page Print Preview Modal */}
+      <PrintPreviewModal
+        isOpen={showBatchPrintPreview && Boolean(batchExportSession)}
+        onClose={() => setShowBatchPrintPreview(false)}
+        title={`تصدير سجلات المدرسين (${batchExportSession?.recordCount || 0} سجل — ${batchExportSession?.pages.length || 0} صفحة)`}
+        subtitle={`الصف: ${activeClass?.name || '—'} • العام الدراسي: ${formatNumeralString(activeYear?.name || '—', settings.numeralStyle)} • ${
+          batchExportSession?.includeGrades ? 'شامل للدرجات المرصودة' : 'نموذج ورقي فارغ'
+        }`}
+        defaultOrientation="landscape"
+        orientation={orientation}
+        onOrientationChange={setOrientation}
+        defaultPageSize="A4"
+        pageSize={paperSize}
+        onPageSizeChange={setPaperSize}
+        availablePageSizes={['A5', 'A4']}
+        showPageSizeSelector={true}
+        isBatchMultiPage={true}
+        suggestedFileName={`سجلات_المدرسين_${activeClass?.name || 'الصف'}_${activeYear?.name || ''}`}
+      >
+        <div
+          className="student-grade-card-batch flex flex-col gap-6 print:gap-0 print:block w-full"
+          dir="rtl"
+        >
+          {(batchExportSession?.pages || []).map((entry) => (
+            <div
+              key={entry.id}
+              style={{
+                width: '100%',
+                height: `${activeDims.heightMm}mm`,
+                minHeight: `${activeDims.heightMm}mm`,
+                padding: `${activeDesignMargins.top}mm ${activeDesignMargins.right}mm ${activeDesignMargins.bottom}mm ${activeDesignMargins.left}mm`,
+              }}
+              className="student-grade-card-batch-page bg-white text-slate-950 rounded-xs shadow-[0_12px_32px_rgba(15,23,42,0.16)] border border-slate-300 flex flex-col box-border print:shadow-none print:border-none print:p-0 print:rounded-none"
+              dir="rtl"
+            >
+              <TeacherGradeRecordCanvas
+                config={activeTemplateConfig}
+                pageSlice={entry.pageSlice}
+                tableMetrics={activeTableMetrics}
+                academicYearName={activeYear?.name}
+                className={activeClass?.name}
+                sectionName={entry.sectionName}
+                subjectName={entry.subjectName}
+                totalStudentCount={entry.totalStudentCount}
+                maxScore={entry.maxScore}
+                settings={settings}
+                paperSize={paperSize}
+                orientation={orientation}
+                gradesLoaded={batchExportSession?.includeGrades ?? true}
+              />
+            </div>
+          ))}
+        </div>
       </PrintPreviewModal>
 
       {/* Edit Confirmation Modal */}

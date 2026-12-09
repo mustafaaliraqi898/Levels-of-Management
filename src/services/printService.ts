@@ -266,6 +266,34 @@ export function buildIsolatedReportHtml(
         sheetNodes.length === 1
     );
 
+  const firstCardSheet = element.classList?.contains?.('student-grade-card-sheet')
+    ? element
+    : sheetNodes[0] || null;
+  const parseSheetMarginMm = (attr: string, fallback: number): number => {
+    const raw =
+      firstCardSheet && typeof (firstCardSheet as HTMLElement).getAttribute === 'function'
+        ? (firstCardSheet as HTMLElement).getAttribute(attr)
+        : null;
+    if (raw === null || raw === '') return fallback;
+    const parsed = parseFloat(raw);
+    return Number.isFinite(parsed) && parsed >= 0 && parsed <= 25 ? parsed : fallback;
+  };
+  const hasCustomCardMargins = Boolean(
+    firstCardSheet &&
+      typeof (firstCardSheet as HTMLElement).getAttribute === 'function' &&
+      (firstCardSheet as HTMLElement).getAttribute('data-margin-top-mm') !== null
+  );
+  const pageMarginTopMm = hasCustomCardMargins ? parseSheetMarginMm('data-margin-top-mm', 0) : marginMm;
+  const pageMarginRightMm = hasCustomCardMargins ? parseSheetMarginMm('data-margin-right-mm', 0) : marginMm;
+  const pageMarginBottomMm = hasCustomCardMargins ? parseSheetMarginMm('data-margin-bottom-mm', 0) : marginMm;
+  const pageMarginLeftMm = hasCustomCardMargins ? parseSheetMarginMm('data-margin-left-mm', 0) : marginMm;
+
+  const { heightMm } = getPaperDimensionsMm(pageSize, landscape);
+  const printablePageHeightMm = Math.max(
+    40,
+    Math.round((heightMm - pageMarginTopMm - pageMarginBottomMm - 0.5) * 10) / 10
+  );
+
   // 2. Clone the report element and strip preview-specific scaling & shadows
   const clone = element.cloneNode(true) as HTMLElement;
   const cloneIsCardSheet = Boolean(clone.classList?.contains?.('student-grade-card-sheet'));
@@ -279,8 +307,8 @@ export function buildIsolatedReportHtml(
   clone.style.width = '100%';
   clone.style.padding = '0';
   if (isFullPageSheet) {
-    clone.style.minHeight = '0';
-    clone.style.height = '100%';
+    clone.style.minHeight = `${printablePageHeightMm}mm`;
+    clone.style.height = `${printablePageHeightMm}mm`;
     clone.style.flex = '1 1 0%';
     clone.style.display = 'flex';
     clone.style.flexDirection = 'column';
@@ -340,34 +368,6 @@ export function buildIsolatedReportHtml(
     }
   });
 
-  const firstCardSheet = element.classList?.contains?.('student-grade-card-sheet')
-    ? element
-    : sheetNodes[0] || null;
-  const parseSheetMarginMm = (attr: string, fallback: number): number => {
-    const raw =
-      firstCardSheet && typeof (firstCardSheet as HTMLElement).getAttribute === 'function'
-        ? (firstCardSheet as HTMLElement).getAttribute(attr)
-        : null;
-    if (raw === null || raw === '') return fallback;
-    const parsed = parseFloat(raw);
-    return Number.isFinite(parsed) && parsed >= 0 && parsed <= 25 ? parsed : fallback;
-  };
-  const hasCustomCardMargins = Boolean(
-    firstCardSheet &&
-      typeof (firstCardSheet as HTMLElement).getAttribute === 'function' &&
-      (firstCardSheet as HTMLElement).getAttribute('data-margin-top-mm') !== null
-  );
-  const pageMarginTopMm = hasCustomCardMargins ? parseSheetMarginMm('data-margin-top-mm', 0) : marginMm;
-  const pageMarginRightMm = hasCustomCardMargins ? parseSheetMarginMm('data-margin-right-mm', 0) : marginMm;
-  const pageMarginBottomMm = hasCustomCardMargins ? parseSheetMarginMm('data-margin-bottom-mm', 0) : marginMm;
-  const pageMarginLeftMm = hasCustomCardMargins ? parseSheetMarginMm('data-margin-left-mm', 0) : marginMm;
-
-  const { heightMm } = getPaperDimensionsMm(pageSize, landscape);
-  const printableBatchPageHeightMm = Math.max(
-    40,
-    Math.round((heightMm - pageMarginTopMm - pageMarginBottomMm - 0.5) * 10) / 10
-  );
-
   const fullPageSheetCss = isBatchCards
     ? `
     html, body {
@@ -390,9 +390,9 @@ export function buildIsolatedReportHtml(
     }
     .student-grade-card-batch-page {
       width: 100% !important;
-      height: ${printableBatchPageHeightMm}mm !important;
-      min-height: ${printableBatchPageHeightMm}mm !important;
-      max-height: ${printableBatchPageHeightMm}mm !important;
+      height: ${printablePageHeightMm}mm !important;
+      min-height: ${printablePageHeightMm}mm !important;
+      max-height: ${printablePageHeightMm}mm !important;
       padding: 0 !important;
       margin: 0 !important;
       border: none !important;
@@ -425,15 +425,16 @@ export function buildIsolatedReportHtml(
     : isFullPageSheet
     ? `
     html, body {
-      height: 100% !important;
+      height: auto !important;
       min-height: 100% !important;
-      max-height: 100% !important;
-      overflow: hidden !important;
+      max-height: none !important;
+      overflow: visible !important;
     }
     .print-isolated-sheet {
       width: 100% !important;
-      height: calc(100% - 1px) !important;
-      max-height: calc(100% - 1px) !important;
+      height: ${printablePageHeightMm}mm !important;
+      min-height: ${printablePageHeightMm}mm !important;
+      max-height: ${printablePageHeightMm}mm !important;
       display: flex !important;
       flex-direction: column !important;
       overflow: hidden !important;
@@ -442,11 +443,32 @@ export function buildIsolatedReportHtml(
       page-break-after: avoid !important;
       break-after: avoid !important;
     }
-    .student-grade-card-sheet {
+    .print-isolated-sheet > .printable-paper-sheet {
+      width: 100% !important;
+      height: ${printablePageHeightMm}mm !important;
+      min-height: ${printablePageHeightMm}mm !important;
+      max-height: ${printablePageHeightMm}mm !important;
+      display: flex !important;
+      flex-direction: column !important;
       flex: 1 1 0% !important;
+      overflow: hidden !important;
+    }
+    .print-isolated-sheet > .printable-paper-sheet > div {
       width: 100% !important;
       height: 100% !important;
       min-height: 0 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      flex: 1 1 0% !important;
+    }
+    .student-grade-card-sheet {
+      flex: 1 1 0% !important;
+      width: 100% !important;
+      height: ${printablePageHeightMm}mm !important;
+      min-height: ${printablePageHeightMm}mm !important;
+      max-height: ${printablePageHeightMm}mm !important;
+      display: flex !important;
+      flex-direction: column !important;
       border: none !important;
       border-radius: 0 !important;
       background: #ffffff !important;
@@ -455,10 +477,10 @@ export function buildIsolatedReportHtml(
     @media print {
       html, body {
         width: 100% !important;
-        height: 100% !important;
+        height: auto !important;
         min-height: 100% !important;
-        max-height: 100% !important;
-        overflow: hidden !important;
+        max-height: none !important;
+        overflow: visible !important;
       }
     }
     `
