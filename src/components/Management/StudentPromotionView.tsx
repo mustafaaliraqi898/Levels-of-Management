@@ -12,6 +12,7 @@ import {
 import { db, buildGradeKey } from '../../services/storage';
 import { filterClassesByAcademicYear } from '../../utils/academicYearUtils';
 import { evaluateStudentAcademicYearDecisions } from '../../services/calculations';
+import { formatDisplayNumber, formatNumeralString } from '../../utils/numberFormat';
 import * as XLSX from 'xlsx';
 import {
   ArrowRightLeft,
@@ -904,7 +905,7 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
             <div className="relative flex flex-col gap-1.5">
               <label className="text-[11px] font-bold text-[#526987] dark:text-[#A8BBD5]">السنة الدراسية المنصرمة</label>
               <select value={sourceYearId} onChange={(e) => setSourceYearId(e.target.value)} className="w-full h-11 px-3 bg-white/90 dark:bg-[#26364B] border border-[#C7D7EF] dark:border-[#3B5577] rounded-xl text-[#1E293B] dark:text-[#E2E8F0] text-sm font-bold shadow-xs focus:border-[#3976DB] focus:ring-2 focus:ring-[#3976DB]/15 focus:outline-none">
-                {academicYears.map((y) => <option key={y.id} value={y.id}>{y.name} {y.isCurrent ? '(العام الحالي)' : ''}</option>)}
+                {academicYears.map((y) => <option key={y.id} value={y.id}>{formatNumeralString(y.name, settings.numeralStyle)} {y.isCurrent ? '(العام الحالي)' : ''}</option>)}
               </select>
             </div>
           {/* Source Class (تُعرض فقط صفوف السنة المنصرمة) */}
@@ -912,10 +913,10 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
             <div className="flex items-center justify-between pb-2 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
               <label className="text-xs font-bold text-[#1E293B] dark:text-[#E2E8F0] flex items-center gap-2">
                 <Layers className="w-4 h-4 text-[#3156C9] dark:text-[#60A5FA]" />
-                <span>الصف المنصرم (من سنة {sourceYearObj?.name})</span>
+                <span>الصف المنصرم (من سنة {formatNumeralString(sourceYearObj?.name || '', settings.numeralStyle)})</span>
               </label>
               <span className="text-[11px] font-mono tabular-nums text-[#64748B] dark:text-[#8493A8]">
-                إجمالي طلاب الصف: {sourceYearStudents.filter((s) => s.classId === sourceClassId).length}
+                إجمالي طلاب الصف: {formatDisplayNumber(sourceYearStudents.filter((s) => s.classId === sourceClassId).length, settings.numeralStyle)}
               </span>
             </div>
 
@@ -935,7 +936,7 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
             <div className="flex flex-col gap-2 pt-1">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold text-[#475569] dark:text-[#A8B5C7]">
-                  شُعب الصف المنصرم ({sourceYearObj?.name}):
+                  شُعب الصف المنصرم ({formatNumeralString(sourceYearObj?.name || '', settings.numeralStyle)}):
                 </span>
                 <div className="flex items-center gap-2">
                   <button
@@ -988,7 +989,7 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
                           <span>شعبة {sec.name}</span>
                         </span>
                         <span className="text-[10px] font-mono tabular-nums px-1.5 py-0.5 rounded bg-[#EDF1F7] dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] text-[#475569] dark:text-[#A8B5C7]">
-                          {secCount}
+                          {formatDisplayNumber(secCount, settings.numeralStyle)}
                         </span>
                       </button>
                     );
@@ -1023,7 +1024,7 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
                 <button type="button" onClick={() => setIsAddYearModalOpen(true)} className="text-[10px] font-bold text-[#087E59] dark:text-[#70E0B7] hover:underline flex items-center gap-1 cursor-pointer"><Plus className="w-3 h-3" /> إنشاء عام</button>
               </div>
               <select value={targetYearId} onChange={(e) => setTargetYearId(e.target.value)} className="w-full h-11 px-3 bg-white/90 dark:bg-[#26364B] border border-[#BFE0D0] dark:border-[#326B58] rounded-xl text-[#1E293B] dark:text-[#E2E8F0] text-sm font-bold shadow-xs focus:border-[#15966B] focus:ring-2 focus:ring-[#15966B]/15 focus:outline-none">
-                {academicYears.map((y) => <option key={y.id} value={y.id} disabled={y.id === sourceYearId}>{y.name} {y.id === sourceYearId ? '(نفس العام)' : ''}</option>)}
+                {academicYears.map((y) => <option key={y.id} value={y.id} disabled={y.id === sourceYearId}>{formatNumeralString(y.name, settings.numeralStyle)} {y.id === sourceYearId ? '(نفس العام)' : ''}</option>)}
               </select>
             </div>
           {/* Target Class (تُعرض فقط صفوف السنة الجديدة) */}
@@ -1031,10 +1032,10 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
             <div className="flex items-center justify-between pb-2 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
               <label className="text-xs font-bold text-[#1E293B] dark:text-[#E2E8F0] flex items-center gap-2">
                 <GraduationCap className="w-4 h-4 text-[#059669] dark:text-[#10B981]" />
-                <span>الصف الوجهة للناجحين (في سنة {targetYearObj?.name})</span>
+                <span>الصف الوجهة للناجحين (في سنة {formatNumeralString(targetYearObj?.name || '', settings.numeralStyle)})</span>
               </label>
               <span className="text-[11px] font-mono tabular-nums text-[#64748B] dark:text-[#8493A8]">
-                شُعب الصف الجديد: {availableTargetSections.length}
+                شُعب الصف الجديد: {formatDisplayNumber(availableTargetSections.length, settings.numeralStyle)}
               </span>
             </div>
 
@@ -1056,7 +1057,7 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
               <div className="flex flex-col gap-2 pt-1">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold text-[#475569] dark:text-[#A8B5C7]">
-                    الشُعب المستقبلة للناجحين في السنة الجديدة ({targetYearObj?.name}):
+                    الشُعب المستقبلة للناجحين في السنة الجديدة ({formatNumeralString(targetYearObj?.name || '', settings.numeralStyle)}):
                   </span>
                   <button
                     type="button"
@@ -1120,7 +1121,7 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
           <div className="p-4 rounded-xl bg-[#D69B42]/10 dark:bg-[#D69B42]/15 border border-[#D69B42]/30 text-[#B45309] dark:text-[#D69B42] text-xs flex items-center justify-between gap-3 flex-wrap">
             <div className="flex items-center gap-2">
               <AlertTriangle className="w-5 h-5 shrink-0" />
-              <span>السنة الدراسية الجديدة ({targetYearObj?.name}) لا تحتوي على أي صفوف معرّفة بعد.</span>
+              <span>السنة الدراسية الجديدة ({formatNumeralString(targetYearObj?.name || '', settings.numeralStyle)}) لا تحتوي على أي صفوف معرّفة بعد.</span>
             </div>
             <button type="button" onClick={handleCopyClassStructure} className="px-3.5 py-1.5 rounded-lg bg-[#D69B42] hover:bg-[#B45309] text-white font-black text-xs cursor-pointer flex items-center gap-1.5 shadow-xs">
               <Copy className="w-4 h-4" />
@@ -1140,7 +1141,7 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
                 className="w-4 h-4 rounded focus:ring-0 cursor-pointer accent-[#3156C9] dark:accent-[#2785F5]"
               />
               <span className="font-bold text-[#B45309] dark:text-[#D69B42]">
-                تسجيل الطلاب الراسبين كـ «معيدين» في السنة الجديدة ({targetYearObj?.name})
+                تسجيل الطلاب الراسبين كـ «معيدين» في السنة الجديدة ({formatNumeralString(targetYearObj?.name || '', settings.numeralStyle)})
               </span>
             </label>
 
@@ -1156,7 +1157,7 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
 
           {includeFailingAsRepeaters && (
             <p className="text-[11px] text-[#64748B] dark:text-[#8493A8]">
-              * سيتم ربط الطلاب الراسبين بصف {repeaterTargetClassObj?.name || 'المعيدين'} التابع مباشرة للعام الدراسي الجديد {targetYearObj?.name} وليس بالصف القديم، مع تعيين شُعبهم المخصصة.
+              * سيتم ربط الطلاب الراسبين بصف {repeaterTargetClassObj?.name || 'المعيدين'} التابع مباشرة للعام الدراسي الجديد {formatNumeralString(targetYearObj?.name || '', settings.numeralStyle)} وليس بالصف القديم، مع تعيين شُعبهم المخصصة.
             </p>
           )}
         </div>
@@ -1166,33 +1167,33 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
       <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
         <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] p-3.5 rounded-xl flex flex-col shadow-xs">
           <span className="text-[11px] text-[#64748B] dark:text-[#8493A8]">إجمالي طلاب الشُعب</span>
-          <span className="text-xl font-bold font-mono tabular-nums text-[#1E293B] dark:text-[#E2E8F0] mt-1">{stats.total}</span>
+          <span className="text-xl font-bold font-mono tabular-nums text-[#1E293B] dark:text-[#E2E8F0] mt-1">{formatDisplayNumber(stats.total, settings.numeralStyle)}</span>
         </div>
 
         <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] p-3.5 rounded-xl flex flex-col shadow-xs">
           <span className="text-[11px] text-[#059669] dark:text-[#10B981] font-bold">المستحقون للترقية</span>
-          <span className="text-xl font-bold font-mono tabular-nums text-[#059669] dark:text-[#10B981] mt-1">{stats.eligiblePromote}</span>
+          <span className="text-xl font-bold font-mono tabular-nums text-[#059669] dark:text-[#10B981] mt-1">{formatDisplayNumber(stats.eligiblePromote, settings.numeralStyle)}</span>
         </div>
 
         <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] p-3.5 rounded-xl flex flex-col shadow-xs">
           <span className="text-[11px] text-[#B45309] dark:text-[#D69B42] font-bold">المعيدون (الراسبون)</span>
-          <span className="text-xl font-bold font-mono tabular-nums text-[#B45309] dark:text-[#D69B42] mt-1">{stats.repeating}</span>
+          <span className="text-xl font-bold font-mono tabular-nums text-[#B45309] dark:text-[#D69B42] mt-1">{formatDisplayNumber(stats.repeating, settings.numeralStyle)}</span>
         </div>
 
         <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] p-3.5 rounded-xl flex flex-col shadow-xs">
           <span className="text-[11px] text-[#C83D4B] dark:text-[#E35D6A] font-bold">المكمّلون / غير مكتمل</span>
-          <span className="text-xl font-bold font-mono tabular-nums text-[#C83D4B] dark:text-[#E35D6A] mt-1">{stats.incompleteTotal}</span>
+          <span className="text-xl font-bold font-mono tabular-nums text-[#C83D4B] dark:text-[#E35D6A] mt-1">{formatDisplayNumber(stats.incompleteTotal, settings.numeralStyle)}</span>
         </div>
 
         <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] p-3.5 rounded-xl flex flex-col shadow-xs">
           <span className="text-[11px] text-[#3156C9] dark:text-[#60A5FA] font-bold">مُرحّلون مسبقاً</span>
-          <span className="text-xl font-bold font-mono tabular-nums text-[#3156C9] dark:text-[#60A5FA] mt-1">{stats.alreadyMigrated}</span>
+          <span className="text-xl font-bold font-mono tabular-nums text-[#3156C9] dark:text-[#60A5FA] mt-1">{formatDisplayNumber(stats.alreadyMigrated, settings.numeralStyle)}</span>
         </div>
 
         <div className="bg-[#3156C9]/8 dark:bg-[#2785F5]/12 border border-[#3156C9]/25 dark:border-[#2785F5]/30 p-3.5 rounded-xl flex flex-col shadow-xs">
           <span className="text-[11px] text-[#3156C9] dark:text-[#60A5FA] font-bold">الجاهزون للتوزيع والترحيل</span>
           <span className="text-xl font-black font-mono tabular-nums text-[#3156C9] dark:text-[#60A5FA] mt-1">
-            {stats.pendingEligible + (includeFailingAsRepeaters ? stats.repeating : 0)}
+            {formatDisplayNumber(stats.pendingEligible + (includeFailingAsRepeaters ? stats.repeating : 0), settings.numeralStyle)}
           </span>
         </div>
       </div>
@@ -1203,7 +1204,7 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
             <div className="flex items-center gap-2.5">
               <div className="w-7 h-7 rounded-lg bg-[#3156C9]/8 dark:bg-[#2785F5]/12 border border-[#3156C9]/25 dark:border-[#2785F5]/25 text-[#3156C9] dark:text-[#60A5FA] font-black text-xs flex items-center justify-center font-mono">
-                ٢
+                {formatDisplayNumber(2, settings.numeralStyle)}
               </div>
               <div>
                 <h2 className="text-base font-bold text-[#1E293B] dark:text-[#E2E8F0]">
@@ -1281,7 +1282,7 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
                   >
                     <span className="font-bold text-xs text-[#1E293B] dark:text-[#E2E8F0]">شعبة ({sec.name})</span>
                     <span className="text-sm font-black font-mono tabular-nums text-[#3156C9] dark:text-[#60A5FA] bg-[#3156C9]/8 dark:bg-[#2785F5]/12 px-2 py-0.5 rounded-lg border border-[#3156C9]/25 dark:border-[#2785F5]/25">
-                      {count} طالب
+                      {formatDisplayNumber(count, settings.numeralStyle)} طالب
                     </span>
                   </div>
                 );
@@ -1291,7 +1292,7 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
                 <div className="p-2.5 rounded-xl bg-[#E35D6A]/10 dark:bg-[#E35D6A]/15 border border-[#E35D6A]/30 flex items-center justify-between">
                   <span className="font-bold text-xs text-[#C83D4B] dark:text-[#E35D6A]">غير محدد</span>
                   <span className="text-sm font-black font-mono tabular-nums text-[#C83D4B] dark:text-[#E35D6A] bg-white dark:bg-[#1C2939] px-2 py-0.5 rounded-lg border border-[#E35D6A]/30">
-                    {targetSectionCounts.unassignedCount} طالب
+                    {formatDisplayNumber(targetSectionCounts.unassignedCount, settings.numeralStyle)} طالب
                   </span>
                 </div>
               )}
@@ -1305,7 +1306,7 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-3 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
           <div className="flex items-center gap-2.5">
             <div className="w-7 h-7 rounded-lg bg-[#3156C9]/8 dark:bg-[#2785F5]/12 border border-[#3156C9]/25 dark:border-[#2785F5]/25 text-[#3156C9] dark:text-[#60A5FA] font-black text-xs flex items-center justify-center font-mono">
-              ٣
+              {formatDisplayNumber(3, settings.numeralStyle)}
             </div>
             <div>
               <h2 className="text-base font-bold text-[#1E293B] dark:text-[#E2E8F0]">جدول تعيينات الصفوف والشُعب للعام الجديد</h2>
@@ -1322,7 +1323,7 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
             className="px-6 py-2.5 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#3156C9] dark:hover:bg-[#3979E6] text-white font-black text-xs flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <GraduationCap className="w-4 h-4" />
-            <span>معاينة ومراجعة الترحيل قبل الاعتماد (<span className="font-mono tabular-nums">{stats.pendingEligible + (includeFailingAsRepeaters ? stats.repeating : 0)}</span> طالب)</span>
+            <span>معاينة ومراجعة الترحيل قبل الاعتماد (<span className="font-mono tabular-nums">{formatDisplayNumber(stats.pendingEligible + (includeFailingAsRepeaters ? stats.repeating : 0), settings.numeralStyle)}</span> طالب)</span>
           </button>
         </div>
 
@@ -1338,7 +1339,7 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
                   : 'bg-[#EDF1F7] dark:bg-[#26364B] text-[#475569] dark:text-[#A8B5C7] hover:bg-[#E2E8F0] dark:hover:bg-[#2D3B4D] border border-[#DCE3ED] dark:border-[#2D3B4D]'
               }`}
             >
-              الكل (<span className="font-mono tabular-nums">{stats.total}</span>)
+              الكل (<span className="font-mono tabular-nums">{formatDisplayNumber(stats.total, settings.numeralStyle)}</span>)
             </button>
             <button
               type="button"
@@ -1349,7 +1350,7 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
                   : 'bg-[#EDF1F7] dark:bg-[#26364B] text-[#059669] dark:text-[#10B981] hover:bg-[#E2E8F0] dark:hover:bg-[#2D3B4D] border border-[#DCE3ED] dark:border-[#2D3B4D]'
               }`}
             >
-              مستحقو الترقية (<span className="font-mono tabular-nums">{stats.eligiblePromote}</span>)
+              مستحقو الترقية (<span className="font-mono tabular-nums">{formatDisplayNumber(stats.eligiblePromote, settings.numeralStyle)}</span>)
             </button>
             {includeFailingAsRepeaters && (
               <button
@@ -1361,7 +1362,7 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
                     : 'bg-[#EDF1F7] dark:bg-[#26364B] text-[#B45309] dark:text-[#D69B42] hover:bg-[#E2E8F0] dark:hover:bg-[#2D3B4D] border border-[#DCE3ED] dark:border-[#2D3B4D]'
                 }`}
               >
-                المعيدون (<span className="font-mono tabular-nums">{stats.repeating}</span>)
+                المعيدون (<span className="font-mono tabular-nums">{formatDisplayNumber(stats.repeating, settings.numeralStyle)}</span>)
               </button>
             )}
             <button
@@ -1373,7 +1374,7 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
                   : 'bg-[#EDF1F7] dark:bg-[#26364B] text-[#C83D4B] dark:text-[#E35D6A] hover:bg-[#E2E8F0] dark:hover:bg-[#2D3B4D] border border-[#DCE3ED] dark:border-[#2D3B4D]'
               }`}
             >
-              المستبعدون (<span className="font-mono tabular-nums">{stats.excluded}</span>)
+              المستبعدون (<span className="font-mono tabular-nums">{formatDisplayNumber(stats.excluded, settings.numeralStyle)}</span>)
             </button>
             <button
               type="button"
@@ -1384,7 +1385,7 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
                   : 'bg-[#EDF1F7] dark:bg-[#26364B] text-[#3156C9] dark:text-[#60A5FA] hover:bg-[#E2E8F0] dark:hover:bg-[#2D3B4D] border border-[#DCE3ED] dark:border-[#2D3B4D]'
               }`}
             >
-              مُرحّلون مسبقاً (<span className="font-mono tabular-nums">{stats.alreadyMigrated}</span>)
+              مُرحّلون مسبقاً (<span className="font-mono tabular-nums">{formatDisplayNumber(stats.alreadyMigrated, settings.numeralStyle)}</span>)
             </button>
           </div>
 
@@ -1436,7 +1437,7 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
                       }`}
                     >
                       <td className="p-2.5 text-center font-mono tabular-nums text-[#64748B] dark:text-[#8493A8] border-l border-[#DCE3ED] dark:border-[#2D3B4D]">
-                        {idx + 1}
+                        {formatDisplayNumber(idx + 1, settings.numeralStyle)}
                       </td>
                       <td className="p-2.5 border-l border-[#DCE3ED] dark:border-[#2D3B4D]">
                         <div className="font-bold text-[#1E293B] dark:text-[#E2E8F0] flex items-center gap-1.5">
@@ -1444,7 +1445,7 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
                           <StudentStatusBadge status={item.student.status} />
                         </div>
                         <div className="text-[10px] text-[#64748B] dark:text-[#8493A8] font-mono tabular-nums">
-                          قيد: {item.student.registrationNumber || `#${item.student.seatNumber}`}
+                          قيد: {item.student.registrationNumber ? formatNumeralString(item.student.registrationNumber, settings.numeralStyle) : `#${formatDisplayNumber(item.student.seatNumber, settings.numeralStyle)}`}
                         </div>
                       </td>
                       <td className="p-2.5 text-center border-l border-[#DCE3ED] dark:border-[#2D3B4D]">
@@ -1620,11 +1621,11 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
               <div className="grid grid-cols-2 gap-3 text-xs bg-[#F8FAFC] dark:bg-[#202E40] p-4 rounded-xl border border-[#DCE3ED] dark:border-[#2D3B4D] font-mono">
                 <div className="flex flex-col gap-1">
                   <span className="text-[#64748B] dark:text-[#8493A8] font-sans">السنة المنصرمة:</span>
-                  <span className="font-bold text-[#1E293B] dark:text-[#E2E8F0] font-sans">{sourceYearObj?.name}</span>
+                  <span className="font-bold text-[#1E293B] dark:text-[#E2E8F0] font-sans">{formatNumeralString(sourceYearObj?.name || '', settings.numeralStyle)}</span>
                 </div>
                 <div className="flex flex-col gap-1">
                   <span className="text-[#64748B] dark:text-[#8493A8] font-sans">السنة الجديدة المستقبلة:</span>
-                  <span className="font-bold text-[#3156C9] dark:text-[#60A5FA] font-sans">{targetYearObj?.name}</span>
+                  <span className="font-bold text-[#3156C9] dark:text-[#60A5FA] font-sans">{formatNumeralString(targetYearObj?.name || '', settings.numeralStyle)}</span>
                 </div>
                 <div className="flex flex-col gap-1">
                   <span className="text-[#64748B] dark:text-[#8493A8] font-sans">الصف المنصرم:</span>
@@ -1640,14 +1641,14 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
                   <div className="flex flex-col gap-1 col-span-2 pt-2 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
                     <span className="text-[#64748B] dark:text-[#8493A8] font-sans">صف المعيدين في السنة الجديدة:</span>
                     <span className="font-bold text-[#B45309] dark:text-[#D69B42] font-sans">
-                      {repeaterTargetClassObj?.name} (ربط بالسنة الجديدة: {targetYearObj?.name})
+                      {repeaterTargetClassObj?.name} (ربط بالسنة الجديدة: {formatNumeralString(targetYearObj?.name || '', settings.numeralStyle)})
                     </span>
                   </div>
                 )}
                 <div className="flex flex-col gap-1 col-span-2 pt-2 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
                   <span className="text-[#64748B] dark:text-[#8493A8] font-sans">إجمالي الانتسابات التي ستُحدث بالسنة الجديدة:</span>
                   <span className="text-base font-black text-[#3156C9] dark:text-[#60A5FA] tabular-nums">
-                    {stats.pendingEligible + (includeFailingAsRepeaters ? stats.repeating : 0)} طالب
+                    {formatDisplayNumber(stats.pendingEligible + (includeFailingAsRepeaters ? stats.repeating : 0), settings.numeralStyle)} طالب
                   </span>
                 </div>
               </div>
@@ -1656,7 +1657,7 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
               <div className="p-3 rounded-xl bg-[#10B981]/12 dark:bg-[#10B981]/15 border border-[#10B981]/30 text-[#059669] dark:text-[#10B981] text-xs flex items-start gap-2">
                 <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>
-                  ضمان السجلات التاريخية: لن تمس درجات أو بيانات العام الماضي {sourceYearObj?.name}. ستُنشأ سجلات جديدة تماماً في السنة الجديدة {targetYearObj?.name} مع إمكانية الوصول للسجلات القديمة عبر الفلاتر دائماً.
+                  ضمان السجلات التاريخية: لن تمس درجات أو بيانات العام الماضي {formatNumeralString(sourceYearObj?.name || '', settings.numeralStyle)}. ستُنشأ سجلات جديدة تماماً في السنة الجديدة {formatNumeralString(targetYearObj?.name || '', settings.numeralStyle)} مع إمكانية الوصول للسجلات القديمة عبر الفلاتر دائماً.
                 </span>
               </div>
             </div>

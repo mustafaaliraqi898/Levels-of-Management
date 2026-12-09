@@ -5,6 +5,7 @@ import {
   CertificateElementKey,
 } from '../../types';
 import { School, Sparkles } from 'lucide-react';
+import { formatDisplayNumber, formatNumeralString } from '../../utils/numberFormat';
 
 export interface CertificateCanvasProps {
   config: CertificateTemplateConfig;
@@ -299,7 +300,7 @@ export const CertificateCanvas = forwardRef<HTMLDivElement, CertificateCanvasPro
               {registrationNumber && (
                 <>
                   <span>•</span>
-                  <span>رقم القيد: {registrationNumber}</span>
+                  <span>رقم القيد: {formatNumeralString(registrationNumber, settings.numeralStyle)}</span>
                 </>
               )}
             </span>
@@ -334,7 +335,7 @@ export const CertificateCanvas = forwardRef<HTMLDivElement, CertificateCanvasPro
                       className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#faf5eb] border border-[#c5a059]/30 text-[11px] font-bold"
                     >
                       <span className="text-slate-700">{sub.name}:</span>
-                      <span className="font-mono text-emerald-800 font-black">{sub.score}</span>
+                      <span className="font-mono text-emerald-800 font-black">{formatNumeralString(sub.score, settings.numeralStyle)}</span>
                     </span>
                   ))}
                 </div>
@@ -345,13 +346,13 @@ export const CertificateCanvas = forwardRef<HTMLDivElement, CertificateCanvasPro
                 {gradesData.total !== undefined && (
                   <div className="flex items-center gap-1">
                     <span className="text-slate-600">المجموع:</span>
-                    <span className="font-mono font-black text-slate-900">{gradesData.total}</span>
+                    <span className="font-mono font-black text-slate-900">{formatNumeralString(gradesData.total, settings.numeralStyle)}</span>
                   </div>
                 )}
                 {gradesData.average !== undefined && (
                   <div className="flex items-center gap-1">
                     <span className="text-slate-600">المعدل:</span>
-                    <span className="font-mono font-black text-amber-800">{gradesData.average}</span>
+                    <span className="font-mono font-black text-amber-800">{formatNumeralString(gradesData.average, settings.numeralStyle)}</span>
                   </div>
                 )}
                 <div className="flex items-center gap-1">
@@ -394,7 +395,7 @@ export const CertificateCanvas = forwardRef<HTMLDivElement, CertificateCanvasPro
               lineHeight: 1.25,
             }}
           >
-            {academicYear}
+            {formatNumeralString(academicYear, settings.numeralStyle)}
           </div>
         )}
 

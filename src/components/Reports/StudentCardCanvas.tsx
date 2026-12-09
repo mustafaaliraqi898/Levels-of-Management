@@ -18,6 +18,7 @@ import {
 import { buildElementFontFamilyCss } from '../../services/fontService';
 import { buildGradeKey, db, DEFAULT_STUDENT_CARD_COLUMNS } from '../../services/storage';
 import { getPaperDimensionsMm } from '../../services/printService';
+import { formatDisplayNumber, formatNumeralString, getActiveNumeralStyle, NumeralStyle } from '../../utils/numberFormat';
 import { School } from 'lucide-react';
 
 export const DEFAULT_HEADER_HEIGHT_PERCENT = 25;
@@ -322,27 +323,28 @@ export function resolveColumnCellValue(
   subject: Subject,
   grade: GradeRecord | undefined,
   mergedNotesText: string,
-  gradesLoaded: boolean
+  gradesLoaded: boolean,
+  numeralStyle?: NumeralStyle
 ): string {
   switch (dataSource) {
     case 'subject':
       return subject.name || '';
     case 'term1':
-      return gradesLoaded ? formatCardScore(grade?.term1Score) : '';
+      return gradesLoaded ? formatCardScore(grade?.term1Score, numeralStyle) : '';
     case 'midterm':
-      return gradesLoaded ? formatCardScore(grade?.midtermScore) : '';
+      return gradesLoaded ? formatCardScore(grade?.midtermScore, numeralStyle) : '';
     case 'term2':
-      return gradesLoaded ? formatCardScore(grade?.term2Score) : '';
+      return gradesLoaded ? formatCardScore(grade?.term2Score, numeralStyle) : '';
     case 'yearly':
-      return gradesLoaded ? formatCardScore(grade?.termYearlyScore) : '';
+      return gradesLoaded ? formatCardScore(grade?.termYearlyScore, numeralStyle) : '';
     case 'finalExam':
-      return gradesLoaded ? formatCardScore(grade?.finalExamScore) : '';
+      return gradesLoaded ? formatCardScore(grade?.finalExamScore, numeralStyle) : '';
     case 'final':
-      return gradesLoaded ? formatCardScore(grade?.finalScore) : '';
+      return gradesLoaded ? formatCardScore(grade?.finalScore, numeralStyle) : '';
     case 'makeup':
-      return gradesLoaded ? formatCardScore(grade?.secondRoundScore) : '';
+      return gradesLoaded ? formatCardScore(grade?.secondRoundScore, numeralStyle) : '';
     case 'finalAfterMakeup':
-      return gradesLoaded ? formatCardScore(grade?.secondRoundFinalScore ?? grade?.finalScore) : '';
+      return gradesLoaded ? formatCardScore(grade?.secondRoundFinalScore ?? grade?.finalScore, numeralStyle) : '';
     case 'result':
       if (!gradesLoaded) return '';
       const finalVal = grade?.finalScore;
@@ -523,37 +525,39 @@ export function resolveStudentCardDynamicValue(
     (storeSettings as unknown as Record<string, string | undefined>)?.director_name?.trim() ||
     '';
 
+  const numeralStyle: NumeralStyle = settings?.numeralStyle ?? getActiveNumeralStyle();
+
   switch (field) {
     case 'studentName':
       return student?.name?.trim() || '—';
     case 'className':
-      return className?.trim() || '—';
+      return formatNumeralString(className?.trim() || '—', numeralStyle);
     case 'sectionName':
-      return sectionName?.trim() || '—';
+      return formatNumeralString(sectionName?.trim() || '—', numeralStyle);
     case 'classAndSection': {
       const parts = [className?.trim(), sectionName?.trim()].filter(Boolean);
-      return parts.join(' ') || '—';
+      return formatNumeralString(parts.join(' ') || '—', numeralStyle);
     }
     case 'seatNumber':
       if (adminStudentSequence !== undefined && adminStudentSequence !== null) {
-        return String(adminStudentSequence);
+        return formatNumeralString(String(adminStudentSequence), numeralStyle);
       }
       return student?.seatNumber !== undefined && student?.seatNumber !== null
-        ? String(student.seatNumber)
+        ? formatDisplayNumber(student.seatNumber, numeralStyle)
         : '—';
     case 'adminSequence':
       if (adminStudentSequence !== undefined && adminStudentSequence !== null) {
-        return String(adminStudentSequence);
+        return formatNumeralString(String(adminStudentSequence), numeralStyle);
       }
       return student?.seatNumber !== undefined && student?.seatNumber !== null
-        ? String(student.seatNumber)
+        ? formatDisplayNumber(student.seatNumber, numeralStyle)
         : '—';
     case 'registrationNumber':
-      return student?.registrationNumber?.trim() || '—';
+      return formatNumeralString(student?.registrationNumber?.trim() || '—', numeralStyle);
     case 'academicYear':
-      return academicYearName?.trim() || '—';
+      return formatNumeralString(academicYearName?.trim() || '—', numeralStyle);
     case 'schoolName':
-      return resolvedSchoolName;
+      return formatNumeralString(resolvedSchoolName, numeralStyle);
     case 'directorName':
       return resolvedDirectorName;
     default:
@@ -683,11 +687,11 @@ function resolveValidFontPt(val: number | null | undefined, min = 5, max = 16): 
   return Math.max(min, Math.min(max, Math.round(val * 10) / 10));
 }
 
-function formatCardScore(val: number | null | undefined): string {
+function formatCardScore(val: number | null | undefined, numeralStyle?: NumeralStyle): string {
   if (val === null || val === undefined || typeof val !== 'number' || !Number.isFinite(val)) {
     return '';
   }
-  return String(val);
+  return formatDisplayNumber(val, numeralStyle ?? getActiveNumeralStyle(), '');
 }
 
 export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
@@ -1259,7 +1263,8 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
                                 sub,
                                 gradeRec,
                                 mergedNotesText,
-                                gradesLoaded
+                                gradesLoaded,
+                                settings?.numeralStyle
                               );
                               const isNotesCol = col.dataSource === 'notes';
 
@@ -1357,10 +1362,11 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
           let innerNode: React.ReactNode = null;
 
           if (el.type === 'text' || el.type === 'dynamic') {
-            const rawContent =
+            const resolvedStaticOrDynamic =
               el.type === 'text'
                 ? resolveTextWithDynamicTokens(el.text || '', dynamicCtx)
                 : `${el.prefixLabel ?? ''}${resolveStudentCardDynamicValue(el.dynamicField, dynamicCtx)}${el.suffixLabel ?? ''}`;
+            const rawContent = formatNumeralString(resolvedStaticOrDynamic, settings?.numeralStyle);
 
             const textStyle: React.CSSProperties = {
               width: '100%',

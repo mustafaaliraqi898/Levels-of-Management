@@ -14,6 +14,8 @@ import { ExemptionView } from './components/Exemption/ExemptionView';
 import { GeneralExemptionPredictionView } from './components/Exemption/GeneralExemptionPredictionView';
 import { ReportsView } from './components/Reports/ReportsView';
 import { AdminGradeCardView } from './components/AdminCard/AdminGradeCardView';
+import { TeacherGradeRecordView } from './components/TeacherGradeRecord/TeacherGradeRecordView';
+import { setActiveNumeralStyle } from './utils/numberFormat';
 import { YearsManagement } from './components/Management/YearsManagement';
 import { ClassesManagement } from './components/Management/ClassesManagement';
 import { StudentsManagement } from './components/Management/StudentsManagement';
@@ -194,6 +196,11 @@ export default function App() {
     return () => { unsubscribe(); };
   }, []);
 
+  // Keep global numeral style synchronized with persisted settings
+  useEffect(() => {
+    setActiveNumeralStyle(dbState.settings.numeralStyle);
+  }, [dbState.settings.numeralStyle]);
+
   // Keep live system notifications synchronized with database changes without creating duplicates
   useEffect(() => {
     if (setupRequired === null || authSession?.user.role === 'teacher') return;
@@ -304,7 +311,9 @@ export default function App() {
   // Protect active grade-entry work from abrupt automatic restart
   useEffect(() => {
     if (!window.electronAPI?.updater?.setUnsavedEdits || !authSession) return;
-    void window.electronAPI.updater.setUnsavedEdits(activeTab === 'grade_entry').catch(() => {});
+    void window.electronAPI.updater
+      .setUnsavedEdits(activeTab === 'grade_entry' || activeTab === 'teacher_grade_record')
+      .catch(() => {});
   }, [activeTab, authSession?.user.id]);
 
   const handleLoginSuccess = (session: AuthSession) => {
@@ -647,6 +656,18 @@ export default function App() {
 
           {activeTab === 'admin_grade_card' && (
             <AdminGradeCardView
+              academicYears={dbState.academicYears}
+              classes={dbState.classes}
+              sections={dbState.sections}
+              subjects={dbState.subjects}
+              students={dbState.students}
+              grades={dbState.grades}
+              settings={dbState.settings}
+            />
+          )}
+
+          {activeTab === 'teacher_grade_record' && (
+            <TeacherGradeRecordView
               academicYears={dbState.academicYears}
               classes={dbState.classes}
               sections={dbState.sections}

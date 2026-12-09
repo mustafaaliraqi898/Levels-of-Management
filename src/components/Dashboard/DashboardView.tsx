@@ -37,6 +37,7 @@ import {
   formatPassRatePercent,
   formatPointsValue,
 } from '../../services/passRateAnalytics';
+import { formatDisplayNumber, formatLocalizedCount, formatNumeralString } from '../../utils/numberFormat';
 import { TermComparisonChart } from '../Analytics/TermComparisonChart';
 import {
   AlertCircle,
@@ -756,7 +757,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 className={`text-2xl font-black font-mono tabular-nums tracking-tight sm:text-3xl ${card.valueTone}`}
                 dir="auto"
               >
-                {card.value.toLocaleString('en-US')}
+                {formatLocalizedCount(card.value, settings.numeralStyle)}
               </div>
               <span className={`text-[11px] font-semibold ${card.detailTone}`}>{card.detail}</span>
             </motion.button>
@@ -797,7 +798,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     مؤهلون
                   </span>
                   <span className="text-lg font-black font-mono tabular-nums text-emerald-700 dark:text-emerald-300">
-                    {ministerialSummary.eligibleCount.toLocaleString('en-US')}
+                    {formatLocalizedCount(ministerialSummary.eligibleCount, settings.numeralStyle)}
                   </span>
                 </div>
                 <div className="flex flex-col">
@@ -805,7 +806,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     غير مؤهلين
                   </span>
                   <span className="text-lg font-black font-mono tabular-nums text-rose-700 dark:text-rose-300">
-                    {ministerialSummary.ineligibleCount.toLocaleString('en-US')}
+                    {formatLocalizedCount(ministerialSummary.ineligibleCount, settings.numeralStyle)}
                   </span>
                 </div>
                 <div className="flex flex-col">
@@ -813,7 +814,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     استكمال
                   </span>
                   <span className="text-lg font-black font-mono tabular-nums text-purple-700 dark:text-purple-300">
-                    {ministerialSummary.needsCompletionCount.toLocaleString('en-US')}
+                    {formatLocalizedCount(ministerialSummary.needsCompletionCount, settings.numeralStyle)}
                   </span>
                 </div>
               </div>
@@ -821,7 +822,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
             <span className="text-[11px] font-semibold text-blue-950/70 dark:text-blue-100/75">
               {ministerialSummary.finalClassesCount > 0
-                ? `${ministerialSummary.totalFinalStudents.toLocaleString('en-US')} طالب في الصفوف المنتهية`
+                ? `${formatLocalizedCount(ministerialSummary.totalFinalStudents, settings.numeralStyle)} طالب في الصفوف المنتهية`
                 : 'تصنيف الصفوف المنتهية'}
             </span>
           </motion.button>
@@ -989,7 +990,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               >
                 {academicYears.map((yr) => (
                   <option key={yr.id} value={yr.id}>
-                    {yr.name} {yr.isCurrent ? '(الحالي)' : ''}
+                    {formatNumeralString(yr.name, settings.numeralStyle)} {yr.isCurrent ? '(الحالي)' : ''}
                   </option>
                 ))}
               </select>
@@ -1191,9 +1192,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             className="space-y-3"
           >
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-              <div className="rounded-xl border border-[#CFECE0] bg-[#EDF9F3] p-3 dark:border-[#23473F] dark:bg-[#152B26]"><div className="text-[10px] font-bold text-[#2E6E58] dark:text-[#94CEB6]">نسبة الإنجاز</div><div className="mt-1 text-2xl font-black text-[#0A6245] dark:text-[#DCFAEE]">{teacherCompletionSummary.expected ? Math.round(teacherCompletionSummary.entered / teacherCompletionSummary.expected * 100) : 0}%</div></div>
-              <div className="rounded-xl border border-[#D6E5FC] bg-[#EEF5FF] p-3 dark:border-[#273E5C] dark:bg-[#19283D]"><div className="text-[10px] font-bold text-[#476496] dark:text-[#9CB7E0]">مدرسون مكتملون</div><div className="mt-1 text-2xl font-black text-[#1A4196] dark:text-[#DCEAFF]">{teacherCompletionSummary.completed}</div></div>
-              <div className="rounded-xl border border-[#F1CCD9] bg-[#FCECF1] p-3 dark:border-[#472B38] dark:bg-[#291A22]"><div className="text-[10px] font-bold text-[#992A4F] dark:text-[#F9A8D4]">مدرسون لديهم نواقص</div><div className="mt-1 text-2xl font-black text-[#992A4F] dark:text-[#F9A8D4]">{teacherCompletionSummary.pending}</div></div>
+              <div className="rounded-xl border border-[#CFECE0] bg-[#EDF9F3] p-3 dark:border-[#23473F] dark:bg-[#152B26]"><div className="text-[10px] font-bold text-[#2E6E58] dark:text-[#94CEB6]">نسبة الإنجاز</div><div className="mt-1 text-2xl font-black text-[#0A6245] dark:text-[#DCFAEE]">{formatDisplayNumber(teacherCompletionSummary.expected ? Math.round(teacherCompletionSummary.entered / teacherCompletionSummary.expected * 100) : 0, settings.numeralStyle)}%</div></div>
+              <div className="rounded-xl border border-[#D6E5FC] bg-[#EEF5FF] p-3 dark:border-[#273E5C] dark:bg-[#19283D]"><div className="text-[10px] font-bold text-[#476496] dark:text-[#9CB7E0]">مدرسون مكتملون</div><div className="mt-1 text-2xl font-black text-[#1A4196] dark:text-[#DCEAFF]">{formatDisplayNumber(teacherCompletionSummary.completed, settings.numeralStyle)}</div></div>
+              <div className="rounded-xl border border-[#F1CCD9] bg-[#FCECF1] p-3 dark:border-[#472B38] dark:bg-[#291A22]"><div className="text-[10px] font-bold text-[#992A4F] dark:text-[#F9A8D4]">مدرسون لديهم نواقص</div><div className="mt-1 text-2xl font-black text-[#992A4F] dark:text-[#F9A8D4]">{formatDisplayNumber(teacherCompletionSummary.pending, settings.numeralStyle)}</div></div>
             </div>
             {teacherCompletionStats.length === 0 ? (
               <div className="rounded-xl border border-dashed border-[#DCE3ED] p-8 text-center text-xs text-[#64748B] dark:border-[#2D3B4D] dark:text-[#A8B5C7]">لا توجد تكليفات مدرسين مسجلة لهذا العام الدراسي.</div>
@@ -1205,14 +1206,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   return (
                     <div key={item.teacher.id} className="overflow-hidden rounded-2xl border border-[#DCE3ED] bg-white dark:border-[#2D3B4D] dark:bg-[#1D2B3D] transition-shadow hover:shadow-sm">
                       <button type="button" onClick={() => toggleTeacher(item.teacher.id)} aria-expanded={expanded} className="w-full p-3 text-right transition-colors hover:bg-[#F4F6FA] dark:hover:bg-[#26364B] cursor-pointer">
-                        <div className="flex items-center justify-between gap-2"><div className="min-w-0"><div className="truncate text-xs font-black text-[#1E293B] dark:text-[#E2E8F0]">{item.teacher.fullName || item.teacher.username}</div><div className="mt-1 text-[10px] text-[#64748B] dark:text-[#A8B5C7]">{item.details.length} تكليف · {item.expected} طالب ضمن التكليفات</div></div><span className={`rounded-lg px-2 py-1 text-[9px] font-bold ${complete ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/10 text-amber-700 dark:text-amber-300'}`}>{complete ? 'مكتمل' : `${item.missing} درجة ناقصة`}</span></div>
-                        <div className="mt-3 flex items-center justify-between text-[10px]"><span className="font-black tabular-nums text-[#3156C9] dark:text-[#93C5FD]">{item.percent}%</span><span className="text-[#64748B] dark:text-[#A8B5C7]">{item.entered} / {item.expected} درجة مدخلة</span></div>
+                        <div className="flex items-center justify-between gap-2"><div className="min-w-0"><div className="truncate text-xs font-black text-[#1E293B] dark:text-[#E2E8F0]">{item.teacher.fullName || item.teacher.username}</div><div className="mt-1 text-[10px] text-[#64748B] dark:text-[#A8B5C7]">{formatDisplayNumber(item.details.length, settings.numeralStyle)} تكليف · {formatDisplayNumber(item.expected, settings.numeralStyle)} طالب ضمن التكليفات</div></div><span className={`rounded-lg px-2 py-1 text-[9px] font-bold ${complete ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/10 text-amber-700 dark:text-amber-300'}`}>{complete ? 'مكتمل' : `${formatDisplayNumber(item.missing, settings.numeralStyle)} درجة ناقصة`}</span></div>
+                        <div className="mt-3 flex items-center justify-between text-[10px]"><span className="font-black tabular-nums text-[#3156C9] dark:text-[#93C5FD]">{formatDisplayNumber(item.percent, settings.numeralStyle)}%</span><span className="text-[#64748B] dark:text-[#A8B5C7]">{formatDisplayNumber(item.entered, settings.numeralStyle)} / {formatDisplayNumber(item.expected, settings.numeralStyle)} درجة مدخلة</span></div>
                         <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[#E2E8F0] dark:bg-[#111C2A]"><div className={`h-full rounded-full transition-[width] duration-300 ${complete ? 'bg-[#10B981]' : 'bg-[#D69B42]'}`} style={{width: `${item.percent}%`}} /></div>
                       </button>
                       <AnimatePresence initial={false}>
                         {expanded && (
                           <MotionAccordion key="teacher-expanded-details">
-                            <div className="space-y-2 border-t border-[#DCE3ED] p-3 dark:border-[#2D3B4D]">{item.details.map((detail) => <div key={detail.assignment.id} className="rounded-xl border border-[#E2E8F0] p-3 dark:border-[#2B3B4E]"><div className="flex items-center justify-between gap-2"><div className="text-xs font-bold text-[#1E293B] dark:text-[#E2E8F0]">{detail.className} · {detail.subjectName} · شعبة {detail.sectionName}</div><div className="text-[10px] font-black tabular-nums text-[#3156C9] dark:text-[#93C5FD]">{detail.percent}%</div></div><div className="mt-1 text-[10px] text-[#64748B] dark:text-[#A8B5C7]">{detail.enteredCount} من {detail.studentsCount} طالب</div>{detail.missingStudents.length > 0 && <div className="mt-2 rounded-lg bg-rose-50 p-2 dark:bg-rose-950/20"><div className="mb-1 text-[10px] font-bold text-rose-700 dark:text-rose-300">الطلاب الذين لم تُدخل درجاتهم:</div><div className="flex flex-wrap gap-1">{detail.missingStudents.map((student) => <span key={student.id} className="rounded-md bg-white px-2 py-1 text-[10px] text-rose-700 dark:bg-[#291A22] dark:text-rose-200">{student.name}</span>)}</div></div>}</div>)}</div>
+                            <div className="space-y-2 border-t border-[#DCE3ED] p-3 dark:border-[#2D3B4D]">{item.details.map((detail) => <div key={detail.assignment.id} className="rounded-xl border border-[#E2E8F0] p-3 dark:border-[#2B3B4E]"><div className="flex items-center justify-between gap-2"><div className="text-xs font-bold text-[#1E293B] dark:text-[#E2E8F0]">{detail.className} · {detail.subjectName} · شعبة {detail.sectionName}</div><div className="text-[10px] font-black tabular-nums text-[#3156C9] dark:text-[#93C5FD]">{formatDisplayNumber(detail.percent, settings.numeralStyle)}%</div></div><div className="mt-1 text-[10px] text-[#64748B] dark:text-[#A8B5C7]">{formatDisplayNumber(detail.enteredCount, settings.numeralStyle)} من {formatDisplayNumber(detail.studentsCount, settings.numeralStyle)} طالب</div>{detail.missingStudents.length > 0 && <div className="mt-2 rounded-lg bg-rose-50 p-2 dark:bg-rose-950/20"><div className="mb-1 text-[10px] font-bold text-rose-700 dark:text-rose-300">الطلاب الذين لم تُدخل درجاتهم:</div><div className="flex flex-wrap gap-1">{detail.missingStudents.map((student) => <span key={student.id} className="rounded-md bg-white px-2 py-1 text-[10px] text-rose-700 dark:bg-[#291A22] dark:text-rose-200">{student.name}</span>)}</div></div>}</div>)}</div>
                           </MotionAccordion>
                         )}
                       </AnimatePresence>
@@ -1311,7 +1312,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         <span className="flex flex-col items-center gap-1">
                           <Layers className="h-4 w-4 text-[#3162D6] dark:text-[#86B3FF]" />
                           <span className="font-mono text-lg font-black tabular-nums text-[#1A4196] dark:text-[#DCEAFF]">
-                            {classItem.totalSections}
+                            {formatDisplayNumber(classItem.totalSections, settings.numeralStyle)}
                           </span>
                           <span className="text-[10px] font-semibold text-[#476496] dark:text-[#9CB7E0]">
                             الشعب
@@ -1322,7 +1323,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         <span className="flex flex-col items-center gap-1">
                           <Users className="h-4 w-4 text-[#14855F] dark:text-[#6EE0B4]" />
                           <span className="font-mono text-lg font-black tabular-nums text-[#0A6245] dark:text-[#DCFAEE]">
-                            {classItem.totalStudents}
+                            {formatDisplayNumber(classItem.totalStudents, settings.numeralStyle)}
                           </span>
                           <span className="text-[10px] font-semibold text-[#2E6E58] dark:text-[#94CEB6]">
                             الطلاب
@@ -1333,7 +1334,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         <span className="flex flex-col items-center gap-1">
                           <BookOpen className="h-4 w-4 text-[#BE781B] dark:text-[#F2C27A]" />
                           <span className="font-mono text-lg font-black tabular-nums text-[#8F530A] dark:text-[#FDE8C8]">
-                            {classItem.totalSubjects}
+                            {formatDisplayNumber(classItem.totalSubjects, settings.numeralStyle)}
                           </span>
                           <span className="text-[10px] font-semibold text-[#8A612B] dark:text-[#D5B585]">
                             المواد
@@ -1353,7 +1354,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                                 : 'text-[#64748B] dark:text-[#8493A8]'
                           }`}
                         >
-                          {classItem.percent}%
+                          {formatDisplayNumber(classItem.percent, settings.numeralStyle)}%
                         </span>
                         <span className="text-[#526582] dark:text-[#A3B4CA]">اكتمال الرصد</span>
                       </div>
@@ -1421,13 +1422,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                                       الشعبة {sectionItem.section.name}
                                     </span>
                                     <span className="mt-1 block text-[10px] text-[#64748B] dark:text-[#A8B5C7]">
-                                      {sectionItem.studentsCount} طالب ·{' '}
-                                      {sectionItem.completedSubjectsCount} من{' '}
-                                      {sectionItem.totalSubjects} مواد مكتملة
+                                      {formatDisplayNumber(sectionItem.studentsCount, settings.numeralStyle)} طالب ·{' '}
+                                      {formatDisplayNumber(sectionItem.completedSubjectsCount, settings.numeralStyle)} من{' '}
+                                      {formatDisplayNumber(sectionItem.totalSubjects, settings.numeralStyle)} مواد مكتملة
                                     </span>
                                   </span>
                                   <span className={`text-xs font-black font-mono tabular-nums ${sectionTone}`}>
-                                    {sectionItem.percent}%
+                                    {formatDisplayNumber(sectionItem.percent, settings.numeralStyle)}%
                                   </span>
                                   <motion.span
                                     animate={{ rotate: sectionExpanded ? 180 : 0 }}
@@ -1493,7 +1494,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                                                 className="font-mono text-xs font-black tabular-nums text-[#1E293B] dark:text-[#E2E8F0]"
                                                 dir="ltr"
                                               >
-                                                {subjectItem.percent}%
+                                                {formatDisplayNumber(subjectItem.percent, settings.numeralStyle)}%
                                               </span>
                                             </span>
                                             <span className="relative z-10 mt-1.5 block h-2 overflow-hidden rounded-full bg-[#DCE3ED] dark:bg-[#111C2A]">
@@ -1511,7 +1512,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                                             <span className="relative z-10 mt-2 flex items-center justify-between text-[9px] text-[#64748B] dark:text-[#A8B5C7]">
                                               <span>الرصد</span>
                                               <span>
-                                                {subjectItem.enteredCount} / {subjectItem.studentsCount}{' '}
+                                                {formatDisplayNumber(subjectItem.enteredCount, settings.numeralStyle)} / {formatDisplayNumber(subjectItem.studentsCount, settings.numeralStyle)}{' '}
                                                 طالب
                                               </span>
                                             </span>

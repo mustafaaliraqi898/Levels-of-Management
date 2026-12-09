@@ -43,6 +43,7 @@ import {
   generateLiveNotificationCandidates,
   reconcileNotifications,
 } from './notifications';
+import { normalizeNumeralStyle, setActiveNumeralStyle } from '../utils/numberFormat';
 import {
   saveTemplateImageToDB,
   loadTemplateImageFromDB,
@@ -177,6 +178,7 @@ const INITIAL_SETTINGS: AppSettings = {
   passScoreDefault: 50,
   confirmPreviousTermEdits: true,
   theme: 'dark',
+  numeralStyle: 'western',
   backupPath: undefined,
   isAccessCodeConfigured: false,
 };
@@ -263,6 +265,7 @@ export class LocalStorageEngine {
       }
     }
     await this.migrateClassesToAcademicYears();
+    setActiveNumeralStyle(this.state.settings.numeralStyle);
     this.isReady = true;
     this.syncSystemNotifications(true);
     this.notify(false);
@@ -276,6 +279,7 @@ export class LocalStorageEngine {
   public async reloadDataFromSqlite(): Promise<void> {
     if (!this.isElectron) return;
     await this.loadFromSqlite();
+    setActiveNumeralStyle(this.state.settings.numeralStyle);
     await this.syncBackupInfo();
     this.notify(false);
   }
@@ -459,7 +463,11 @@ export class LocalStorageEngine {
         if (row.key === 'app_settings') {
           try {
             const parsed = JSON.parse(row.value);
-            this.state.settings = { ...this.state.settings, ...parsed };
+            this.state.settings = {
+              ...this.state.settings,
+              ...parsed,
+              numeralStyle: normalizeNumeralStyle(parsed?.numeralStyle),
+            };
           } catch (e) {
             console.warn('Failed parsing app_settings from SQLite', e);
           }
@@ -610,6 +618,7 @@ export class LocalStorageEngine {
       });
       this.state.activityLogs = loadedLogs;
       this.syncedActivityLogIds = new Set(loadedLogs.map((l) => l.id));
+      setActiveNumeralStyle(this.state.settings.numeralStyle);
     } catch (e) { console.error('Load from SQLite error', e); }
   }
 
@@ -716,6 +725,9 @@ export class LocalStorageEngine {
           }
           if (localStorage.getItem('school_app_access_code_configured') === 'true') {
             if (parsed.settings) parsed.settings.isAccessCodeConfigured = true;
+          }
+          if (parsed.settings) {
+            parsed.settings.numeralStyle = normalizeNumeralStyle(parsed.settings.numeralStyle);
           }
           return parsed;
         }
@@ -1151,12 +1163,17 @@ export class LocalStorageEngine {
       one_decimal: 'منزلة عشرية واحدة',
       two_decimals: 'منزلتان عشريتان',
     };
+    const numeralStyleMap: Record<string, string> = {
+      western: 'الأرقام الإنكليزية (123)',
+      arabic: 'الأرقام العربية (١٢٣)',
+    };
     const changes = diffObjectFields(prevSettings, nextSettings, [
       { field: 'schoolName', label: 'اسم المدرسة' },
       { field: 'directorName', label: 'اسم المدير' },
       { field: 'examCommitteeHead', label: 'رئيس اللجنة الامتحانية' },
       { field: 'city', label: 'المدينة / المحافظة' },
       { field: 'roundingRule', label: 'قاعدة التقريب', format: (v) => roundingMap[v] || v || 'غير محدد' },
+      { field: 'numeralStyle', label: 'طريقة عرض الأرقام', format: (v) => numeralStyleMap[v] || numeralStyleMap.western },
       { field: 'maxScoreDefault', label: 'الدرجة العظمى الافتراضية' },
       { field: 'passScoreDefault', label: 'درجة النجاح الافتراضية' },
       { field: 'confirmPreviousTermEdits', label: 'تأكيد تعديل الدرجات السابقة' },
@@ -1164,7 +1181,9 @@ export class LocalStorageEngine {
       { field: 'schoolLogo', label: 'شعار المدرسة' },
       { field: 'kuficLogo', label: 'الشعار الكوفي' },
     ]);
+    nextSettings.numeralStyle = normalizeNumeralStyle(nextSettings.numeralStyle);
     this.state.settings = nextSettings;
+    setActiveNumeralStyle(nextSettings.numeralStyle);
     if (changes.length > 0) {
       this.appendActivityLog({
         actionType: 'update',

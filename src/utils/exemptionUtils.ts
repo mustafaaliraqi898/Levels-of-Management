@@ -1,4 +1,5 @@
 import { Student, Subject, GradeRecord, SubjectEvaluation, StudentComprehensiveEvaluation } from '../types';
+import { formatDisplayNumber, getActiveNumeralStyle } from './numberFormat';
 
 export interface SubjectExemptionDisplay {
   isExempt: boolean;
@@ -134,7 +135,7 @@ export function getSubjectReportDisplay(
       isExempt,
       isGeneralExempt: isGenExempt,
       isIndividualExempt: isIndivExempt,
-      gradeDisplayText: hasYearly ? String(yearlyScore) : '—',
+      gradeDisplayText: hasYearly ? formatDisplayNumber(yearlyScore, getActiveNumeralStyle()) : '—',
       subjectNotesText: isGenExempt ? 'معفى عام' : isIndivExempt ? 'معفى' : hasYearly ? (pass ? 'ناجح' : 'راسب') : 'غير مكتمل',
       isPassedOrExempt: isExempt || pass,
       badgeText: isGenExempt ? 'إعفاء عام' : isIndivExempt ? 'معفى' : undefined,
@@ -181,7 +182,7 @@ export function getSubjectReportDisplay(
     isExempt: false,
     isGeneralExempt: false,
     isIndividualExempt: false,
-    gradeDisplayText: scoreNum !== null && !isNaN(scoreNum) ? String(scoreNum) : '—',
+    gradeDisplayText: scoreNum !== null && !isNaN(scoreNum) ? formatDisplayNumber(scoreNum, getActiveNumeralStyle()) : '—',
     subjectNotesText: notesText,
     isPassedOrExempt: isPass,
     badgeText: undefined,

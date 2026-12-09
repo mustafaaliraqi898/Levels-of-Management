@@ -79,6 +79,7 @@ export const Header: React.FC<HeaderProps> = ({
     exemption_prediction: 'التنبؤ بالإعفاء العام (محاكاة وتحليل استباقي)',
     reports: 'التقارير المدرسية والطباعة الرسمية',
     admin_grade_card: 'بطاقة درجات الإدارة',
+    teacher_grade_record: 'سجل درجات المدرسين',
     ministerial_eligibility: 'أهلية الدخول للامتحان الوزاري',
     certificate_template: 'ضبط وتصميم قالب الشهادات التكريمية',
     student_promotion: 'ترحيل الطلبة وترقيتهم للأعوام الدراسية',

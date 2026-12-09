@@ -15,6 +15,7 @@ import { filterClassesByAcademicYear } from '../../utils/academicYearUtils';
 import {
   evaluateStudentExemption,
 } from '../../services/calculations';
+import { formatDisplayNumber, formatNumeralString } from '../../utils/numberFormat';
 import {
   Award,
   Sliders,
@@ -780,7 +781,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
             >
               {academicYears.map((y) => (
                 <option key={y.id} value={y.id}>
-                  {y.name} {y.isCurrent ? '(الحالي)' : ''}
+                  {formatNumeralString(y.name, settings.numeralStyle)} {y.isCurrent ? '(الحالي)' : ''}
                 </option>
               ))}
             </select>
@@ -866,7 +867,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
           <div className="bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl p-3 flex items-center justify-between">
             <div>
               <p className="text-[11px] text-[#64748B] dark:text-[#8493A8]">إجمالي طلاب الشعبة</p>
-              <p className="text-lg font-black font-mono tabular-nums text-[#1E293B] dark:text-[#E2E8F0]">{stats.totalStudents}</p>
+              <p className="text-lg font-black font-mono tabular-nums text-[#1E293B] dark:text-[#E2E8F0]">{formatDisplayNumber(stats.totalStudents, settings.numeralStyle)}</p>
             </div>
             <Users className="w-6 h-6 text-[#64748B] dark:text-[#8493A8]" />
           </div>
@@ -875,9 +876,9 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
             <div>
               <p className="text-[11px] text-[#B45309] dark:text-[#D69B42] font-semibold">المعفون عاماً</p>
               <div className="flex items-baseline gap-1.5">
-                <p className="text-lg font-black font-mono tabular-nums text-[#B45309] dark:text-[#D69B42]">{stats.generalExempt}</p>
+                <p className="text-lg font-black font-mono tabular-nums text-[#B45309] dark:text-[#D69B42]">{formatDisplayNumber(stats.generalExempt, settings.numeralStyle)}</p>
                 <span className="text-[10px] font-mono tabular-nums text-[#B45309]/80 dark:text-[#D69B42]/80">
-                  ({stats.totalStudents > 0 ? Math.round((stats.generalExempt / stats.totalStudents) * 100) : 0}%)
+                  ({formatDisplayNumber(stats.totalStudents > 0 ? Math.round((stats.generalExempt / stats.totalStudents) * 100) : 0, settings.numeralStyle)}%)
                 </span>
               </div>
             </div>
@@ -888,7 +889,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
             <div>
               <p className="text-[11px] text-[#3156C9] dark:text-[#60A5FA] font-semibold">مستحقون لإعفاء فردي</p>
               <div className="flex items-baseline gap-1.5">
-                <p className="text-lg font-black font-mono tabular-nums text-[#3156C9] dark:text-[#60A5FA]">{stats.individualExemptCount}</p>
+                <p className="text-lg font-black font-mono tabular-nums text-[#3156C9] dark:text-[#60A5FA]">{formatDisplayNumber(stats.individualExemptCount, settings.numeralStyle)}</p>
                 <span className="text-[10px] text-[#3156C9]/80 dark:text-[#60A5FA]/80">
                   {savedSettings.isIndividualExemptionEnabled ? 'طالب مستحق' : '(معطّل)'}
                 </span>
@@ -900,7 +901,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
           <div className="bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl p-3 flex items-center justify-between">
             <div>
               <p className="text-[11px] text-[#64748B] dark:text-[#8493A8]">غير المشمولين</p>
-              <p className="text-lg font-black font-mono tabular-nums text-[#475569] dark:text-[#A8B5C7]">{stats.generalNotEligible}</p>
+              <p className="text-lg font-black font-mono tabular-nums text-[#475569] dark:text-[#A8B5C7]">{formatDisplayNumber(stats.generalNotEligible, settings.numeralStyle)}</p>
             </div>
             <XCircle className="w-6 h-6 text-[#64748B] dark:text-[#8493A8]" />
           </div>
@@ -927,8 +928,8 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
             }`}
           >
             {showNearEligible && stats.nearEligibleCount > 0
-              ? `${stats.generalExempt} (+${stats.nearEligibleCount})`
-              : stats.generalExempt}
+              ? `${formatDisplayNumber(stats.generalExempt, settings.numeralStyle)} (+${formatDisplayNumber(stats.nearEligibleCount, settings.numeralStyle)})`
+              : formatDisplayNumber(stats.generalExempt, settings.numeralStyle)}
           </span>
         </button>
 
@@ -949,7 +950,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                 : 'bg-[#EDF1F7] dark:bg-[#26364B] text-[#475569] dark:text-[#A8B5C7]'
             }`}
           >
-            {stats.individualExemptCount}
+            {formatDisplayNumber(stats.individualExemptCount, settings.numeralStyle)}
           </span>
         </button>
       </div>
@@ -962,7 +963,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
               <h3 className="font-bold text-[#1E293B] dark:text-[#E2E8F0] text-base sm:text-lg flex items-center gap-2">
                 <Award className="w-5 h-5 text-[#15966B] dark:text-[#54D6A6]" />
                 قائمة المستحقين للإعفاء العام
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#E8F7F0] dark:bg-[#174A3A] text-[#087E59] dark:text-[#54D6A6] border border-[#BFE8D7] dark:border-[#326B58]">{stats.generalExempt} طالب</span>
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#E8F7F0] dark:bg-[#174A3A] text-[#087E59] dark:text-[#54D6A6] border border-[#BFE8D7] dark:border-[#326B58]">{formatDisplayNumber(stats.generalExempt, settings.numeralStyle)} طالب</span>
               </h3>
             </div>
 
@@ -979,7 +980,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                 <span>تصدير الشهادات PDF</span>
                 {strictlyGeneralExemptStudents.length > 0 && (
                   <span className="px-2 py-0.5 rounded-full text-[11px] font-black font-mono tabular-nums bg-white/20 text-white">
-                    {selectedForCertificateIds.length} / {strictlyGeneralExemptStudents.length}
+                    {formatDisplayNumber(selectedForCertificateIds.length, settings.numeralStyle)} / {formatDisplayNumber(strictlyGeneralExemptStudents.length, settings.numeralStyle)}
                   </span>
                 )}
               </button>
@@ -1007,7 +1008,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                 <span>إظهار الطلبة الذين لديهم مادة أو مادتان دون الحد الأدنى</span>
                 {stats.nearEligibleCount > 0 && (
                   <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold font-mono tabular-nums bg-[#D69B42]/15 text-[#B45309] dark:text-[#D69B42]">
-                    {stats.nearEligibleCount}
+                    {formatDisplayNumber(stats.nearEligibleCount, settings.numeralStyle)}
                   </span>
                 )}
               </button>
@@ -1021,11 +1022,11 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                 <Info className="w-4 h-4 shrink-0" />
                 <span>
                   يتم حالياً عرض الطلبة المستحقين فعلياً للإعفاء العام بالإضافة إلى الطلبة{' '}
-                  <strong className="font-bold">«القريبين من الاستحقاق»</strong> (الذين استوفوا شرط المعدل ولديهم مادة واحدة أو مادتان فقط دون {savedSettings.generalMinSubjectScore}).
+                  <strong className="font-bold">«القريبين من الاستحقاق»</strong> (الذين استوفوا شرط المعدل ولديهم مادة واحدة أو مادتان فقط دون {formatDisplayNumber(savedSettings.generalMinSubjectScore, settings.numeralStyle)}).
                 </span>
               </div>
               <span className="text-[11px] font-bold whitespace-nowrap font-mono tabular-nums">
-                {stats.nearEligibleCount} طالب قريب
+                {formatDisplayNumber(stats.nearEligibleCount, settings.numeralStyle)} طالب قريب
               </span>
             </div>
           )}
@@ -1123,7 +1124,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
 
                         {/* 1. التسلسل */}
                         <td className="py-3 px-3 text-center font-mono tabular-nums text-[#64748B] dark:text-[#8493A8]">
-                          {idx + 1}
+                          {formatDisplayNumber(idx + 1, settings.numeralStyle)}
                         </td>
 
                         {/* 2. اسم الطالب */}
@@ -1139,10 +1140,10 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                           </div>
                           <div className="text-[11px] text-[#64748B] dark:text-[#8493A8] flex items-center gap-2 mt-0.5">
                             {row.student.registrationNumber && (
-                              <span>رقم القيد: {row.student.registrationNumber}</span>
+                              <span>رقم القيد: {formatNumeralString(row.student.registrationNumber, settings.numeralStyle)}</span>
                             )}
                             {row.student.fatherPhone && (
-                              <span>• هاتف الأب: {row.student.fatherPhone}</span>
+                              <span>• هاتف الأب: {formatNumeralString(row.student.fatherPhone, settings.numeralStyle)}</span>
                             )}
                           </div>
                         </td>
@@ -1160,11 +1161,11 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                                     : 'text-[#1E293B] dark:text-[#E2E8F0]'
                                 }`}
                               >
-                                {row.rawAverage.toFixed(2)}%
+                                {formatNumeralString(row.rawAverage.toFixed(2), settings.numeralStyle)}%
                               </span>
                               {row.appliedJabr && row.evaluatedAverage !== null && row.evaluatedAverage !== row.rawAverage && (
                                 <span className="text-[10px] text-[#059669] dark:text-[#10B981] font-bold bg-[#10B981]/10 px-1.5 py-0.5 rounded border border-[#10B981]/30 mt-0.5">
-                                  المعتمد بالجبر: {row.evaluatedAverage}%
+                                  المعتمد بالجبر: {formatDisplayNumber(row.evaluatedAverage, settings.numeralStyle)}%
                                 </span>
                               )}
                               {row.appliedJabr && row.evaluatedAverage !== null && row.evaluatedAverage === row.rawAverage && (
@@ -1189,7 +1190,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                                     : 'text-[#1E293B] dark:text-[#E2E8F0]'
                                 }`}
                               >
-                                {row.minSubjectScore}
+                                {formatDisplayNumber(row.minSubjectScore, settings.numeralStyle)}
                               </span>
                               {row.lowestSubjectName && (
                                 <span className="text-[10px] text-[#64748B] dark:text-[#8493A8] truncate max-w-[100px]">
@@ -1227,16 +1228,16 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                             </span>
                           ) : isNear ? (
                             <div className="text-[#475569] dark:text-[#A8B5C7] leading-relaxed">
-                              <span className="font-semibold text-[#B45309] dark:text-[#D69B42]">المعدل مستوفٍ ({row.evaluatedAverage}%)</span>
+                              <span className="font-semibold text-[#B45309] dark:text-[#D69B42]">المعدل مستوفٍ ({formatDisplayNumber(row.evaluatedAverage, settings.numeralStyle)}%)</span>
                               <span className="mr-1.5">
-                                • لديه {row.subjectsBelowMin?.length === 1 ? 'مادة واحدة' : 'مادتان'} دون الحد الأدنى ({savedSettings.generalMinSubjectScore}):{' '}
+                                • لديه {row.subjectsBelowMin?.length === 1 ? 'مادة واحدة' : 'مادتان'} دون الحد الأدنى ({formatDisplayNumber(savedSettings.generalMinSubjectScore, settings.numeralStyle)}):{' '}
                                 <strong className="text-[#C83D4B] dark:text-[#E35D6A]">
-                                  {row.subjectsBelowMin?.map((s) => `${s.subjectName} (${s.score})`).join('، ')}
+                                  {row.subjectsBelowMin?.map((s) => `${s.subjectName} (${formatDisplayNumber(s.score, settings.numeralStyle)})`).join('، ')}
                                 </strong>
                               </span>
                             </div>
                           ) : (
-                            <span className="text-[#64748B] dark:text-[#8493A8]">{row.reason}</span>
+                            <span className="text-[#64748B] dark:text-[#8493A8]">{formatNumeralString(row.reason || '', settings.numeralStyle)}</span>
                           )}
                         </td>
                       </tr>
@@ -1257,7 +1258,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
               <h3 className="font-bold text-[#1E293B] dark:text-[#E2E8F0] text-base sm:text-lg flex items-center gap-2">
                 <CheckCircle2 className="w-5 h-5 text-[#3156C9] dark:text-[#83A5FF]" />
                 قائمة المستحقين للإعفاء الفردي في المواد
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#EAF0FF] dark:bg-[#203D67] text-[#3156B8] dark:text-[#A9C3FF] border border-[#C9D9FA] dark:border-[#365681]">{stats.individualExemptCount} طالب</span>
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#EAF0FF] dark:bg-[#203D67] text-[#3156B8] dark:text-[#A9C3FF] border border-[#C9D9FA] dark:border-[#365681]">{formatDisplayNumber(stats.individualExemptCount, settings.numeralStyle)} طالب</span>
               </h3>
             </div>
 
@@ -1317,7 +1318,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
               <div className="flex items-center gap-2">
                 <Info className="w-4 h-4 text-[#B45309] dark:text-[#D69B42] shrink-0" />
                 <span>
-                  يتم حالياً عرض <strong className="text-[#B45309] dark:text-[#D69B42]">تشخيص درجات جميع طلاب الشعبة ({evaluatedResults.length} طالب)</strong> للتحقق من أسباب استحقاق أو عدم استحقاق كل مادة.
+                  يتم حالياً عرض <strong className="text-[#B45309] dark:text-[#D69B42]">تشخيص درجات جميع طلاب الشعبة ({formatDisplayNumber(evaluatedResults.length, settings.numeralStyle)} طالب)</strong> للتحقق من أسباب استحقاق أو عدم استحقاق كل مادة.
                 </span>
               </div>
               <button
@@ -1352,7 +1353,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                     return (
                       <React.Fragment key={row.student.id}>
                         <tr className="hover:bg-[#F8FAFC] dark:hover:bg-[#26364B]/60 transition-colors">
-                          <td className="py-3 px-3 text-center font-mono tabular-nums text-[#64748B] dark:text-[#8493A8]">{idx + 1}</td>
+                          <td className="py-3 px-3 text-center font-mono tabular-nums text-[#64748B] dark:text-[#8493A8]">{formatDisplayNumber(idx + 1, settings.numeralStyle)}</td>
                           <td className="py-3 px-4">
                             <div className="font-bold text-[#1E293B] dark:text-[#E2E8F0] flex items-center gap-2">
                               <span>{row.student.name}</span>
@@ -1365,7 +1366,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                               )}
                             </div>
                             <div className="text-[11px] text-[#64748B] dark:text-[#8493A8] mt-0.5">
-                              رقم القيد: {row.student.registrationNumber || '—'}
+                              رقم القيد: {row.student.registrationNumber ? formatNumeralString(row.student.registrationNumber, settings.numeralStyle) : '—'}
                             </div>
                           </td>
                           <td className="py-3 px-4 text-center">
@@ -1374,7 +1375,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                                 ? 'bg-[#2785F5]/10 text-[#3156C9] dark:text-[#60A5FA] border-[#2785F5]/30 font-black'
                                 : 'bg-[#EDF1F7] dark:bg-[#26364B] text-[#64748B] dark:text-[#8493A8] border-[#DCE3ED] dark:border-[#2D3B4D]'
                             }`}>
-                              {eligibleSubs.length} مواد
+                              {formatDisplayNumber(eligibleSubs.length, settings.numeralStyle)} مواد
                             </span>
                           </td>
                           <td className="py-3 px-4">
@@ -1383,15 +1384,15 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                                 {eligibleSubs.map((sub) => (
                                   <span key={sub.subjectId} className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#2785F5]/10 border border-[#2785F5]/30 text-xs text-[#3156C9] dark:text-[#60A5FA]">
                                     <span>{sub.subjectName}</span>
-                                    <strong className="font-mono tabular-nums">({sub.yearlyScore})</strong>
+                                    <strong className="font-mono tabular-nums">({formatDisplayNumber(sub.yearlyScore, settings.numeralStyle)})</strong>
                                   </span>
                                 ))}
                               </div>
                             ) : (
-                              <span className="text-[#64748B] dark:text-[#8493A8] text-xs">لا توجد مواد مستوفية للحد ({savedSettings.individualMinScore})</span>
+                              <span className="text-[#64748B] dark:text-[#8493A8] text-xs">لا توجد مواد مستوفية للحد ({formatDisplayNumber(savedSettings.individualMinScore, settings.numeralStyle)})</span>
                             )}
                           </td>
-                          <td className="py-3 px-4 text-center font-mono tabular-nums text-[#64748B] dark:text-[#8493A8]">{savedSettings.individualMinScore}</td>
+                          <td className="py-3 px-4 text-center font-mono tabular-nums text-[#64748B] dark:text-[#8493A8]">{formatDisplayNumber(savedSettings.individualMinScore, settings.numeralStyle)}</td>
                           <td className="py-3 px-4 text-center">
                             <button
                               type="button"
@@ -1416,7 +1417,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                                     تقرير تشخيص وفحص درجات المواد للطالب: <strong className="text-[#3156C9] dark:text-[#60A5FA]">{row.student.name}</strong>
                                   </span>
                                   <span className="text-[11px] text-[#64748B] dark:text-[#8493A8]">
-                                    الحد المطلوب: {savedSettings.individualMinScore} درجة في السعي السنوي
+                                    الحد المطلوب: {formatDisplayNumber(savedSettings.individualMinScore, settings.numeralStyle)} درجة في السعي السنوي
                                   </span>
                                 </div>
                                 <div className="overflow-x-auto">
@@ -1438,14 +1439,14 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                                           <td className="py-2 px-3 text-center font-mono tabular-nums font-bold">
                                             {subRes.yearlyScore !== null ? (
                                               <span className={subRes.meetsScoreCondition ? 'text-[#3156C9] dark:text-[#60A5FA] font-black' : 'text-[#475569] dark:text-[#A8B5C7]'}>
-                                                {subRes.yearlyScore}
+                                                {formatDisplayNumber(subRes.yearlyScore, settings.numeralStyle)}
                                               </span>
                                             ) : (
                                               <span className="text-[#C83D4B] dark:text-[#E35D6A] font-medium">سعي غير مكتمل</span>
                                             )}
                                           </td>
                                           <td className="py-2 px-3 text-center text-[#64748B] dark:text-[#8493A8] font-mono tabular-nums">
-                                            &gt;= {subRes.requiredScore}
+                                            &gt;= {formatDisplayNumber(subRes.requiredScore, settings.numeralStyle)}
                                           </td>
                                           <td className="py-2 px-3 text-center">
                                             {subRes.meetsScoreCondition ? (
@@ -1477,11 +1478,11 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                                             {subRes.status === 'مستحق للإعفاء الفردي' ? (
                                               <span className="text-[#3156C9] dark:text-[#60A5FA] font-bold flex items-center gap-1">
                                                 <Check className="w-3.5 h-3.5" />
-                                                {subRes.diagnosticReason}
+                                                {formatNumeralString(subRes.diagnosticReason || '', settings.numeralStyle)}
                                               </span>
                                             ) : (
                                               <span className="text-[#64748B] dark:text-[#8493A8]">
-                                                {subRes.diagnosticReason}
+                                                {formatNumeralString(subRes.diagnosticReason || '', settings.numeralStyle)}
                                               </span>
                                             )}
                                           </td>
@@ -1523,7 +1524,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                       ) : (
                         <div className="space-y-2 max-w-md mx-auto">
                           <p className="text-[#64748B] dark:text-[#8493A8] text-sm">
-                            لا يوجد طلبة استوفوا شرط الإعفاء الفردي (سعي سنوي {savedSettings.individualMinScore} فأعلى) في هذا الصف والشعبة حالياً.
+                            لا يوجد طلبة استوفوا شرط الإعفاء الفردي (سعي سنوي {formatDisplayNumber(savedSettings.individualMinScore, settings.numeralStyle)} فأعلى) في هذا الصف والشعبة حالياً.
                           </p>
                           <button
                             type="button"
@@ -1546,7 +1547,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                         <tr className="bg-[#2785F5]/[0.04] hover:bg-[#2785F5]/[0.09] transition-colors">
                           {/* 1. التسلسل */}
                           <td className="py-3.5 px-3 text-center font-mono tabular-nums text-[#64748B] dark:text-[#8493A8] font-bold">
-                            {idx + 1}
+                            {formatDisplayNumber(idx + 1, settings.numeralStyle)}
                           </td>
 
                           {/* 2. اسم الطالب */}
@@ -1563,10 +1564,10 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                             </div>
                             <div className="text-[11px] text-[#64748B] dark:text-[#8493A8] flex items-center gap-2 mt-0.5">
                               {row.student.registrationNumber && (
-                                <span>رقم القيد: {row.student.registrationNumber}</span>
+                                <span>رقم القيد: {formatNumeralString(row.student.registrationNumber, settings.numeralStyle)}</span>
                               )}
                               {row.student.fatherPhone && (
-                                <span>• هاتف الأب: {row.student.fatherPhone}</span>
+                                <span>• هاتف الأب: {formatNumeralString(row.student.fatherPhone, settings.numeralStyle)}</span>
                               )}
                             </div>
                           </td>
@@ -1578,7 +1579,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                                 ? 'مادة واحدة'
                                 : row.eligibleCount === 2
                                 ? 'مادتان'
-                                : `${row.eligibleCount} مواد`}
+                                : `${formatDisplayNumber(row.eligibleCount, settings.numeralStyle)} مواد`}
                             </span>
                           </td>
 
@@ -1595,7 +1596,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                                     {sub.subjectName}
                                   </span>
                                   <span className="font-mono tabular-nums font-black text-xs text-[#3156C9] dark:text-[#60A5FA] bg-[#2785F5]/10 px-1.5 py-0.5 rounded border border-[#2785F5]/30">
-                                    {sub.yearlyScore}
+                                    {formatDisplayNumber(sub.yearlyScore, settings.numeralStyle)}
                                   </span>
                                 </div>
                               ))}
@@ -1604,7 +1605,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
 
                           {/* 5. درجة الإعفاء المطلوبة */}
                           <td className="py-3.5 px-4 text-center font-mono tabular-nums font-bold text-[#64748B] dark:text-[#8493A8]">
-                            {row.requiredScore}
+                            {formatDisplayNumber(row.requiredScore, settings.numeralStyle)}
                           </td>
 
                           {/* 6. حالة الاستحقاق والإجراءات */}
@@ -1639,7 +1640,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                                     تقرير تشخيص وفحص المواد للطالب: <strong className="text-[#3156C9] dark:text-[#60A5FA]">{row.student.name}</strong>
                                   </span>
                                   <span className="text-[11px] text-[#64748B] dark:text-[#8493A8]">
-                                    الحد المطلوب: {row.requiredScore} درجة في السعي السنوي
+                                    الحد المطلوب: {formatDisplayNumber(row.requiredScore, settings.numeralStyle)} درجة في السعي السنوي
                                   </span>
                                 </div>
                                 <div className="overflow-x-auto">
@@ -1661,14 +1662,14 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                                           <td className="py-2 px-3 text-center font-mono tabular-nums font-bold">
                                             {subRes.yearlyScore !== null ? (
                                               <span className={subRes.meetsScoreCondition ? 'text-[#3156C9] dark:text-[#60A5FA] font-black' : 'text-[#475569] dark:text-[#A8B5C7]'}>
-                                                {subRes.yearlyScore}
+                                                {formatDisplayNumber(subRes.yearlyScore, settings.numeralStyle)}
                                               </span>
                                             ) : (
                                               <span className="text-[#C83D4B] dark:text-[#E35D6A] font-medium">سعي غير مكتمل</span>
                                             )}
                                           </td>
                                           <td className="py-2 px-3 text-center text-[#64748B] dark:text-[#8493A8] font-mono tabular-nums">
-                                            &gt;= {subRes.requiredScore}
+                                            &gt;= {formatDisplayNumber(subRes.requiredScore, settings.numeralStyle)}
                                           </td>
                                           <td className="py-2 px-3 text-center">
                                             {subRes.meetsScoreCondition ? (
@@ -1700,11 +1701,11 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                                             {subRes.status === 'مستحق للإعفاء الفردي' ? (
                                               <span className="text-[#3156C9] dark:text-[#60A5FA] font-bold flex items-center gap-1">
                                                 <Check className="w-3.5 h-3.5" />
-                                                {subRes.diagnosticReason}
+                                                {formatNumeralString(subRes.diagnosticReason || '', settings.numeralStyle)}
                                               </span>
                                             ) : (
                                               <span className="text-[#64748B] dark:text-[#8493A8]">
-                                                {subRes.diagnosticReason}
+                                                {formatNumeralString(subRes.diagnosticReason || '', settings.numeralStyle)}
                                               </span>
                                             )}
                                           </td>
@@ -1753,7 +1754,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
             ? `كشف الطلبة المشمولين بالإعفاء العام — ${activeClass?.name || ''} (${activeSection?.name || ''})`
             : `كشف الطلبة المشمولين بالإعفاء الفردي — ${activeClass?.name || ''} (${activeSection?.name || ''})`
         }
-        subtitle={`استناداً إلى درجات السعي السنوي • العام الدراسي: ${activeYear?.name || ''}`}
+        subtitle={`استناداً إلى درجات السعي السنوي • العام الدراسي: ${formatNumeralString(activeYear?.name || '', settings.numeralStyle)}`}
         defaultOrientation="landscape"
         suggestedFileName={activeTab === 'general' ? 'كشف_الإعفاء_العام' : 'كشف_الإعفاء_الفردي'}
       >
@@ -1765,7 +1766,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                 ? `كشف الطلبة المشمولين بالإعفاء العام — ${activeClass?.name || ''} (${activeSection?.name || ''})`
                 : `كشف الطلبة المشمولين بالإعفاء الفردي — ${activeClass?.name || ''} (${activeSection?.name || ''})`
             }
-            subTitle={`استناداً إلى درجات السعي السنوي • العام الدراسي: ${activeYear?.name || ''}`}
+            subTitle={`استناداً إلى درجات السعي السنوي • العام الدراسي: ${formatNumeralString(activeYear?.name || '', settings.numeralStyle)}`}
             academicYearName={activeYear?.name}
             classNameStr={activeClass?.name}
             sectionNameStr={activeSection?.name}
@@ -1773,7 +1774,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
 
           <div className="mt-4">
             <p className="text-xs font-bold text-slate-700 mb-2">
-              الصف: {activeClass?.name || '—'} | الشعبة: {activeSection?.name || '—'} | العام الدراسي: {activeYear?.name || '—'}
+              الصف: {activeClass?.name || '—'} | الشعبة: {activeSection?.name || '—'} | العام الدراسي: {formatNumeralString(activeYear?.name || '', settings.numeralStyle) || '—'}
             </p>
             <table className="w-full border-collapse border border-black text-xs">
               <thead>
@@ -1805,19 +1806,19 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                   ) : (
                     evaluatedResults.map((res, idx) => (
                       <tr key={res.student.id} className="border-b border-slate-400">
-                        <td className="border border-black p-1.5 text-center font-mono">{idx + 1}</td>
+                        <td className="border border-black p-1.5 text-center font-mono">{formatDisplayNumber(idx + 1, settings.numeralStyle)}</td>
                         <td className="border border-black p-1.5 font-bold">{res.student.name}</td>
                         <td className="border border-black p-1.5 text-center font-mono font-bold">
-                          {res.evaluatedAverage !== null ? `${res.evaluatedAverage}%` : '—'}
+                          {res.evaluatedAverage !== null ? `${formatDisplayNumber(res.evaluatedAverage, settings.numeralStyle)}%` : '—'}
                         </td>
                         <td className="border border-black p-1.5 text-center font-mono">
-                          {res.minSubjectScore !== null ? res.minSubjectScore : '—'}
+                          {res.minSubjectScore !== null ? formatDisplayNumber(res.minSubjectScore, settings.numeralStyle) : '—'}
                         </td>
                         <td className="border border-black p-1.5 text-center font-bold">
                           {res.status === 'معفى عام' ? (
                             <span className="text-emerald-800 font-black">مشمول بالإعفاء العام</span>
                           ) : (
-                            <span className="text-slate-600">{res.status}</span>
+                            <span className="text-slate-600">{formatNumeralString(res.status, settings.numeralStyle)}</span>
                           )}
                         </td>
                       </tr>
@@ -1835,15 +1836,15 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                       const indivExemptSubs = res.individualResults.filter((s) => s.status === 'مستحق للإعفاء الفردي');
                       return (
                         <tr key={res.student.id} className="border-b border-slate-400">
-                          <td className="border border-black p-1.5 text-center font-mono">{idx + 1}</td>
+                          <td className="border border-black p-1.5 text-center font-mono">{formatDisplayNumber(idx + 1, settings.numeralStyle)}</td>
                           <td className="border border-black p-1.5 font-bold">{res.student.name}</td>
                           <td className="border border-black p-1.5 text-right font-bold text-blue-900">
                             {indivExemptSubs.length > 0
-                              ? indivExemptSubs.map((s) => `${s.subjectName} (${s.yearlyScore})`).join(' ، ')
+                              ? indivExemptSubs.map((s) => `${s.subjectName} (${formatDisplayNumber(s.yearlyScore, settings.numeralStyle)})`).join(' ، ')
                               : '—'}
                           </td>
                           <td className="border border-black p-1.5 text-center font-mono font-bold">
-                            {indivExemptSubs.length}
+                            {formatDisplayNumber(indivExemptSubs.length, settings.numeralStyle)}
                           </td>
                         </tr>
                       );

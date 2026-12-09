@@ -218,6 +218,7 @@ export interface AppSettings {
   passScoreDefault: number;
   confirmPreviousTermEdits: boolean;
   theme: 'dark' | 'light';
+  numeralStyle?: 'western' | 'arabic'; // طريقة عرض الأرقام: إنكليزية (123) أو عربية (١٢٣)
   schoolLogo?: string; // Base64 data URL for school logo
   kuficLogo?: string; // Base64 data URL for school Kufic geometric logo
   backupPath?: string; // Custom path for automated and manual backups
@@ -763,6 +764,7 @@ export type ActiveTab =
   | 'exemption_prediction'
   | 'reports'
   | 'admin_grade_card'
+  | 'teacher_grade_record'
   | 'certificate_template'
   | 'student_promotion'
   | 'ministerial_eligibility'

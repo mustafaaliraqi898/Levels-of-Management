@@ -18,6 +18,7 @@ import { calculateAdminStudentSequences } from '../../utils/adminSequenceUtils';
 import { evaluateStudentAcademicYearDecisions } from '../../services/calculations';
 import { getStudentReportFinalStatus } from '../../utils/exemptionUtils';
 import { getPaperDimensionsMm, PAPER_SIZE_SPECS } from '../../services/printService';
+import { formatDisplayNumber, formatNumeralString } from '../../utils/numberFormat';
 import {
   ChevronDown,
   ClipboardCheck,
@@ -665,7 +666,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
               >
                 {academicYears.map((y) => (
                   <option key={y.id} value={y.id}>
-                    {y.name}
+                    {formatNumeralString(y.name, settings.numeralStyle)}
                   </option>
                 ))}
               </select>
@@ -736,7 +737,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
               >
                 {sectionStudents.map((s) => (
                   <option key={s.id} value={s.id}>
-                    #{adminStudentSequenceMap[s.id] ?? s.seatNumber} - {s.name}
+                    #{formatDisplayNumber(adminStudentSequenceMap[s.id] ?? s.seatNumber, settings.numeralStyle)} - {s.name}
                     {s.status === 'affiliated' ? ' (انتساب)' : ''}
                   </option>
                 ))}

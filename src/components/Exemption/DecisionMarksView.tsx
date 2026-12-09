@@ -16,6 +16,7 @@ import {
   evaluateStudentAcademicYearDecisions,
   formatScore,
 } from '../../services/calculations';
+import { formatDisplayNumber, formatNumeralString } from '../../utils/numberFormat';
 import {
   ShieldCheck,
   Award,
@@ -537,7 +538,7 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
                   <Icon className={`w-8 h-8 shrink-0 ${iconTones[item.tone]}`} strokeWidth={2.1} />
                 </div>
                 <div className="text-3xl font-black font-mono tabular-nums leading-none">
-                  {item.value}{item.suffix ? <span className="mr-1.5 text-sm font-bold">{item.suffix}</span> : null}
+                  {formatDisplayNumber(item.value, settings.numeralStyle)}{item.suffix ? <span className="mr-1.5 text-sm font-bold">{item.suffix}</span> : null}
                 </div>
               </div>
             );
@@ -586,7 +587,7 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
           >
             {academicYears.map((y) => (
               <option key={y.id} value={y.id}>
-                {y.name} {y.isCurrent ? '(الحالي)' : ''}
+                {formatNumeralString(y.name, settings.numeralStyle)} {y.isCurrent ? '(الحالي)' : ''}
               </option>
             ))}
           </select>
@@ -671,14 +672,14 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-3"><button type="button" onClick={()=>handleBuildBulkPreview('higherYearly')} disabled={!qualifiedStudentsList.some(x=>x.eligibleSubjects.some(s=>!s.isGranted)&&x.balance.remainingMarks>0)} className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-700 px-4 py-3 text-sm font-black text-white shadow-md disabled:opacity-40 disabled:cursor-not-allowed"><Sparkles className="h-5 w-5"/> توزيع القرار تلقائياً للكل</button></div>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-1">
           <div className="flex items-center gap-2 flex-wrap">
-            <button type="button" onClick={() => { setShowTieCasesOnly(v => !v); }} className={`rounded-xl px-3 py-2 text-xs font-bold border transition-colors ${showTieCasesOnly ? 'bg-amber-500 text-white border-amber-500' : 'bg-white dark:bg-[#202E40] text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-900/70'}`}>تحديد حالات التعادل ({tieCaseStudents.length})</button>
-            <button type="button" onClick={() => { setStudentDisplayFilter('eligible'); setShowTieCasesOnly(false); }} className={`rounded-xl px-3 py-2 text-xs font-bold border transition-colors ${studentDisplayFilter === 'eligible' ? 'bg-[#3156C9] text-white border-[#3156C9]' : 'bg-white dark:bg-[#202E40] text-[#475569] dark:text-[#A8B5C7] border-[#DCE3ED] dark:border-[#2D3B4D]'}`}>المستحقون فقط ({qualifiedStudentsList.length})</button>
-            <button type="button" onClick={() => { setStudentDisplayFilter('all'); setShowTieCasesOnly(false); }} className={`rounded-xl px-3 py-2 text-xs font-bold border transition-colors ${studentDisplayFilter === 'all' ? 'bg-[#3156C9] text-white border-[#3156C9]' : 'bg-white dark:bg-[#202E40] text-[#475569] dark:text-[#A8B5C7] border-[#DCE3ED] dark:border-[#2D3B4D]'}`}>جميع الطلبة ({eligibleStudentsList.length})</button>
+            <button type="button" onClick={() => { setShowTieCasesOnly(v => !v); }} className={`rounded-xl px-3 py-2 text-xs font-bold border transition-colors ${showTieCasesOnly ? 'bg-amber-500 text-white border-amber-500' : 'bg-white dark:bg-[#202E40] text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-900/70'}`}>تحديد حالات التعادل ({formatDisplayNumber(tieCaseStudents.length, settings.numeralStyle)})</button>
+            <button type="button" onClick={() => { setStudentDisplayFilter('eligible'); setShowTieCasesOnly(false); }} className={`rounded-xl px-3 py-2 text-xs font-bold border transition-colors ${studentDisplayFilter === 'eligible' ? 'bg-[#3156C9] text-white border-[#3156C9]' : 'bg-white dark:bg-[#202E40] text-[#475569] dark:text-[#A8B5C7] border-[#DCE3ED] dark:border-[#2D3B4D]'}`}>المستحقون فقط ({formatDisplayNumber(qualifiedStudentsList.length, settings.numeralStyle)})</button>
+            <button type="button" onClick={() => { setStudentDisplayFilter('all'); setShowTieCasesOnly(false); }} className={`rounded-xl px-3 py-2 text-xs font-bold border transition-colors ${studentDisplayFilter === 'all' ? 'bg-[#3156C9] text-white border-[#3156C9]' : 'bg-white dark:bg-[#202E40] text-[#475569] dark:text-[#A8B5C7] border-[#DCE3ED] dark:border-[#2D3B4D]'}`}>جميع الطلبة ({formatDisplayNumber(eligibleStudentsList.length, settings.numeralStyle)})</button>
           </div>
           <h2 className="text-base font-bold text-[#1E293B] dark:text-[#E2E8F0] flex items-center gap-2">
             <span>{showTieCasesOnly ? 'الطلبة ذوو حالات التعادل' : (studentDisplayFilter === 'eligible' ? 'الطلبة المستحقون والمشمولون بالقرار' : 'جميع طلبة الصف والشعبة')}</span>
             <span className="px-2.5 py-0.5 rounded-full bg-[#3156C9]/10 dark:bg-[#2785F5]/15 text-[#3156C9] dark:text-[#60A5FA] border border-[#3156C9]/25 dark:border-[#2785F5]/30 font-mono tabular-nums text-xs">
-              {displayedStudentsList.length} طالب
+              {formatDisplayNumber(displayedStudentsList.length, settings.numeralStyle)} طالب
             </span>
           </h2>
         </div>
@@ -704,11 +705,11 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
                 >
                   {/* Compact student header: RTL order seat, name, materials toggle, count, balance, action */}
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <div className="w-10 h-10 shrink-0 rounded-xl bg-[#EDF1F7] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] flex items-center justify-center font-mono tabular-nums font-bold text-[#3156C9] dark:text-[#60A5FA] text-sm">#{student.seatNumber}</div>
+                    <div className="w-10 h-10 shrink-0 rounded-xl bg-[#EDF1F7] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] flex items-center justify-center font-mono tabular-nums font-bold text-[#3156C9] dark:text-[#60A5FA] text-sm">#{formatDisplayNumber(student.seatNumber, settings.numeralStyle)}</div>
                     <div className="min-w-[120px] flex-1"><div className="flex items-center gap-2"><h3 className="text-base font-bold text-[#1E293B] dark:text-[#E2E8F0]">{student.name}</h3><StudentStatusBadge status={student.status}/></div><p className="text-xs text-[#64748B] dark:text-[#8493A8]">{classObj?.name} · الشعبة ({sectionObj?.name||'—'})</p></div>
                     <button type="button" onClick={()=>setExpandedStudents(prev=>{const next=new Set(prev);if(next.has(student.id))next.delete(student.id);else next.add(student.id);return next;})} className="rounded-xl border border-[#DCE3ED] dark:border-[#2D3B4D] px-3 py-2 text-xs font-bold text-[#475569] dark:text-[#A8B5C7]">{expandedStudents.has(student.id)?'إخفاء المواد ▲':'عرض المواد ▼'}</button>
-                    <div className="rounded-xl bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 px-3 py-1.5 text-xs font-bold text-blue-700 dark:text-blue-300">المواد {eligibleSubjects.filter(x=>!x.isGranted).length}</div>
-                    <div className="rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 px-3 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">المتبقي {balance.remainingMarks} درجة</div>
+                    <div className="rounded-xl bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 px-3 py-1.5 text-xs font-bold text-blue-700 dark:text-blue-300">المواد {formatDisplayNumber(eligibleSubjects.filter(x=>!x.isGranted).length, settings.numeralStyle)}</div>
+                    <div className="rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 px-3 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">المتبقي {formatDisplayNumber(balance.remainingMarks, settings.numeralStyle)} درجة</div>
                     {eligibleSubjects.some(x=>!x.isGranted)&&<button type="button" onClick={()=>handleBuildAutoGrantPreview(student,eligibleSubjects,balance.remainingMarks)} className="inline-flex items-center gap-2 rounded-xl bg-[#3156C9] px-3 py-2 text-xs font-bold text-white"><Sparkles className="h-4 w-4"/> توزيع القرار تلقائياً</button>}
                   </div>
                   {expandedStudents.has(student.id) && (
@@ -740,35 +741,35 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
                               <td className="p-3 font-sans font-bold text-[#1E293B] dark:text-[#E2E8F0]">
                                 {item.subject.name}
                               </td>
-                              <td className="p-3 text-center text-[#475569] dark:text-[#A8B5C7]">{yearlyScore}</td>
-                              <td className="p-3 text-center text-[#475569] dark:text-[#A8B5C7]">{examScore}</td>
+                              <td className="p-3 text-center text-[#475569] dark:text-[#A8B5C7]">{formatScore(yearlyScore === '—' ? null : yearlyScore, settings.numeralStyle)}</td>
+                              <td className="p-3 text-center text-[#475569] dark:text-[#A8B5C7]">{formatScore(examScore === '—' ? null : examScore, settings.numeralStyle)}</td>
                               <td className="p-3 text-center">
                                 {item.isGranted && item.grantRecord && item.originalScore !== item.grantRecord.finalScoreAfterDecision ? (
                                   <div className="relative w-full h-full flex items-center justify-center min-h-[32px]">
                                     <span className="text-base font-black text-[#059669] dark:text-[#10B981]">
-                                      {item.grantRecord.finalScoreAfterDecision}
+                                      {formatDisplayNumber(item.grantRecord.finalScoreAfterDecision, settings.numeralStyle)}
                                     </span>
                                     <span
                                       className="absolute text-[9px] text-[#C83D4B] dark:text-[#E35D6A] font-mono font-bold leading-none select-none bg-white dark:bg-[#1C2939] border border-[#E35D6A]/35 px-0.5 rounded"
                                       style={{ right: '5px', bottom: '3px' }}
-                                      title={`الدرجة الأصلية قبل القرار: ${item.originalScore}`}
+                                      title={`الدرجة الأصلية قبل القرار: ${formatDisplayNumber(item.originalScore, settings.numeralStyle)}`}
                                     >
-                                      {item.originalScore}
+                                      {formatDisplayNumber(item.originalScore, settings.numeralStyle)}
                                     </span>
                                   </div>
                                 ) : (
                                   <span className="text-base font-bold text-[#B45309] dark:text-[#D69B42]">
-                                    {item.originalScore}
+                                    {formatDisplayNumber(item.originalScore, settings.numeralStyle)}
                                   </span>
                                 )}
                               </td>
                               <td className="p-3 text-center text-[#C83D4B] dark:text-[#E35D6A] font-bold">
-                                {item.neededMarks} درجات
+                                {formatDisplayNumber(item.neededMarks, settings.numeralStyle)} درجات
                               </td>
                               <td className="p-3 text-center">
                                 {item.isGranted ? (
                                   <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-sans font-bold bg-[#10B981]/10 text-[#059669] dark:text-[#10B981] border border-[#10B981]/30">
-                                    ممنوح ({item.grantRecord?.appliedMarks} درجات)
+                                    ممنوح ({formatDisplayNumber(item.grantRecord?.appliedMarks, settings.numeralStyle)} درجات)
                                   </span>
                                 ) : (
                                   <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-sans text-[#64748B] dark:text-[#8493A8] bg-[#EDF1F7] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D]">
@@ -840,8 +841,8 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
               <button type="button" onClick={()=>handleBuildBulkPreview('higherYearly')} className={`rounded-xl px-3 py-2 text-xs font-bold border transition-colors ${bulkPreview.preference==='higherYearly'?'bg-[#3156C9] text-white border-[#3156C9] shadow-sm':'bg-white dark:bg-[#202E40] text-[#475569] dark:text-[#A8B5C7] border-[#DCE3ED] dark:border-[#2D3B4D]'}`}>حسب السعي السنوي الأعلى</button>
               <button type="button" onClick={()=>handleBuildBulkPreview('lowerYearly')} className={`rounded-xl px-3 py-2 text-xs font-bold border transition-colors ${bulkPreview.preference==='lowerYearly'?'bg-[#3156C9] text-white border-[#3156C9] shadow-sm':'bg-white dark:bg-[#202E40] text-[#475569] dark:text-[#A8B5C7] border-[#DCE3ED] dark:border-[#2D3B4D]'}`}>حسب السعي السنوي الأقل</button>
             </div></div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2"><div className="rounded-xl bg-blue-50 dark:bg-blue-900/20 p-3"><p className="text-xs">الطلبة</p><p className="text-xl font-black text-blue-700 dark:text-blue-300">{bulkPreview.students.length}</p></div><div className="rounded-xl bg-violet-50 dark:bg-violet-900/20 p-3"><p className="text-xs">المواد</p><p className="text-xl font-black text-violet-700 dark:text-violet-300">{bulkPreview.students.reduce((s,x)=>s+x.items.length,0)}</p></div><div className="rounded-xl bg-emerald-50 dark:bg-emerald-900/20 p-3"><p className="text-xs">الدرجات الموزعة</p><p className="text-xl font-black text-emerald-700 dark:text-emerald-300">{bulkPreview.totalMarks}</p></div><div className="rounded-xl bg-amber-50 dark:bg-amber-900/20 p-3"><p className="text-xs">تعادل يحتاج مراجعة</p><p className="text-xl font-black text-amber-700 dark:text-amber-300">{bulkPreview.tieCases.length}</p></div></div>
-            <div className="overflow-x-auto rounded-xl border border-[#DCE3ED] dark:border-[#2D3B4D]"><table className="w-full text-right text-sm"><thead className="bg-[#EDF1F7] dark:bg-[#26364B] text-xs"><tr><th className="p-3">الطالب</th><th className="p-3">المواد التي ستمنح</th><th className="p-3 text-center">مجموع الدرجات</th></tr></thead><tbody className="divide-y divide-[#DCE3ED] dark:divide-[#2D3B4D]">{bulkPreview.students.map(({student,items})=><tr key={student.id}><td className="p-3 font-bold">{student.name}</td><td className="p-3">{items.map(x=>x.subject.name+' (+'+x.neededMarks+')').join('، ')}</td><td className="p-3 text-center font-bold text-emerald-600">{items.reduce((s,x)=>s+x.neededMarks,0)}</td></tr>)}</tbody></table></div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2"><div className="rounded-xl bg-blue-50 dark:bg-blue-900/20 p-3"><p className="text-xs">الطلبة</p><p className="text-xl font-black text-blue-700 dark:text-blue-300">{formatDisplayNumber(bulkPreview.students.length, settings.numeralStyle)}</p></div><div className="rounded-xl bg-violet-50 dark:bg-violet-900/20 p-3"><p className="text-xs">المواد</p><p className="text-xl font-black text-violet-700 dark:text-violet-300">{formatDisplayNumber(bulkPreview.students.reduce((s,x)=>s+x.items.length,0), settings.numeralStyle)}</p></div><div className="rounded-xl bg-emerald-50 dark:bg-emerald-900/20 p-3"><p className="text-xs">الدرجات الموزعة</p><p className="text-xl font-black text-emerald-700 dark:text-emerald-300">{formatDisplayNumber(bulkPreview.totalMarks, settings.numeralStyle)}</p></div><div className="rounded-xl bg-amber-50 dark:bg-amber-900/20 p-3"><p className="text-xs">تعادل يحتاج مراجعة</p><p className="text-xl font-black text-amber-700 dark:text-amber-300">{formatDisplayNumber(bulkPreview.tieCases.length, settings.numeralStyle)}</p></div></div>
+            <div className="overflow-x-auto rounded-xl border border-[#DCE3ED] dark:border-[#2D3B4D]"><table className="w-full text-right text-sm"><thead className="bg-[#EDF1F7] dark:bg-[#26364B] text-xs"><tr><th className="p-3">الطالب</th><th className="p-3">المواد التي ستمنح</th><th className="p-3 text-center">مجموع الدرجات</th></tr></thead><tbody className="divide-y divide-[#DCE3ED] dark:divide-[#2D3B4D]">{bulkPreview.students.map(({student,items})=><tr key={student.id}><td className="p-3 font-bold">{student.name}</td><td className="p-3">{items.map(x=>`${x.subject.name} (+${formatDisplayNumber(x.neededMarks, settings.numeralStyle)})`).join('، ')}</td><td className="p-3 text-center font-bold text-emerald-600">{formatDisplayNumber(items.reduce((s,x)=>s+x.neededMarks,0), settings.numeralStyle)}</td></tr>)}</tbody></table></div>
             {bulkPreview.tieCases.length>0&&<div className="rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-900/20 p-3 text-sm text-amber-800 dark:text-amber-300"><p className="font-black">حالات التعادل التي لم يتجاوزها التوزيع</p><ul className="mt-2 list-disc pr-5">{bulkPreview.tieCases.map(x=><li key={x.student.id}>{x.student.name}: {x.subjects.map(s=>s.name).join('، ')}</li>)}</ul><p className="mt-2 text-xs">هذه الحالات تُترك دون منح في التوزيع الجماعي، ويمكن مراجعتها واختيار المادة من التوزيع الفردي.</p></div>}
             <div className="flex flex-wrap justify-end gap-2"><MotionButton type="button" onClick={()=>setBulkPreview(null)} className="rounded-xl border border-[#DCE3ED] px-4 py-2 text-xs font-bold text-[#475569] dark:border-[#2D3B4D] dark:text-[#A8B5C7] cursor-pointer">إلغاء</MotionButton><MotionButton type="button" onClick={handleConfirmBulkGrant} disabled={!bulkPreview.students.some(x=>x.items.length)} className="rounded-xl bg-emerald-700 px-5 py-2 text-xs font-bold text-white disabled:opacity-40 cursor-pointer">اعتماد التوزيع للكل</MotionButton></div>
         </MotionModal>
@@ -881,10 +882,10 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
                     {autoGrantPreview.items.map((item) => (
                       <tr key={item.subject.id}>
                         <td className="p-3 font-bold text-[#1E293B] dark:text-[#E2E8F0]">{item.subject.name}</td>
-                        <td className="p-3 text-center">{item.originalScore}</td>
-                        <td className="p-3 text-center">{item.yearlyScore ?? '—'}</td>
-                        <td className="p-3 text-center font-bold text-[#059669]">+{item.neededMarks}</td>
-                        <td className="p-3 text-center font-black text-[#059669]">{item.subject.passScore || 50}</td>
+                        <td className="p-3 text-center">{formatDisplayNumber(item.originalScore, settings.numeralStyle)}</td>
+                        <td className="p-3 text-center">{item.yearlyScore !== null && item.yearlyScore !== undefined ? formatDisplayNumber(item.yearlyScore, settings.numeralStyle) : '—'}</td>
+                        <td className="p-3 text-center font-bold text-[#059669]">+{formatDisplayNumber(item.neededMarks, settings.numeralStyle)}</td>
+                        <td className="p-3 text-center font-black text-[#059669]">{formatDisplayNumber(item.subject.passScore || 50, settings.numeralStyle)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -911,8 +912,8 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
               </div>
             )}
             <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#F8FAFC] p-3 text-xs dark:bg-[#202E40]">
-              <div><span className="text-[#64748B] dark:text-[#A8B5C7]">الرصيد قبل التوزيع</span><p className="mt-1 font-black">{autoGrantPreview.balanceBefore} درجة</p></div>
-              <div><span className="text-[#64748B] dark:text-[#A8B5C7]">الرصيد بعد التوزيع</span><p className="mt-1 font-black text-[#059669]">{autoGrantPreview.balanceAfter} درجة</p></div>
+              <div><span className="text-[#64748B] dark:text-[#A8B5C7]">الرصيد قبل التوزيع</span><p className="mt-1 font-black">{formatDisplayNumber(autoGrantPreview.balanceBefore, settings.numeralStyle)} درجة</p></div>
+              <div><span className="text-[#64748B] dark:text-[#A8B5C7]">الرصيد بعد التوزيع</span><p className="mt-1 font-black text-[#059669]">{formatDisplayNumber(autoGrantPreview.balanceAfter, settings.numeralStyle)} درجة</p></div>
             </div>
             <div className="flex justify-end gap-2">
               <MotionButton type="button" onClick={() => setAutoGrantPreview(null)} className="rounded-xl border border-[#DCE3ED] px-4 py-2 text-xs font-bold text-[#475569] dark:border-[#2D3B4D] dark:text-[#A8B5C7] cursor-pointer">رجوع</MotionButton>
@@ -958,23 +959,23 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
               </div>
               <div className="flex justify-between items-center pb-2 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
                 <span className="text-[#64748B] dark:text-[#8493A8] font-sans">الدرجة النهائية الأصلية قبل القرار:</span>
-                <span className="text-[#C83D4B] dark:text-[#E35D6A] font-bold">{grantModalData.originalScore} من {grantModalData.passScore}</span>
+                <span className="text-[#C83D4B] dark:text-[#E35D6A] font-bold">{formatDisplayNumber(grantModalData.originalScore, settings.numeralStyle)} من {formatDisplayNumber(grantModalData.passScore, settings.numeralStyle)}</span>
               </div>
               <div className="flex justify-between items-center pb-2 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
                 <span className="text-[#64748B] dark:text-[#8493A8] font-sans">مقدار المساعدة اللازم للوصول إلى النجاح:</span>
-                <span className="text-[#B45309] dark:text-[#D69B42] font-bold">+{grantModalData.neededMarks} درجات</span>
+                <span className="text-[#B45309] dark:text-[#D69B42] font-bold">+{formatDisplayNumber(grantModalData.neededMarks, settings.numeralStyle)} درجات</span>
               </div>
               <div className="flex justify-between items-center pb-2 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
                 <span className="text-[#64748B] dark:text-[#8493A8] font-sans">رصيد المساعدة المتاح قبل المنح:</span>
-                <span className="text-[#1E293B] dark:text-[#E2E8F0] font-bold">{grantModalData.balanceRemaining} درجات</span>
+                <span className="text-[#1E293B] dark:text-[#E2E8F0] font-bold">{formatDisplayNumber(grantModalData.balanceRemaining, settings.numeralStyle)} درجات</span>
               </div>
               <div className="flex justify-between items-center pb-2 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
                 <span className="text-[#64748B] dark:text-[#8493A8] font-sans">الدرجة التي ستظهر بعد القرار:</span>
-                <span className="text-[#059669] dark:text-[#10B981] font-black text-base">{grantModalData.passScore} (ناجح)</span>
+                <span className="text-[#059669] dark:text-[#10B981] font-black text-base">{formatDisplayNumber(grantModalData.passScore, settings.numeralStyle)} (ناجح)</span>
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-[#64748B] dark:text-[#8493A8] font-sans">الرصيد المتبقي بعد المنح:</span>
-                <span className="text-[#3156C9] dark:text-[#60A5FA] font-bold">{grantModalData.balanceRemaining - grantModalData.neededMarks} درجات</span>
+                <span className="text-[#3156C9] dark:text-[#60A5FA] font-bold">{formatDisplayNumber(grantModalData.balanceRemaining - grantModalData.neededMarks, settings.numeralStyle)} درجات</span>
               </div>
             </div>
 

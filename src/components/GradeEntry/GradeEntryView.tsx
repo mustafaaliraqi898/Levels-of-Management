@@ -17,6 +17,7 @@ import { db, buildGradeKey } from '../../services/storage';
 import { buildGradeEntryAssistanceMap } from '../../services/ministerialEligibility';
 import { authService } from '../../services/auth';
 import { filterClassesByAcademicYear } from '../../utils/academicYearUtils';
+import { formatDisplayNumber, formatNumeralString } from '../../utils/numberFormat';
 import { StageSelector } from './StageSelector';
 import { GradeTable } from './GradeTable';
 import { StudentGradeTable } from './StudentGradeTable';
@@ -436,7 +437,7 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
               >
                 {academicYears.map((y) => (
                   <option key={y.id} value={y.id}>
-                    {y.name} {y.isCurrent ? '(الحالي)' : ''}
+                    {formatNumeralString(y.name, settings.numeralStyle)} {y.isCurrent ? '(الحالي)' : ''}
                   </option>
                 ))}
               </select>
@@ -512,7 +513,7 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
               >
                 {availableSubjects.map((sub) => (
                   <option key={sub.id} value={sub.id}>
-                    {sub.name} (النهاية العظمى: {sub.maxScore})
+                    {sub.name} (النهاية العظمى: {formatDisplayNumber(sub.maxScore, settings.numeralStyle)})
                   </option>
                 ))}
               </select>
@@ -581,7 +582,7 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
             <select value={selectedStudentId} onChange={(e) => setSelectedStudentId(e.target.value)} className="h-12 w-full sm:flex-1 min-w-0 rounded-xl border border-[#DCE3ED] bg-[#F8FAFC] px-3 text-sm font-bold text-[#1E293B] outline-none focus:border-[#3156C9] dark:border-[#34465F] dark:bg-[#202F45] dark:text-[#E2E8F0]">
               <option value="">-- اختر الطالب --</option>
-              {sectionStudents.map((student) => <option key={student.id} value={student.id}>{student.seatNumber} - {student.name}</option>)}
+              {sectionStudents.map((student) => <option key={student.id} value={student.id}>{formatDisplayNumber(student.seatNumber, settings.numeralStyle)} - {student.name}</option>)}
             </select>
             <div className="flex items-center gap-2 shrink-0">
               <motion.button
@@ -651,11 +652,11 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
                     : 'bg-[#E35D6A]/10 text-[#C83D4B] dark:text-[#E35D6A] border-[#E35D6A]/30'
                 }`}
               >
-                {completionStats.percentage}%
+                {formatDisplayNumber(completionStats.percentage, settings.numeralStyle)}%
               </span>
             </div>
             <p className="text-xs text-[#64748B] dark:text-[#8493A8] mt-0.5 font-medium">
-              الدرجات المدخلة: <span className="text-[#059669] dark:text-[#10B981] font-bold font-mono tabular-nums">{completionStats.entered}</span> من أصل <span className="text-[#1E293B] dark:text-[#E2E8F0] font-bold font-mono tabular-nums">{completionStats.total}</span> طالباً ({completionStats.missing} غير مدخلة).
+              الدرجات المدخلة: <span className="text-[#059669] dark:text-[#10B981] font-bold font-mono tabular-nums">{formatDisplayNumber(completionStats.entered, settings.numeralStyle)}</span> من أصل <span className="text-[#1E293B] dark:text-[#E2E8F0] font-bold font-mono tabular-nums">{formatDisplayNumber(completionStats.total, settings.numeralStyle)}</span> طالباً ({formatDisplayNumber(completionStats.missing, settings.numeralStyle)} غير مدخلة).
             </p>
           </div>
         </div>
@@ -721,10 +722,10 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
                     <div aria-hidden="true" className="pointer-events-none absolute -left-10 -top-12 h-40 w-40 rounded-full border border-[#2785F5]/15 dark:border-[#60A5FA]/15" />
                     <div className="relative flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
-                        <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#3156C9] text-lg font-black text-white shadow-sm dark:bg-[#3975F2]">{selectedStudent.seatNumber}</span>
+                        <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#3156C9] text-lg font-black text-white shadow-sm dark:bg-[#3975F2]">{formatDisplayNumber(selectedStudent.seatNumber, settings.numeralStyle)}</span>
                         <div>
                           <h2 className="text-lg font-black text-[#172B4D] dark:text-[#F1F5FC]">{selectedStudent.name}</h2>
-                          <p className="mt-1 text-xs font-semibold text-[#64748B] dark:text-[#9EB2D0]">{activeClass?.name || 'الصف'} · {activeSection?.name || 'بدون شعبة'} · {academicYears.find((year) => year.id === selectedYearId)?.name || ''}</p>
+                          <p className="mt-1 text-xs font-semibold text-[#64748B] dark:text-[#9EB2D0]">{activeClass?.name || 'الصف'} · {activeSection?.name || 'بدون شعبة'} · {formatNumeralString(academicYears.find((year) => year.id === selectedYearId)?.name || '', settings.numeralStyle)}</p>
                         </div>
                       </div>
                       <span className="rounded-full border border-[#B8DDD4] bg-[#E9F8F1] px-3 py-1.5 text-xs font-bold text-[#087A59] dark:border-[#246B58] dark:bg-[#123A34] dark:text-[#54D6A6]">عرض جميع المواد</span>

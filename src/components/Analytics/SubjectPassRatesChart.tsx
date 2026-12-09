@@ -4,10 +4,17 @@ import {
   PASS_RATE_TIER_LABELS,
   formatPassRatePercent,
 } from '../../services/passRateAnalytics';
+import {
+  formatDisplayNumber,
+  formatNumeralString,
+  getActiveNumeralStyle,
+  NumeralStyle,
+} from '../../utils/numberFormat';
 
 interface SubjectPassRatesChartProps {
   rows: SubjectPassRateRow[];
   forPrint?: boolean;
+  numeralStyle?: NumeralStyle;
 }
 
 const TIER_BAR_STYLES: Record<
@@ -39,7 +46,9 @@ const TIER_BAR_STYLES: Record<
 export const SubjectPassRatesChart: React.FC<SubjectPassRatesChartProps> = ({
   rows,
   forPrint = false,
+  numeralStyle,
 }) => {
+  const effectiveNumeralStyle = numeralStyle ?? getActiveNumeralStyle();
   if (rows.length === 0) {
     return null;
   }
@@ -52,25 +61,25 @@ export const SubjectPassRatesChart: React.FC<SubjectPassRatesChartProps> = ({
             forPrint ? 'text-slate-800' : 'text-[#475569] dark:text-[#CBD5E1]'
           }`}
         >
-          توزيع نسب النجاح حسب المواد الدراسية (حد النجاح المرجعي: 50%)
+          {formatNumeralString('توزيع نسب النجاح حسب المواد الدراسية (حد النجاح المرجعي: 50%)', effectiveNumeralStyle)}
         </span>
         <div className="flex flex-wrap items-center gap-3 text-[11px]">
           <span className="inline-flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-xs bg-[#10B981] inline-block" />
             <span className={forPrint ? 'text-slate-700' : 'text-[#64748B] dark:text-[#A8B5C7]'}>
-              مرتفعة (75%+)
+              {formatNumeralString('مرتفعة (75%+)', effectiveNumeralStyle)}
             </span>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-xs bg-[#D69B42] inline-block" />
             <span className={forPrint ? 'text-slate-700' : 'text-[#64748B] dark:text-[#A8B5C7]'}>
-              متوسطة (50% – 74.9%)
+              {formatNumeralString('متوسطة (50% – 74.9%)', effectiveNumeralStyle)}
             </span>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-xs bg-[#E35D6A] inline-block" />
             <span className={forPrint ? 'text-slate-700' : 'text-[#64748B] dark:text-[#A8B5C7]'}>
-              منخفضة (أقل من 50%)
+              {formatNumeralString('منخفضة (أقل من 50%)', effectiveNumeralStyle)}
             </span>
           </span>
         </div>
@@ -107,7 +116,7 @@ export const SubjectPassRatesChart: React.FC<SubjectPassRatesChartProps> = ({
                     forPrint ? 'text-slate-600' : 'text-[#64748B] dark:text-[#94A3B8]'
                   }`}
                 >
-                  مكتمل: {row.completedCount} / {row.totalStudents}
+                  مكتمل: {formatDisplayNumber(row.completedCount, effectiveNumeralStyle)} / {formatDisplayNumber(row.totalStudents, effectiveNumeralStyle)}
                 </div>
               </div>
 

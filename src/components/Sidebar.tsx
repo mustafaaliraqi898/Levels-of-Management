@@ -29,7 +29,9 @@ import {
   History,
   BarChart3,
   GitCompare,
+  ClipboardList,
 } from 'lucide-react';
+import { formatNumeralString, getActiveNumeralStyle } from '../utils/numberFormat';
 
 interface SidebarProps {
   activeTab: ActiveTab;
@@ -115,6 +117,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         { id: 'exemption_prediction', label: 'التنبؤ بالإعفاء العام', icon: TrendingUp },
         { id: 'reports', label: 'التقارير والطباعة', icon: Printer },
         { id: 'admin_grade_card', label: 'بطاقة درجات الإدارة', icon: IdCard },
+        { id: 'teacher_grade_record', label: 'سجل درجات المدرسين', icon: ClipboardList },
         { id: 'certificate_template', label: 'ضبط قالب الشهادات', icon: Sparkles },
       ],
     },
@@ -228,7 +231,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <div className="mt-1 flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-[#DCE3ED] dark:border-[#2F4156] bg-white dark:bg-[#1E2C3E] shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:shadow-none text-[11px]">
               <span className="text-[#475569] dark:text-[#9FB0C4]">العام الدراسي:</span>
               <span className="font-bold font-mono tabular-nums text-[#1E40AF] dark:text-[#60A5FA]">
-                {currentYearName || '2026–2027'}
+                {formatNumeralString(currentYearName || '2026–2027', settings.numeralStyle ?? getActiveNumeralStyle())}
               </span>
             </div>
           )}

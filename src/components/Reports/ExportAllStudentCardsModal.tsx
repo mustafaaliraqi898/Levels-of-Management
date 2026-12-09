@@ -14,6 +14,7 @@ import { PAPER_SIZE_SPECS } from '../../services/printService';
 import { StudentStatusBadge } from '../Common/StudentStatusBadge';
 import { AnimatePresence } from 'motion/react';
 import { MotionButton, MotionModal } from '../../motion/primitives';
+import { formatDisplayNumber, getActiveNumeralStyle } from '../../utils/numberFormat';
 
 export type BatchExportScope = 'current_section' | 'all_class_sections';
 export type BatchGradePeriodScope = 'all' | 'yearly' | 'midyear';
@@ -381,7 +382,7 @@ export const ExportAllStudentCardsModal: React.FC<ExportAllStudentCardsModalProp
                           className="sr-only"
                         />
                         <span className="text-[11px] font-mono font-bold text-[#64748B] dark:text-[#94A3B8] shrink-0">
-                          #{adminStudentSequences?.[stu.id] ?? stu.seatNumber}
+                          #{formatDisplayNumber(adminStudentSequences?.[stu.id] ?? stu.seatNumber, getActiveNumeralStyle())}
                         </span>
                         <span className="text-xs font-bold text-[#1E293B] dark:text-[#E2E8F0] truncate">
                           {stu.name}

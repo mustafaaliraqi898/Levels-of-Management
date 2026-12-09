@@ -525,7 +525,7 @@ async function runPassRateAnalyticsTests() {
       path.join(process.cwd(), 'src/components/Analytics/TermComparisonView.tsx'),
       'utf8'
     );
-    assert.ok(view1Src.includes('defaultPageSize="A4"') && view1Src.includes('<SubjectPassRatesChart rows={sortedRows} forPrint />'));
+    assert.ok(view1Src.includes('defaultPageSize="A4"') && view1Src.includes('<SubjectPassRatesChart') && view1Src.includes('forPrint'));
     assert.ok(view2Src.includes('defaultPageSize="A4"') && view2Src.includes('forPrint'));
   });
 

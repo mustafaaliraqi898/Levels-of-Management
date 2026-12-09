@@ -1,0 +1,292 @@
+import assert from 'node:assert';
+import path from 'node:path';
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+
+if (typeof globalThis.localStorage === 'undefined') {
+  const store: Record<string, string> = {};
+  (globalThis as any).localStorage = {
+    getItem: (key: string) => store[key] || null,
+    setItem: (key: string, value: string) => {
+      store[key] = value;
+    },
+    removeItem: (key: string) => delete store[key],
+    clear: () => {
+      for (const k of Object.keys(store)) delete store[k];
+    },
+  };
+}
+
+if (typeof globalThis.requestAnimationFrame === 'undefined') {
+  (globalThis as any).requestAnimationFrame = (cb: Function) => setTimeout(cb, 0);
+}
+
+const require = createRequire(import.meta.url);
+const sqliteDb = require('../../electron/database.cjs');
+
+const {
+  toArabicDigits,
+  toWesternDigits,
+  formatNumeralString,
+  formatDisplayNumber,
+  formatDisplayScore,
+  formatLocalizedCount,
+  getActiveNumeralStyle,
+  setActiveNumeralStyle,
+} = await import('../utils/numberFormat');
+
+const {
+  calculateTermYearlyScore,
+  calculateFinalScore,
+  formatScore,
+  validateScoreInput,
+} = await import('../services/calculations');
+
+const { db, LocalStorageEngine, buildGradeKey } = await import('../services/storage');
+
+const {
+  TEACHER_GRADE_RECORD_COLUMNS,
+  buildTeacherGradeRecordEvaluationMap,
+  buildTeacherGradeRecordRow,
+} = await import('../utils/teacherGradeRecordUtils');
+
+import {
+  AcademicYearDecisionSettings,
+  GradeRecord,
+  SchoolClass,
+  Student,
+  Subject,
+} from '../types';
+
+console.log('--- Running Numeral Display & Teacher Grade Record Tests ---');
+
+// Test 1: Numeral conversion utilities
+console.log('Test 1: Numeral display formatting helpers...');
+{
+  assert.strictEqual(toArabicDigits('2026-2027 / 95.5'), '٢٠٢٦-٢٠٢٧ / ٩٥.٥');
+  assert.strictEqual(toWesternDigits('٢٠٢٦-٢٠٢٧ / ٩٥.٥'), '2026-2027 / 95.5');
+  assert.strictEqual(formatNumeralString('123', 'western'), '123');
+  assert.strictEqual(formatNumeralString('123', 'arabic'), '١٢٣');
+  assert.strictEqual(formatDisplayNumber(87, 'western'), '87');
+  assert.strictEqual(formatDisplayNumber(87, 'arabic'), '٨٧');
+  assert.strictEqual(formatDisplayScore(null, 'arabic'), '—');
+  assert.strictEqual(formatLocalizedCount(1250, 'arabic'), '١,٢٥٠');
+  assert.strictEqual(formatLocalizedCount(1250, 'western'), '1,250');
+  console.log('✓ Test 1 passed.');
+}
+
+// Test 2: Presentation-only separation (calculations, rounding, validation unaffected)
+console.log('Test 2: Calculations and input validation remain numeric regardless of numeralStyle...');
+{
+  setActiveNumeralStyle('arabic');
+  assert.strictEqual(getActiveNumeralStyle(), 'arabic');
+
+  // Calculations stay pure numbers
+  const yearly = calculateTermYearlyScore(80, 81, 80, 'standard');
+  assert.strictEqual(typeof yearly, 'number');
+  assert.strictEqual(yearly, 80);
+
+  const finalVal = calculateFinalScore(80, 81, 'standard', false);
+  assert.strictEqual(typeof finalVal, 'number');
+  assert.strictEqual(finalVal, 81);
+
+  // formatScore reflects numeral style strictly for display
+  assert.strictEqual(formatScore(81, 'arabic'), '٨١');
+  assert.strictEqual(formatScore(81, 'western'), '81');
+
+  // validateScoreInput parses both Western and Arabic-Indic digits into numeric values
+  const resWestern = validateScoreInput('85', 100);
+  const resArabic = validateScoreInput('٨٥', 100);
+  assert.strictEqual(resWestern.isValid, true);
+  assert.strictEqual(resWestern.value, 85);
+  assert.strictEqual(resArabic.isValid, true);
+  assert.strictEqual(resArabic.value, 85);
+
+  setActiveNumeralStyle('western');
+  console.log('✓ Test 2 passed.');
+}
+
+// Test 3: AppSettings.numeralStyle persistence in LocalStorageEngine and SQLite
+console.log('Test 3: AppSettings.numeralStyle defaults to western and persists arabic across reload...');
+{
+  assert.strictEqual(db.getState().settings.numeralStyle, 'western');
+
+  const saveRes = db.updateSettings({ numeralStyle: 'arabic' });
+  assert.strictEqual(saveRes.success, true);
+  assert.strictEqual(db.getState().settings.numeralStyle, 'arabic');
+  assert.strictEqual(getActiveNumeralStyle(), 'arabic');
+
+  const engine2 = new LocalStorageEngine();
+  assert.strictEqual(engine2.getState().settings.numeralStyle, 'arabic');
+
+  // SQLite persistence check
+  process.env.NODE_ENV = 'test';
+  await sqliteDb._closeDb();
+  const testDataDir = path.join(process.cwd(), '.test-data-numeral-style');
+  if (fs.existsSync(testDataDir)) {
+    fs.rmSync(testDataDir, { recursive: true, force: true });
+  }
+  fs.mkdirSync(testDataDir, { recursive: true });
+  const prevCwd = process.cwd();
+  process.chdir(testDataDir);
+  try {
+    sqliteDb._reopenDb();
+    await sqliteDb.initDb();
+    await sqliteDb.saveSettings('app_settings', {
+      ...db.getState().settings,
+      numeralStyle: 'arabic',
+    });
+    await sqliteDb._closeDb();
+    sqliteDb._reopenDb();
+    const allData = await sqliteDb.loadAll();
+    const row = (allData.settings || []).find((r: any) => r.key === 'app_settings');
+    assert.ok(row, 'SQLite app_settings must persist numeralStyle');
+    const parsed = JSON.parse(row.value);
+    assert.strictEqual(parsed.numeralStyle, 'arabic');
+    await sqliteDb._closeDb();
+  } finally {
+    process.chdir(prevCwd);
+    if (fs.existsSync(testDataDir)) {
+      fs.rmSync(testDataDir, { recursive: true, force: true });
+    }
+  }
+
+  // Restore default western
+  db.updateSettings({ numeralStyle: 'western' });
+  console.log('✓ Test 3 passed.');
+}
+
+// Test 4: Teacher Grade Record 8-column header contract & row computation
+console.log('Test 4: Teacher Grade Record 8-column structure and independent student row calculations...');
+{
+  assert.deepStrictEqual(
+    TEACHER_GRADE_RECORD_COLUMNS.map((c: any) => c.label),
+    [
+      'ت',
+      'اسم الطالب',
+      'معدل الفصل الأول',
+      'درجة نصف السنة',
+      'معدل الفصل الثاني',
+      'السعي السنوي',
+      'درجة الامتحان النهائي',
+      'الدرجة النهائية',
+    ]
+  );
+
+  const mockClass: SchoolClass = {
+    id: 'c-4sci',
+    name: 'الرابع العلمي',
+    stage: 'إعدادي',
+    classType: 'non_final',
+    order: 1,
+    academicYearId: 'y2026',
+  };
+  const mockSubjects: Subject[] = [
+    { id: 'sub-math', classId: 'c-4sci', name: 'الرياضيات', maxScore: 100, passScore: 50, order: 1 },
+    { id: 'sub-ar', classId: 'c-4sci', name: 'اللغة العربية', maxScore: 100, passScore: 50, order: 2 },
+  ];
+  const mockStudents: Student[] = [
+    {
+      id: 'stu-1',
+      name: 'علي حسين محمد',
+      seatNumber: 1,
+      academicYearId: 'y2026',
+      classId: 'c-4sci',
+      sectionId: 'sec-a',
+    },
+    {
+      id: 'stu-2',
+      name: 'حسن كريم علي',
+      seatNumber: 2,
+      academicYearId: 'y2026',
+      classId: 'c-4sci',
+      sectionId: 'sec-a',
+    },
+  ];
+  const decisionSettings: AcademicYearDecisionSettings = {
+    academicYearId: 'y2026',
+    maxFailedSubjectsAllowed: 4,
+    primaryAssistanceMarks: 10,
+    secondRoundAdditionalAssistanceMarks: 0,
+  };
+
+  const k1 = buildGradeKey('y2026', 'c-4sci', 'sec-a', 'sub-math', 'stu-1');
+  const k2 = buildGradeKey('y2026', 'c-4sci', 'sec-a', 'sub-math', 'stu-2');
+  const grades: Record<string, GradeRecord> = {
+    [k1]: {
+      id: k1,
+      academicYearId: 'y2026',
+      classId: 'c-4sci',
+      sectionId: 'sec-a',
+      subjectId: 'sub-math',
+      studentId: 'stu-1',
+      term1Score: 80,
+      midtermScore: 85,
+      term2Score: 90,
+      termYearlyScore: 85,
+      finalExamScore: 95,
+      finalScore: 90,
+      secondRoundScore: null,
+      secondRoundFinalScore: null,
+      lastUpdated: new Date().toISOString(),
+    },
+    [k2]: {
+      id: k2,
+      academicYearId: 'y2026',
+      classId: 'c-4sci',
+      sectionId: 'sec-a',
+      subjectId: 'sub-math',
+      studentId: 'stu-2',
+      term1Score: 60,
+      midtermScore: 70,
+      term2Score: 80,
+      termYearlyScore: null,
+      finalExamScore: 80,
+      finalScore: null,
+      secondRoundScore: null,
+      secondRoundFinalScore: null,
+      lastUpdated: new Date().toISOString(),
+    },
+  };
+
+  const evalMap = buildTeacherGradeRecordEvaluationMap({
+    students: mockStudents,
+    academicYearId: 'y2026',
+    classId: 'c-4sci',
+    sectionId: 'sec-a',
+    classSubjects: mockSubjects,
+    grades,
+    decisionSettings,
+    roundingRule: 'standard',
+    decisionGrants: {},
+    isFinalClass: false,
+    buildGradeKeyFn: buildGradeKey,
+  });
+
+  const rows = mockStudents.map((stu, idx) =>
+    buildTeacherGradeRecordRow({
+      student: stu,
+      index: idx + 1,
+      subjectId: 'sub-math',
+      gradeRecord: grades[buildGradeKey('y2026', 'c-4sci', 'sec-a', 'sub-math', stu.id)],
+      evaluation: evalMap[stu.id],
+      roundingRule: 'standard',
+      isFinalClass: false,
+      schoolClass: mockClass,
+    })
+  );
+
+  assert.strictEqual(rows.length, 2);
+  assert.strictEqual(rows[0].index, 1);
+  assert.strictEqual(rows[0].student.name, 'علي حسين محمد');
+  assert.strictEqual(rows[0].termYearlyScore, 85);
+  assert.strictEqual(rows[0].finalScore, 90);
+
+  assert.strictEqual(rows[1].index, 2);
+  assert.strictEqual(rows[1].termYearlyScore, 70);
+  assert.strictEqual(rows[1].finalScore, 75);
+  console.log('✓ Test 4 passed.');
+}
+
+console.log('All Numeral Display & Teacher Grade Record tests passed! 🎉');
+process.exit(0);

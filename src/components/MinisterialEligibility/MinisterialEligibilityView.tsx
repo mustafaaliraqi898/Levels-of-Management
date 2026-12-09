@@ -17,6 +17,7 @@ import {
 } from '../../services/ministerialEligibility';
 import { MinisterialEligibilitySettingsModal } from './MinisterialEligibilitySettingsModal';
 import { StudentEligibilityDetailModal } from './StudentEligibilityDetailModal';
+import { formatDisplayNumber, formatNumeralString } from '../../utils/numberFormat';
 import {
   Settings,
   Users,
@@ -248,7 +249,7 @@ export const MinisterialEligibilityView: React.FC<MinisterialEligibilityViewProp
             أهلية الدخول للامتحان الوزاري
           </h1>
           <p className="mt-0.5 text-xs font-semibold text-[#64748B] dark:text-[#94A3B8]">
-            تحديد الطلبة المؤهلين وغير المؤهلين للصفوف المنتهية (درجة النجاح الثابتة: 50 · الحد المسموح للإكمال: {eligibilitySettings.maxAllowedMakeupSubjects ?? 3} مواد · المساعدات المفعلة: {activeAssistancesCount})
+            تحديد الطلبة المؤهلين وغير المؤهلين للصفوف المنتهية (درجة النجاح الثابتة: {formatDisplayNumber(50, settings.numeralStyle)} · الحد المسموح للإكمال: {formatDisplayNumber(eligibilitySettings.maxAllowedMakeupSubjects ?? 3, settings.numeralStyle)} مواد · المساعدات المفعلة: {formatDisplayNumber(activeAssistancesCount, settings.numeralStyle)})
           </p>
         </div>
         <div className="relative z-10 flex items-center gap-2">
@@ -306,7 +307,7 @@ export const MinisterialEligibilityView: React.FC<MinisterialEligibilityViewProp
                   >
                     {academicYears.map((y) => (
                       <option key={y.id} value={y.id}>
-                        {y.name} {y.isCurrent ? '(الحالي)' : ''}
+                        {formatNumeralString(y.name, settings.numeralStyle)} {y.isCurrent ? '(الحالي)' : ''}
                       </option>
                     ))}
                   </select>
@@ -370,9 +371,9 @@ export const MinisterialEligibilityView: React.FC<MinisterialEligibilityViewProp
                     onChange={(e) => handleStatusFilterChange(e.target.value as 'all' | 'eligible' | 'ineligible')}
                     className="h-10 w-full appearance-none rounded-lg border border-[#E0E6EF] bg-white px-3 pl-9 text-xs font-bold text-[#334155] outline-none dark:border-[#3A4A61] dark:bg-[#172235] dark:text-[#DCE6F5] cursor-pointer"
                   >
-                    <option value="all">الكل ({classStudents.length})</option>
-                    <option value="eligible">مؤهل ({stats.eligible})</option>
-                    <option value="ineligible">غير مؤهل ({stats.ineligible})</option>
+                    <option value="all">الكل ({formatDisplayNumber(classStudents.length, settings.numeralStyle)})</option>
+                    <option value="eligible">مؤهل ({formatDisplayNumber(stats.eligible, settings.numeralStyle)})</option>
+                    <option value="ineligible">غير مؤهل ({formatDisplayNumber(stats.ineligible, settings.numeralStyle)})</option>
                   </select>
                   <ChevronDown className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#7B8DA8]" />
                 </div>
@@ -388,7 +389,7 @@ export const MinisterialEligibilityView: React.FC<MinisterialEligibilityViewProp
               </div>
               <div>
                 <p className="text-xs font-bold text-[#64748B] dark:text-[#94A3B8]">إجمالي عدد الطلبة</p>
-                <h3 className="text-xl font-black text-[#1E293B] dark:text-white font-mono mt-0.5">{stats.total}</h3>
+                <h3 className="text-xl font-black text-[#1E293B] dark:text-white font-mono mt-0.5">{formatDisplayNumber(stats.total, settings.numeralStyle)}</h3>
               </div>
             </div>
 
@@ -398,7 +399,7 @@ export const MinisterialEligibilityView: React.FC<MinisterialEligibilityViewProp
               </div>
               <div>
                 <p className="text-xs font-bold text-[#059669] dark:text-[#10B981]">عدد الطلبة المؤهلين</p>
-                <h3 className="text-xl font-black text-[#059669] dark:text-[#10B981] font-mono mt-0.5">{stats.eligible}</h3>
+                <h3 className="text-xl font-black text-[#059669] dark:text-[#10B981] font-mono mt-0.5">{formatDisplayNumber(stats.eligible, settings.numeralStyle)}</h3>
               </div>
             </div>
 
@@ -408,7 +409,7 @@ export const MinisterialEligibilityView: React.FC<MinisterialEligibilityViewProp
               </div>
               <div>
                 <p className="text-xs font-bold text-[#C83D4B] dark:text-[#E35D6A]">عدد الطلبة غير المؤهلين</p>
-                <h3 className="text-xl font-black text-[#C83D4B] dark:text-[#E35D6A] font-mono mt-0.5">{stats.ineligible}</h3>
+                <h3 className="text-xl font-black text-[#C83D4B] dark:text-[#E35D6A] font-mono mt-0.5">{formatDisplayNumber(stats.ineligible, settings.numeralStyle)}</h3>
               </div>
             </div>
 
@@ -418,7 +419,7 @@ export const MinisterialEligibilityView: React.FC<MinisterialEligibilityViewProp
               </div>
               <div>
                 <p className="text-xs font-bold text-[#B45309] dark:text-[#D69B42]">عدد الطلبة الذين لديهم مواد إكمال</p>
-                <h3 className="text-xl font-black text-[#B45309] dark:text-[#D69B42] font-mono mt-0.5">{stats.withMakeup}</h3>
+                <h3 className="text-xl font-black text-[#B45309] dark:text-[#D69B42] font-mono mt-0.5">{formatDisplayNumber(stats.withMakeup, settings.numeralStyle)}</h3>
               </div>
             </div>
           </div>
@@ -436,7 +437,7 @@ export const MinisterialEligibilityView: React.FC<MinisterialEligibilityViewProp
                     : 'text-[#64748B] hover:bg-[#EDF1F7] dark:text-[#94A3B8] dark:hover:bg-[#26364B]'
                 }`}
               >
-                جميع الطلبة ({classStudents.length})
+                جميع الطلبة ({formatDisplayNumber(classStudents.length, settings.numeralStyle)})
               </button>
               <button
                 type="button"
@@ -447,7 +448,7 @@ export const MinisterialEligibilityView: React.FC<MinisterialEligibilityViewProp
                     : 'text-[#64748B] hover:bg-[#EDF1F7] dark:text-[#94A3B8] dark:hover:bg-[#26364B]'
                 }`}
               >
-                الطلبة المؤهلون ({stats.eligible})
+                الطلبة المؤهلون ({formatDisplayNumber(stats.eligible, settings.numeralStyle)})
               </button>
               <button
                 type="button"
@@ -458,7 +459,7 @@ export const MinisterialEligibilityView: React.FC<MinisterialEligibilityViewProp
                     : 'text-[#64748B] hover:bg-[#EDF1F7] dark:text-[#94A3B8] dark:hover:bg-[#26364B]'
                 }`}
               >
-                الطلبة غير المؤهلين ({stats.ineligible})
+                الطلبة غير المؤهلين ({formatDisplayNumber(stats.ineligible, settings.numeralStyle)})
               </button>
             </div>
 
@@ -484,7 +485,7 @@ export const MinisterialEligibilityView: React.FC<MinisterialEligibilityViewProp
                 <tr className="bg-[#F8FAFC] dark:bg-[#162231] text-[#1E293B] dark:text-[#E2E8F0] font-black border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
                   <th className="p-3 text-center w-10">ت</th>
                   <th className="p-3">اسم الطالب</th>
-                  <th className="p-3 text-center">عدد المواد &lt; 50</th>
+                  <th className="p-3 text-center">عدد المواد &lt; {formatDisplayNumber(50, settings.numeralStyle)}</th>
                   <th className="p-3">أسماء المواد غير الناجح فيها</th>
                   <th className="p-3">السعي السنوي الأصلي</th>
                   <th className="p-3 text-center">المساعدة المطبقة</th>
@@ -511,7 +512,7 @@ export const MinisterialEligibilityView: React.FC<MinisterialEligibilityViewProp
                     return (
                       <tr key={student.id} className="hover:bg-[#F8FAFC] dark:hover:bg-[#223247] transition-colors">
                         <td className="p-3 text-center font-mono font-semibold text-[#64748B] dark:text-[#8493A8]">
-                          {idx + 1}
+                          {formatDisplayNumber(idx + 1, settings.numeralStyle)}
                         </td>
                         <td className="p-3 font-bold text-[#1E293B] dark:text-[#E2E8F0]">
                           <button
@@ -521,7 +522,7 @@ export const MinisterialEligibilityView: React.FC<MinisterialEligibilityViewProp
                             title="عرض تفاصيل درجات الطالب وإدارة درجات المساعدة"
                           >
                             <span className="w-6 h-6 rounded-lg bg-[#3156C9]/10 text-[#3156C9] dark:bg-[#60A5FA]/15 dark:text-[#60A5FA] flex items-center justify-center font-mono text-[10px] font-black shrink-0">
-                              {student.seatNumber}
+                              {formatDisplayNumber(student.seatNumber, settings.numeralStyle)}
                             </span>
                             <div>
                               <span className="underline-offset-4 hover:underline">{student.name}</span>
@@ -541,7 +542,7 @@ export const MinisterialEligibilityView: React.FC<MinisterialEligibilityViewProp
                                 : 'text-[#10B981]'
                             }`}
                           >
-                            {ev.makeupCountOriginal}
+                            {formatDisplayNumber(ev.makeupCountOriginal, settings.numeralStyle)}
                           </span>
                         </td>
                         <td className="p-3 text-xs text-[#64748B] dark:text-[#94A3B8] max-w-[190px]">
@@ -562,18 +563,18 @@ export const MinisterialEligibilityView: React.FC<MinisterialEligibilityViewProp
                                   className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#E35D6A]/10 text-[#C83D4B] dark:text-[#FDA4AF] font-mono text-[11px]"
                                 >
                                   <span>{f.subjectName}:</span>
-                                  <strong>{f.originalScore}</strong>
+                                  <strong>{formatDisplayNumber(f.originalScore, settings.numeralStyle)}</strong>
                                 </span>
                               ))}
                             </div>
                           ) : (
                             <span className="text-[11px] font-semibold text-[#059669] dark:text-[#34D399]">
-                              جميعها ≥ 50
+                              جميعها ≥ {formatDisplayNumber(50, settings.numeralStyle)}
                             </span>
                           )}
                         </td>
                         <td className="p-3 text-center font-mono font-bold text-[#3156C9] dark:text-[#60A5FA]">
-                          {ev.totalAssistanceApplied > 0 ? `+${ev.totalAssistanceApplied}` : '—'}
+                          {ev.totalAssistanceApplied > 0 ? `+${formatDisplayNumber(ev.totalAssistanceApplied, settings.numeralStyle)}` : '—'}
                         </td>
                         <td className="p-3 text-xs max-w-[200px]">
                           {ev.assistedSubjects.length > 0 || ev.failingSubjectsAdjusted.length > 0 ? (
@@ -588,7 +589,7 @@ export const MinisterialEligibilityView: React.FC<MinisterialEligibilityViewProp
                                   }`}
                                 >
                                   <span>{a.subjectName}:</span>
-                                  <strong>{a.adjustedScore}</strong>
+                                  <strong>{formatDisplayNumber(a.adjustedScore, settings.numeralStyle)}</strong>
                                 </span>
                               ))}
                               {ev.failingSubjectsAdjusted
@@ -599,7 +600,7 @@ export const MinisterialEligibilityView: React.FC<MinisterialEligibilityViewProp
                                     className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#E35D6A]/10 text-[#C83D4B] dark:text-[#FDA4AF] font-mono text-[11px]"
                                   >
                                     <span>{f.subjectName}:</span>
-                                    <strong>{f.adjustedScore}</strong>
+                                    <strong>{formatDisplayNumber(f.adjustedScore, settings.numeralStyle)}</strong>
                                   </span>
                                 ))}
                             </div>
@@ -617,7 +618,7 @@ export const MinisterialEligibilityView: React.FC<MinisterialEligibilityViewProp
                                 : 'text-[#10B981]'
                             }`}
                           >
-                            {ev.makeupCountAdjusted}
+                            {formatDisplayNumber(ev.makeupCountAdjusted, settings.numeralStyle)}
                           </span>
                         </td>
                         <td className="p-3 text-center">

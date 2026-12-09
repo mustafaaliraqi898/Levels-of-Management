@@ -23,6 +23,7 @@ import {
   ExemptionPredictionStatus,
 } from '../../utils/exemptionPrediction';
 import { StudentStatusBadge } from '../Common/StudentStatusBadge';
+import { formatDisplayNumber, formatNumeralString } from '../../utils/numberFormat';
 import {
   TrendingUp,
   Calendar,
@@ -471,19 +472,19 @@ export const GeneralExemptionPredictionView: React.FC<
           <div className="flex flex-wrap items-center gap-2.5 text-[#334155] dark:text-[#CBD5E1]">
             <span className="inline-flex items-center gap-1.5 font-extrabold text-[#3156C9] dark:text-[#60A5FA]">
               <Info className="w-4 h-4 shrink-0" />
-              شروط الإعفاء المعتمدة من صفحة «الإعفاء العام والفردي» للعام ({activeYear?.name || '—'}):
+              شروط الإعفاء المعتمدة من صفحة «الإعفاء العام والفردي» للعام ({formatNumeralString(activeYear?.name || '—', settings.numeralStyle)}):
             </span>
             <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#172235] border border-[#DCE3ED] dark:border-[#2D3B4D] font-bold">
               المعدل العام المطلوب:{' '}
               <span className="font-mono tabular-nums text-[#059669] dark:text-[#34D399]">
-                {exemptionSettings.generalMinAverage}%
+                {formatDisplayNumber(exemptionSettings.generalMinAverage, settings.numeralStyle)}%
               </span>
             </span>
             <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#172235] border border-[#DCE3ED] dark:border-[#2D3B4D] font-bold">
               الحد الأدنى لأي مادة:{' '}
               <span className="font-mono tabular-nums text-[#3156C9] dark:text-[#60A5FA]">
                 {exemptionSettings.generalMinSubjectScore > 0
-                  ? exemptionSettings.generalMinSubjectScore
+                  ? formatDisplayNumber(exemptionSettings.generalMinSubjectScore, settings.numeralStyle)
                   : 'غير مقيّد'}
               </span>
             </span>
@@ -555,7 +556,7 @@ export const GeneralExemptionPredictionView: React.FC<
             >
               {academicYears.map((y) => (
                 <option key={y.id} value={y.id}>
-                  {y.name} {y.isCurrent ? '(الحالي)' : ''}
+                  {formatNumeralString(y.name, settings.numeralStyle)} {y.isCurrent ? '(الحالي)' : ''}
                 </option>
               ))}
             </select>
@@ -654,7 +655,7 @@ export const GeneralExemptionPredictionView: React.FC<
                 الطلاب الذين تمت دراسة وضعهم
               </p>
               <p className="text-lg font-black font-mono tabular-nums text-[#1E293B] dark:text-[#E2E8F0]">
-                {stats.studiedCount}
+                {formatDisplayNumber(stats.studiedCount, settings.numeralStyle)}
               </p>
             </div>
             <Users className="w-6 h-6 text-[#64748B] dark:text-[#8493A8] shrink-0" />
@@ -668,19 +669,22 @@ export const GeneralExemptionPredictionView: React.FC<
               </p>
               <div className="flex items-baseline gap-1.5">
                 <p className="text-lg font-black font-mono tabular-nums text-[#059669] dark:text-[#34D399]">
-                  {stats.canAchieveTotal}
+                  {formatDisplayNumber(stats.canAchieveTotal, settings.numeralStyle)}
                 </p>
                 <span className="text-[10px] font-mono tabular-nums text-[#059669]/80 dark:text-[#34D399]/80">
                   (
-                  {stats.studiedCount > 0
-                    ? Math.round((stats.canAchieveTotal / stats.studiedCount) * 100)
-                    : 0}
+                  {formatDisplayNumber(
+                    stats.studiedCount > 0
+                      ? Math.round((stats.canAchieveTotal / stats.studiedCount) * 100)
+                      : 0,
+                    settings.numeralStyle
+                  )}
                   %)
                 </span>
               </div>
               {stats.needsHigh > 0 && (
                 <p className="text-[10px] text-[#B45309] dark:text-[#FBBF24] font-semibold mt-0.5">
-                  منهم {stats.needsHigh} يحتاجون درجات مرتفعة
+                  منهم {formatDisplayNumber(stats.needsHigh, settings.numeralStyle)} يحتاجون درجات مرتفعة
                 </p>
               )}
             </div>
@@ -695,13 +699,16 @@ export const GeneralExemptionPredictionView: React.FC<
               </p>
               <div className="flex items-baseline gap-1.5">
                 <p className="text-lg font-black font-mono tabular-nums text-[#C83D4B] dark:text-[#FDA4AF]">
-                  {stats.impossibleCount}
+                  {formatDisplayNumber(stats.impossibleCount, settings.numeralStyle)}
                 </p>
                 <span className="text-[10px] font-mono tabular-nums text-[#C83D4B]/80 dark:text-[#FDA4AF]/80">
                   (
-                  {stats.studiedCount > 0
-                    ? Math.round((stats.impossibleCount / stats.studiedCount) * 100)
-                    : 0}
+                  {formatDisplayNumber(
+                    stats.studiedCount > 0
+                      ? Math.round((stats.impossibleCount / stats.studiedCount) * 100)
+                      : 0,
+                    settings.numeralStyle
+                  )}
                   %)
                 </span>
               </div>
@@ -716,7 +723,7 @@ export const GeneralExemptionPredictionView: React.FC<
                 نقص بيانات (فصل 1 / نصف سنة)
               </p>
               <p className="text-lg font-black font-mono tabular-nums text-[#B45309] dark:text-[#FBBF24]">
-                {stats.incompleteCount}
+                {formatDisplayNumber(stats.incompleteCount, settings.numeralStyle)}
               </p>
             </div>
             <HelpCircle className="w-6 h-6 text-[#B45309] dark:text-[#FBBF24] shrink-0" />
@@ -759,7 +766,7 @@ export const GeneralExemptionPredictionView: React.FC<
                     : 'bg-[#EDF1F7] dark:bg-[#26364B] text-[#475569] dark:text-[#A8B5C7]'
                 }`}
               >
-                {tab.count}
+                {formatDisplayNumber(tab.count, settings.numeralStyle)}
               </span>
             </button>
           );
@@ -773,7 +780,7 @@ export const GeneralExemptionPredictionView: React.FC<
             <Award className="w-5 h-5 text-[#3156C9] dark:text-[#60A5FA]" />
             <span>نتائج تحليل وتنبؤ الإعفاء العام</span>
             <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-white dark:bg-[#26364B] text-[#3156C9] dark:text-[#60A5FA] border border-[#DCE3ED] dark:border-[#34465F] font-mono tabular-nums">
-              {filteredPredictions.length} طالب
+              {formatDisplayNumber(filteredPredictions.length, settings.numeralStyle)} طالب
             </span>
           </h3>
           <span className="text-xs text-[#64748B] dark:text-[#8493A8]">
@@ -830,7 +837,7 @@ export const GeneralExemptionPredictionView: React.FC<
                     >
                       {/* ت */}
                       <td className="py-3 px-3 text-center font-mono tabular-nums text-xs text-[#64748B] dark:text-[#8493A8]">
-                        {idx + 1}
+                        {formatDisplayNumber(idx + 1, settings.numeralStyle)}
                       </td>
 
                       {/* اسم الطالب */}
@@ -840,9 +847,9 @@ export const GeneralExemptionPredictionView: React.FC<
                           <StudentStatusBadge status={pred.student.status} />
                         </div>
                         <div className="text-[11px] text-[#64748B] dark:text-[#8493A8] flex items-center gap-2 mt-0.5 font-mono tabular-nums">
-                          <span>#{pred.student.seatNumber}</span>
+                          <span>#{formatDisplayNumber(pred.student.seatNumber, settings.numeralStyle)}</span>
                           {pred.student.registrationNumber && (
-                            <span>• قيد: {pred.student.registrationNumber}</span>
+                            <span>• قيد: {formatNumeralString(pred.student.registrationNumber, settings.numeralStyle)}</span>
                           )}
                         </div>
                       </td>
@@ -855,11 +862,11 @@ export const GeneralExemptionPredictionView: React.FC<
                       {/* معدل الإعفاء المطلوب */}
                       <td className="py-3 px-3 text-center">
                         <span className="font-mono tabular-nums font-black text-sm text-[#3156C9] dark:text-[#60A5FA]">
-                          {pred.requiredMinAverage}%
+                          {formatDisplayNumber(pred.requiredMinAverage, settings.numeralStyle)}%
                         </span>
                         <span className="block text-[10px] text-[#64748B] dark:text-[#8493A8] font-mono tabular-nums">
                           {pred.requiredMinSubjectScore > 0
-                            ? `أدنى مادة: ${pred.requiredMinSubjectScore}`
+                            ? `أدنى مادة: ${formatDisplayNumber(pred.requiredMinSubjectScore, settings.numeralStyle)}`
                             : 'بدون قيد أدنى للمادة'}
                         </span>
                       </td>
@@ -870,32 +877,32 @@ export const GeneralExemptionPredictionView: React.FC<
                           <div>
                             <span className="font-mono tabular-nums font-black text-sm text-[#1E293B] dark:text-[#E2E8F0]">
                               {pred.enableGeneralJabr && pred.evaluatedActualAverage !== null
-                                ? `${pred.evaluatedActualAverage}%`
-                                : `${pred.currentActualYearlyAverage.toFixed(2)}%`}
+                                ? `${formatDisplayNumber(pred.evaluatedActualAverage, settings.numeralStyle)}%`
+                                : `${formatNumeralString(pred.currentActualYearlyAverage.toFixed(2), settings.numeralStyle)}%`}
                             </span>
                             {pred.enableGeneralJabr &&
                               pred.evaluatedActualAverage !== null &&
                               pred.evaluatedActualAverage !== pred.currentActualYearlyAverage && (
                                 <span className="block text-[10px] text-[#64748B] dark:text-[#8493A8] font-mono tabular-nums">
-                                  الأصلي: {pred.currentActualYearlyAverage.toFixed(2)}%
+                                  الأصلي: {formatNumeralString(pred.currentActualYearlyAverage.toFixed(2), settings.numeralStyle)}%
                                 </span>
                               )}
                             <span className="block text-[10px] text-[#059669] dark:text-[#34D399] font-semibold">
-                              الفصل 2 مكتمل ({pred.actualTerm2EnteredCount}/{pred.totalSubjectsCount})
+                              الفصل ٢ مكتمل ({formatDisplayNumber(pred.actualTerm2EnteredCount, settings.numeralStyle)}/{formatDisplayNumber(pred.totalSubjectsCount, settings.numeralStyle)})
                             </span>
                           </div>
                         ) : pred.currentTwoTermAverage !== null ? (
                           <div>
                             <span className="font-mono tabular-nums font-bold text-sm text-[#1E293B] dark:text-[#E2E8F0]">
-                              {pred.currentTwoTermAverage.toFixed(2)}%
+                              {formatNumeralString(pred.currentTwoTermAverage.toFixed(2), settings.numeralStyle)}%
                             </span>
                             <span className="block text-[10px] text-[#64748B] dark:text-[#8493A8]">
-                              معدل ف1 ونصف السنة ({pred.readyTerm1MidtermCount}/{pred.totalSubjectsCount})
+                              معدل ف1 ونصف السنة ({formatDisplayNumber(pred.readyTerm1MidtermCount, settings.numeralStyle)}/{formatDisplayNumber(pred.totalSubjectsCount, settings.numeralStyle)})
                             </span>
                           </div>
                         ) : (
                           <span className="text-xs text-[#64748B] dark:text-[#8493A8]">
-                            بيانات ناقصة ({pred.readyTerm1MidtermCount}/{pred.totalSubjectsCount})
+                            بيانات ناقصة ({formatDisplayNumber(pred.readyTerm1MidtermCount, settings.numeralStyle)}/{formatDisplayNumber(pred.totalSubjectsCount, settings.numeralStyle)})
                           </span>
                         )}
                       </td>
@@ -910,13 +917,13 @@ export const GeneralExemptionPredictionView: React.FC<
                           pred.requiredTerm2MaxTotal !== null ? (
                           <div>
                             <span className="font-mono tabular-nums font-black text-sm text-[#1E293B] dark:text-[#E2E8F0]">
-                              {pred.requiredTerm2Total}
+                              {formatDisplayNumber(pred.requiredTerm2Total, settings.numeralStyle)}
                             </span>
                             <span className="text-[11px] text-[#64748B] dark:text-[#8493A8] font-mono tabular-nums mr-1">
-                              / {pred.requiredTerm2MaxTotal}
+                              / {formatDisplayNumber(pred.requiredTerm2MaxTotal, settings.numeralStyle)}
                             </span>
                             <span className="block text-[10px] text-[#64748B] dark:text-[#8493A8]">
-                              عبر {pred.pendingSubjectsCount} مواد متبقية
+                              عبر {formatDisplayNumber(pred.pendingSubjectsCount, settings.numeralStyle)} مواد متبقية
                             </span>
                           </div>
                         ) : (
@@ -938,7 +945,7 @@ export const GeneralExemptionPredictionView: React.FC<
                                 : 'text-[#059669] dark:text-[#34D399]'
                             }`}
                           >
-                            {pred.requiredTerm2Average.toFixed(1)}
+                            {formatNumeralString(pred.requiredTerm2Average.toFixed(1), settings.numeralStyle)}
                           </span>
                         ) : (
                           <span className="text-[#64748B] dark:text-[#8493A8] font-mono">—</span>
@@ -956,9 +963,9 @@ export const GeneralExemptionPredictionView: React.FC<
                           </span>
                           <span
                             className="text-[10px] text-[#64748B] dark:text-[#8493A8] max-w-[220px] truncate"
-                            title={pred.reason}
+                            title={formatNumeralString(pred.reason, settings.numeralStyle)}
                           >
-                            {pred.reason}
+                            {formatNumeralString(pred.reason, settings.numeralStyle)}
                           </span>
                         </div>
                       </td>
@@ -999,7 +1006,7 @@ export const GeneralExemptionPredictionView: React.FC<
             <div className="px-4 sm:px-5 py-3.5 bg-[#F5F8FD] dark:bg-[#1B2A40] border-b border-[#DCE5F2] dark:border-[#2B3B52] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-[#3156C9] text-white flex items-center justify-center font-black text-base shadow-sm shrink-0">
-                  {selectedPrediction.student.seatNumber}
+                  {formatDisplayNumber(selectedPrediction.student.seatNumber, settings.numeralStyle)}
                 </div>
                 <div>
                   <h2
@@ -1070,8 +1077,8 @@ export const GeneralExemptionPredictionView: React.FC<
                     >
                       {liveSimulationSummary.simulatedAverage !== null
                         ? exemptionSettings.enableGeneralJabr
-                          ? `${liveSimulationSummary.simulatedAverage}%`
-                          : `${liveSimulationSummary.simulatedAverage.toFixed(2)}%`
+                          ? `${formatDisplayNumber(liveSimulationSummary.simulatedAverage, settings.numeralStyle)}%`
+                          : `${formatNumeralString(liveSimulationSummary.simulatedAverage.toFixed(2), settings.numeralStyle)}%`
                         : '—'}
                     </p>
                     <p className="text-[10px] text-[#64748B] dark:text-[#8493A8] font-mono tabular-nums">
@@ -1079,8 +1086,8 @@ export const GeneralExemptionPredictionView: React.FC<
                       liveSimulationSummary.rawSimulatedAverage !== null &&
                       liveSimulationSummary.rawSimulatedAverage !==
                         liveSimulationSummary.simulatedAverage
-                        ? `الأصلي: ${liveSimulationSummary.rawSimulatedAverage.toFixed(2)}% • المطلوب: ${selectedPrediction.requiredMinAverage}%`
-                        : `الشرط المطلوب: ${selectedPrediction.requiredMinAverage}%`}
+                        ? `الأصلي: ${formatNumeralString(liveSimulationSummary.rawSimulatedAverage.toFixed(2), settings.numeralStyle)}% • المطلوب: ${formatDisplayNumber(selectedPrediction.requiredMinAverage, settings.numeralStyle)}%`
+                        : `الشرط المطلوب: ${formatDisplayNumber(selectedPrediction.requiredMinAverage, settings.numeralStyle)}%`}
                     </p>
                   </div>
                   <SlidersHorizontal className="w-6 h-6 text-[#3156C9] dark:text-[#60A5FA] shrink-0" />
@@ -1102,18 +1109,18 @@ export const GeneralExemptionPredictionView: React.FC<
                       }`}
                     >
                       {liveSimulationSummary.minSubjectYearly !== null
-                        ? liveSimulationSummary.minSubjectYearly
+                        ? formatDisplayNumber(liveSimulationSummary.minSubjectYearly, settings.numeralStyle)
                         : '—'}
                     </p>
                     <p className="text-[10px] text-[#64748B] dark:text-[#8493A8]">
                       {liveSimulationSummary.minSubjectName
                         ? `${liveSimulationSummary.minSubjectName} (${
                             selectedPrediction.requiredMinSubjectScore > 0
-                              ? `الحد الأدنى: ${selectedPrediction.requiredMinSubjectScore}`
+                              ? `الحد الأدنى: ${formatDisplayNumber(selectedPrediction.requiredMinSubjectScore, settings.numeralStyle)}`
                               : 'بدون قيد أدنى'
                           })`
                         : selectedPrediction.requiredMinSubjectScore > 0
-                        ? `الحد الأدنى: ${selectedPrediction.requiredMinSubjectScore}`
+                        ? `الحد الأدنى: ${formatDisplayNumber(selectedPrediction.requiredMinSubjectScore, settings.numeralStyle)}`
                         : 'بدون قيد أدنى للمادة'}
                     </p>
                   </div>
@@ -1166,21 +1173,24 @@ export const GeneralExemptionPredictionView: React.FC<
                         <p className="text-[10px] text-[#C83D4B]/90 dark:text-[#FDA4AF]/90">
                           {!liveSimulationSummary.meetsAverage &&
                           liveSimulationSummary.simulatedAverage !== null
-                            ? `ينقص المعدل ${(
-                                selectedPrediction.requiredMinAverage -
-                                liveSimulationSummary.simulatedAverage
-                              ).toFixed(2)}% `
+                            ? `ينقص المعدل ${formatNumeralString(
+                                (
+                                  selectedPrediction.requiredMinAverage -
+                                  liveSimulationSummary.simulatedAverage
+                                ).toFixed(2),
+                                settings.numeralStyle
+                              )}% `
                             : ''}
                           {!liveSimulationSummary.meetsMinSubject &&
                           liveSimulationSummary.minSubjectName
-                            ? `• ${liveSimulationSummary.minSubjectName} دون ${selectedPrediction.requiredMinSubjectScore}`
+                            ? `• ${liveSimulationSummary.minSubjectName} دون ${formatDisplayNumber(selectedPrediction.requiredMinSubjectScore, settings.numeralStyle)}`
                             : ''}
                         </p>
                       </div>
                     ) : (
                       <p className="text-xs font-bold text-[#B45309] dark:text-[#FBBF24] mt-0.5">
-                        مكتمل {liveSimulationSummary.completeCount} من{' '}
-                        {liveSimulationSummary.totalCount} مواد لحساب المعدل
+                        مكتمل {formatDisplayNumber(liveSimulationSummary.completeCount, settings.numeralStyle)} من{' '}
+                        {formatDisplayNumber(liveSimulationSummary.totalCount, settings.numeralStyle)} مواد لحساب المعدل
                       </p>
                     )}
                   </div>
@@ -1224,18 +1234,18 @@ export const GeneralExemptionPredictionView: React.FC<
                             className="bg-white dark:bg-[#1C2939] hover:bg-[#F8FAFC] dark:hover:bg-[#223247]/70"
                           >
                             <td className="py-2.5 px-2.5 text-center font-mono tabular-nums text-xs text-[#64748B] dark:text-[#8493A8]">
-                              {idx + 1}
+                              {formatDisplayNumber(idx + 1, settings.numeralStyle)}
                             </td>
                             <td className="py-2.5 px-3 font-bold text-[#1E293B] dark:text-[#E2E8F0]">
                               <span>{detail.subject.name}</span>
                               <span className="block text-[10px] font-normal text-[#64748B] dark:text-[#8493A8] font-mono tabular-nums">
-                                النهاية العظمى: {detail.maxScore}
+                                النهاية العظمى: {formatDisplayNumber(detail.maxScore, settings.numeralStyle)}
                               </span>
                             </td>
                             <td className="py-2.5 px-2.5 text-center font-mono tabular-nums font-bold">
                               {detail.term1Score !== null ? (
                                 <span className="text-[#1E293B] dark:text-[#E2E8F0]">
-                                  {detail.term1Score}
+                                  {formatDisplayNumber(detail.term1Score, settings.numeralStyle)}
                                 </span>
                               ) : (
                                 <span className="text-[11px] font-sans font-semibold text-[#C83D4B] dark:text-[#FDA4AF]">
@@ -1246,7 +1256,7 @@ export const GeneralExemptionPredictionView: React.FC<
                             <td className="py-2.5 px-2.5 text-center font-mono tabular-nums font-bold">
                               {detail.midtermScore !== null ? (
                                 <span className="text-[#1E293B] dark:text-[#E2E8F0]">
-                                  {detail.midtermScore}
+                                  {formatDisplayNumber(detail.midtermScore, settings.numeralStyle)}
                                 </span>
                               ) : (
                                 <span className="text-[11px] font-sans font-semibold text-[#C83D4B] dark:text-[#FDA4AF]">
@@ -1257,7 +1267,7 @@ export const GeneralExemptionPredictionView: React.FC<
                             <td className="py-2.5 px-2.5 text-center font-mono tabular-nums">
                               {detail.actualTerm2Score !== null ? (
                                 <span className="font-bold text-[#3156C9] dark:text-[#60A5FA]">
-                                  {detail.actualTerm2Score}
+                                  {formatDisplayNumber(detail.actualTerm2Score, settings.numeralStyle)}
                                 </span>
                               ) : (
                                 <span className="text-[#64748B] dark:text-[#8493A8]">—</span>
@@ -1271,13 +1281,13 @@ export const GeneralExemptionPredictionView: React.FC<
                               ) : !detail.canMeetSubjectFloor ? (
                                 <span
                                   className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-sans font-bold bg-[#E35D6A]/12 text-[#C83D4B] dark:text-[#FDA4AF]"
-                                  title={`أقصى سعي سنوي ممكن هو ${detail.maxPossibleYearly} وهو أقل من ${selectedPrediction.requiredMinSubjectScore}`}
+                                  title={`أقصى سعي سنوي ممكن هو ${formatDisplayNumber(detail.maxPossibleYearly, settings.numeralStyle)} وهو أقل من ${formatDisplayNumber(selectedPrediction.requiredMinSubjectScore, settings.numeralStyle)}`}
                                 >
-                                  أقصى سعي {detail.maxPossibleYearly}
+                                  أقصى سعي {formatDisplayNumber(detail.maxPossibleYearly, settings.numeralStyle)}
                                 </span>
                               ) : detail.recommendedTerm2Score !== null ? (
                                 <span className="font-black text-[#059669] dark:text-[#34D399]">
-                                  {detail.recommendedTerm2Score}
+                                  {formatDisplayNumber(detail.recommendedTerm2Score, settings.numeralStyle)}
                                 </span>
                               ) : (
                                 <span className="text-[#64748B] dark:text-[#8493A8]">—</span>
@@ -1326,7 +1336,7 @@ export const GeneralExemptionPredictionView: React.FC<
                                       : 'bg-[#E35D6A]/12 text-[#C83D4B] dark:text-[#FDA4AF]'
                                   }`}
                                 >
-                                  {simYearly}
+                                  {formatDisplayNumber(simYearly, settings.numeralStyle)}
                                 </span>
                               ) : (
                                 <span className="text-[#64748B] dark:text-[#8493A8]">—</span>

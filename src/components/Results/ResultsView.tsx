@@ -13,6 +13,7 @@ import {
 import { buildGradeKey, db } from '../../services/storage';
 import { filterClassesByAcademicYear } from '../../utils/academicYearUtils';
 import { evaluateStudentAcademicYearDecisions } from '../../services/calculations';
+import { formatDisplayNumber, formatNumeralString } from '../../utils/numberFormat';
 import * as XLSX from 'xlsx';
 import {
   Trophy,
@@ -515,7 +516,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
 
           {/* Left: Meta details */}
           <div className="text-left text-xs leading-relaxed font-mono">
-            <div><strong className="font-sans">العام: </strong>{activeYear?.name || '—'}</div>
+            <div><strong className="font-sans">العام: </strong>{formatNumeralString(activeYear?.name || '—', settings.numeralStyle)}</div>
             <div><strong className="font-sans">الصف: </strong>{activeClass?.name || '—'}</div>
             <div><strong className="font-sans">الشعبة: </strong>{activeSection?.name ? `شعبة ${activeSection.name}` : '—'}</div>
             <div><strong className="font-sans">تاريخ الطباعة: </strong>{new Date().toLocaleDateString('ar-EG')}</div>
@@ -524,13 +525,13 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
 
         {/* Statistical Summary Bar */}
         <div className="mt-3 pt-2 border-t border-slate-300 flex items-center justify-between text-[11px] font-bold px-3 py-1.5 bg-slate-50 border border-slate-300 rounded">
-          <span>عدد طلاب القائمة: <strong className="font-mono text-black">{filteredResults.length}</strong></span>
-          <span>الناجحون: <strong className="font-mono text-emerald-700">{classStats.passed}</strong></span>
-          <span>المكملون: <strong className="font-mono text-amber-700">{classStats.supplementary}</strong></span>
-          <span>الراسبون: <strong className="font-mono text-rose-700">{classStats.failed}</strong></span>
-          <span>غير مكتمل: <strong className="font-mono text-slate-700">{classStats.incomplete}</strong></span>
-          <span>نسبة النجاح: <strong className="font-mono text-emerald-800">{classStats.passRate}%</strong></span>
-          <span>أعلى معدل: <strong className="font-mono text-black">{classStats.highestAvg !== null ? `${classStats.highestAvg}%` : '—'}</strong></span>
+          <span>عدد طلاب القائمة: <strong className="font-mono text-black">{formatDisplayNumber(filteredResults.length, settings.numeralStyle)}</strong></span>
+          <span>الناجحون: <strong className="font-mono text-emerald-700">{formatDisplayNumber(classStats.passed, settings.numeralStyle)}</strong></span>
+          <span>المكملون: <strong className="font-mono text-amber-700">{formatDisplayNumber(classStats.supplementary, settings.numeralStyle)}</strong></span>
+          <span>الراسبون: <strong className="font-mono text-rose-700">{formatDisplayNumber(classStats.failed, settings.numeralStyle)}</strong></span>
+          <span>غير مكتمل: <strong className="font-mono text-slate-700">{formatDisplayNumber(classStats.incomplete, settings.numeralStyle)}</strong></span>
+          <span>نسبة النجاح: <strong className="font-mono text-emerald-800">{formatDisplayNumber(classStats.passRate, settings.numeralStyle)}%</strong></span>
+          <span>أعلى معدل: <strong className="font-mono text-black">{classStats.highestAvg !== null ? `${formatDisplayNumber(classStats.highestAvg, settings.numeralStyle)}%` : '—'}</strong></span>
         </div>
       </div>
 
@@ -545,7 +546,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
               <th key={sub.id} className="border border-black p-1 text-center font-bold text-black" style={{ minWidth: '55px' }}>
                 <div className="font-bold text-[10.5px] leading-tight">{sub.name}</div>
                 <div className="text-[9px] font-normal text-slate-600 font-mono mt-0.5">
-                  ({sub.maxScore}/{sub.passScore})
+                  ({formatDisplayNumber(sub.maxScore, settings.numeralStyle)}/{formatDisplayNumber(sub.passScore, settings.numeralStyle)})
                 </div>
               </th>
             ))}
@@ -571,9 +572,13 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
                   className={isGeneralExempt ? 'bg-emerald-50' : (idx % 2 === 1 ? 'bg-slate-50/70' : 'bg-white')}
                   style={isGeneralExempt ? { backgroundColor: '#ecfdf5' } : undefined}
                 >
-                  <td className="border border-black p-1 text-center font-mono font-bold text-xs">{idx + 1}</td>
+                  <td className="border border-black p-1 text-center font-mono font-bold text-xs">{formatDisplayNumber(idx + 1, settings.numeralStyle)}</td>
                   <td className="border border-black p-1 text-center font-mono text-xs text-slate-800">
-                    {r.student.registrationNumber || r.student.seatNumber || '—'}
+                    {r.student.registrationNumber
+                      ? formatNumeralString(r.student.registrationNumber, settings.numeralStyle)
+                      : r.student.seatNumber
+                      ? formatDisplayNumber(r.student.seatNumber, settings.numeralStyle)
+                      : '—'}
                   </td>
                   <td className="border border-black p-1 pr-2 text-right font-bold text-xs text-black">
                     <div className="flex items-center justify-between">
@@ -638,17 +643,17 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
                             <span className="font-bold text-[10px] text-emerald-800">{exemptLabel}</span>
                           ) : assistance > 0 && rawScore !== null && rawScore !== score ? (
                             <>
-                              <span className="font-extrabold text-black">{score}</span>
+                              <span className="font-extrabold text-black">{formatDisplayNumber(score, settings.numeralStyle)}</span>
                               <span
                                 className="absolute text-[8px] text-red-600 font-mono font-bold leading-none select-none bg-white px-0.5 rounded"
                                 style={{ position: 'absolute', right: '5px', bottom: '3px' }}
-                                title={`الدرجة الأصلية قبل القرار: ${rawScore}`}
+                                title={`الدرجة الأصلية قبل القرار: ${formatDisplayNumber(rawScore, settings.numeralStyle)}`}
                               >
-                                {rawScore}
+                                {formatDisplayNumber(rawScore, settings.numeralStyle)}
                               </span>
                             </>
                           ) : (
-                            <span>{isNull ? '—' : score}</span>
+                            <span>{isNull ? '—' : formatDisplayNumber(score, settings.numeralStyle)}</span>
                           )}
                         </div>
                       </td>
@@ -658,16 +663,16 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
                     {isGeneralExempt && selectedGradeType === 'finalScore'
                       ? 'إعفاء عام'
                       : r.isComplete
-                      ? r.totalScore
+                      ? formatDisplayNumber(r.totalScore, settings.numeralStyle)
                       : r.countedSubjects > 0
-                      ? `${r.totalScore}*`
+                      ? `${formatDisplayNumber(r.totalScore, settings.numeralStyle)}*`
                       : '—'}
                   </td>
                   <td className="border border-black p-1 text-center font-mono font-bold text-xs bg-slate-50">
                     {isGeneralExempt && selectedGradeType === 'finalScore'
                       ? 'إعفاء عام'
                       : r.average !== null
-                      ? `${r.average}%`
+                      ? `${formatDisplayNumber(r.average, settings.numeralStyle)}%`
                       : '—'}
                   </td>
                   <td className="border border-black p-1 text-center font-bold text-xs">
@@ -799,7 +804,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
               >
                 {academicYears.map((y) => (
                   <option key={y.id} value={y.id}>
-                    {y.name} {y.isCurrent ? '(الحالي)' : ''}
+                    {formatNumeralString(y.name, settings.numeralStyle)} {y.isCurrent ? '(الحالي)' : ''}
                   </option>
                 ))}
               </select>
@@ -888,7 +893,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
             <span className="text-xs font-bold text-blue-800 dark:text-blue-300">إجمالي طلاب الشعبة</span>
             <Users className="w-7 h-7 text-blue-600 dark:text-blue-400 shrink-0" />
           </div>
-          <span className="text-2xl font-black font-mono tabular-nums text-blue-700 dark:text-blue-300">{classStats.total}</span>
+          <span className="text-2xl font-black font-mono tabular-nums text-blue-700 dark:text-blue-300">{formatDisplayNumber(classStats.total, settings.numeralStyle)}</span>
         </div>
 
         <div className="min-h-[88px] rounded-2xl border border-emerald-200 dark:border-emerald-900/70 bg-gradient-to-br from-emerald-50 to-emerald-100/70 dark:from-emerald-950/45 dark:to-emerald-900/20 p-3.5 flex flex-col justify-between shadow-sm app-card-surface">
@@ -897,7 +902,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
             <CheckCircle2 className="w-7 h-7 text-emerald-600 dark:text-emerald-400 shrink-0" />
           </div>
           <span className="text-2xl font-black font-mono tabular-nums text-emerald-700 dark:text-emerald-300">
-            {classStats.completed} <span className="text-sm font-bold">من {classStats.total}</span>
+            {formatDisplayNumber(classStats.completed, settings.numeralStyle)} <span className="text-sm font-bold">من {formatDisplayNumber(classStats.total, settings.numeralStyle)}</span>
           </span>
         </div>
 
@@ -906,7 +911,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
             <span className="text-xs font-bold text-rose-800 dark:text-rose-300">عدد الراسبين</span>
             <XCircle className="w-7 h-7 text-rose-600 dark:text-rose-400 shrink-0" />
           </div>
-          <span className="text-2xl font-black font-mono tabular-nums text-rose-700 dark:text-rose-300">{classStats.failed}</span>
+          <span className="text-2xl font-black font-mono tabular-nums text-rose-700 dark:text-rose-300">{formatDisplayNumber(classStats.failed, settings.numeralStyle)}</span>
         </div>
 
         <div className="min-h-[88px] rounded-2xl border border-amber-200 dark:border-amber-900/70 bg-gradient-to-br from-amber-50 to-amber-100/70 dark:from-amber-950/45 dark:to-amber-900/20 p-3.5 flex flex-col justify-between shadow-sm app-card-surface">
@@ -914,7 +919,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
             <span className="text-xs font-bold text-amber-800 dark:text-amber-300">المكملون (1-2 مادة)</span>
             <BookOpen className="w-7 h-7 text-amber-600 dark:text-amber-400 shrink-0" />
           </div>
-          <span className="text-2xl font-black font-mono tabular-nums text-amber-700 dark:text-amber-300">{classStats.supplementary}</span>
+          <span className="text-2xl font-black font-mono tabular-nums text-amber-700 dark:text-amber-300">{formatDisplayNumber(classStats.supplementary, settings.numeralStyle)}</span>
         </div>
 
         <div className="min-h-[88px] rounded-2xl border border-violet-200 dark:border-violet-900/70 bg-gradient-to-br from-violet-50 to-violet-100/70 dark:from-violet-950/45 dark:to-violet-900/20 p-3.5 flex flex-col justify-between shadow-sm app-card-surface">
@@ -922,7 +927,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
             <span className="text-xs font-bold text-violet-800 dark:text-violet-300">عدد الناجحين</span>
             <Award className="w-7 h-7 text-violet-600 dark:text-violet-400 shrink-0" />
           </div>
-          <span className="text-2xl font-black font-mono tabular-nums text-violet-700 dark:text-violet-300">{classStats.passed}</span>
+          <span className="text-2xl font-black font-mono tabular-nums text-violet-700 dark:text-violet-300">{formatDisplayNumber(classStats.passed, settings.numeralStyle)}</span>
         </div>
 
         <div className="min-h-[88px] rounded-2xl border border-green-200 dark:border-green-900/70 bg-gradient-to-br from-green-50 to-green-100/70 dark:from-green-950/45 dark:to-green-900/20 p-3.5 flex flex-col justify-between shadow-sm app-card-surface">
@@ -931,7 +936,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
             <Trophy className="w-7 h-7 text-green-600 dark:text-green-400 shrink-0" />
           </div>
           <span className="text-2xl font-black font-mono tabular-nums text-green-700 dark:text-green-300">
-            {classStats.completed > 0 ? `${classStats.passRate}%` : '—'}
+            {classStats.completed > 0 ? `${formatDisplayNumber(classStats.passRate, settings.numeralStyle)}%` : '—'}
           </span>
         </div>
       </div>
@@ -947,7 +952,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
               </h3>
             </div>
             <span className="text-xs text-[#3156C9] dark:text-[#60A5FA] font-bold font-mono tabular-nums bg-[#3156C9]/10 dark:bg-[#2785F5]/15 px-2.5 py-1 rounded-lg border border-[#3156C9]/25 dark:border-[#2785F5]/30">
-              أعلى معدل: {classStats.highestAvg !== null ? `${classStats.highestAvg}%` : '—'}
+              أعلى معدل: {classStats.highestAvg !== null ? `${formatDisplayNumber(classStats.highestAvg, settings.numeralStyle)}%` : '—'}
             </span>
           </div>
 
@@ -959,17 +964,17 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
               >
                 <div className="flex items-center justify-between">
                   <span className="w-6 h-6 rounded-full bg-[#3156C9] dark:bg-[#2785F5] text-white font-black text-xs flex items-center justify-center font-mono tabular-nums">
-                    {idx + 1}
+                    {formatDisplayNumber(idx + 1, settings.numeralStyle)}
                   </span>
                   <span className="text-xs font-mono tabular-nums font-bold text-[#3156C9] dark:text-[#60A5FA]">
-                    معدل: {rankItem.average}%
+                    معدل: {formatDisplayNumber(rankItem.average, settings.numeralStyle)}%
                   </span>
                 </div>
                 <h4 className="font-bold text-sm text-[#1E293B] dark:text-[#E2E8F0] mt-2 line-clamp-1">
                   {rankItem.student.name}
                 </h4>
                 <span className="text-[11px] text-[#64748B] dark:text-[#A8B5C7] font-mono tabular-nums mt-1">
-                  المجموع: {rankItem.totalScore}
+                  المجموع: {formatDisplayNumber(rankItem.totalScore, settings.numeralStyle)}
                 </span>
               </div>
             ))}
@@ -992,9 +997,9 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
 
         <div className="flex items-center gap-2 text-xs text-[#64748B] dark:text-[#A8B5C7]">
           <span>عرض</span>
-          <strong className="text-[#1E293B] dark:text-[#E2E8F0] font-mono tabular-nums">{filteredResults.length}</strong>
+          <strong className="text-[#1E293B] dark:text-[#E2E8F0] font-mono tabular-nums">{formatDisplayNumber(filteredResults.length, settings.numeralStyle)}</strong>
           <span>من إجمالي</span>
-          <strong className="text-[#1E293B] dark:text-[#E2E8F0] font-mono tabular-nums">{studentResults.length}</strong>
+          <strong className="text-[#1E293B] dark:text-[#E2E8F0] font-mono tabular-nums">{formatDisplayNumber(studentResults.length, settings.numeralStyle)}</strong>
           <span>طالباً في الشعبة</span>
         </div>
       </div>
@@ -1010,7 +1015,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
                 <th key={sub.id} className="p-2.5 text-center min-w-[95px] border-l border-[#DCE3ED] dark:border-[#2D3B4D] text-[11px]">
                   <div>{sub.name}</div>
                   <div className="text-[10px] text-[#64748B] dark:text-[#8493A8] font-mono tabular-nums font-normal">
-                    (ع: {sub.maxScore} | ن: {sub.passScore})
+                    (ع: {formatDisplayNumber(sub.maxScore, settings.numeralStyle)} | ن: {formatDisplayNumber(sub.passScore, settings.numeralStyle)})
                   </div>
                 </th>
               ))}
@@ -1051,7 +1056,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
                     }`}
                   >
                     <td className="p-2.5 text-center text-xs text-[#64748B] dark:text-[#8493A8] font-mono tabular-nums border-l border-[#DCE3ED] dark:border-[#2D3B4D]">
-                      {idx + 1}
+                      {formatDisplayNumber(idx + 1, settings.numeralStyle)}
                     </td>
                     <td className="p-2.5 border-l border-[#DCE3ED] dark:border-[#2D3B4D]">
                       <div className="flex items-center gap-2">
@@ -1064,7 +1069,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
                       </div>
                       {r.student.registrationNumber && (
                         <div className="text-[11px] text-[#64748B] dark:text-[#8493A8] font-mono tabular-nums">
-                          قيد: {r.student.registrationNumber}
+                          قيد: {formatNumeralString(r.student.registrationNumber, settings.numeralStyle)}
                         </div>
                       )}
                     </td>
@@ -1119,17 +1124,17 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
                               </span>
                             ) : assistance > 0 && rawScore !== null && rawScore !== score ? (
                               <>
-                                <span className="font-extrabold text-[#059669] dark:text-[#10B981]">{score}</span>
+                                <span className="font-extrabold text-[#059669] dark:text-[#10B981]">{formatDisplayNumber(score, settings.numeralStyle)}</span>
                                 <span
                                   className="absolute text-[9px] text-[#C83D4B] dark:text-[#E35D6A] font-mono font-bold leading-none select-none bg-white dark:bg-[#1C2939] border border-[#E35D6A]/35 px-0.5 rounded"
                                   style={{ position: 'absolute', right: '5px', bottom: '3px' }}
-                                  title={`الدرجة الأصلية قبل القرار: ${rawScore}`}
+                                  title={`الدرجة الأصلية قبل القرار: ${formatDisplayNumber(rawScore, settings.numeralStyle)}`}
                                 >
-                                  {rawScore}
+                                  {formatDisplayNumber(rawScore, settings.numeralStyle)}
                                 </span>
                               </>
                             ) : (
-                              <span>{isNull ? '—' : score}</span>
+                              <span>{isNull ? '—' : formatDisplayNumber(score, settings.numeralStyle)}</span>
                             )}
                           </div>
                         </td>
@@ -1141,10 +1146,10 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
                       {isGeneralExempt && selectedGradeType === 'finalScore' ? (
                         <span className="text-[#059669] dark:text-[#10B981] font-bold text-xs">إعفاء عام</span>
                       ) : r.isComplete ? (
-                        r.totalScore
+                        formatDisplayNumber(r.totalScore, settings.numeralStyle)
                       ) : r.countedSubjects > 0 ? (
                         <span className="text-[#64748B] dark:text-[#A8B5C7] text-xs" title="مجموع جزئي - توجد درجات غير مكتملة">
-                          {r.totalScore}*
+                          {formatDisplayNumber(r.totalScore, settings.numeralStyle)}*
                         </span>
                       ) : (
                         <span className="text-[#64748B] dark:text-[#8493A8]">—</span>
@@ -1156,7 +1161,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
                       {isGeneralExempt && selectedGradeType === 'finalScore' ? (
                         <span className="text-[#059669] dark:text-[#10B981] font-bold text-xs">إعفاء عام</span>
                       ) : r.average !== null ? (
-                        `${r.average}%`
+                        `${formatDisplayNumber(r.average, settings.numeralStyle)}%`
                       ) : (
                         <span className="text-[#64748B] dark:text-[#8493A8] font-normal">—</span>
                       )}

@@ -16,6 +16,7 @@ import { filterClassesByAcademicYear } from '../../utils/academicYearUtils';
 import { evaluateStudentAcademicYearDecisions } from '../../services/calculations';
 import { getStudentReportFinalStatus, getSubjectReportDisplay } from '../../utils/exemptionUtils';
 import { getPaperDimensionsMm, PAPER_SIZE_SPECS } from '../../services/printService';
+import { formatDisplayNumber, formatNumeralString } from '../../utils/numberFormat';
 import {
   Printer,
   FileText,
@@ -528,7 +529,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           </h1>
           {activeReport === 'master_sheet' && (
             <p className="text-xs font-bold text-slate-700 mt-1">
-              الصف: {activeClass?.name} | الشعبة: ({activeSection?.name}) | العام الدراسي: {activeYear?.name}
+              الصف: {activeClass?.name} | الشعبة: ({activeSection?.name}) | العام الدراسي: {formatNumeralString(activeYear?.name || '', settings.numeralStyle)}
             </p>
           )}
         </div>
@@ -546,7 +547,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                   <th key={sub.id} className="border border-slate-800 p-1.5 text-center">
                     <div className="font-black">{sub.name}</div>
                     <div className="text-[10px] font-normal text-slate-600">
-                      {masterGradeType === 'termYearlyScore' ? 'السعي السنوي' : 'النهائية'} ({sub.maxScore})
+                      {masterGradeType === 'termYearlyScore' ? 'السعي السنوي' : 'النهائية'} ({formatDisplayNumber(sub.maxScore, settings.numeralStyle)})
                     </div>
                   </th>
                 ))}
@@ -592,7 +593,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                     style={isGeneralExempt ? { backgroundColor: '#ecfdf5' } : undefined}
                   >
                     <td className="border border-slate-700 p-1.5 text-center font-mono">
-                      {sIdx + 1}
+                      {formatDisplayNumber(sIdx + 1, settings.numeralStyle)}
                     </td>
                     <td className="border border-slate-700 p-1.5 font-bold">
                       <div className="flex items-center justify-between">
@@ -661,13 +662,13 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                               </span>
                             ) : primaryAssistance > 0 && rawVal !== null && rawVal !== cellVal ? (
                               <>
-                                <span className="font-extrabold text-slate-900">{cellVal}</span>
+                                <span className="font-extrabold text-slate-900">{formatDisplayNumber(cellVal, settings.numeralStyle)}</span>
                                 <span
                                   className="absolute text-[9px] text-red-600 font-mono font-bold leading-none select-none bg-white px-0.5 rounded"
                                   style={{ position: 'absolute', right: '5px', bottom: '3px' }}
-                                  title={`الدرجة الأصلية قبل القرار: ${rawVal}`}
+                                  title={`الدرجة الأصلية قبل القرار: ${formatDisplayNumber(rawVal, settings.numeralStyle)}`}
                                 >
-                                  {rawVal}
+                                  {formatDisplayNumber(rawVal, settings.numeralStyle)}
                                 </span>
                               </>
                             ) : (
@@ -689,16 +690,16 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                       {isGeneralExempt && masterGradeType === 'finalScore'
                         ? 'إعفاء عام'
                         : counted > 0
-                        ? totalScore
+                        ? formatDisplayNumber(totalScore, settings.numeralStyle)
                         : '—'}
                     </td>
                     <td className="border border-slate-700 p-1.5 text-center font-mono font-black">
                       {isGeneralExempt && masterGradeType === 'finalScore'
                         ? 'إعفاء عام'
                         : counted === classSubjects.length && classSubjects.length > 0
-                        ? `${Math.round((totalScore / counted) * 10) / 10}%`
+                        ? `${formatDisplayNumber(Math.round((totalScore / counted) * 10) / 10, settings.numeralStyle)}%`
                         : counted > 0
-                        ? `${Math.round((totalScore / counted) * 10) / 10}%*`
+                        ? `${formatDisplayNumber(Math.round((totalScore / counted) * 10) / 10, settings.numeralStyle)}% *`
                         : '—'}
                     </td>
                     <td className="border border-slate-700 p-1.5 text-center font-bold text-[11px]">
@@ -728,14 +729,14 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
               <div key={stu.id} className="border-2 border-slate-800 p-3 rounded-lg flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <span className="w-8 h-8 rounded-full bg-slate-900 text-white font-black text-sm flex items-center justify-center font-mono">
-                    {idx + 1}
+                    {formatDisplayNumber(idx + 1, settings.numeralStyle)}
                   </span>
                   <div>
                     <div className="flex items-center gap-2">
                       <h4 className="font-bold text-sm text-slate-900">{stu.name}</h4>
                       <StudentStatusBadge status={stu.status} />
                     </div>
-                    <span className="text-xs text-slate-500">#{stu.seatNumber}</span>
+                    <span className="text-xs text-slate-500">#{formatDisplayNumber(stu.seatNumber, settings.numeralStyle)}</span>
                   </div>
                 </div>
                 <span className="text-xs font-bold px-2 py-1 bg-amber-100 border border-amber-300 rounded text-amber-900">
@@ -927,7 +928,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                 className="w-full h-9 px-3 text-xs bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[10px] text-[#1E293B] dark:text-[#E2E8F0] font-bold focus:outline-hidden focus:border-[#2785F5] appearance-none cursor-pointer"
               >
                 {academicYears.map((y) => (
-                  <option key={y.id} value={y.id}>{y.name}</option>
+                  <option key={y.id} value={y.id}>{formatNumeralString(y.name, settings.numeralStyle)}</option>
                 ))}
               </select>
               <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#8493A8] absolute left-2.5 top-2.5 pointer-events-none" />
@@ -991,7 +992,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                   >
                     {sectionStudents.map((s) => (
                       <option key={s.id} value={s.id}>
-                        #{s.seatNumber} - {s.name}{s.status === 'affiliated' ? ' (انتساب)' : ''}
+                        #{formatDisplayNumber(s.seatNumber, settings.numeralStyle)} - {s.name}{s.status === 'affiliated' ? ' (انتساب)' : ''}
                       </option>
                     ))}
                   </select>

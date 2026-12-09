@@ -4,6 +4,7 @@ import { StudentStatusBadge } from '../Common/StudentStatusBadge';
 import { db } from '../../services/storage';
 import { filterClassesByAcademicYear } from '../../utils/academicYearUtils';
 import { downloadStudentTemplate, parseStudentExcelFile, ParsedStudentRow, ExcelParseResult } from '../../services/excelService';
+import { formatDisplayNumber, formatNumeralString, getActiveNumeralStyle } from '../../utils/numberFormat';
 import {
   Users,
   Plus,
@@ -872,7 +873,7 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
 
                     {/* Index */}
                     <td className="p-3 text-center font-mono tabular-nums text-[#64748B] dark:text-[#8493A8] border-l border-[#DCE3ED] dark:border-[#2D3B4D]">
-                      {idx + 1}
+                      {formatDisplayNumber(idx + 1, getActiveNumeralStyle())}
                     </td>
 
                     {/* Student Name */}
@@ -885,7 +886,7 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
 
                     {/* Registration Number (رقم القيد) */}
                     <td className="p-3 font-mono tabular-nums font-bold text-[#B45309] dark:text-[#D69B42] border-l border-[#DCE3ED] dark:border-[#2D3B4D]">
-                      {stu.registrationNumber || '—'}
+                      {stu.registrationNumber ? formatNumeralString(stu.registrationNumber, getActiveNumeralStyle()) : '—'}
                     </td>
 
                     {/* Father Phone (رقم هاتف الأب) */}
@@ -1358,7 +1359,7 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
               <div className="flex items-center justify-between">
                 <span className="text-xs text-[#64748B] dark:text-[#8493A8]">رقم القيد:</span>
                 <span className="text-xs font-mono tabular-nums font-bold text-[#B45309] dark:text-[#D69B42]">
-                  {transferringStudent.registrationNumber || 'غير محدد'}
+                  {transferringStudent.registrationNumber ? formatNumeralString(transferringStudent.registrationNumber, getActiveNumeralStyle()) : 'غير محدد'}
                 </span>
               </div>
               <div className="flex items-center justify-between border-t border-[#DCE3ED] dark:border-[#2D3B4D] pt-2 mt-1">
@@ -1650,7 +1651,7 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
                     {parseResult.validRows.length > 0 && (
                       <div className="flex flex-col gap-1.5">
                         <span className="text-xs font-bold text-[#475569] dark:text-[#A8B5C7]">
-                          معاينة الطلاب الجاهزين للاستيراد (<span className="font-mono tabular-nums">{parseResult.validRows.length}</span> طالب):
+                          معاينة الطلاب الجاهزين للاستيراد (<span className="font-mono tabular-nums">{formatDisplayNumber(parseResult.validRows.length, getActiveNumeralStyle())}</span> طالب):
                         </span>
                         <div className="max-h-44 overflow-y-auto border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg">
                           <table className="w-full text-xs text-right border-collapse">
@@ -1667,12 +1668,12 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
                             <tbody className="divide-y divide-[#DCE3ED] dark:divide-[#2D3B4D] bg-white dark:bg-[#1C2939]">
                               {parseResult.validRows.map((r, i) => (
                                 <tr key={i} className="hover:bg-[#F8FAFC] dark:hover:bg-[#202E40]">
-                                  <td className="p-2 text-center text-[#64748B] dark:text-[#8493A8] font-mono tabular-nums">{i + 1}</td>
+                                  <td className="p-2 text-center text-[#64748B] dark:text-[#8493A8] font-mono tabular-nums">{formatDisplayNumber(i + 1, getActiveNumeralStyle())}</td>
                                   <td className="p-2 font-bold text-[#1E293B] dark:text-[#E2E8F0]">{r.name}</td>
                                   <td className="p-2 text-[#475569] dark:text-[#A8B5C7]">{r.className}</td>
                                   <td className="p-2 text-[#475569] dark:text-[#A8B5C7]">{r.sectionName || '—'}</td>
                                   <td className="p-2 font-mono tabular-nums text-[#B45309] dark:text-[#D69B42]">
-                                    {r.registrationNumber || '—'}
+                                    {r.registrationNumber ? formatNumeralString(r.registrationNumber, getActiveNumeralStyle()) : '—'}
                                   </td>
                                   <td className="p-2 font-mono tabular-nums text-[#475569] dark:text-[#A8B5C7]">
                                     {r.fatherPhone || '—'}

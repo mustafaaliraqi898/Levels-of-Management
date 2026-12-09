@@ -25,6 +25,7 @@ import {
   formatPointsValue,
 } from '../../services/passRateAnalytics';
 import { TermComparisonChart } from './TermComparisonChart';
+import { formatDisplayNumber, formatNumeralString } from '../../utils/numberFormat';
 import { SchoolLogo } from '../Common/SchoolLogo';
 import { PrintPreviewModal } from '../Common/PrintPreviewModal';
 import {
@@ -364,7 +365,7 @@ export const TermComparisonView: React.FC<TermComparisonViewProps> = ({
             >
               {academicYears.map((y) => (
                 <option key={y.id} value={y.id}>
-                  {y.name} {y.isCurrent ? '(الحالية)' : ''}
+                  {formatNumeralString(y.name, settings.numeralStyle)} {y.isCurrent ? '(الحالية)' : ''}
                 </option>
               ))}
             </select>
@@ -488,10 +489,10 @@ export const TermComparisonView: React.FC<TermComparisonViewProps> = ({
             </div>
           </div>
           <div className="text-2xl font-black font-mono tabular-nums text-[#1E293B] dark:text-[#E2E8F0]">
-            {summary.totalSubjects}
+            {formatDisplayNumber(summary.totalSubjects, settings.numeralStyle)}
           </div>
           <div className="text-[11px] text-[#475569] dark:text-[#94A3B8] mt-1 font-mono tabular-nums">
-            {filteredStudents.length} طالباً · {canonicalSelectedPeriods.length} فترات
+            {formatDisplayNumber(filteredStudents.length, settings.numeralStyle)} طالباً · {formatDisplayNumber(canonicalSelectedPeriods.length, settings.numeralStyle)} فترات
           </div>
         </div>
 
@@ -505,7 +506,7 @@ export const TermComparisonView: React.FC<TermComparisonViewProps> = ({
             </div>
           </div>
           <div className="text-2xl font-black font-mono tabular-nums text-[#0D6A4B] dark:text-[#6EE7B7]">
-            {summary.improvedCount}
+            {formatDisplayNumber(summary.improvedCount, settings.numeralStyle)}
           </div>
           <div className="text-[11px] text-[#0D6A4B]/80 dark:text-[#6EE7B7]/75 mt-1 truncate">
             {summary.topImprovedSubject
@@ -524,7 +525,7 @@ export const TermComparisonView: React.FC<TermComparisonViewProps> = ({
             </div>
           </div>
           <div className="text-2xl font-black font-mono tabular-nums text-[#992A4F] dark:text-[#FDA4AF]">
-            {summary.declinedCount}
+            {formatDisplayNumber(summary.declinedCount, settings.numeralStyle)}
           </div>
           <div className="text-[11px] text-[#992A4F]/80 dark:text-[#FDA4AF]/75 mt-1 truncate">
             {summary.topDeclinedSubject
@@ -543,10 +544,10 @@ export const TermComparisonView: React.FC<TermComparisonViewProps> = ({
             </div>
           </div>
           <div className="text-2xl font-black font-mono tabular-nums text-[#875B0B] dark:text-[#FCD34D]">
-            {summary.stableCount}
+            {formatDisplayNumber(summary.stableCount, settings.numeralStyle)}
           </div>
           <div className="text-[11px] text-[#875B0B]/80 dark:text-[#FCD34D]/75 mt-1 font-mono tabular-nums">
-            مستقرة: {summary.stableCount} · دون بيانات كافية: {summary.insufficientCount}
+            مستقرة: {formatDisplayNumber(summary.stableCount, settings.numeralStyle)} · دون بيانات كافية: {formatDisplayNumber(summary.insufficientCount, settings.numeralStyle)}
           </div>
         </div>
       </section>
@@ -580,6 +581,7 @@ export const TermComparisonView: React.FC<TermComparisonViewProps> = ({
             <TermComparisonChart
               rows={rows}
               selectedPeriods={canonicalSelectedPeriods}
+              numeralStyle={settings.numeralStyle}
             />
           </section>
 
@@ -619,7 +621,7 @@ export const TermComparisonView: React.FC<TermComparisonViewProps> = ({
                         className="hover:bg-[#F8FAFF] dark:hover:bg-[#223144]/70 transition-colors"
                       >
                         <td className="py-3 px-4 text-center font-mono tabular-nums text-[#64748B] dark:text-[#94A3B8]">
-                          {idx + 1}
+                          {formatDisplayNumber(idx + 1, settings.numeralStyle)}
                         </td>
                         <td className="py-3 px-4 font-black text-[#1E293B] dark:text-[#E2E8F0]">
                           {row.subject.name}
@@ -642,7 +644,7 @@ export const TermComparisonView: React.FC<TermComparisonViewProps> = ({
                                 {formatPassRatePercent(cell.passRate)}
                               </div>
                               <div className="text-[10px] font-mono tabular-nums text-[#64748B] dark:text-[#94A3B8]">
-                                ({cell.passedCount} / {cell.completedCount})
+                                ({formatDisplayNumber(cell.passedCount, settings.numeralStyle)} / {formatDisplayNumber(cell.completedCount, settings.numeralStyle)})
                               </div>
                             </td>
                           );
@@ -660,7 +662,7 @@ export const TermComparisonView: React.FC<TermComparisonViewProps> = ({
                                   ? `+${formatPointsValue(row.changePoints)} نقطة`
                                   : row.changePoints < 0
                                   ? `-${formatPointsValue(row.changePoints)} نقطة`
-                                  : '0 نقطة'}
+                                  : `${formatDisplayNumber(0, settings.numeralStyle)} نقطة`}
                               </span>
                               {row.firstAvailablePeriod && row.lastAvailablePeriod && (
                                 <span className="text-[10px] text-[#64748B] dark:text-[#94A3B8] whitespace-nowrap">
@@ -678,7 +680,7 @@ export const TermComparisonView: React.FC<TermComparisonViewProps> = ({
                               className={`inline-flex items-center gap-1.5 self-start rounded-lg border px-2.5 py-1 text-[11px] font-bold ${trendStyle.bg} ${trendStyle.border} ${trendStyle.text}`}
                             >
                               <TrendIcon className="w-3.5 h-3.5 shrink-0" />
-                              <span>{row.trendDescription}</span>
+                              <span>{formatNumeralString(row.trendDescription, settings.numeralStyle)}</span>
                             </span>
                             {row.transitions.length > 1 && (
                               <div className="text-[10px] font-mono tabular-nums text-[#64748B] dark:text-[#94A3B8]">
@@ -689,7 +691,7 @@ export const TermComparisonView: React.FC<TermComparisonViewProps> = ({
                                         ? `+${formatPointsValue(t.deltaPoints)}`
                                         : t.deltaPoints < 0
                                         ? `-${formatPointsValue(t.deltaPoints)}`
-                                        : '0';
+                                        : formatDisplayNumber(0, settings.numeralStyle);
                                     return `${GRADE_PERIOD_META[t.fromPeriod].shortLabel}→${GRADE_PERIOD_META[t.toPeriod].shortLabel}: ${sign}`;
                                   })
                                   .join(' · ')}
@@ -731,7 +733,7 @@ export const TermComparisonView: React.FC<TermComparisonViewProps> = ({
               </div>
             </div>
             <div className="text-left text-[11px] space-y-0.5 text-slate-700 font-bold">
-              <div>السنة الدراسية: {activeYear?.name || '—'}</div>
+              <div>السنة الدراسية: {formatNumeralString(activeYear?.name || '—', settings.numeralStyle)}</div>
               <div>
                 الصف والشعبة: {activeClass?.name || '—'} ({sectionDisplayName})
               </div>
@@ -744,24 +746,24 @@ export const TermComparisonView: React.FC<TermComparisonViewProps> = ({
           <div className="grid grid-cols-4 gap-2 text-center">
             <div className="border border-slate-300 rounded-lg p-2 bg-slate-50">
               <div className="text-[10px] font-bold text-slate-600">إجمالي المواد</div>
-              <div className="text-base font-black font-mono tabular-nums">{summary.totalSubjects}</div>
+              <div className="text-base font-black font-mono tabular-nums">{formatDisplayNumber(summary.totalSubjects, settings.numeralStyle)}</div>
             </div>
             <div className="border border-emerald-300 rounded-lg p-2 bg-emerald-50/70">
               <div className="text-[10px] font-bold text-emerald-800">مواد شهدت تحسناً</div>
               <div className="text-base font-black font-mono tabular-nums text-emerald-900">
-                {summary.improvedCount}
+                {formatDisplayNumber(summary.improvedCount, settings.numeralStyle)}
               </div>
             </div>
             <div className="border border-rose-300 rounded-lg p-2 bg-rose-50/70">
               <div className="text-[10px] font-bold text-rose-800">مواد شهدت تراجعاً</div>
               <div className="text-base font-black font-mono tabular-nums text-rose-900">
-                {summary.declinedCount}
+                {formatDisplayNumber(summary.declinedCount, settings.numeralStyle)}
               </div>
             </div>
             <div className="border border-amber-300 rounded-lg p-2 bg-amber-50/70">
               <div className="text-[10px] font-bold text-amber-800">مستقرة / نقص بيانات</div>
               <div className="text-base font-black font-mono tabular-nums text-amber-900">
-                {summary.stableCount} / {summary.insufficientCount}
+                {formatDisplayNumber(summary.stableCount, settings.numeralStyle)} / {formatDisplayNumber(summary.insufficientCount, settings.numeralStyle)}
               </div>
             </div>
           </div>
@@ -785,7 +787,7 @@ export const TermComparisonView: React.FC<TermComparisonViewProps> = ({
               {rows.map((row, idx) => (
                 <tr key={row.subject.id}>
                   <td className="border border-slate-400 py-1.5 px-2 text-center font-mono tabular-nums">
-                    {idx + 1}
+                    {formatDisplayNumber(idx + 1, settings.numeralStyle)}
                   </td>
                   <td className="border border-slate-400 py-1.5 px-2 font-bold">
                     {row.subject.name}
@@ -810,10 +812,10 @@ export const TermComparisonView: React.FC<TermComparisonViewProps> = ({
                       ? `+${formatPointsValue(row.changePoints)}`
                       : row.changePoints < 0
                       ? `-${formatPointsValue(row.changePoints)}`
-                      : '0'}
+                      : formatDisplayNumber(0, settings.numeralStyle)}
                   </td>
                   <td className="border border-slate-400 py-1.5 px-2 text-center text-[11px] font-bold">
-                    {row.trendDescription}
+                    {formatNumeralString(row.trendDescription, settings.numeralStyle)}
                   </td>
                 </tr>
               ))}
@@ -826,6 +828,7 @@ export const TermComparisonView: React.FC<TermComparisonViewProps> = ({
               rows={rows}
               selectedPeriods={canonicalSelectedPeriods}
               forPrint
+              numeralStyle={settings.numeralStyle}
             />
           </div>
 

@@ -16,6 +16,7 @@ import {
   calculateSecondRoundFinalScore,
 } from '../../services/calculations';
 import { db, buildGradeKey } from '../../services/storage';
+import { formatDisplayNumber } from '../../utils/numberFormat';
 import { authService } from '../../services/auth';
 import { EditConfirmationModal } from './EditConfirmationModal';
 import {
@@ -637,14 +638,14 @@ export const StudentGradeTable: React.FC<StudentGradeTableProps> = ({
             {isSaved ? (
               <span className="flex items-center gap-1 text-xs font-bold">
                 <Check className="w-3.5 h-3.5" />
-                <span className="text-[15px]">{formatScore(score)}</span>
+                <span className="text-[15px]">{formatScore(score, settings.numeralStyle)}</span>
               </span>
             ) : isEmpty ? (
               <span className="text-xs font-sans font-semibold text-[#C83D4B]/85 dark:text-[#FDA4AF]/85">
                 غير مدخلة
               </span>
             ) : (
-              <span className="text-[15px] font-bold tracking-wide">{formatScore(score)}</span>
+              <span className="text-[15px] font-bold tracking-wide">{formatScore(score, settings.numeralStyle)}</span>
             )}
           </div>
         </td>
@@ -672,7 +673,7 @@ export const StudentGradeTable: React.FC<StudentGradeTableProps> = ({
         {isSaved ? (
           <span className="inline-flex items-center gap-1 text-[#059669] dark:text-[#34D399] text-sm font-bold">
             <Check className="w-3.5 h-3.5" />
-            <span>{formatScore(score)}</span>
+            <span>{formatScore(score, settings.numeralStyle)}</span>
           </span>
         ) : isEmpty ? (
           <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-sans font-semibold bg-[#E35D6A]/12 text-[#C83D4B] dark:text-[#FDA4AF] border border-[#E35D6A]/25">
@@ -680,7 +681,7 @@ export const StudentGradeTable: React.FC<StudentGradeTableProps> = ({
           </span>
         ) : (
           <span className="text-[15px] font-bold text-[#1E293B] dark:text-[#E2E8F0]">
-            {formatScore(score)}
+            {formatScore(score, settings.numeralStyle)}
           </span>
         )}
       </td>
@@ -749,18 +750,18 @@ export const StudentGradeTable: React.FC<StudentGradeTableProps> = ({
         ) : decisionGrantInfo?.isGranted && decisionGrantInfo.originalScore !== effectiveScore ? (
           <div className="inline-flex items-center justify-center gap-1.5">
             <span className="text-[15px] font-black text-[#059669] dark:text-[#34D399]">
-              {effectiveScore}
+              {formatDisplayNumber(effectiveScore, settings.numeralStyle)}
             </span>
             <span
               className="text-[10px] text-[#C83D4B] dark:text-[#FDA4AF] font-mono font-bold px-1 rounded bg-white/80 dark:bg-[#1C2939] border border-[#E35D6A]/35"
-              title={`الدرجة الأصلية قبل القرار: ${decisionGrantInfo.originalScore}`}
+              title={`الدرجة الأصلية قبل القرار: ${formatDisplayNumber(decisionGrantInfo.originalScore, settings.numeralStyle)}`}
             >
-              {decisionGrantInfo.originalScore}
+              {formatDisplayNumber(decisionGrantInfo.originalScore, settings.numeralStyle)}
             </span>
           </div>
         ) : (
           <span className="text-[15px] font-bold text-[#0F172A] dark:text-[#F1F5FC]">
-            {effectiveScore}
+            {formatDisplayNumber(effectiveScore, settings.numeralStyle)}
           </span>
         )}
       </td>
@@ -1050,7 +1051,7 @@ export const StudentGradeTable: React.FC<StudentGradeTableProps> = ({
                   >
                     {/* ت (مثبت في أقصى اليمين) */}
                     <td className="sticky right-0 z-20 w-[1%] whitespace-nowrap px-2.5 py-2.5 text-center font-mono tabular-nums text-xs font-semibold text-[#475569] dark:text-[#94A3B8] border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] group-hover:bg-[#F8FAFC] dark:group-hover:bg-[#223247] transition-colors">
-                      {sIdx + 1}
+                      {formatDisplayNumber(sIdx + 1, settings.numeralStyle)}
                     </td>
 
                     {/* المادة (مثبت بجانب التسلسل) */}

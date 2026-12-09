@@ -25,6 +25,7 @@ import {
   sortSubjectPassRates,
 } from '../../services/passRateAnalytics';
 import { SubjectPassRatesChart } from './SubjectPassRatesChart';
+import { formatDisplayNumber, formatNumeralString } from '../../utils/numberFormat';
 import { SchoolLogo } from '../Common/SchoolLogo';
 import { PrintPreviewModal } from '../Common/PrintPreviewModal';
 import {
@@ -278,7 +279,7 @@ export const SubjectPassRatesView: React.FC<SubjectPassRatesViewProps> = ({
               <span>نسب النجاح لكل مادة حسب الصف والشعبة</span>
             </h1>
             <p className="text-xs sm:text-sm text-[#64748B] dark:text-[#A8B5C7] mt-1.5">
-              تحليل نسب النجاح والرسوب الفعلية لكل مادة على أساس درجة النجاح الموحدة (50 من 100 فأكثر) مع استبعاد الدرجات غير المكتملة من المقام.
+              {formatNumeralString('تحليل نسب النجاح والرسوب الفعلية لكل مادة على أساس درجة النجاح الموحدة (50 من 100 فأكثر) مع استبعاد الدرجات غير المكتملة من المقام.', settings.numeralStyle)}
             </p>
           </div>
 
@@ -331,7 +332,7 @@ export const SubjectPassRatesView: React.FC<SubjectPassRatesViewProps> = ({
             >
               {academicYears.map((y) => (
                 <option key={y.id} value={y.id}>
-                  {y.name} {y.isCurrent ? '(الحالية)' : ''}
+                  {formatNumeralString(y.name, settings.numeralStyle)} {y.isCurrent ? '(الحالية)' : ''}
                 </option>
               ))}
             </select>
@@ -438,10 +439,10 @@ export const SubjectPassRatesView: React.FC<SubjectPassRatesViewProps> = ({
             </div>
           </div>
           <div className="text-2xl font-black font-mono tabular-nums text-[#1E293B] dark:text-[#E2E8F0]">
-            {summary.totalStudents}
+            {formatDisplayNumber(summary.totalStudents, settings.numeralStyle)}
           </div>
           <div className="text-[11px] text-[#475569] dark:text-[#94A3B8] mt-1 font-mono tabular-nums">
-            {classSubjects.length} مواد · {summary.totalExpectedGrades} درجة متوقعة
+            {formatDisplayNumber(classSubjects.length, settings.numeralStyle)} مواد · {formatDisplayNumber(summary.totalExpectedGrades, settings.numeralStyle)} درجة متوقعة
           </div>
         </div>
 
@@ -455,10 +456,10 @@ export const SubjectPassRatesView: React.FC<SubjectPassRatesViewProps> = ({
             </div>
           </div>
           <div className="text-2xl font-black font-mono tabular-nums text-[#0D6A4B] dark:text-[#6EE7B7]">
-            {summary.totalPassedGrades}
+            {formatDisplayNumber(summary.totalPassedGrades, settings.numeralStyle)}
           </div>
           <div className="text-[11px] text-[#0D6A4B]/80 dark:text-[#6EE7B7]/75 mt-1 font-mono tabular-nums">
-            من أصل {summary.totalCompletedGrades} درجة مكتملة
+            من أصل {formatDisplayNumber(summary.totalCompletedGrades, settings.numeralStyle)} درجة مكتملة
           </div>
         </div>
 
@@ -472,10 +473,10 @@ export const SubjectPassRatesView: React.FC<SubjectPassRatesViewProps> = ({
             </div>
           </div>
           <div className="text-2xl font-black font-mono tabular-nums text-[#992A4F] dark:text-[#FDA4AF]">
-            {summary.totalFailedGrades}
+            {formatDisplayNumber(summary.totalFailedGrades, settings.numeralStyle)}
           </div>
           <div className="text-[11px] text-[#992A4F]/80 dark:text-[#FDA4AF]/75 mt-1">
-            درجة دون حد النجاح (50)
+            {formatNumeralString('درجة دون حد النجاح (50)', settings.numeralStyle)}
           </div>
         </div>
 
@@ -489,7 +490,7 @@ export const SubjectPassRatesView: React.FC<SubjectPassRatesViewProps> = ({
             </div>
           </div>
           <div className="text-2xl font-black font-mono tabular-nums text-[#875B0B] dark:text-[#FCD34D]">
-            {summary.totalIncompleteGrades}
+            {formatDisplayNumber(summary.totalIncompleteGrades, settings.numeralStyle)}
           </div>
           <div className="text-[11px] text-[#875B0B]/80 dark:text-[#FCD34D]/75 mt-1">
             لا تدخل في حساب النسبة
@@ -524,14 +525,14 @@ export const SubjectPassRatesView: React.FC<SubjectPassRatesViewProps> = ({
           <div className="flex items-start sm:items-center gap-2.5 text-xs font-bold text-rose-800 dark:text-rose-200">
             <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5 sm:mt-0" />
             <span>
-              مواد تحتاج إلى متابعة عاجلة (نسبة النجاح أقل من 50%):{' '}
+              {formatNumeralString('مواد تحتاج إلى متابعة عاجلة (نسبة النجاح أقل من 50%):', settings.numeralStyle)}{' '}
               {lowPassSubjects
                 .map((r) => `${r.subject.name} (${formatPassRatePercent(r.passRate)})`)
                 .join(' · ')}
             </span>
           </div>
           <span className="text-[11px] font-bold text-rose-700 dark:text-rose-300 shrink-0">
-            {lowPassSubjects.length} مادة منخفضة النجاح
+            {formatDisplayNumber(lowPassSubjects.length, settings.numeralStyle)} مادة منخفضة النجاح
           </span>
         </section>
       )}
@@ -562,7 +563,7 @@ export const SubjectPassRatesView: React.FC<SubjectPassRatesViewProps> = ({
                 {activeClass?.name} · {sectionDisplayName}
               </span>
             </div>
-            <SubjectPassRatesChart rows={sortedRows} />
+            <SubjectPassRatesChart rows={sortedRows} numeralStyle={settings.numeralStyle} />
           </section>
 
           {/* Organized Table */}
@@ -592,25 +593,25 @@ export const SubjectPassRatesView: React.FC<SubjectPassRatesViewProps> = ({
                         className={`hover:bg-[#F8FAFF] dark:hover:bg-[#223144]/70 transition-colors ${tierStyle.rowBg}`}
                       >
                         <td className="py-3 px-4 text-center font-mono tabular-nums text-[#64748B] dark:text-[#94A3B8]">
-                          {idx + 1}
+                          {formatDisplayNumber(idx + 1, settings.numeralStyle)}
                         </td>
                         <td className="py-3 px-4 font-black text-[#1E293B] dark:text-[#E2E8F0]">
                           {row.subject.name}
                         </td>
                         <td className="py-3 px-3 text-center font-mono tabular-nums font-bold text-[#334155] dark:text-[#CBD5E1]">
-                          {row.totalStudents}
+                          {formatDisplayNumber(row.totalStudents, settings.numeralStyle)}
                         </td>
                         <td className="py-3 px-3 text-center font-mono tabular-nums font-bold text-[#334155] dark:text-[#CBD5E1]">
-                          {row.completedCount}
+                          {formatDisplayNumber(row.completedCount, settings.numeralStyle)}
                         </td>
                         <td className="py-3 px-3 text-center font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-300">
-                          {row.passedCount}
+                          {formatDisplayNumber(row.passedCount, settings.numeralStyle)}
                         </td>
                         <td className="py-3 px-3 text-center font-mono tabular-nums font-bold text-rose-700 dark:text-rose-300">
-                          {row.failedCount}
+                          {formatDisplayNumber(row.failedCount, settings.numeralStyle)}
                         </td>
                         <td className="py-3 px-3 text-center font-mono tabular-nums font-bold text-amber-700 dark:text-amber-300">
-                          {row.incompleteCount}
+                          {formatDisplayNumber(row.incompleteCount, settings.numeralStyle)}
                         </td>
                         <td className="py-3 px-4">
                           {row.passRate !== null ? (
@@ -683,7 +684,7 @@ export const SubjectPassRatesView: React.FC<SubjectPassRatesViewProps> = ({
               </div>
             </div>
             <div className="text-left text-[11px] space-y-0.5 text-slate-700 font-bold">
-              <div>السنة الدراسية: {activeYear?.name || '—'}</div>
+              <div>السنة الدراسية: {formatNumeralString(activeYear?.name || '—', settings.numeralStyle)}</div>
               <div>
                 الصف والشعبة: {activeClass?.name || '—'} ({sectionDisplayName})
               </div>
@@ -696,24 +697,24 @@ export const SubjectPassRatesView: React.FC<SubjectPassRatesViewProps> = ({
           <div className="grid grid-cols-5 gap-2 text-center">
             <div className="border border-slate-300 rounded-lg p-2 bg-slate-50">
               <div className="text-[10px] font-bold text-slate-600">إجمالي الطلبة</div>
-              <div className="text-base font-black font-mono tabular-nums">{summary.totalStudents}</div>
+              <div className="text-base font-black font-mono tabular-nums">{formatDisplayNumber(summary.totalStudents, settings.numeralStyle)}</div>
             </div>
             <div className="border border-emerald-300 rounded-lg p-2 bg-emerald-50/70">
               <div className="text-[10px] font-bold text-emerald-800">الناجحون</div>
               <div className="text-base font-black font-mono tabular-nums text-emerald-900">
-                {summary.totalPassedGrades}
+                {formatDisplayNumber(summary.totalPassedGrades, settings.numeralStyle)}
               </div>
             </div>
             <div className="border border-rose-300 rounded-lg p-2 bg-rose-50/70">
               <div className="text-[10px] font-bold text-rose-800">الراسبون</div>
               <div className="text-base font-black font-mono tabular-nums text-rose-900">
-                {summary.totalFailedGrades}
+                {formatDisplayNumber(summary.totalFailedGrades, settings.numeralStyle)}
               </div>
             </div>
             <div className="border border-amber-300 rounded-lg p-2 bg-amber-50/70">
               <div className="text-[10px] font-bold text-amber-800">غير مكتمل</div>
               <div className="text-base font-black font-mono tabular-nums text-amber-900">
-                {summary.totalIncompleteGrades}
+                {formatDisplayNumber(summary.totalIncompleteGrades, settings.numeralStyle)}
               </div>
             </div>
             <div className="border border-indigo-300 rounded-lg p-2 bg-indigo-50/70">
@@ -744,25 +745,25 @@ export const SubjectPassRatesView: React.FC<SubjectPassRatesViewProps> = ({
               {sortedRows.map((row, idx) => (
                 <tr key={row.subject.id}>
                   <td className="border border-slate-400 py-1.5 px-2 text-center font-mono tabular-nums">
-                    {idx + 1}
+                    {formatDisplayNumber(idx + 1, settings.numeralStyle)}
                   </td>
                   <td className="border border-slate-400 py-1.5 px-2 font-bold">
                     {row.subject.name}
                   </td>
                   <td className="border border-slate-400 py-1.5 px-2 text-center font-mono tabular-nums">
-                    {row.totalStudents}
+                    {formatDisplayNumber(row.totalStudents, settings.numeralStyle)}
                   </td>
                   <td className="border border-slate-400 py-1.5 px-2 text-center font-mono tabular-nums">
-                    {row.completedCount}
+                    {formatDisplayNumber(row.completedCount, settings.numeralStyle)}
                   </td>
                   <td className="border border-slate-400 py-1.5 px-2 text-center font-mono tabular-nums font-bold">
-                    {row.passedCount}
+                    {formatDisplayNumber(row.passedCount, settings.numeralStyle)}
                   </td>
                   <td className="border border-slate-400 py-1.5 px-2 text-center font-mono tabular-nums font-bold">
-                    {row.failedCount}
+                    {formatDisplayNumber(row.failedCount, settings.numeralStyle)}
                   </td>
                   <td className="border border-slate-400 py-1.5 px-2 text-center font-mono tabular-nums">
-                    {row.incompleteCount}
+                    {formatDisplayNumber(row.incompleteCount, settings.numeralStyle)}
                   </td>
                   <td className="border border-slate-400 py-1.5 px-2 text-center font-mono tabular-nums font-black">
                     {formatPassRatePercent(row.passRate)}
@@ -780,7 +781,7 @@ export const SubjectPassRatesView: React.FC<SubjectPassRatesViewProps> = ({
 
           {/* Printable Chart */}
           <div className="pt-2 border-t border-slate-300">
-            <SubjectPassRatesChart rows={sortedRows} forPrint />
+            <SubjectPassRatesChart rows={sortedRows} forPrint numeralStyle={settings.numeralStyle} />
           </div>
 
           {/* Official Signatures */}

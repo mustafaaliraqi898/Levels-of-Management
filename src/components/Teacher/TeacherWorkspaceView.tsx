@@ -20,6 +20,7 @@ import { AuthSession, TeacherWorkspaceAssignment, TeacherWorkspaceData } from '.
 import { AnimatePresence, motion } from 'motion/react';
 import { MotionButton, MotionModal } from '../../motion/primitives';
 import { EASE_OUT_EXPO, staggerContainerVariants, staggerItemVariants } from '../../motion/tokens';
+import { formatDisplayNumber, formatNumeralString, getActiveNumeralStyle } from '../../utils/numberFormat';
 
 interface Props {
   session: AuthSession;
@@ -109,6 +110,7 @@ export const TeacherWorkspaceView: React.FC<Props> = ({
   const sectionCount = new Set(assignments.map((item) => item.classId + ':' + item.sectionId)).size;
   const displayName = workspace?.teacher.fullName || session.user.fullName || session.user.username;
   const initials = displayName.trim().slice(0, 1) || 'م';
+  const numeralStyle = getActiveNumeralStyle();
 
   const saveProfile = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -237,7 +239,7 @@ export const TeacherWorkspaceView: React.FC<Props> = ({
                 </div>
                 <div>
                   <p className="text-xs font-semibold text-[#64748B] dark:text-[#A8B5C7]">{item.label}</p>
-                  <p className="mt-1 text-2xl font-black tabular-nums">{item.value}</p>
+                  <p className="mt-1 text-2xl font-black tabular-nums">{formatDisplayNumber(item.value, numeralStyle)}</p>
                 </div>
               </motion.div>
             );
@@ -258,7 +260,7 @@ export const TeacherWorkspaceView: React.FC<Props> = ({
               <div className="relative">
                 <select value={yearFilter} onChange={(event) => setYearFilter(event.target.value)} className={fieldClass + ' appearance-none pl-9 sm:w-48'}>
                   <option value="all">جميع الأعوام الدراسية</option>
-                  {years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}
+                  {years.map((year) => <option key={year.id} value={year.id}>{formatNumeralString(year.name, numeralStyle)}</option>)}
                 </select>
                 <ChevronDown className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#94A3B8]" />
               </div>
@@ -293,14 +295,14 @@ export const TeacherWorkspaceView: React.FC<Props> = ({
                     className={'group rounded-2xl border p-4 text-right transition-colors hover:shadow-md cursor-pointer ' + (selected ? 'border-[#3156C9] bg-[#3156C9]/5 shadow-md shadow-[#3156C9]/10 dark:border-[#60A5FA] dark:bg-[#60A5FA]/10' : 'border-[#DCE3ED] bg-white hover:border-[#9CB4EA] dark:border-[#40516A] dark:bg-[#202E40] dark:hover:border-[#607FAF]')}
                   >
                     <div className="mb-4 flex items-center justify-between gap-2">
-                      <span className="rounded-lg bg-[#3156C9]/10 px-2.5 py-1 text-[11px] font-bold text-[#3156C9] dark:bg-[#60A5FA]/15 dark:text-[#93C5FD]">{item.academicYearName}</span>
+                      <span className="rounded-lg bg-[#3156C9]/10 px-2.5 py-1 text-[11px] font-bold text-[#3156C9] dark:bg-[#60A5FA]/15 dark:text-[#93C5FD]">{formatNumeralString(item.academicYearName, numeralStyle)}</span>
                       {selected ? <CheckCircle2 className="h-5 w-5 text-[#3156C9] dark:text-[#60A5FA]" /> : <span className="h-5 w-5 rounded-full border border-[#CBD5E1] dark:border-[#64748B]" />}
                     </div>
                     <h4 className="text-base font-black">{item.subjectName}</h4>
                     <p className="mt-1 text-xs font-semibold text-[#64748B] dark:text-[#A8B5C7]">{item.className}</p>
                     <div className="mt-4 flex flex-wrap gap-2">
                       <span className="rounded-lg bg-[#F4F6FA] px-2.5 py-1.5 text-[11px] font-bold text-[#475569] dark:bg-[#26364B] dark:text-[#CBD5E1]">الشعبة: {item.sectionName}</span>
-                      <span className="rounded-lg bg-[#F4F6FA] px-2.5 py-1.5 text-[11px] font-bold text-[#475569] dark:bg-[#26364B] dark:text-[#CBD5E1]">الدرجة: {item.maxScore}</span>
+                      <span className="rounded-lg bg-[#F4F6FA] px-2.5 py-1.5 text-[11px] font-bold text-[#475569] dark:bg-[#26364B] dark:text-[#CBD5E1]">الدرجة: {formatDisplayNumber(item.maxScore, numeralStyle)}</span>
                     </div>
                   </motion.button>
                 );
@@ -320,7 +322,7 @@ export const TeacherWorkspaceView: React.FC<Props> = ({
             </div>
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
               {[
-                ['العام الدراسي', selectedAssignment.academicYearName],
+                ['العام الدراسي', formatNumeralString(selectedAssignment.academicYearName, numeralStyle)],
                 ['الصف', selectedAssignment.className],
                 ['الشعبة', selectedAssignment.sectionName],
                 ['المادة', selectedAssignment.subjectName],

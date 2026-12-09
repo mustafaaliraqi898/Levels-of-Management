@@ -16,6 +16,7 @@ import {
   calculateSecondRoundFinalScore,
 } from '../../services/calculations';
 import { db, buildGradeKey } from '../../services/storage';
+import { formatDisplayNumber, formatNumeralString } from '../../utils/numberFormat';
 import { authService } from '../../services/auth';
 import { EditConfirmationModal } from './EditConfirmationModal';
 import { StudentStatusBadge } from '../Common/StudentStatusBadge';
@@ -992,14 +993,14 @@ export const GradeTable: React.FC<GradeTableProps> = ({
           {isSaved ? (
             <span className="flex items-center gap-1 text-[#059669] dark:text-[#10B981] text-xs font-bold">
               <Check className="w-4 h-4" />
-              <span>{formatScore(score)}</span>
+              <span>{formatScore(score, settings.numeralStyle)}</span>
             </span>
           ) : isEmpty ? (
             <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-[#E35D6A]/15 text-[#C83D4B] dark:text-[#E35D6A] border border-[#E35D6A]/30">
               غير مدخلة
             </span>
           ) : (
-            <span className="text-base tracking-wide">{formatScore(score)}</span>
+            <span className="text-base tracking-wide">{formatScore(score, settings.numeralStyle)}</span>
           )}
 
           {isPrevious && !isEmpty && (
@@ -1093,19 +1094,19 @@ export const GradeTable: React.FC<GradeTableProps> = ({
         ) : decisionGrantInfo?.isGranted && decisionGrantInfo.originalScore !== effectiveScore ? (
           <div className="relative w-full h-full flex items-center justify-center min-h-[28px]">
             <span className="text-base font-black text-[#059669] dark:text-[#10B981] tracking-wide">
-              {effectiveScore}
+              {formatDisplayNumber(effectiveScore, settings.numeralStyle)}
             </span>
             <span
               className="absolute text-[9px] text-[#C83D4B] dark:text-[#E35D6A] font-mono font-bold leading-none select-none bg-white dark:bg-[#1C2939] border border-[#E35D6A]/35 px-1 rounded"
               style={{ right: '5px', bottom: '3px' }}
-              title={`الدرجة الأصلية قبل القرار: ${decisionGrantInfo.originalScore}`}
+              title={`الدرجة الأصلية قبل القرار: ${formatDisplayNumber(decisionGrantInfo.originalScore, settings.numeralStyle)}`}
             >
-              {decisionGrantInfo.originalScore}
+              {formatDisplayNumber(decisionGrantInfo.originalScore, settings.numeralStyle)}
             </span>
           </div>
         ) : (
           <div className="flex items-center justify-center gap-1.5">
-            <span className="text-base font-extrabold">{score}</span>
+            <span className="text-base font-extrabold">{formatDisplayNumber(score, settings.numeralStyle)}</span>
           </div>
         )}
       </td>
@@ -1456,7 +1457,7 @@ export const GradeTable: React.FC<GradeTableProps> = ({
                       }}
                       className="px-2.5 py-2.5 text-center text-xs text-[#64748B] dark:text-[#8493A8] font-mono tabular-nums border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] group-hover:bg-[#F4F6FA] dark:group-hover:bg-[#26364B] z-[25] transition-colors whitespace-nowrap"
                     >
-                      {sIdx + 1}
+                      {formatDisplayNumber(sIdx + 1, settings.numeralStyle)}
                     </td>
 
                     {/* Sticky Column 2: Student Name */}
@@ -1487,9 +1488,9 @@ export const GradeTable: React.FC<GradeTableProps> = ({
                         </div>
                         <span
                           className="text-[11px] text-[#64748B] dark:text-[#8493A8] font-mono shrink-0"
-                          title={`رقم القيد: ${student.registrationNumber || student.seatNumber}`}
+                          title={`رقم القيد: ${formatNumeralString(String(student.registrationNumber || student.seatNumber), settings.numeralStyle)}`}
                         >
-                          {student.registrationNumber ? `قيد: ${student.registrationNumber}` : `#${student.seatNumber}`}
+                          {student.registrationNumber ? `قيد: ${formatNumeralString(student.registrationNumber, settings.numeralStyle)}` : `#${formatDisplayNumber(student.seatNumber, settings.numeralStyle)}`}
                         </span>
                       </div>
                     </td>

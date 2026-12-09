@@ -27,6 +27,7 @@ import {
   evaluateStudentAcademicYearDecisions,
 } from './calculations';
 import { buildGradeEntryAssistanceMap } from './ministerialEligibility';
+import { formatNumeralString, getActiveNumeralStyle } from '../utils/numberFormat';
 
 export const PASS_SCORE_THRESHOLD = 50;
 
@@ -145,12 +146,14 @@ export function formatPassRatePercent(rate: number | null): string {
     return 'لا توجد بيانات مكتملة';
   }
   const rounded = roundOneDecimal(rate);
-  return Number.isInteger(rounded) ? `${rounded}%` : `${rounded.toFixed(1)}%`;
+  const raw = Number.isInteger(rounded) ? `${rounded}%` : `${rounded.toFixed(1)}%`;
+  return formatNumeralString(raw, getActiveNumeralStyle());
 }
 
 export function formatPointsValue(points: number): string {
   const abs = Math.abs(roundOneDecimal(points));
-  return Number.isInteger(abs) ? String(abs) : abs.toFixed(1);
+  const raw = Number.isInteger(abs) ? String(abs) : abs.toFixed(1);
+  return formatNumeralString(raw, getActiveNumeralStyle());
 }
 
 export function buildAnalyticsGradeKey(

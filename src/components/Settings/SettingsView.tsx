@@ -34,6 +34,7 @@ import { SchoolLogo } from '../Common/SchoolLogo';
 import { AnimatePresence, motion } from 'motion/react';
 import { MotionButton, MotionModal } from '../../motion/primitives';
 import { EASE_OUT_EXPO, staggerContainerVariants, staggerItemVariants } from '../../motion/tokens';
+import { formatDisplayNumber, normalizeNumeralStyle, NumeralStyle } from '../../utils/numberFormat';
 
 interface SettingsViewProps {
   settings: AppSettings;
@@ -56,11 +57,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [licenseStatus, setLicenseStatus] = useState<LicenseStatus | null>(null);
   const [licenseLoading, setLicenseLoading] = useState(false);
   const [licenseMessage, setLicenseMessage] = useState('');
-  const [formData, setFormData] = useState<AppSettings>(settings);
+  const [formData, setFormData] = useState<AppSettings>(() => ({
+    ...settings,
+    numeralStyle: normalizeNumeralStyle(settings.numeralStyle),
+  }));
   const [savedSuccess, setSavedSuccess] = useState(false);
 
   useEffect(() => {
-    setFormData(settings);
+    setFormData({
+      ...settings,
+      numeralStyle: normalizeNumeralStyle(settings.numeralStyle),
+    });
   }, [settings]);
 
   const loadLicenseStatus = async () => {
@@ -267,7 +274,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         >
           {[
             { id: 'school' as const, title: 'بيانات المدرسة والهوية', description: 'اسم المدرسة والشعارات والترويسة الرسمية', Icon: School, tone: 'text-[#3156C9] dark:text-[#60A5FA]', bg: 'bg-[#3156C9]/10 dark:bg-[#2785F5]/15' },
-            { id: 'grades' as const, title: 'إعدادات الدرجات', description: 'قواعد التقريب وحماية الدرجات السابقة', Icon: Calculator, tone: 'text-[#059669] dark:text-[#10B981]', bg: 'bg-[#10B981]/10 dark:bg-[#10B981]/15' },
+            { id: 'grades' as const, title: 'إعدادات الدرجات', description: 'قواعد التقريب وطريقة عرض الأرقام وحماية الدرجات السابقة', Icon: Calculator, tone: 'text-[#059669] dark:text-[#10B981]', bg: 'bg-[#10B981]/10 dark:bg-[#10B981]/15' },
             { id: 'ministerial' as const, title: 'الضوابط الوزارية والإكمال', description: 'درجات المساعدة وحدود الرسوب لكل عام', Icon: Award, tone: 'text-[#8B5CF6] dark:text-[#A78BFA]', bg: 'bg-[#8B5CF6]/10 dark:bg-[#8B5CF6]/15' },
             { id: 'users' as const, title: 'المستخدمون والصلاحيات', description: 'إدارة الحسابات والأدوار وحالة المستخدم', Icon: Users, tone: 'text-[#D69B42] dark:text-[#D69B42]', bg: 'bg-[#D69B42]/10 dark:bg-[#D69B42]/15', adminOnly: true },
             { id: 'security' as const, title: 'الأمان ورمز الدخول', description: 'تحديث رمز الدخول وحماية النظام', Icon: Lock, tone: 'text-[#0D9488] dark:text-[#2DD4BF]', bg: 'bg-[#0D9488]/10 dark:bg-[#0D9488]/15', adminOnly: true },
@@ -639,6 +646,86 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
         </div>
 
+        {/* 4.5 Numeral Display Setting */}
+        <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl p-6 shadow-sm dark:shadow-lg app-card-surface">
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <div className="flex items-center gap-2">
+              <Monitor className="w-5 h-5 text-[#3156C9] dark:text-[#60A5FA]" />
+              <h3 className="text-base font-bold text-[#1E293B] dark:text-[#E2E8F0]">
+                طريقة عرض الأرقام
+              </h3>
+            </div>
+            <span className="text-xs text-[#64748B] dark:text-[#8493A8]">
+              يُطبّق على العرض دون تغيير القيم أو الحسابات المخزنة
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {(
+              [
+                {
+                  id: 'western' as NumeralStyle,
+                  title: 'الأرقام الإنكليزية',
+                  sample: '123',
+                  desc: 'عرض الأرقام والدرجات والإحصائيات بالصيغة الإنكليزية (0 - 9).',
+                },
+                {
+                  id: 'arabic' as NumeralStyle,
+                  title: 'الأرقام العربية',
+                  sample: '١٢٣',
+                  desc: 'عرض الأرقام والدرجات والإحصائيات بالصيغة العربية المشرقية (٠ - ٩).',
+                },
+              ] as const
+            ).map((option) => {
+              const isSelected = normalizeNumeralStyle(formData.numeralStyle) === option.id;
+              return (
+                <label
+                  key={option.id}
+                  className={`p-4 rounded-xl border flex items-start justify-between gap-3 cursor-pointer transition-all ${
+                    isSelected
+                      ? 'bg-[#3156C9]/8 dark:bg-[#2785F5]/12 border-[#3156C9] dark:border-[#2785F5] shadow-xs ring-1 ring-[#2785F5]/30'
+                      : 'bg-[#F8FAFC] dark:bg-[#202E40] border-[#DCE3ED] dark:border-[#2D3B4D] hover:border-[#CBD5E1] dark:hover:border-[#3A4D63]'
+                  }`}
+                >
+                  <div className="flex items-start gap-3">
+                    <input
+                      type="radio"
+                      name="numeralStyle"
+                      value={option.id}
+                      checked={isSelected}
+                      onChange={() => setFormData({ ...formData, numeralStyle: option.id })}
+                      className="mt-1 w-4 h-4 accent-[#3156C9] dark:accent-[#2785F5]"
+                    />
+                    <div className="flex flex-col">
+                      <span
+                        className={`font-bold text-sm ${
+                          isSelected
+                            ? 'text-[#3156C9] dark:text-[#60A5FA]'
+                            : 'text-[#1E293B] dark:text-[#E2E8F0]'
+                        }`}
+                      >
+                        {option.title}
+                      </span>
+                      <span className="text-xs text-[#64748B] dark:text-[#8493A8] mt-1 leading-relaxed">
+                        {option.desc}
+                      </span>
+                    </div>
+                  </div>
+                  <span
+                    className={`px-3 py-1 rounded-lg border text-sm font-black tabular-nums shrink-0 ${
+                      isSelected
+                        ? 'bg-white dark:bg-[#1C2939] border-[#3156C9]/40 text-[#3156C9] dark:text-[#60A5FA]'
+                        : 'bg-white/70 dark:bg-[#26364B] border-[#DCE3ED] dark:border-[#2D3B4D] text-[#475569] dark:text-[#A8B5C7]'
+                    }`}
+                  >
+                    {option.sample}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+
         {/* 5. Security & Confirmation Preferences */}
         <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl p-6 shadow-sm dark:shadow-lg app-card-surface">
           <div className="flex items-center gap-2 mb-4">
@@ -708,7 +795,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               : 'غير مفعّل';
             const statusSubtitle = isTrial
               ? licenseStatus.activated
-                ? `فترة تجريبية نشطة (يتبقى ${licenseStatus.remainingDays ?? 0} يوم)`
+                ? `فترة تجريبية نشطة (يتبقى ${formatDisplayNumber(licenseStatus.remainingDays ?? 0, settings.numeralStyle, '0')} يوم)`
                 : isExpired
                 ? 'انتهت الفترة التجريبية لهذا الجهاز'
                 : 'ترخيص تجريبي غير نشط'
@@ -730,7 +817,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <p className="text-xs text-[#64748B] dark:text-[#8493A8] mb-2">نوع الترخيص</p>
                   <p className="font-bold text-sm">
                     {isTrial
-                      ? `تجريبي${licenseStatus.durationDays ? ` (${licenseStatus.durationDays} يوم)` : ''}`
+                      ? `تجريبي${licenseStatus.durationDays ? ` (${formatDisplayNumber(licenseStatus.durationDays, settings.numeralStyle)} يوم)` : ''}`
                       : isPermanent
                       ? 'دائم'
                       : 'لا يوجد ترخيص'}
@@ -744,7 +831,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <div className="rounded-xl p-4 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]">
                     <p className="text-xs text-[#64748B] dark:text-[#8493A8] mb-2">عدد الأيام المتبقية</p>
                     <p className={`font-black text-sm ${isExpired ? 'text-rose-600 dark:text-rose-400' : 'text-[#3156C9] dark:text-[#60A5FA]'}`}>
-                      {isExpired ? '0 يوم (منتهٍ)' : `${licenseStatus.remainingDays ?? 0} يوم`}
+                      {isExpired
+                        ? `${formatDisplayNumber(0, settings.numeralStyle, '0')} يوم (منتهٍ)`
+                        : `${formatDisplayNumber(licenseStatus.remainingDays ?? 0, settings.numeralStyle, '0')} يوم`}
                     </p>
                   </div>
                 )}

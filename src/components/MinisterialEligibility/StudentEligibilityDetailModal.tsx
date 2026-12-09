@@ -12,6 +12,11 @@ import {
   MINISTERIAL_PASS_SCORE,
 } from '../../services/ministerialEligibility';
 import {
+  formatDisplayNumber,
+  formatNumeralString,
+  getActiveNumeralStyle,
+} from '../../utils/numberFormat';
+import {
   X,
   CheckCircle2,
   AlertTriangle,
@@ -58,6 +63,7 @@ export const StudentEligibilityDetailModal: React.FC<StudentEligibilityDetailMod
   onRevokeAssistance,
 }) => {
   const [actionError, setActionError] = useState<string | null>(null);
+  const numeralStyle = getActiveNumeralStyle();
 
   if (!isOpen) return null;
 
@@ -105,7 +111,7 @@ export const StudentEligibilityDetailModal: React.FC<StudentEligibilityDetailMod
         <div className="flex items-center justify-between border-b border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#F8FAFC] dark:bg-[#162231] px-5 py-4 shrink-0">
           <div className="flex items-center gap-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#3156C9] text-white font-black text-sm shadow-sm">
-              {student.seatNumber}
+              {formatDisplayNumber(student.seatNumber, numeralStyle)}
             </span>
             <div>
               <h3 className="text-base font-black text-[#1E293B] dark:text-[#F1F5FC]">
@@ -113,10 +119,10 @@ export const StudentEligibilityDetailModal: React.FC<StudentEligibilityDetailMod
               </h3>
               <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
                 {student.registrationNumber
-                  ? `رقم القيد: ${student.registrationNumber}`
-                  : `الرقم الامتحاني: #${student.seatNumber}`}
+                  ? `رقم القيد: ${formatNumeralString(student.registrationNumber, numeralStyle)}`
+                  : `الرقم الامتحاني: #${formatDisplayNumber(student.seatNumber, numeralStyle)}`}
                 {' · '}
-                درجة النجاح المعتمدة: 50
+                {formatNumeralString('درجة النجاح المعتمدة: 50', numeralStyle)}
               </p>
             </div>
           </div>
@@ -166,10 +172,10 @@ export const StudentEligibilityDetailModal: React.FC<StudentEligibilityDetailMod
             </div>
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               <span className="px-3 py-1.5 rounded-xl text-xs font-bold font-mono bg-white/80 dark:bg-black/20 border border-current/20">
-                الإكمال الأصلي: {evaluation.makeupCountOriginal}
+                الإكمال الأصلي: {formatDisplayNumber(evaluation.makeupCountOriginal, numeralStyle)}
               </span>
               <span className="px-3 py-1.5 rounded-xl text-xs font-bold font-mono bg-white/80 dark:bg-black/20 border border-current/20">
-                الإكمال المعدل: {evaluation.makeupCountAdjusted}
+                الإكمال المعدل: {formatDisplayNumber(evaluation.makeupCountAdjusted, numeralStyle)}
               </span>
             </div>
           </div>
@@ -182,7 +188,7 @@ export const StudentEligibilityDetailModal: React.FC<StudentEligibilityDetailMod
                   رصيد درجات المساعدة المتاحة للطالب (تطبيق يدوي صريح لكل مادة)
                 </h4>
                 <span className="text-[11px] font-semibold text-[#64748B] dark:text-[#94A3B8]">
-                  المجموع المطبق: +{evaluation.totalAssistanceApplied}
+                  المجموع المطبق: +{formatDisplayNumber(evaluation.totalAssistanceApplied, numeralStyle)}
                 </span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -203,10 +209,10 @@ export const StudentEligibilityDetailModal: React.FC<StudentEligibilityDetailMod
                     </div>
                     <div className="text-left font-mono text-xs">
                       <span className="font-black text-[#3156C9] dark:text-[#60A5FA]">
-                        المتبقي {bal.remainingMarks}
+                        المتبقي {formatDisplayNumber(bal.remainingMarks, numeralStyle)}
                       </span>
                       <span className="text-[#64748B] dark:text-[#94A3B8] mx-1">/</span>
-                      <span className="text-[#64748B] dark:text-[#94A3B8]">{bal.totalMarks}</span>
+                      <span className="text-[#64748B] dark:text-[#94A3B8]">{formatDisplayNumber(bal.totalMarks, numeralStyle)}</span>
                     </div>
                   </div>
                 ))}
@@ -253,7 +259,7 @@ export const StudentEligibilityDetailModal: React.FC<StudentEligibilityDetailMod
                       className="hover:bg-[#F8FAFC] dark:hover:bg-[#223247] transition-colors"
                     >
                       <td className="p-3 text-center font-mono font-semibold text-[#64748B] dark:text-[#8493A8]">
-                        {idx + 1}
+                        {formatDisplayNumber(idx + 1, numeralStyle)}
                       </td>
                       <td className="p-3 font-bold text-[#1E293B] dark:text-[#E2E8F0]">
                         {ev.subject.name}
@@ -267,14 +273,14 @@ export const StudentEligibilityDetailModal: React.FC<StudentEligibilityDetailMod
                                 : 'text-[#1E293B] dark:text-[#E2E8F0]'
                             }
                           >
-                            {orig}
+                            {formatDisplayNumber(orig, numeralStyle)}
                           </span>
                         ) : (
                           <span className="text-[#64748B]">—</span>
                         )}
                       </td>
                       <td className="p-3 text-center font-mono font-bold text-[#3156C9] dark:text-[#60A5FA]">
-                        {asst > 0 ? `+${asst}` : <span className="text-[#64748B]">—</span>}
+                        {asst > 0 ? `+${formatDisplayNumber(asst, numeralStyle)}` : <span className="text-[#64748B]">—</span>}
                       </td>
                       <td className="p-3 text-center font-mono font-bold">
                         {adj !== null ? (
@@ -287,7 +293,7 @@ export const StudentEligibilityDetailModal: React.FC<StudentEligibilityDetailMod
                                 : 'text-[#1E293B] dark:text-[#E2E8F0]'
                             }
                           >
-                            {adj}
+                            {formatDisplayNumber(adj, numeralStyle)}
                           </span>
                         ) : (
                           <span className="text-[#64748B]">—</span>
@@ -321,10 +327,10 @@ export const StudentEligibilityDetailModal: React.FC<StudentEligibilityDetailMod
                               type="button"
                               onClick={() => handleRevoke(g.grantId)}
                               className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#E35D6A]/10 hover:bg-[#E35D6A]/20 text-[#C83D4B] dark:text-[#FDA4AF] border border-[#E35D6A]/30 text-[11px] font-bold transition-colors cursor-pointer"
-                              title={`إلغاء "${g.assistanceName}" (+${g.marksApplied})`}
+                              title={`إلغاء "${g.assistanceName}" (+${formatDisplayNumber(g.marksApplied, numeralStyle)})`}
                             >
                               <RotateCcw className="w-3 h-3" />
-                              <span>إلغاء (+{g.marksApplied})</span>
+                              <span>إلغاء (+{formatDisplayNumber(g.marksApplied, numeralStyle)})</span>
                             </button>
                           ))}
 
@@ -338,10 +344,10 @@ export const StudentEligibilityDetailModal: React.FC<StudentEligibilityDetailMod
                                   type="button"
                                   onClick={() => handleApply(ev.subject.id, bal.config.id)}
                                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#3156C9] hover:bg-[#274DBB] text-white text-[11px] font-bold transition-colors cursor-pointer"
-                                  title={`تطبيق ${bal.config.name} (+${willApply} درجات)`}
+                                  title={`تطبيق ${bal.config.name} (+${formatDisplayNumber(willApply, numeralStyle)} درجات)`}
                                 >
                                   <Sparkles className="w-3 h-3" />
-                                  <span>تطبيق {bal.config.name} (+{willApply})</span>
+                                  <span>تطبيق {bal.config.name} (+{formatDisplayNumber(willApply, numeralStyle)})</span>
                                 </button>
                               );
                             })

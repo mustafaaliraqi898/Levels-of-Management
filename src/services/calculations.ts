@@ -12,6 +12,7 @@ import {
   StudentComprehensiveEvaluation,
   DecisionGrantRecord,
 } from '../types';
+import { formatDisplayScore, getActiveNumeralStyle, NumeralStyle } from '../utils/numberFormat';
 
 /**
  * Rounds a number according to the school's configured rounding rule
@@ -229,11 +230,11 @@ export function validateScoreInput(
 /**
  * تنسيق عرض الدرجة
  */
-export function formatScore(score: number | null | undefined): string {
-  if (score === null || score === undefined || isNaN(score)) {
-    return '—';
-  }
-  return score.toString();
+export function formatScore(
+  score: number | null | undefined,
+  numeralStyle?: NumeralStyle
+): string {
+  return formatDisplayScore(score, numeralStyle ?? getActiveNumeralStyle(), '—');
 }
 
 /**

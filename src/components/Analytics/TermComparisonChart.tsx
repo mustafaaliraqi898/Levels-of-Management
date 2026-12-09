@@ -5,6 +5,11 @@ import {
   formatPassRatePercent,
 } from '../../services/passRateAnalytics';
 import {
+  formatDisplayNumber,
+  getActiveNumeralStyle,
+  NumeralStyle,
+} from '../../utils/numberFormat';
+import {
   Atom,
   BookMarked,
   BookOpen,
@@ -23,6 +28,7 @@ interface TermComparisonChartProps {
   forPrint?: boolean;
   compact?: boolean;
   scrollable?: boolean;
+  numeralStyle?: NumeralStyle;
 }
 
 const PERIOD_BAR_STYLES: Record<
@@ -102,7 +108,9 @@ export const TermComparisonChart: React.FC<TermComparisonChartProps> = ({
   forPrint = false,
   compact = false,
   scrollable = false,
+  numeralStyle,
 }) => {
+  const effectiveNumeralStyle = numeralStyle ?? getActiveNumeralStyle();
   const [hoveredInfo, setHoveredInfo] = useState<{
     subjectName: string;
     periodLabel: string;
@@ -253,7 +261,7 @@ export const TermComparisonChart: React.FC<TermComparisonChartProps> = ({
           <div className="text-[11px] font-bold text-[var(--app-primary)] dark:text-[var(--app-icon-blue)] font-mono tabular-nums truncate max-w-full">
             {hoveredInfo.subjectName} · {hoveredInfo.periodLabel}:{' '}
             {hoveredInfo.passRate !== null
-              ? `${formatPassRatePercent(hoveredInfo.passRate)} (${hoveredInfo.passed}/${hoveredInfo.completed})`
+              ? `${formatPassRatePercent(hoveredInfo.passRate)} (${formatDisplayNumber(hoveredInfo.passed, effectiveNumeralStyle)}/${formatDisplayNumber(hoveredInfo.completed, effectiveNumeralStyle)})`
               : 'لا توجد بيانات مكتملة'}
           </div>
         )}
@@ -345,10 +353,10 @@ export const TermComparisonChart: React.FC<TermComparisonChartProps> = ({
                             }`}
                           >
                             {row.changePoints > 0
-                              ? `+${row.changePoints}`
+                              ? `+${formatDisplayNumber(row.changePoints, effectiveNumeralStyle)}`
                               : row.changePoints < 0
-                                ? `${row.changePoints}`
-                                : '0'}{' '}
+                                ? formatDisplayNumber(row.changePoints, effectiveNumeralStyle)
+                                : formatDisplayNumber(0, effectiveNumeralStyle)}{' '}
                             نقطة
                           </div>
                         )}
@@ -373,10 +381,10 @@ export const TermComparisonChart: React.FC<TermComparisonChartProps> = ({
                         }`}
                       >
                         {row.changePoints > 0
-                          ? `+${row.changePoints}`
+                          ? `+${formatDisplayNumber(row.changePoints, effectiveNumeralStyle)}`
                           : row.changePoints < 0
-                            ? `${row.changePoints}`
-                            : '0'}{' '}
+                            ? formatDisplayNumber(row.changePoints, effectiveNumeralStyle)
+                            : formatDisplayNumber(0, effectiveNumeralStyle)}{' '}
                         نقطة
                       </div>
                     )}
