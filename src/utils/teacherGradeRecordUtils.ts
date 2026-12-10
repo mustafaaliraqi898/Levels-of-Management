@@ -610,7 +610,14 @@ export function showAllTeacherGradeRecordColumns(
   config: TeacherGradeRecordTemplateConfig
 ): TeacherGradeRecordTemplateConfig {
   const normalized = normalizeTeacherGradeRecordTemplate(config);
-  const nextVisibleMap = { ...DEFAULT_TEACHER_GRADE_RECORD_VISIBLE_COLUMNS };
+  const nextVisibleMap = {
+    ...DEFAULT_TEACHER_GRADE_RECORD_VISIBLE_COLUMNS,
+    ...Object.fromEntries(
+      normalized.tableConfig!.columns
+        .filter((col) => !isLockedTeacherGradeRecordColumn(col.key))
+        .map((col) => [col.key, true])
+    ),
+  } as Record<TeacherGradeRecordGradeColumnKey, boolean>;
   const nextColumns = normalized.tableConfig!.columns.map((col) => ({
     ...col,
     visible: true,
@@ -746,6 +753,9 @@ export function resolveTeacherGradeRecordTableMetrics(
     yearly: 0,
     finalExam: 0,
     final: 0,
+    makeup: 0,
+    finalAfterMakeup: 0,
+    notes: 0,
   } as Record<TeacherGradeRecordColumnKey, number>;
 
   visibleColumns.forEach((col) => {
