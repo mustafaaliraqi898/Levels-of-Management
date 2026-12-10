@@ -1010,6 +1010,8 @@ export interface TeacherGradeRecordRowData {
   termYearlyScore: number | null;
   finalExamScore: number | null;
   finalScore: number | null;
+  secondRoundScore: number | null;
+  secondRoundFinalScore: number | null;
   rawFinalScore: number | null;
   isGeneralExempt: boolean;
   isIndividualExempt: boolean;
@@ -1359,6 +1361,8 @@ export function buildTeacherGradeRecordRow(params: {
     termYearlyScore,
     finalExamScore,
     finalScore: computedEffectiveFinal,
+    secondRoundScore: gradeRecord?.secondRoundScore ?? null,
+    secondRoundFinalScore: gradeRecord?.secondRoundFinalScore ?? subEval?.secondRoundFinalScore ?? null,
     rawFinalScore,
     isGeneralExempt,
     isIndividualExempt,
