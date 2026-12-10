@@ -567,7 +567,10 @@ export type TeacherGradeRecordGradeColumnKey =
   | 'term2'
   | 'yearly'
   | 'finalExam'
-  | 'final';
+  | 'final'
+  | 'makeup'
+  | 'finalAfterMakeup'
+  | 'notes';
 
 export type TeacherGradeRecordColumnKey =
   | 'index'
