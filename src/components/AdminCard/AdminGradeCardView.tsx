@@ -1084,6 +1084,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
                   adminCardMode === 'designer' ? liveDesignerConfig : adminCardTemplate
                 }
                 adminStudentSequence={adminStudentSequenceMap[entry.student.id]}
+                showResultRows={true}
               />
             </div>
           ))}
