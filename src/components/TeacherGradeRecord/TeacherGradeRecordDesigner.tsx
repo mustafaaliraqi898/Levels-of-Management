@@ -2088,7 +2088,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                       className="w-full px-2.5 py-2 bg-[#F8FAFC] dark:bg-[#080808] flex items-center justify-between text-xs font-black text-[#1E293B] dark:text-[#FFFFFF] cursor-pointer"
                     >
                       <span>
-                        أعمدة الجدول وإظهار/إخفاء الدرجات ({tableMetrics.visibleColumns.length}/8)
+                        أعمدة الجدول وإظهار/إخفاء الدرجات ({tableMetrics.visibleColumns.length}/11)
                       </span>
                       {tableColsSectionOpen ? (
                         <ChevronUp className="w-3.5 h-3.5 text-[#64748B] dark:text-[#A3A3A3]" />
@@ -2103,6 +2103,46 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                           عمودا <strong>«ت»</strong> و<strong>«اسم الطالب»</strong> أساسيان ولا يمكن إخفاؤهما. إخفاء أي عمود درجة يغيّر العرض والطباعة فقط مع إعادة توزيع العرض تلقائياً دون مساس بالدرجات المحفوظة.
                         </div>
 
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {([
+                            { key: 'makeup', label: 'درجة الإكمال', widthMm: 20 },
+                            { key: 'finalAfterMakeup', label: 'الدرجة النهائية بعد الإكمال', widthMm: 24 },
+                            { key: 'notes', label: 'الملاحظات', widthMm: 24 },
+                          ] as const)
+                            .filter((option) => !tableMetrics.allColumns.some((col) => col.key === option.key))
+                            .map((option) => (
+                              <button
+                                key={option.key}
+                                type="button"
+                                onClick={() =>
+                                  updateTableConfig((prev) => ({
+                                    ...prev,
+                                    columns: [
+                                      ...(prev.columns || []),
+                                      {
+                                        id: `tgr-col-${option.key}-${Date.now()}`,
+                                        key: option.key,
+                                        label: option.label,
+                                        widthMm: option.widthMm,
+                                        isVerticalHeader: false,
+                                        align: 'center',
+                                        visible: true,
+                                        locked: false,
+                                      },
+                                    ],
+                                    visibleGradeColumns: {
+                                      ...prev.visibleGradeColumns,
+                                      [option.key]: true,
+                                    },
+                                  }))
+                                }
+                                className="px-2 py-1 rounded text-[10px] font-bold bg-[#3156C9]/10 dark:bg-[#00D878]/10 text-[#3156C9] dark:text-[#00D878] border border-[#3156C9]/25 dark:border-[#00D878]/30 cursor-pointer"
+                              >
+                                + إضافة {option.label}
+                              </button>
+                            ))}
+                        </div>
+
                         <div className="flex flex-wrap items-center justify-between gap-1.5">
                           <button
                             type="button"
@@ -2111,7 +2151,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                             }
                             className="px-2 py-1 rounded text-[10px] font-bold bg-[#10B981]/12 dark:bg-[#00D878]/15 text-[#059669] dark:text-[#00D878] border border-[#10B981]/30 dark:border-[#00D878]/35 cursor-pointer"
                           >
-                            إظهار جميع الأعمدة الستة
+                            إظهار جميع الأعمدة الأساسية
                           </button>
                           <button
                             type="button"
@@ -2188,6 +2228,25 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                                       }}
                                       className="flex-1 h-7 px-2 text-xs font-bold bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded text-[#1E293B] dark:text-[#FFFFFF] min-w-0"
                                     />
+                                    {!locked && (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          updateTableConfig((prev) => ({
+                                            ...prev,
+                                            columns: (prev.columns || []).filter((item) => item.key !== col.key),
+                                            visibleGradeColumns: {
+                                              ...prev.visibleGradeColumns,
+                                              [col.key as TeacherGradeRecordGradeColumnKey]: false,
+                                            },
+                                          }))
+                                        }
+                                        className="w-7 h-7 rounded border border-red-200 dark:border-red-900/50 text-red-600 dark:text-red-400 font-black shrink-0"
+                                        title="حذف العمود المضاف"
+                                      >
+                                        ×
+                                      </button>
+                                    )}
                                   </div>
                                   <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-200 dark:bg-[#151515] text-slate-700 dark:text-[#A3A3A3] shrink-0">
                                     {isVisible ? `${effectiveWidthMm} مم` : 'مخفي'}
