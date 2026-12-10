@@ -588,6 +588,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
         orientation={adminCardOrientation}
         templateConfig={adminCardMode === 'designer' ? liveDesignerConfig : adminCardTemplate}
         adminStudentSequence={targetStudent ? adminStudentSequenceMap[targetStudent.id] : undefined}
+        showResultRows={true}
       />
     );
   };
