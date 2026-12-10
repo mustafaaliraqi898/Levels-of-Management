@@ -35,6 +35,7 @@ interface StudentGradeCardProps {
   orientation?: 'portrait' | 'landscape';
   templateConfig?: StudentCardTemplateConfig;
   adminStudentSequence?: number | string | null;
+  showResultRows?: boolean;
 }
 
 /**
@@ -57,6 +58,7 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
   gradesLoaded = false,
   finalStatusSummary,
   adminStudentSequence,
+  showResultRows = false,
 }) => {
   const [storedTemplate, setStoredTemplate] = useState<StudentCardTemplateConfig>(() =>
     templateConfig || db.getStudentCardTemplate()
@@ -96,6 +98,7 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
       gradesLoaded={gradesLoaded}
       finalStatusSummary={finalStatusSummary}
       adminStudentSequence={adminStudentSequence}
+      showResultRows={showResultRows}
     />
   );
 };

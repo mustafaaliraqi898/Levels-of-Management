@@ -882,6 +882,7 @@ interface StudentCardCanvasProps {
     finalStatusBadgeClass?: string;
   } | null;
   adminStudentSequence?: number | string | null;
+  showResultRows?: boolean;
 }
 
 function resolveValidFontPt(val: number | null | undefined, min = 5, max = 16): number | null {
@@ -922,6 +923,7 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
   gradesLoaded = false,
   finalStatusSummary,
   adminStudentSequence,
+  showResultRows = false,
 }) => {
   const [editingTextId, setEditingTextId] = useState<string | null>(null);
 
@@ -1184,11 +1186,18 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
               ? (db.getState()?.subjects || []).filter((s) => s.classId === effectiveClassId)
               : [];
 
-          const effectiveRows = resolveStudentCardTableRows(
+          const effectiveBaseRows = resolveStudentCardTableRows(
             config,
             rawSubjects,
             effectiveClassId
           );
+          const effectiveRows = showResultRows
+            ? [
+                ...effectiveBaseRows,
+                { id: '__admin_result_1st__', rowType: 'result' as const, label: 'نتيجة الدور الأول' },
+                { id: '__admin_result_2nd__', rowType: 'result' as const, label: 'نتيجة الدور الثاني' },
+              ]
+            : effectiveBaseRows;
 
           const tableMetrics = resolveStudentCardTableMetrics(
             config,
@@ -1200,6 +1209,7 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
           const headerBgColor = config.tableHeaderBgColor || DEFAULT_TABLE_HEADER_BG_COLOR;
           const headerTextColor = config.tableHeaderTextColor || DEFAULT_TABLE_HEADER_TEXT_COLOR;
           const headerTextWrap = config.tableConfig?.headerTextWrap !== false;
+          const globalTextAlign = config.tableConfig?.textAlign || 'center';
           const tableFontCss = buildElementFontFamilyCss(
             config.tableConfig?.tableFontFamily || undefined
           );
@@ -1344,7 +1354,7 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
                       {tableMetrics.columns.map((col) => {
                         const isVert = col.isVerticalHeader;
                         const colWidthPct = tableMetrics.columnWidthsPercent[col.id] || (100 / tableMetrics.columns.length);
-                        const colAlign = col.align || 'center';
+                        const colAlign = col.align || globalTextAlign;
                         const cellBg = col.bgColor || headerBgColor;
                         const cellText = col.textColor || headerTextColor;
 
@@ -1413,24 +1423,6 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
                       </tr>
                     ) : (
                       effectiveRows.map((row, idx) => {
-                        const sub = row.subject;
-                        const gradeKey =
-                          gradesLoaded && student && sub
-                            ? buildGradeKey(
-                                student.academicYearId || '',
-                                student.classId || '',
-                                student.sectionId || '',
-                                sub.id,
-                                student.id
-                              )
-                            : '';
-                        const gradeRec =
-                          gradesLoaded && student && sub
-                            ? grades
-                              ? grades[gradeKey]
-                              : db.getState()?.grades?.[gradeKey]
-                            : undefined;
-
                         const rowMm = tableMetrics.rowHeightsMm[idx] ?? 7;
                         const defaultBodyPt = rowMm < 5 ? 6.8 : rowMm < 6.2 ? 7.5 : 8.2;
                         const maxRowSafePt = Math.max(
@@ -1466,12 +1458,95 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
                           lineHeight: 1.15,
                         };
 
+                        if (row.rowType === 'result') {
+                          const isFirstRound = row.id === '__admin_result_1st__';
+                          const resultText = gradesLoaded && evaluation ? (isFirstRound ? (evaluation.status1stRound || '') : (evaluation.statusFinal || '')) : '';
+                          let renderedNonSubjectMerged = false;
+
+                          return (
+                            <tr key={row.id} style={{ height: rowHeightStyle }}>
+                              {tableMetrics.columns.map((col) => {
+                                const isSubj = col.dataSource === 'subject';
+                                const cellBg = (row as any).bgColor || col.bgColor || '#FFFFFF';
+                                const cellTextCol = (row as any).textColor || col.textColor || '#0F172A';
+                                const cellAlign = col.align || globalTextAlign;
+
+                                if (isSubj) {
+                                  return (
+                                    <td
+                                      key={col.id}
+                                      style={{
+                                        border: '1px solid #0F172A',
+                                        padding: '0 2px',
+                                        textAlign: cellAlign as any,
+                                        verticalAlign: 'middle',
+                                        fontWeight: 800,
+                                        fontFamily: tableFontCss,
+                                        fontSize: `${effectiveSubjectPt}pt`,
+                                        color: cellTextCol,
+                                        backgroundColor: cellBg,
+                                        overflow: 'hidden',
+                                      }}
+                                    >
+                                      <div style={gradeInnerWrapperStyle}>{row.label}</div>
+                                    </td>
+                                  );
+                                }
+
+                                if (!renderedNonSubjectMerged) {
+                                  renderedNonSubjectMerged = true;
+                                  return (
+                                    <td
+                                      key={col.id}
+                                      colSpan={tableMetrics.columns.length - 1}
+                                      style={{
+                                        border: '1px solid #0F172A',
+                                        padding: '0 4px',
+                                        textAlign: cellAlign as any,
+                                        verticalAlign: 'middle',
+                                        fontWeight: 800,
+                                        fontFamily: tableFontCss,
+                                        fontSize: `${effectiveSubjectPt}pt`,
+                                        color: cellTextCol,
+                                        backgroundColor: cellBg,
+                                        overflow: 'hidden',
+                                      }}
+                                    >
+                                      <div style={gradeInnerWrapperStyle}>{resultText}</div>
+                                    </td>
+                                  );
+                                }
+
+                                return null;
+                              })}
+                            </tr>
+                          );
+                        }
+
+                        const sub = row.subject;
+                        const gradeKey =
+                          gradesLoaded && student && sub
+                            ? buildGradeKey(
+                                student.academicYearId || '',
+                                student.classId || '',
+                                student.sectionId || '',
+                                sub.id,
+                                student.id
+                              )
+                            : '';
+                        const gradeRec =
+                          gradesLoaded && student && sub
+                            ? grades
+                              ? grades[gradeKey]
+                              : db.getState()?.grades?.[gradeKey]
+                            : undefined;
+
                         return (
                           <tr key={row.id} style={{ height: rowHeightStyle }}>
                             {tableMetrics.columns.map((col) => {
                               const isSubj = col.dataSource === 'subject';
                               const cellFont = isSubj ? effectiveSubjectPt : effectiveGradePt;
-                              const cellAlign = col.align || 'center';
+                              const cellAlign = col.align || globalTextAlign;
                               const cellBg = row.bgColor || col.bgColor || '#FFFFFF';
                               const cellTextCol = row.textColor || col.textColor || '#0F172A';
                               const isNotesCol = col.dataSource === 'notes';

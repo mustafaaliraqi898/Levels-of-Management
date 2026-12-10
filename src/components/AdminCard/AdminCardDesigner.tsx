@@ -2853,37 +2853,37 @@ export const AdminCardDesigner: React.FC<AdminCardDesignerProps> = ({
                       className="w-full accent-[#3156C9] dark:accent-[#00D878] cursor-pointer h-1.5"
                     />
 
-                    <div className="flex flex-col gap-1 pt-1 border-t border-[#DCE3ED]/70 dark:border-[#242424]">
-                      <span className="text-[11px] font-bold text-[#475569] dark:text-[#A3A3A3]">
-                        المحاذاة الأفقية للجدول
-                      </span>
-                      <div className="grid grid-cols-3 gap-1">
-                        {[
-                          { id: 'right' as const, label: 'محاذاة لليمين' },
-                          { id: 'center' as const, label: 'توسيط الجدول' },
-                          { id: 'left' as const, label: 'محاذاة لليسار' },
-                        ].map((opt) => (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            onClick={() =>
-                              updateTableConfig((prev) => ({
-                                ...prev,
-                                tableHorizontalAlign: opt.id,
-                              }))
-                            }
-                            className={`py-1.5 px-1 rounded-md text-[10px] font-bold border cursor-pointer transition-colors ${
-                              tableMetrics.tableHorizontalAlign === opt.id
-                                ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black border-[#3156C9] dark:border-[#00D878]'
-                                : 'bg-white dark:bg-[#0D0D0D] text-[#475569] dark:text-[#A3A3A3] border-[#DCE3ED] dark:border-[#242424]'
-                            }`}
-                          >
-                            {opt.label}
-                          </button>
-                        ))}
+                      <div className="flex flex-col gap-1 pt-2 border-t border-[#DCE3ED]/70 dark:border-[#242424]">
+                        <span className="text-[11px] font-bold text-[#475569] dark:text-[#A3A3A3]">
+                          محاذاة نص الجدول (عناوين وخلايا)
+                        </span>
+                        <div className="grid grid-cols-3 gap-1">
+                          {[
+                            { id: 'right' as const, label: 'يمين' },
+                            { id: 'center' as const, label: 'وسط' },
+                            { id: 'left' as const, label: 'يسار' },
+                          ].map((opt) => (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() =>
+                                updateTableConfig((prev) => ({
+                                  ...prev,
+                                  textAlign: opt.id,
+                                }))
+                              }
+                              className={`py-1.5 px-1 rounded-md text-[10px] font-bold border cursor-pointer transition-colors ${
+                                (config.tableConfig?.textAlign || 'center') === opt.id
+                                  ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black border-[#3156C9] dark:border-[#00D878]'
+                                  : 'bg-white dark:bg-[#0D0D0D] text-[#475569] dark:text-[#A3A3A3] border-[#DCE3ED] dark:border-[#242424]'
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
                       </div>
                     </div>
-                  </div>
 
                   {/* Section 1: محرر أعمدة الجدول الديناميكي */}
                   <div className="rounded-lg border border-[#DCE3ED] dark:border-[#242424] overflow-hidden">
