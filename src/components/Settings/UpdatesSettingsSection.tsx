@@ -192,9 +192,9 @@ export const UpdatesSettingsSection: React.FC<UpdatesSettingsSectionProps> = ({
 
   if (!isElectron) {
     return (
-      <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl p-6 shadow-sm app-card-surface">
-        <h3 className="text-base font-black text-[#1E293B] dark:text-[#E2E8F0] mb-2">تحديثات البرنامج</h3>
-        <p className="text-xs text-[#64748B] dark:text-[#8493A8] leading-6">
+      <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-2xl p-6 shadow-sm app-card-surface">
+        <h3 className="text-base font-black text-[#1E293B] dark:text-[#FFFFFF] mb-2">تحديثات البرنامج</h3>
+        <p className="text-xs text-[#64748B] dark:text-[#A3A3A3] leading-6">
           نظام التحديثات الآمن عبر GitHub Releases متاح داخل نسخة سطح المكتب المثبتة (Electron Windows) لضمان التحقق التشفيري SHA-512 وحماية قاعدة بيانات SQLite.
         </p>
       </div>
@@ -205,7 +205,7 @@ export const UpdatesSettingsSection: React.FC<UpdatesSettingsSectionProps> = ({
     <div className="flex flex-col gap-5">
       {/* Recovery Notification Banner if a previous update failed and auto-recovered */}
       {state?.recoveryStatus?.needed && (
-        <div className="bg-[#D69B42]/10 dark:bg-[#D69B42]/15 border border-[#D69B42]/40 rounded-2xl p-5 space-y-3">
+        <div className="bg-[#D69B42]/10 dark:bg-[#0D0D0D] border border-[#D69B42]/40 rounded-2xl p-5 space-y-3">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-start gap-3">
               <ShieldAlert className="w-6 h-6 text-[#B45309] dark:text-[#D69B42] shrink-0 mt-0.5" />
@@ -223,7 +223,7 @@ export const UpdatesSettingsSection: React.FC<UpdatesSettingsSectionProps> = ({
             <button
               type="button"
               onClick={() => void handleClearRecovery()}
-              className="px-3 py-1.5 rounded-lg bg-white/70 dark:bg-[#202E40] text-xs font-bold cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-white/70 dark:bg-[#080808] dark:border dark:border-[#242424] dark:text-[#FFFFFF] text-xs font-bold cursor-pointer"
             >
               إخفاء التنبيه
             </button>
@@ -242,7 +242,7 @@ export const UpdatesSettingsSection: React.FC<UpdatesSettingsSectionProps> = ({
         <div
           className={`p-4 rounded-xl border text-xs font-bold flex items-center gap-2 ${
             actionMessage.type === 'success'
-              ? 'bg-[#10B981]/12 border-[#10B981]/30 text-[#059669] dark:text-[#10B981]'
+              ? 'bg-[#10B981]/12 dark:bg-[#00D878]/10 border-[#10B981]/30 dark:border-[#00D878]/30 text-[#059669] dark:text-[#00D878]'
               : 'bg-[#E35D6A]/10 border-[#E35D6A]/35 text-[#C83D4B] dark:text-[#E35D6A]'
           }`}
         >
@@ -256,15 +256,15 @@ export const UpdatesSettingsSection: React.FC<UpdatesSettingsSectionProps> = ({
       )}
 
       {/* Main Current Status & Check Card */}
-      <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl p-6 shadow-sm app-card-surface space-y-5">
+      <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-2xl p-6 shadow-sm app-card-surface space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="p-3 rounded-xl bg-[#3156C9]/10 dark:bg-[#2785F5]/15 text-[#3156C9] dark:text-[#60A5FA] border border-[#3156C9]/25">
+            <div className="p-3 rounded-xl bg-[#3156C9]/10 dark:bg-[#080808] text-[#3156C9] dark:text-[#00D878] border border-[#3156C9]/25 dark:border-[#242424]">
               <RefreshCw className={`w-6 h-6 ${state?.status === 'checking' ? 'animate-spin' : ''}`} />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="font-black text-base text-[#1E293B] dark:text-[#E2E8F0]">
+                <h3 className="font-black text-base text-[#1E293B] dark:text-[#FFFFFF]">
                   حالة تحديثات البرنامج
                 </h3>
                 {state && (
@@ -277,7 +277,7 @@ export const UpdatesSettingsSection: React.FC<UpdatesSettingsSectionProps> = ({
                   </span>
                 )}
               </div>
-              <p className="text-xs text-[#64748B] dark:text-[#8493A8] mt-1">
+              <p className="text-xs text-[#64748B] dark:text-[#A3A3A3] mt-1">
                 التحميل اليدوي فقط بموافقتك — لا يتم تحميل أو تثبيت أي تحديث دون إذن المدير
               </p>
             </div>
@@ -287,7 +287,7 @@ export const UpdatesSettingsSection: React.FC<UpdatesSettingsSectionProps> = ({
             type="button"
             disabled={loading || state?.status === 'checking' || state?.status === 'downloading'}
             onClick={() => void handleCheck()}
-            className="px-4 py-2.5 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:hover:bg-[#3979E6] text-white text-xs font-black flex items-center gap-2 shadow-sm cursor-pointer disabled:opacity-55"
+            className="px-4 py-2.5 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] text-white dark:text-black text-xs font-black flex items-center gap-2 shadow-sm cursor-pointer disabled:opacity-55"
           >
             <RefreshCw className={`w-4 h-4 ${state?.status === 'checking' || loading ? 'animate-spin' : ''}`} />
             <span>التحقق من التحديثات</span>
@@ -296,27 +296,27 @@ export const UpdatesSettingsSection: React.FC<UpdatesSettingsSectionProps> = ({
 
         {/* Metrics Row */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="p-4 rounded-xl bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]">
-            <span className="block text-xs text-[#64748B] dark:text-[#8493A8] mb-1">الإصدار الحالي</span>
-            <span dir="ltr" className="font-mono font-black text-sm text-[#1E293B] dark:text-[#E2E8F0]">
+          <div className="p-4 rounded-xl bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424]">
+            <span className="block text-xs text-[#64748B] dark:text-[#A3A3A3] mb-1">الإصدار الحالي</span>
+            <span dir="ltr" className="font-mono font-black text-sm text-[#1E293B] dark:text-[#FFFFFF]">
               v{state?.currentVersion || '1.0.1'}
             </span>
           </div>
-          <div className="p-4 rounded-xl bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]">
-            <span className="block text-xs text-[#64748B] dark:text-[#8493A8] mb-1">آخر فحص ناجح</span>
-            <span className="font-bold text-xs text-[#1E293B] dark:text-[#E2E8F0]">
+          <div className="p-4 rounded-xl bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424]">
+            <span className="block text-xs text-[#64748B] dark:text-[#A3A3A3] mb-1">آخر فحص ناجح</span>
+            <span className="font-bold text-xs text-[#1E293B] dark:text-[#FFFFFF]">
               {formatDateArabic(state?.lastCheckedAt)}
             </span>
           </div>
-          <div className="p-4 rounded-xl bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]">
-            <span className="block text-xs text-[#64748B] dark:text-[#8493A8] mb-1">إصدار مخطط قاعدة البيانات</span>
-            <span className="font-bold text-xs text-[#1E293B] dark:text-[#E2E8F0]">
+          <div className="p-4 rounded-xl bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424]">
+            <span className="block text-xs text-[#64748B] dark:text-[#A3A3A3] mb-1">إصدار مخطط قاعدة البيانات</span>
+            <span className="font-bold text-xs text-[#1E293B] dark:text-[#FFFFFF]">
               المخطط v{historyData?.schemaVersion ?? 0}
             </span>
           </div>
-          <div className="p-4 rounded-xl bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]">
-            <span className="block text-xs text-[#64748B] dark:text-[#8493A8] mb-1">موقع قاعدة البيانات</span>
-            <span className="font-bold text-xs text-[#059669] dark:text-[#10B981] flex items-center gap-1">
+          <div className="p-4 rounded-xl bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424]">
+            <span className="block text-xs text-[#64748B] dark:text-[#A3A3A3] mb-1">موقع قاعدة البيانات</span>
+            <span className="font-bold text-xs text-[#059669] dark:text-[#00D878] flex items-center gap-1">
               <HardDrive className="w-3.5 h-3.5 shrink-0" />
               {historyData?.dbLocation?.safe !== false ? 'محمية في AppData المستقل' : 'يتطلب مراجعة'}
             </span>
@@ -332,12 +332,12 @@ export const UpdatesSettingsSection: React.FC<UpdatesSettingsSectionProps> = ({
 
         {/* Available Release Card */}
         {state?.updateAvailable && (
-          <div className="p-5 rounded-2xl bg-[#F8FAFC] dark:bg-[#202E40] border border-[#3156C9]/30 dark:border-[#60A5FA]/30 space-y-4">
+          <div className="p-5 rounded-2xl bg-[#F8FAFC] dark:bg-[#080808] border border-[#3156C9]/30 dark:border-[#00D878]/30 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-black text-sm text-[#1E293B] dark:text-[#E2E8F0]">
+                <span className="font-black text-sm text-[#1E293B] dark:text-[#FFFFFF]">
                   آخر إصدار متاح:{' '}
-                  <span dir="ltr" className="font-mono text-[#3156C9] dark:text-[#60A5FA]">
+                  <span dir="ltr" className="font-mono text-[#3156C9] dark:text-[#00D878]">
                     v{state.latestVersion}
                   </span>
                 </span>
@@ -349,12 +349,12 @@ export const UpdatesSettingsSection: React.FC<UpdatesSettingsSectionProps> = ({
                   {state.policyLabelAr}
                 </span>
                 {state.isOfflineFallback && (
-                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-500/15 text-slate-600 dark:text-slate-300">
+                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-500/15 dark:bg-[#151515] text-slate-600 dark:text-[#A3A3A3]">
                     محفوظ محلياً بدون إنترنت
                   </span>
                 )}
               </div>
-              <div className="text-xs text-[#64748B] dark:text-[#8493A8] flex items-center gap-3">
+              <div className="text-xs text-[#64748B] dark:text-[#A3A3A3] flex items-center gap-3">
                 <span>التاريخ: {formatDateArabic(state.releaseDate)}</span>
                 <span>الحجم: {formatBytesArabic(state.releaseSizeBytes)}</span>
               </div>
@@ -373,22 +373,22 @@ export const UpdatesSettingsSection: React.FC<UpdatesSettingsSectionProps> = ({
               </div>
             )}
 
-            <div className="p-3.5 rounded-xl bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] text-xs whitespace-pre-line leading-6 text-[#334155] dark:text-[#CBD5E1]">
+            <div className="p-3.5 rounded-xl bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] text-xs whitespace-pre-line leading-6 text-[#334155] dark:text-[#A3A3A3]">
               {state.releaseNotes || 'لا توجد ملاحظات إضافية لهذا الإصدار.'}
             </div>
 
             {state.status === 'downloading' && (
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs font-bold">
-                  <span className="text-[#3156C9] dark:text-[#60A5FA]">جارٍ تحميل التحديث...</span>
-                  <span dir="ltr" className="font-mono">
+                  <span className="text-[#3156C9] dark:text-[#00D878]">جارٍ تحميل التحديث...</span>
+                  <span dir="ltr" className="font-mono dark:text-[#FFFFFF]">
                     {Math.round(state.downloadProgress)}% ({formatBytesArabic(state.bytesTransferred)} /{' '}
                     {formatBytesArabic(state.bytesTotal || state.releaseSizeBytes)})
                   </span>
                 </div>
-                <div className="w-full h-2.5 rounded-full bg-[#DCE3ED] dark:bg-[#2D3B4D] overflow-hidden">
+                <div className="w-full h-2.5 rounded-full bg-[#DCE3ED] dark:bg-[#151515] overflow-hidden">
                   <div
-                    className="h-full bg-[#3156C9] dark:bg-[#3979E6] transition-all duration-200 rounded-full"
+                    className="h-full bg-[#3156C9] dark:bg-[#00D878] transition-all duration-200 rounded-full"
                     style={{ width: `${Math.min(100, Math.max(2, state.downloadProgress))}%` }}
                   />
                 </div>
@@ -396,7 +396,7 @@ export const UpdatesSettingsSection: React.FC<UpdatesSettingsSectionProps> = ({
             )}
 
             {state.status === 'ready_to_install' && state.sha512Verified && (
-              <div className="p-3 rounded-xl bg-[#10B981]/12 border border-[#10B981]/30 text-[#059669] dark:text-[#10B981] text-xs font-bold flex items-center gap-2">
+              <div className="p-3 rounded-xl bg-[#10B981]/12 dark:bg-[#00D878]/10 border border-[#10B981]/30 dark:border-[#00D878]/30 text-[#059669] dark:text-[#00D878] text-xs font-bold flex items-center gap-2">
                 <FileCheck2 className="w-4 h-4 shrink-0" />
                 <span>اكتمل التحميل وتم التحقق من بصمة SHA-512 بنجاح — التحديث جاهز للتثبيت.</span>
               </div>
@@ -407,7 +407,7 @@ export const UpdatesSettingsSection: React.FC<UpdatesSettingsSectionProps> = ({
                 <MotionButton
                   type="button"
                   onClick={() => void handleDefer()}
-                  className="px-4 py-2 rounded-xl bg-[#EDF1F7] dark:bg-[#26364B] text-xs font-bold cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-[#EDF1F7] dark:bg-[#0D0D0D] dark:border dark:border-[#242424] dark:text-[#FFFFFF] text-xs font-bold cursor-pointer"
                 >
                   إلغاء التحميل (لاحقاً)
                 </MotionButton>
@@ -418,7 +418,7 @@ export const UpdatesSettingsSection: React.FC<UpdatesSettingsSectionProps> = ({
                   type="button"
                   disabled={state.status === 'downloading' || loading}
                   onClick={() => void handleDownload()}
-                  className="px-5 py-2.5 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] text-white text-xs font-black flex items-center gap-2 cursor-pointer disabled:opacity-55"
+                  className="px-5 py-2.5 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] text-white dark:text-black text-xs font-black flex items-center gap-2 cursor-pointer disabled:opacity-55"
                 >
                   <Download className="w-4 h-4" />
                   <span>تحميل التحديث</span>
@@ -428,7 +428,7 @@ export const UpdatesSettingsSection: React.FC<UpdatesSettingsSectionProps> = ({
                   type="button"
                   disabled={loading}
                   onClick={() => void handleInstall(true)}
-                  className="px-5 py-2.5 rounded-xl bg-[#D69B42] hover:bg-[#B45309] text-white text-xs font-black flex items-center gap-2 cursor-pointer disabled:opacity-55"
+                  className="px-5 py-2.5 rounded-xl bg-[#D69B42] hover:bg-[#B45309] text-white dark:text-black text-xs font-black flex items-center gap-2 cursor-pointer disabled:opacity-55"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   <span>تأكيد حفظ الدرجات وإعادة التشغيل والتحديث</span>
@@ -438,7 +438,7 @@ export const UpdatesSettingsSection: React.FC<UpdatesSettingsSectionProps> = ({
                   type="button"
                   disabled={loading}
                   onClick={() => void handleInstall(false)}
-                  className="px-5 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs font-black flex items-center gap-2 cursor-pointer disabled:opacity-55"
+                  className="px-5 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] dark:bg-[#00D878] dark:hover:bg-[#00C06B] text-white dark:text-black text-xs font-black flex items-center gap-2 cursor-pointer disabled:opacity-55"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   <span>إعادة التشغيل والتحديث</span>
@@ -450,13 +450,13 @@ export const UpdatesSettingsSection: React.FC<UpdatesSettingsSectionProps> = ({
       </div>
 
       {/* Release Channel (Stable vs Isolated Beta for Owner Testing) */}
-      <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl p-6 shadow-sm app-card-surface space-y-4">
+      <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-2xl p-6 shadow-sm app-card-surface space-y-4">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2.5">
-            <FlaskConical className="w-5 h-5 text-[#3156C9] dark:text-[#60A5FA]" />
+            <FlaskConical className="w-5 h-5 text-[#3156C9] dark:text-[#00D878]" />
             <div>
-              <h4 className="font-bold text-sm text-[#1E293B] dark:text-[#E2E8F0]">قناة التحديثات ومصدر التنزيل</h4>
-              <p className="text-xs text-[#64748B] dark:text-[#8493A8]">
+              <h4 className="font-bold text-sm text-[#1E293B] dark:text-[#FFFFFF]">قناة التحديثات ومصدر التنزيل</h4>
+              <p className="text-xs text-[#64748B] dark:text-[#A3A3A3]">
                 القناة المستقرة مخصصة للمدارس وتجلب الإصدارات المنشورة فقط؛ القناة التجريبية معزولة للاختبار الداخلي فقط.
               </p>
             </div>
@@ -465,9 +465,9 @@ export const UpdatesSettingsSection: React.FC<UpdatesSettingsSectionProps> = ({
             <button
               type="button"
               onClick={() => void window.electronAPI?.shell.openExternal(`${state.repositoryUrl}/releases`)}
-              className="px-3 py-1.5 rounded-xl border border-[#DCE3ED] dark:border-[#2D3B4D] text-xs font-bold text-[#3156C9] dark:text-[#60A5FA] flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-1.5 rounded-xl border border-[#DCE3ED] dark:border-[#242424] dark:bg-[#080808] dark:hover:bg-[#151515] text-xs font-bold text-[#3156C9] dark:text-[#FFFFFF] flex items-center gap-1.5 cursor-pointer"
             >
-              <ExternalLink className="w-3.5 h-3.5" />
+              <ExternalLink className="w-3.5 h-3.5 dark:text-[#00D878]" />
               <span>صفحة الإصدارات الرسمية</span>
             </button>
           )}
@@ -479,12 +479,12 @@ export const UpdatesSettingsSection: React.FC<UpdatesSettingsSectionProps> = ({
             onClick={() => void handleSwitchChannel('stable')}
             className={`p-4 rounded-xl border text-right transition-all cursor-pointer ${
               state?.channel !== 'beta'
-                ? 'border-[#3156C9] bg-[#3156C9]/8 dark:bg-[#2785F5]/12'
-                : 'border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#F8FAFC] dark:bg-[#202E40]'
+                ? 'border-[#3156C9] bg-[#3156C9]/8 dark:border-[#00D878] dark:bg-[#00D878]/10'
+                : 'border-[#DCE3ED] dark:border-[#242424] bg-[#F8FAFC] dark:bg-[#080808]'
             }`}
           >
-            <div className="font-black text-xs text-[#1E293B] dark:text-[#E2E8F0]">القناة المستقرة (Stable)</div>
-            <div className="text-[11px] text-[#64748B] dark:text-[#8493A8] mt-1">
+            <div className="font-black text-xs text-[#1E293B] dark:text-[#FFFFFF]">القناة المستقرة (Stable)</div>
+            <div className="text-[11px] text-[#64748B] dark:text-[#A3A3A3] mt-1">
               الافتراضية لجميع أجهزة المدارس — تتحقق من الإصدارات المعتمدة والمنشورة فقط.
             </div>
           </button>
@@ -495,11 +495,11 @@ export const UpdatesSettingsSection: React.FC<UpdatesSettingsSectionProps> = ({
             className={`p-4 rounded-xl border text-right transition-all cursor-pointer ${
               state?.channel === 'beta'
                 ? 'border-[#D69B42] bg-[#D69B42]/10'
-                : 'border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#F8FAFC] dark:bg-[#202E40]'
+                : 'border-[#DCE3ED] dark:border-[#242424] bg-[#F8FAFC] dark:bg-[#080808]'
             }`}
           >
-            <div className="font-black text-xs text-[#1E293B] dark:text-[#E2E8F0]">القناة التجريبية (Beta — للاختبار)</div>
-            <div className="text-[11px] text-[#64748B] dark:text-[#8493A8] mt-1">
+            <div className="font-black text-xs text-[#1E293B] dark:text-[#FFFFFF]">القناة التجريبية (Beta — للاختبار)</div>
+            <div className="text-[11px] text-[#64748B] dark:text-[#A3A3A3] mt-1">
               معزولة تماماً عن مستودع التحديثات العام وتُستخدم فقط على أجهزة الاختبار الخاصة بقاعدة بيانات تجريبية.
             </div>
           </button>
@@ -513,12 +513,12 @@ export const UpdatesSettingsSection: React.FC<UpdatesSettingsSectionProps> = ({
               value={betaUrlInput}
               onChange={(e) => setBetaUrlInput(e.target.value)}
               placeholder="https://private-beta-host.example.com/updates"
-              className="flex-1 h-10 px-3 rounded-xl bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] text-xs font-mono"
+              className="flex-1 h-10 px-3 rounded-xl bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] dark:text-[#FFFFFF] dark:focus:border-[#00D878] text-xs font-mono"
             />
             <button
               type="button"
               onClick={() => void handleSwitchChannel('beta')}
-              className="px-4 py-2 rounded-xl bg-[#D69B42] text-white text-xs font-bold cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-[#D69B42] text-white dark:text-black text-xs font-bold cursor-pointer"
             >
               حفظ رابط الاختبار
             </button>
@@ -528,21 +528,21 @@ export const UpdatesSettingsSection: React.FC<UpdatesSettingsSectionProps> = ({
 
       {/* Pre-Update Backups (Last 5 Retained Safely) & Update History */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl p-5 shadow-sm app-card-surface space-y-3">
+        <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-2xl p-5 shadow-sm app-card-surface space-y-3">
           <div className="flex items-center gap-2">
-            <Database className="w-5 h-5 text-[#059669] dark:text-[#10B981]" />
+            <Database className="w-5 h-5 text-[#059669] dark:text-[#00D878]" />
             <div>
-              <h4 className="font-bold text-sm text-[#1E293B] dark:text-[#E2E8F0]">
+              <h4 className="font-bold text-sm text-[#1E293B] dark:text-[#FFFFFF]">
                 النسخ الاحتياطية الخاصة بالتحديث (آخر 5 نسخ)
               </h4>
-              <p className="text-[11px] text-[#64748B] dark:text-[#8493A8]">
+              <p className="text-[11px] text-[#64748B] dark:text-[#A3A3A3]">
                 يتم التحقق منها تلقائياً بـ PRAGMA integrity_check قبل كل تحديث ولا تُحذف إلا بعد نجاح إقلاع النسخة الجديدة.
               </p>
             </div>
           </div>
 
           {!historyData?.backups || historyData.backups.length === 0 ? (
-            <p className="text-xs text-[#64748B] dark:text-[#8493A8] p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#202E40]">
+            <p className="text-xs text-[#64748B] dark:text-[#A3A3A3] p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#080808] dark:border dark:border-[#242424]">
               لا توجد نسخ ما قبل التحديث مسجلة بعد. تُنشأ تلقائياً قبل أي تثبيت جديد.
             </p>
           ) : (
@@ -550,13 +550,13 @@ export const UpdatesSettingsSection: React.FC<UpdatesSettingsSectionProps> = ({
               {historyData.backups.map((bk) => (
                 <div
                   key={bk.fileName}
-                  className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] flex items-center justify-between gap-2"
+                  className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0">
-                    <div className="text-xs font-bold text-[#1E293B] dark:text-[#E2E8F0] truncate">
+                    <div className="text-xs font-bold text-[#1E293B] dark:text-[#FFFFFF] truncate">
                       {bk.fromVersion} ← {bk.toVersion} (مخطط v{bk.schemaVersion})
                     </div>
-                    <div className="text-[11px] text-[#64748B] dark:text-[#8493A8]">
+                    <div className="text-[11px] text-[#64748B] dark:text-[#A3A3A3]">
                       {formatDateArabic(bk.createdAt)} • {formatBytesArabic(bk.fileSize)} •{' '}
                       {bk.verified ? 'متحققة' : 'بانتظار الفحص'}
                     </div>
@@ -565,7 +565,7 @@ export const UpdatesSettingsSection: React.FC<UpdatesSettingsSectionProps> = ({
                     type="button"
                     disabled={loading}
                     onClick={() => void handleRollbackBackup(bk.backupPath)}
-                    className="px-3 py-1.5 rounded-lg bg-[#EDF1F7] dark:bg-[#26364B] hover:bg-[#E2E8F0] text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg bg-[#EDF1F7] dark:bg-[#0D0D0D] dark:border dark:border-[#242424] hover:bg-[#E2E8F0] dark:hover:bg-[#151515] dark:text-[#FFFFFF] text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     <span>استعادة</span>
@@ -576,19 +576,19 @@ export const UpdatesSettingsSection: React.FC<UpdatesSettingsSectionProps> = ({
           )}
         </div>
 
-        <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl p-5 shadow-sm app-card-surface space-y-3">
+        <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-2xl p-5 shadow-sm app-card-surface space-y-3">
           <div className="flex items-center gap-2">
-            <History className="w-5 h-5 text-[#3156C9] dark:text-[#60A5FA]" />
+            <History className="w-5 h-5 text-[#3156C9] dark:text-[#00D878]" />
             <div>
-              <h4 className="font-bold text-sm text-[#1E293B] dark:text-[#E2E8F0]">سجل التحديثات والإصدارات السابقة</h4>
-              <p className="text-[11px] text-[#64748B] dark:text-[#8493A8]">
+              <h4 className="font-bold text-sm text-[#1E293B] dark:text-[#FFFFFF]">سجل التحديثات والإصدارات السابقة</h4>
+              <p className="text-[11px] text-[#64748B] dark:text-[#A3A3A3]">
                 سجل موثق داخل SQLite لعمليات الترقية والانتقال بين الإصدارات.
               </p>
             </div>
           </div>
 
           {!historyData?.history || historyData.history.length === 0 ? (
-            <p className="text-xs text-[#64748B] dark:text-[#8493A8] p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#202E40]">
+            <p className="text-xs text-[#64748B] dark:text-[#A3A3A3] p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#080808] dark:border dark:border-[#242424]">
               لم تُسجل عمليات تحديث سابقة بعد على هذا الجهاز.
             </p>
           ) : (
@@ -596,17 +596,17 @@ export const UpdatesSettingsSection: React.FC<UpdatesSettingsSectionProps> = ({
               {historyData.history.map((item) => (
                 <div
                   key={item.id}
-                  className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] space-y-1"
+                  className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] space-y-1"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span dir="ltr" className="font-mono font-bold text-xs text-[#1E293B] dark:text-[#E2E8F0]">
+                    <span dir="ltr" className="font-mono font-bold text-xs text-[#1E293B] dark:text-[#FFFFFF]">
                       v{item.fromVersion} → v{item.toVersion}
                     </span>
-                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#3156C9]/10 text-[#3156C9] dark:text-[#60A5FA]">
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#3156C9]/10 dark:bg-[#00D878]/10 dark:border dark:border-[#00D878]/30 text-[#3156C9] dark:text-[#00D878]">
                       {getHistoryStatusArabic(item.status)}
                     </span>
                   </div>
-                  <div className="text-[11px] text-[#64748B] dark:text-[#8493A8]">
+                  <div className="text-[11px] text-[#64748B] dark:text-[#A3A3A3]">
                     {formatDateArabic(item.completedAt || item.startedAt)}
                   </div>
                   {item.errorMessage && (

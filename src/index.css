@@ -35,29 +35,30 @@ html.light {
 
 html.dark {
   color-scheme: dark;
-  --app-bg: #111C2A;
-  --app-topbar: #1C2939;
-  --app-sidebar: #202D3E;
-  --app-card: #1C2939;
-  --app-card-sub: #202E40;
-  --app-surface: #1C2939;
-  --app-surface-sub: #202E40;
-  --app-border: #2D3B4D;
-  --app-inner: #26364B;
-  --app-text: #E2E8F0;
-  --app-text-secondary: #A8B5C7;
-  --app-text-muted: #8493A8;
-  --app-primary: #3156C9;
-  --app-primary-hover: #3979E6;
-  --app-interactive: #2785F5;
-  --app-icon-blue: #60A5FA;
-  --app-accent: #60A5FA;
+  --app-bg: #000000;
+  --app-deep-bg: #000000;
+  --app-topbar: #0D0D0D;
+  --app-sidebar: #000000;
+  --app-card: #0D0D0D;
+  --app-card-sub: #151515;
+  --app-surface: #0D0D0D;
+  --app-surface-sub: #151515;
+  --app-border: #242424;
+  --app-inner: #080808;
+  --app-text: #FFFFFF;
+  --app-text-secondary: #A3A3A3;
+  --app-text-muted: #A3A3A3;
+  --app-primary: #00D878;
+  --app-primary-hover: #00BF6A;
+  --app-interactive: #00D878;
+  --app-icon-blue: #00D878;
+  --app-accent: #00D878;
   /* Functional Status Colors */
-  --app-success: #10B981;
-  --app-warning: #D69B42;
-  --app-danger: #E35D6A;
-  --app-info: #60A5FA;
-  --app-purple: #A78BFA;
+  --app-success: #00D878;
+  --app-warning: #F59E0B;
+  --app-danger: #EF4444;
+  --app-info: #00D878;
+  --app-purple: #A3A3A3;
 }
 
 @layer base {
@@ -104,13 +105,13 @@ html.dark {
     background: radial-gradient(circle, rgba(39, 133, 245, 0.075), transparent 72%);
     pointer-events: none;
   }
-  .dark .app-card-surface { box-shadow: 0 10px 28px rgba(0, 0, 0, 0.20); }
+  .dark .app-card-surface { box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65); }
   .dark .app-card-surface::before {
-    border-color: rgba(96, 165, 250, 0.15);
-    box-shadow: 0 0 0 2.6rem rgba(96, 165, 250, 0.045), 0 0 0 5.2rem rgba(96, 165, 250, 0.025);
+    border-color: rgba(255, 255, 255, 0.04);
+    box-shadow: 0 0 0 2.6rem rgba(255, 255, 255, 0.015), 0 0 0 5.2rem rgba(255, 255, 255, 0.008);
   }
   .dark .app-card-surface::after {
-    background: radial-gradient(circle, rgba(96, 165, 250, 0.09), transparent 72%);
+    background: radial-gradient(circle, rgba(0, 216, 120, 0.04), transparent 72%);
   }
 
   .fluent-card {
@@ -121,7 +122,7 @@ html.dark {
   }
 
   .dark .fluent-card {
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
   }
 
   .fluent-card-secondary {
@@ -144,6 +145,11 @@ html.dark {
     box-shadow: 0 0 0 3px rgba(39, 133, 245, 0.16);
   }
 
+  .dark .fluent-input:focus {
+    border-color: #00D878;
+    box-shadow: 0 0 0 3px rgba(0, 216, 120, 0.16);
+  }
+
   .fluent-btn-primary {
     background-color: var(--app-primary);
     color: #FFFFFF;
@@ -153,9 +159,18 @@ html.dark {
     transition: background-color 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s ease, box-shadow 0.18s ease, transform 0.12s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
+  .dark .fluent-btn-primary {
+    color: #000000;
+    border-color: rgba(0, 216, 120, 0.35);
+  }
+
   .fluent-btn-primary:hover:not(:disabled) {
     background-color: var(--app-primary-hover);
     box-shadow: 0 4px 12px rgba(49, 86, 201, 0.24);
+  }
+
+  .dark .fluent-btn-primary:hover:not(:disabled) {
+    box-shadow: 0 4px 14px rgba(0, 216, 120, 0.24);
   }
 
   .fluent-btn-primary:active:not(:disabled) {
@@ -176,6 +191,12 @@ html.dark {
     box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
   }
 
+  .dark .fluent-btn-secondary:hover:not(:disabled) {
+    background-color: #151515;
+    border-color: #00D878;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+  }
+
   .fluent-btn-secondary:active:not(:disabled) {
     transform: scale(0.975);
   }
@@ -189,8 +210,12 @@ html.dark {
   }
 
   .fluent-modal-backdrop {
-    background-color: rgba(17, 28, 42, 0.72);
-    backdrop-filter: blur(6px);
+    background-color: rgba(17, 17, 17, 0.82);
+    backdrop-filter: blur(8px);
+  }
+
+  .dark .fluent-modal-backdrop {
+    background-color: rgba(0, 0, 0, 0.86);
   }
 
   .tabular-nums {
@@ -403,14 +428,119 @@ html.light ::-webkit-scrollbar-thumb:hover,
 }
 
 html.dark ::-webkit-scrollbar-track {
-  background: #111C2A;
+  background: #000000;
 }
 
 html.dark ::-webkit-scrollbar-thumb {
-  background: #26364B;
+  background: #242424;
   border-radius: 4px;
 }
 
 html.dark ::-webkit-scrollbar-thumb:hover {
-  background: #364B66;
+  background: #363636;
 }
+
+/* =========================================================================
+   Black Minimal Dark Mode System Rules
+   Palette:
+   - Main background: #000000
+   - Cards / Modals / Containers: #0D0D0D
+   - Inner elements / Inputs / Sub-panels: #080808
+   - Borders & Dividers: #242424
+   - Table Headers / Sub-headers: #151515
+   - Primary Text: #FFFFFF
+   - Secondary Text: #A3A3A3
+   - Primary Accent: #00D878
+   ========================================================================= */
+
+@layer utilities {
+  /* Main Backgrounds & Deep Canvas */
+  .dark\:bg-\[\#111C2A\]:where(.dark, .dark *),
+  .dark\:bg-\[\#0B121C\]:where(.dark, .dark *),
+  .dark\:bg-\[\#162231\]:where(.dark, .dark *) {
+    background-color: #000000 !important;
+  }
+
+  /* Cards, Modals, Panels, Menus */
+  .dark\:bg-\[\#1C2939\]:where(.dark, .dark *),
+  .dark\:bg-\[\#1E2C3E\]:where(.dark, .dark *) {
+    background-color: #0D0D0D !important;
+  }
+  .dark\:bg-\[\#1C2939\]\/95:where(.dark, .dark *) {
+    background-color: rgba(13, 13, 13, 0.95) !important;
+  }
+  .dark\:bg-\[\#1C2939\]\/90:where(.dark, .dark *) {
+    background-color: rgba(13, 13, 13, 0.90) !important;
+  }
+  .dark\:bg-\[\#1C2939\]\/80:where(.dark, .dark *) {
+    background-color: rgba(13, 13, 13, 0.80) !important;
+  }
+  .dark\:bg-\[\#1C2939\]\/50:where(.dark, .dark *) {
+    background-color: rgba(13, 13, 13, 0.50) !important;
+  }
+
+  /* Table Headers & Elevated Sub-headers */
+  .dark\:bg-\[\#202E40\]:where(.dark, .dark *),
+  .dark\:bg-\[\#223144\]:where(.dark, .dark *),
+  .dark\:bg-\[\#1B2A40\]:where(.dark, .dark *),
+  .dark\:bg-\[\#172230\]:where(.dark, .dark *),
+  .dark\:bg-\[\#172235\]:where(.dark, .dark *) {
+    background-color: #151515 !important;
+  }
+
+  /* Inner inputs & tactile buttons in dark mode */
+  .dark\:bg-\[\#26364B\]:where(.dark, .dark *),
+  .dark\:bg-\[\#16202C\]:where(.dark, .dark *),
+  .dark\:bg-\[\#16202D\]:where(.dark, .dark *) {
+    background-color: #080808 !important;
+  }
+
+  /* Borders & Dividers */
+  .dark\:border-\[\#2D3B4D\]:where(.dark, .dark *),
+  .dark\:border-\[\#40516A\]:where(.dark, .dark *),
+  .dark\:border-\[\#2F4156\]:where(.dark, .dark *),
+  .dark\:border-\[\#263547\]:where(.dark, .dark *),
+  .dark\:border-\[\#3B4D66\]:where(.dark, .dark *),
+  .dark\:border-\[\#2B3B52\]:where(.dark, .dark *),
+  .dark\:border-\[\#34465F\]:where(.dark, .dark *),
+  .dark\:border-\[\#344B64\]:where(.dark, .dark *),
+  .dark\:border-\[\#365681\]:where(.dark, .dark *) {
+    border-color: #242424 !important;
+  }
+
+  .dark\:divide-\[\#2D3B4D\]:where(.dark, .dark *) > :not([hidden]) ~ :not([hidden]),
+  .dark\:divide-\[\#40516A\]:where(.dark, .dark *) > :not([hidden]) ~ :not([hidden]) {
+    border-color: #242424 !important;
+  }
+
+  /* Primary Text in Dark Mode: #FFFFFF */
+  .dark\:text-\[\#E2E8F0\]:where(.dark, .dark *),
+  .dark\:text-\[\#F8FAFC\]:where(.dark, .dark *),
+  .dark\:text-\[\#F1F5FC\]:where(.dark, .dark *),
+  .dark\:text-\[\#F1F5F9\]:where(.dark, .dark *),
+  .dark\:text-\[\#F0F5FF\]:where(.dark, .dark *) {
+    color: #FFFFFF !important;
+  }
+
+  /* Secondary Text in Dark Mode: #A3A3A3 */
+  .dark\:text-\[\#CBD5E1\]:where(.dark, .dark *),
+  .dark\:text-\[\#A8B5C7\]:where(.dark, .dark *),
+  .dark\:text-\[\#94A6BC\]:where(.dark, .dark *),
+  .dark\:text-\[\#9FB0C4\]:where(.dark, .dark *),
+  .dark\:text-\[\#C4D0DF\]:where(.dark, .dark *),
+  .dark\:text-\[\#8493A8\]:where(.dark, .dark *),
+  .dark\:text-\[\#94A3B8\]:where(.dark, .dark *) {
+    color: #A3A3A3 !important;
+  }
+
+  /* Hover States on Dark Elements */
+  .dark\:hover\:bg-\[\#202E40\]:where(.dark, .dark *):hover,
+  .dark\:hover\:bg-\[\#223144\]:where(.dark, .dark *):hover,
+  .dark\:hover\:bg-\[\#2B3B52\]:where(.dark, .dark *):hover,
+  .dark\:hover\:bg-\[\#293B56\]:where(.dark, .dark *):hover,
+  .dark\:hover\:bg-\[\#1C2939\]:where(.dark, .dark *):hover,
+  .dark\:hover\:bg-\[\#26364B\]:where(.dark, .dark *):hover {
+    background-color: #151515 !important;
+  }
+}
+

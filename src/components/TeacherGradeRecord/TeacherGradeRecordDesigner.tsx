@@ -10,6 +10,8 @@ import {
   StudentCardGradientStop,
   StudentCardZone,
   TeacherGradeRecordColumnConfig,
+  TeacherGradeRecordColumnKey,
+  TeacherGradeRecordRowConfig,
   TeacherGradeRecordTableConfig,
   TeacherGradeRecordTemplateConfig,
 } from '../../types';
@@ -31,6 +33,7 @@ import {
   normalizeTeacherGradeRecordDesignMargins,
   normalizeTeacherGradeRecordTemplate,
   paginateTeacherGradeRecordRows,
+  resolveTeacherGradeRecordEffectiveRows,
   resolveTeacherGradeRecordTableMetrics,
   resolveTeacherGradeRecordZoneHeights,
   setTeacherGradeRecordColumnVisibility,
@@ -100,6 +103,7 @@ import { MotionButton, MotionDropdown, MotionModal } from '../../motion/primitiv
 interface TeacherGradeRecordDesignerProps {
   initialConfig: TeacherGradeRecordTemplateConfig;
   rows: TeacherGradeRecordRowData[];
+  rowsScopeKey?: string;
   academicYearName?: string;
   className?: string;
   sectionName?: string;
@@ -330,6 +334,7 @@ interface PendingImportSummary {
 export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProps> = ({
   initialConfig,
   rows,
+  rowsScopeKey,
   academicYearName,
   className,
   sectionName,
@@ -396,6 +401,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
   const [zonesPanelOpen, setZonesPanelOpen] = useState(false);
   const [tablePanelOpen, setTablePanelOpen] = useState(true);
   const [tableColsSectionOpen, setTableColsSectionOpen] = useState(true);
+  const [tableManageRowsSectionOpen, setTableManageRowsSectionOpen] = useState(false);
   const [tableHeaderSectionOpen, setTableHeaderSectionOpen] = useState(false);
   const [tableRowsSectionOpen, setTableRowsSectionOpen] = useState(false);
   const [tableAdvancedRowsOpen, setTableAdvancedRowsOpen] = useState(false);
@@ -440,13 +446,23 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
     onLiveConfigChange?.(config);
   }, [config, onLiveConfigChange]);
 
+  const effectiveDesignerRows = useMemo(
+    () => resolveTeacherGradeRecordEffectiveRows(rows, config, rowsScopeKey),
+    [rows, config, rowsScopeKey]
+  );
+
   useEffect(() => {
-    if (rows.length > 0 && !rows.some((r) => r.student.id === selectedCustomRowStudentId)) {
-      setSelectedCustomRowStudentId(rows[0].student.id);
-    } else if (rows.length === 0 && selectedCustomRowStudentId !== '') {
+    if (
+      effectiveDesignerRows.length > 0 &&
+      !effectiveDesignerRows.some((r) => (r._rowId || r.student.id) === selectedCustomRowStudentId)
+    ) {
+      setSelectedCustomRowStudentId(
+        effectiveDesignerRows[0]._rowId || effectiveDesignerRows[0].student.id
+      );
+    } else if (effectiveDesignerRows.length === 0 && selectedCustomRowStudentId !== '') {
       setSelectedCustomRowStudentId('');
     }
-  }, [rows, selectedCustomRowStudentId]);
+  }, [effectiveDesignerRows, selectedCustomRowStudentId]);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -1282,8 +1298,8 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
     [config, paperSize, orientation]
   );
   const pages = useMemo(
-    () => paginateTeacherGradeRecordRows(rows, config, tableMetrics),
-    [rows, config, tableMetrics]
+    () => paginateTeacherGradeRecordRows(effectiveDesignerRows, config, tableMetrics),
+    [effectiveDesignerRows, config, tableMetrics]
   );
   const safePageIdx = Math.max(0, Math.min(pages.length - 1, activeDesignerPageIdx));
   const activePageSlice = pages[safePageIdx] || pages[0];
@@ -1328,28 +1344,28 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
       />
 
       {/* Top Designer Action Header */}
-      <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[14px] p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-[14px] p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           {onExitEditor && (
             <button
               type="button"
               onClick={onExitEditor}
-              className="px-3 py-2 rounded-[10px] bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] border border-[#DCE3ED] dark:border-[#2D3B4D] text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-2 rounded-[10px] bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#080808] dark:hover:bg-[#151515] text-[#1E293B] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] text-xs font-bold flex items-center gap-1.5 cursor-pointer"
             >
               <ArrowRight className="w-4 h-4" />
               <span>رجوع لمعاينة السجل</span>
             </button>
           )}
           <div>
-            <h2 className="text-base font-black text-[#1E293B] dark:text-[#E2E8F0] flex items-center gap-2">
+            <h2 className="text-base font-black text-[#1E293B] dark:text-[#FFFFFF] flex items-center gap-2">
               <span>محرر وتخصيص سجل درجات المدرسين</span>
               {hasUnsavedChanges && (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#D69B42]/15 text-[#B45309] dark:text-[#FBBF24] border border-[#D69B42]/30">
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#D69B42]/15 text-[#B45309] dark:text-[#D69B42] border border-[#D69B42]/30">
                   تعديلات غير محفوظة
                 </span>
               )}
             </h2>
-            <p className="text-[11px] text-[#64748B] dark:text-[#A8B5C7] mt-0.5">
+            <p className="text-[11px] text-[#64748B] dark:text-[#A3A3A3] mt-0.5">
               تخصيص الترويسة والتذييل والجدول وأعمدة الدرجات (المقاس الحقيقي: {dims.widthMm} ×{' '}
               {dims.heightMm} مم — {orientation === 'landscape' ? 'أفقي' : 'عمودي'})
             </p>
@@ -1360,18 +1376,18 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
           <button
             type="button"
             onClick={handleExportTemplate}
-            className="px-3 py-2 rounded-[10px] bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] border border-[#DCE3ED] dark:border-[#2D3B4D] text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-2 rounded-[10px] bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#080808] dark:hover:bg-[#151515] text-[#1E293B] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] text-xs font-bold flex items-center gap-1.5 cursor-pointer"
           >
-            <Download className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#60A5FA]" />
+            <Download className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#00D878]" />
             <span>تصدير القالب</span>
           </button>
 
           <button
             type="button"
             onClick={() => importFileInputRef.current?.click()}
-            className="px-3 py-2 rounded-[10px] bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] border border-[#DCE3ED] dark:border-[#2D3B4D] text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-2 rounded-[10px] bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#080808] dark:hover:bg-[#151515] text-[#1E293B] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] text-xs font-bold flex items-center gap-1.5 cursor-pointer"
           >
-            <Upload className="w-3.5 h-3.5 text-[#10B981]" />
+            <Upload className="w-3.5 h-3.5 text-[#10B981] dark:text-[#00D878]" />
             <span>استيراد قالب</span>
           </button>
 
@@ -1379,7 +1395,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
             type="button"
             disabled={undoStack.length === 0}
             onClick={handleUndo}
-            className="p-2 rounded-[10px] bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] disabled:opacity-40 text-[#1E293B] dark:text-[#E2E8F0] border border-[#DCE3ED] dark:border-[#2D3B4D] cursor-pointer"
+            className="p-2 rounded-[10px] bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#080808] dark:hover:bg-[#151515] disabled:opacity-40 text-[#1E293B] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] cursor-pointer"
             title="تراجع (Ctrl+Z)"
           >
             <Undo2 className="w-4 h-4" />
@@ -1388,7 +1404,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
             type="button"
             disabled={redoStack.length === 0}
             onClick={handleRedo}
-            className="p-2 rounded-[10px] bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] disabled:opacity-40 text-[#1E293B] dark:text-[#E2E8F0] border border-[#DCE3ED] dark:border-[#2D3B4D] cursor-pointer"
+            className="p-2 rounded-[10px] bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#080808] dark:hover:bg-[#151515] disabled:opacity-40 text-[#1E293B] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] cursor-pointer"
             title="إعادة (Ctrl+Y)"
           >
             <Redo2 className="w-4 h-4" />
@@ -1399,8 +1415,8 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
             onClick={() => setShowMiddleGuide((v) => !v)}
             className={`px-3 py-2 rounded-[10px] text-xs font-bold flex items-center gap-1.5 border cursor-pointer ${
               showMiddleGuide
-                ? 'bg-[#3156C9]/10 text-[#3156C9] dark:text-[#60A5FA] border-[#3156C9]/30'
-                : 'bg-[#EDF1F7] dark:bg-[#26364B] text-[#64748B] border-[#DCE3ED] dark:border-[#2D3B4D]'
+                ? 'bg-[#3156C9]/10 dark:bg-[#00D878]/15 text-[#3156C9] dark:text-[#00D878] border-[#3156C9]/30 dark:border-[#00D878]/40'
+                : 'bg-[#EDF1F7] dark:bg-[#080808] text-[#64748B] dark:text-[#A3A3A3] border-[#DCE3ED] dark:border-[#242424]'
             }`}
           >
             <Grid className="w-3.5 h-3.5" />
@@ -1410,7 +1426,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
           <button
             type="button"
             onClick={handleReset}
-            className="px-3 py-2 rounded-[10px] bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#475569] dark:text-[#A8B5C7] border border-[#DCE3ED] dark:border-[#2D3B4D] text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-2 rounded-[10px] bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#080808] dark:hover:bg-[#151515] text-[#475569] dark:text-[#A3A3A3] border border-[#DCE3ED] dark:border-[#242424] text-xs font-bold flex items-center gap-1.5 cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>إعادة ضبط</span>
@@ -1421,8 +1437,8 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
             onClick={() => onToggleGradesLoaded(!gradesLoaded)}
             className={`px-3 py-2 rounded-[10px] text-xs font-bold flex items-center gap-1.5 border cursor-pointer ${
               gradesLoaded
-                ? 'bg-[#0F766E]/10 border-[#0F766E]/35 text-[#0F766E] dark:text-[#34D399]'
-                : 'bg-[#EDF1F7] dark:bg-[#26364B] border-[#DCE3ED] dark:border-[#2D3B4D] text-[#475569] dark:text-[#A8B5C7]'
+                ? 'bg-[#0F766E]/10 dark:bg-[#00D878]/10 border-[#0F766E]/35 dark:border-[#00D878]/35 text-[#0F766E] dark:text-[#00D878]'
+                : 'bg-[#EDF1F7] dark:bg-[#080808] border-[#DCE3ED] dark:border-[#242424] text-[#475569] dark:text-[#A3A3A3]'
             }`}
             title="تبديل إظهار الدرجات أو طباعة جدول فارغ لتسجيل الدرجات يدوياً"
           >
@@ -1434,7 +1450,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
             <button
               type="button"
               onClick={onOpenBatchExport}
-              className="px-3.5 py-2 rounded-[10px] bg-[#0F766E] hover:bg-[#0D655E] text-white text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer"
+              className="px-3.5 py-2 rounded-[10px] bg-[#0F766E] hover:bg-[#0D655E] dark:bg-[#00D878]/15 dark:hover:bg-[#00D878]/25 text-white dark:text-[#00D878] dark:border dark:border-[#00D878]/35 text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer"
             >
               <Users className="w-3.5 h-3.5" />
               <span>تصدير شُعب ومواد متعددة</span>
@@ -1445,9 +1461,9 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
             <button
               type="button"
               onClick={onOpenPrintPreview}
-              className="px-3.5 py-2 rounded-[10px] bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] border border-[#DCE3ED] dark:border-[#2D3B4D] text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+              className="px-3.5 py-2 rounded-[10px] bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#080808] dark:hover:bg-[#151515] text-[#1E293B] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] text-xs font-bold flex items-center gap-1.5 cursor-pointer"
             >
-              <Printer className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#60A5FA]" />
+              <Printer className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#00D878]" />
               <span>معاينة للطباعة</span>
             </button>
           )}
@@ -1456,7 +1472,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
             type="button"
             disabled={isSaving}
             onClick={handleSave}
-            className="px-4 py-2 rounded-[10px] bg-[#3156C9] hover:bg-[#2749B0] disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer"
+            className="px-4 py-2 rounded-[10px] bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] disabled:opacity-50 text-white dark:text-black text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer"
           >
             <Save className="w-3.5 h-3.5" />
             <span>{isSaving ? 'جاري الحفظ...' : 'حفظ التصميم'}</span>
@@ -1468,7 +1484,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
         <div
           className={`px-4 py-2.5 rounded-xl border text-xs font-bold flex items-center gap-2 ${
             toast.type === 'success'
-              ? 'bg-[#10B981]/10 border-[#10B981]/30 text-[#059669] dark:text-[#10B981]'
+              ? 'bg-[#10B981]/10 dark:bg-[#00D878]/10 border-[#10B981]/30 dark:border-[#00D878]/30 text-[#059669] dark:text-[#00D878]'
               : 'bg-[#E35D6A]/10 border-[#E35D6A]/30 text-[#C83D4B] dark:text-[#E35D6A]'
           }`}
         >
@@ -1482,29 +1498,29 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
       )}
 
       {/* Element Insertion Toolbar */}
-      <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[14px] p-3 shadow-xs flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-[14px] p-3 shadow-xs flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-black text-[#1E293B] dark:text-[#E2E8F0] ml-1">
+          <span className="text-xs font-black text-[#1E293B] dark:text-[#FFFFFF] ml-1">
             إضافة عناصر إلى السجل:
           </span>
 
           <button
             type="button"
             onClick={handleAddTextElement}
-            className="px-3 py-1.5 rounded-lg bg-[#3156C9]/10 hover:bg-[#3156C9]/20 text-[#3156C9] dark:text-[#60A5FA] border border-[#3156C9]/25 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-1.5 rounded-lg bg-[#3156C9]/10 hover:bg-[#3156C9]/20 dark:bg-[#00D878]/10 dark:hover:bg-[#00D878]/20 text-[#3156C9] dark:text-[#00D878] border border-[#3156C9]/25 dark:border-[#00D878]/30 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
           >
             <Type className="w-3.5 h-3.5" />
             <span>إضافة نص</span>
           </button>
 
-          <div className="flex items-center gap-1 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg p-1">
+          <div className="flex items-center gap-1 bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-lg p-1">
             <select
               value={selectedDynamicField}
               onChange={(e) => setSelectedDynamicField(e.target.value as StudentCardDynamicField)}
-              className="h-7 px-2 text-xs bg-transparent text-[#1E293B] dark:text-[#E2E8F0] font-bold outline-none cursor-pointer"
+              className="h-7 px-2 text-xs bg-transparent text-[#1E293B] dark:text-[#FFFFFF] font-bold outline-none cursor-pointer"
             >
               {TEACHER_RECORD_DYNAMIC_FIELD_METADATA.map((item) => (
-                <option key={item.field} value={item.field} className="bg-white dark:bg-[#1C2939]">
+                <option key={item.field} value={item.field} className="bg-white dark:bg-[#0D0D0D] dark:text-[#FFFFFF]">
                   {item.label}
                 </option>
               ))}
@@ -1512,7 +1528,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
             <button
               type="button"
               onClick={() => handleAddDynamicElement(selectedDynamicField)}
-              className="px-2.5 py-1 rounded-md bg-[#3156C9] hover:bg-[#2749B0] text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
+              className="px-2.5 py-1 rounded-md bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] text-white dark:text-black text-xs font-bold flex items-center gap-1 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>إدراج حقل</span>
@@ -1522,7 +1538,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
           <button
             type="button"
             onClick={handleAddLogoElement}
-            className="px-3 py-1.5 rounded-lg bg-[#10B981]/10 hover:bg-[#10B981]/20 text-[#059669] dark:text-[#10B981] border border-[#10B981]/25 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-1.5 rounded-lg bg-[#10B981]/10 hover:bg-[#10B981]/20 dark:bg-[#00D878]/10 dark:hover:bg-[#00D878]/20 text-[#059669] dark:text-[#00D878] border border-[#10B981]/25 dark:border-[#00D878]/30 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
           >
             <ImageIcon className="w-3.5 h-3.5" />
             <span>شعار المدرسة</span>
@@ -1531,7 +1547,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
           <button
             type="button"
             onClick={() => handleAddLineElement('horizontal')}
-            className="px-3 py-1.5 rounded-lg bg-[#D69B42]/12 hover:bg-[#D69B42]/20 text-[#926114] dark:text-[#FBBF24] border border-[#D69B42]/30 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-1.5 rounded-lg bg-[#D69B42]/12 hover:bg-[#D69B42]/20 text-[#926114] dark:text-[#D69B42] border border-[#D69B42]/30 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
           >
             <Minus className="w-3.5 h-3.5" />
             <span>خط أفقي</span>
@@ -1540,7 +1556,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
           <button
             type="button"
             onClick={() => handleAddLineElement('vertical')}
-            className="px-3 py-1.5 rounded-lg bg-[#D69B42]/12 hover:bg-[#D69B42]/20 text-[#926114] dark:text-[#FBBF24] border border-[#D69B42]/30 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-1.5 rounded-lg bg-[#D69B42]/12 hover:bg-[#D69B42]/20 text-[#926114] dark:text-[#D69B42] border border-[#D69B42]/30 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
           >
             <Minus className="w-3.5 h-3.5 rotate-90" />
             <span>خط عمودي</span>
@@ -1558,7 +1574,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
           <button
             type="button"
             onClick={handleAddFrameElement}
-            className="px-3 py-1.5 rounded-lg bg-[#0F766E]/12 hover:bg-[#0F766E]/20 text-[#0F766E] dark:text-[#34D399] border border-[#0F766E]/30 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-1.5 rounded-lg bg-[#0F766E]/12 hover:bg-[#0F766E]/20 dark:bg-[#00D878]/12 dark:hover:bg-[#00D878]/20 text-[#0F766E] dark:text-[#00D878] border border-[#0F766E]/30 dark:border-[#00D878]/35 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
           >
             <Frame className="w-3.5 h-3.5" />
             <span>إطار حر</span>
@@ -1568,7 +1584,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
         {/* Paper Size, Orientation & Zoom */}
         <div className="flex flex-wrap items-center gap-2">
           {onPaperSizeChange && (
-            <div className="flex items-center gap-1 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg p-1 text-xs font-bold">
+            <div className="flex items-center gap-1 bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-lg p-1 text-xs font-bold">
               {(['A5', 'A4'] as PaperSize[]).map((sz) => (
                 <button
                   key={sz}
@@ -1576,8 +1592,8 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                   onClick={() => onPaperSizeChange(sz)}
                   className={`px-2 py-1 rounded-md cursor-pointer ${
                     paperSize === sz
-                      ? 'bg-[#3156C9] text-white'
-                      : 'text-[#64748B] dark:text-[#A8B5C7]'
+                      ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black'
+                      : 'text-[#64748B] dark:text-[#A3A3A3]'
                   }`}
                 >
                   {sz}
@@ -1587,14 +1603,14 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
           )}
 
           {onOrientationChange && (
-            <div className="flex items-center gap-1 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg p-1 text-xs font-bold">
+            <div className="flex items-center gap-1 bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-lg p-1 text-xs font-bold">
               <button
                 type="button"
                 onClick={() => onOrientationChange('landscape')}
                 className={`px-2 py-1 rounded-md cursor-pointer ${
                   orientation === 'landscape'
-                    ? 'bg-[#3156C9] text-white'
-                    : 'text-[#64748B] dark:text-[#A8B5C7]'
+                    ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black'
+                    : 'text-[#64748B] dark:text-[#A3A3A3]'
                 }`}
               >
                 أفقي
@@ -1604,8 +1620,8 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                 onClick={() => onOrientationChange('portrait')}
                 className={`px-2 py-1 rounded-md cursor-pointer ${
                   orientation === 'portrait'
-                    ? 'bg-[#3156C9] text-white'
-                    : 'text-[#64748B] dark:text-[#A8B5C7]'
+                    ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black'
+                    : 'text-[#64748B] dark:text-[#A3A3A3]'
                 }`}
               >
                 عمودي
@@ -1613,24 +1629,24 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
             </div>
           )}
 
-          <div className="flex items-center gap-1 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg p-1">
+          <div className="flex items-center gap-1 bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-lg p-1">
             <button
               type="button"
               onClick={zoomOut}
               disabled={zoom <= 0.25}
-              className="p-1.5 rounded-md hover:bg-[#EDF1F7] dark:hover:bg-[#26364B] text-[#475569] dark:text-[#A8B5C7] disabled:opacity-40 cursor-pointer"
+              className="p-1.5 rounded-md hover:bg-[#EDF1F7] dark:hover:bg-[#151515] text-[#475569] dark:text-[#A3A3A3] disabled:opacity-40 cursor-pointer"
               title="تصغير الورقة"
             >
               <ZoomOut className="w-3.5 h-3.5" />
             </button>
-            <span className="px-2 text-xs font-mono font-bold text-[#1E293B] dark:text-[#E2E8F0] min-w-[44px] text-center">
+            <span className="px-2 text-xs font-mono font-bold text-[#1E293B] dark:text-[#FFFFFF] min-w-[44px] text-center">
               {zoomPercent}%
             </span>
             <button
               type="button"
               onClick={zoomIn}
               disabled={zoom >= 2}
-              className="p-1.5 rounded-md hover:bg-[#EDF1F7] dark:hover:bg-[#26364B] text-[#475569] dark:text-[#A8B5C7] disabled:opacity-40 cursor-pointer"
+              className="p-1.5 rounded-md hover:bg-[#EDF1F7] dark:hover:bg-[#151515] text-[#475569] dark:text-[#A3A3A3] disabled:opacity-40 cursor-pointer"
               title="تكبير الورقة"
             >
               <ZoomIn className="w-3.5 h-3.5" />
@@ -1640,8 +1656,8 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
               onClick={fitToScreen}
               className={`px-2 py-1 rounded-md text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors ${
                 fitMode === 'auto'
-                  ? 'bg-[#3156C9] text-white shadow-xs'
-                  : 'bg-white dark:bg-[#1C2939] text-[#3156C9] dark:text-[#60A5FA] border border-[#3156C9]/30'
+                  ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black shadow-xs'
+                  : 'bg-white dark:bg-[#0D0D0D] text-[#3156C9] dark:text-[#00D878] border border-[#3156C9]/30 dark:border-[#00D878]/35'
               }`}
               title="ملاءمة الورقة مع مساحة العرض"
             >
@@ -1657,31 +1673,31 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
         {/* Right Control & Property Inspector Column */}
         <div className="xl:col-span-4 flex flex-col gap-4 max-h-[82dvh] overflow-y-auto pl-1">
           {/* Card 1: Table, Columns Visibility, Zones & Margins Settings */}
-          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[14px] p-4 shadow-xs flex flex-col gap-3">
+          <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-[14px] p-4 shadow-xs flex flex-col gap-3">
             {/* Design Margins (Collapsible) */}
-            <div className="rounded-xl bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] overflow-hidden">
+            <div className="rounded-xl bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] overflow-hidden">
               <button
                 type="button"
                 onClick={() => setMarginsPanelOpen((v) => !v)}
-                className="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-right hover:bg-[#EDF1F7]/70 dark:hover:bg-[#26364B]/70 transition cursor-pointer"
+                className="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-right hover:bg-[#EDF1F7]/70 dark:hover:bg-[#151515] transition cursor-pointer"
               >
                 <div>
-                  <span className="text-xs font-black text-[#1E293B] dark:text-[#E2E8F0] block">
+                  <span className="text-xs font-black text-[#1E293B] dark:text-[#FFFFFF] block">
                     هوامش الورقة الخارجية (مم)
                   </span>
-                  <span className="text-[10px] text-[#64748B] dark:text-[#A8B5C7] font-mono">
+                  <span className="text-[10px] text-[#64748B] dark:text-[#A3A3A3] font-mono">
                     أعلى {designMargins.top} • يمين {designMargins.right} • أسفل {designMargins.bottom} • يسار {designMargins.left} مم
                   </span>
                 </div>
                 {marginsPanelOpen ? (
-                  <ChevronUp className="w-4 h-4 text-[#64748B]" />
+                  <ChevronUp className="w-4 h-4 text-[#64748B] dark:text-[#A3A3A3]" />
                 ) : (
-                  <ChevronDown className="w-4 h-4 text-[#64748B]" />
+                  <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#A3A3A3]" />
                 )}
               </button>
 
               {marginsPanelOpen && (
-                <div className="p-3 border-t border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] flex flex-col gap-2.5">
+                <div className="p-3 border-t border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] flex flex-col gap-2.5">
                   <div className="flex flex-wrap items-center gap-1.5">
                     {[
                       { label: 'صفرية (0 مم)', val: 0 },
@@ -1703,7 +1719,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                             },
                           }))
                         }
-                        className="px-2 py-1 rounded-md text-[10px] font-bold bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#26364B] text-[#1E293B] dark:text-[#E2E8F0] cursor-pointer"
+                        className="px-2 py-1 rounded-md text-[10px] font-bold bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#151515] dark:hover:bg-[#242424] text-[#1E293B] dark:text-[#FFFFFF] cursor-pointer"
                       >
                         {preset.label}
                       </button>
@@ -1719,7 +1735,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                       ] as const
                     ).map((m) => (
                       <div key={m.side}>
-                        <label className="block text-[10px] font-bold text-[#64748B] dark:text-[#A8B5C7] mb-1">
+                        <label className="block text-[10px] font-bold text-[#64748B] dark:text-[#A3A3A3] mb-1">
                           {m.label}
                         </label>
                         <input
@@ -1741,7 +1757,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                               },
                             }));
                           }}
-                          className="w-full h-8 px-2 text-xs font-mono font-bold bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg"
+                          className="w-full h-8 px-2 text-xs font-mono font-bold bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] dark:text-[#FFFFFF] rounded-lg"
                         />
                       </div>
                     ))}
@@ -1751,33 +1767,33 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
             </div>
 
             {/* Zone Heights (Collapsible) */}
-            <div className="rounded-xl bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] overflow-hidden">
+            <div className="rounded-xl bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] overflow-hidden">
               <button
                 type="button"
                 onClick={() => setZonesPanelOpen((v) => !v)}
-                className="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-right hover:bg-[#EDF1F7]/70 dark:hover:bg-[#26364B]/70 transition cursor-pointer"
+                className="w-full px-3 py-2.5 flex items-center justify-between gap-2 text-right hover:bg-[#EDF1F7]/70 dark:hover:bg-[#151515] transition cursor-pointer"
               >
                 <div>
-                  <span className="text-xs font-black text-[#1E293B] dark:text-[#E2E8F0] block">
+                  <span className="text-xs font-black text-[#1E293B] dark:text-[#FFFFFF] block">
                     ارتفاع المناطق (العلوي / الجدول / السفلي)
                   </span>
-                  <span className="text-[10px] text-[#64748B] dark:text-[#A8B5C7] font-mono">
+                  <span className="text-[10px] text-[#64748B] dark:text-[#A3A3A3] font-mono">
                     علوي {zoneHeights.headerHeightPercent}% • وسط {zoneHeights.middleHeightPercent}% • سفلي {zoneHeights.footerHeightPercent}%
                   </span>
                 </div>
                 {zonesPanelOpen ? (
-                  <ChevronUp className="w-4 h-4 text-[#64748B]" />
+                  <ChevronUp className="w-4 h-4 text-[#64748B] dark:text-[#A3A3A3]" />
                 ) : (
-                  <ChevronDown className="w-4 h-4 text-[#64748B]" />
+                  <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#A3A3A3]" />
                 )}
               </button>
 
               {zonesPanelOpen && (
-                <div className="p-3 border-t border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] flex flex-col gap-3">
+                <div className="p-3 border-t border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] flex flex-col gap-3">
                   <div className="flex flex-col gap-1.5">
                     <div className="flex items-center justify-between text-[11px] font-bold">
-                      <span>ارتفاع الترويسة العلوية</span>
-                      <span className="font-mono text-[#3156C9]">{zoneHeights.headerHeightPercent}%</span>
+                      <span className="dark:text-[#FFFFFF]">ارتفاع الترويسة العلوية</span>
+                      <span className="font-mono text-[#3156C9] dark:text-[#00D878]">{zoneHeights.headerHeightPercent}%</span>
                     </div>
                     <input
                       type="range"
@@ -1786,7 +1802,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                       step={0.5}
                       value={zoneHeights.headerHeightPercent}
                       onChange={(e) => handleUpdateZoneHeights(parseFloat(e.target.value), undefined)}
-                      className="w-full accent-[#3156C9] cursor-pointer"
+                      className="w-full accent-[#3156C9] dark:accent-[#00D878] cursor-pointer"
                     />
                     <div className="flex items-center gap-1">
                       {[15, 20, 22, 25, 30].map((pct) => (
@@ -1796,8 +1812,8 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                           onClick={() => handleUpdateZoneHeights(pct, undefined)}
                           className={`flex-1 py-1 rounded text-[10px] font-bold border cursor-pointer ${
                             zoneHeights.headerHeightPercent === pct
-                              ? 'bg-[#3156C9] text-white border-[#3156C9]'
-                              : 'bg-[#F8FAFC] dark:bg-[#202E40] text-[#475569] dark:text-[#A8B5C7] border-[#DCE3ED] dark:border-[#2D3B4D]'
+                              ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black border-[#3156C9] dark:border-[#00D878]'
+                              : 'bg-[#F8FAFC] dark:bg-[#080808] text-[#475569] dark:text-[#A3A3A3] border-[#DCE3ED] dark:border-[#242424]'
                           }`}
                         >
                           {pct}%
@@ -1808,8 +1824,8 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
 
                   <div className="flex flex-col gap-1.5">
                     <div className="flex items-center justify-between text-[11px] font-bold">
-                      <span>ارتفاع التذييل والتواقيع السفلية</span>
-                      <span className="font-mono text-[#059669]">{zoneHeights.footerHeightPercent}%</span>
+                      <span className="dark:text-[#FFFFFF]">ارتفاع التذييل والتواقيع السفلية</span>
+                      <span className="font-mono text-[#059669] dark:text-[#00D878]">{zoneHeights.footerHeightPercent}%</span>
                     </div>
                     <input
                       type="range"
@@ -1818,7 +1834,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                       step={0.5}
                       value={zoneHeights.footerHeightPercent}
                       onChange={(e) => handleUpdateZoneHeights(undefined, parseFloat(e.target.value))}
-                      className="w-full accent-[#059669] cursor-pointer"
+                      className="w-full accent-[#059669] dark:accent-[#00D878] cursor-pointer"
                     />
                     <div className="flex items-center gap-1">
                       {[10, 14, 18, 22].map((pct) => (
@@ -1828,8 +1844,8 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                           onClick={() => handleUpdateZoneHeights(undefined, pct)}
                           className={`flex-1 py-1 rounded text-[10px] font-bold border cursor-pointer ${
                             zoneHeights.footerHeightPercent === pct
-                              ? 'bg-[#059669] text-white border-[#059669]'
-                              : 'bg-[#F8FAFC] dark:bg-[#202E40] text-[#475569] dark:text-[#A8B5C7] border-[#DCE3ED] dark:border-[#2D3B4D]'
+                              ? 'bg-[#059669] dark:bg-[#00D878] text-white dark:text-black border-[#059669] dark:border-[#00D878]'
+                              : 'bg-[#F8FAFC] dark:bg-[#080808] text-[#475569] dark:text-[#A3A3A3] border-[#DCE3ED] dark:border-[#242424]'
                           }`}
                         >
                           {pct}%
@@ -1842,9 +1858,9 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
             </div>
 
             {/* Table Header Colors & Status Shading */}
-            <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] flex flex-col gap-2.5">
+            <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] flex flex-col gap-2.5">
               <div className="flex flex-col gap-1.5">
-                <label className="text-[11px] font-bold text-[#1E293B] dark:text-[#E2E8F0]">
+                <label className="text-[11px] font-bold text-[#1E293B] dark:text-[#FFFFFF]">
                   لون خلفية صف عناوين الجدول
                 </label>
                 <div className="flex items-center gap-2">
@@ -1858,7 +1874,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                       setConfig((prev) => ({ ...prev, tableHeaderBgColor: val }));
                       setHasUnsavedChanges(true);
                     }}
-                    className="w-9 h-8 rounded border border-slate-300 dark:border-slate-600 cursor-pointer p-0 bg-transparent"
+                    className="w-9 h-8 rounded border border-slate-300 dark:border-[#242424] cursor-pointer p-0 bg-transparent"
                   />
                   <input
                     type="text"
@@ -1866,7 +1882,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                     onChange={(e) =>
                       commitConfigChange((prev) => ({ ...prev, tableHeaderBgColor: e.target.value }))
                     }
-                    className="flex-1 h-8 px-2 text-xs font-mono bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-md"
+                    className="flex-1 h-8 px-2 text-xs font-mono bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] dark:text-[#FFFFFF] rounded-md"
                   />
                   <button
                     type="button"
@@ -1876,15 +1892,15 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                         tableHeaderBgColor: DEFAULT_TEACHER_RECORD_HEADER_BG_COLOR,
                       }))
                     }
-                    className="px-2 py-1 rounded text-[10px] font-bold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
+                    className="px-2 py-1 rounded text-[10px] font-bold bg-slate-200 dark:bg-[#151515] dark:hover:bg-[#242424] text-slate-700 dark:text-[#FFFFFF] cursor-pointer"
                   >
                     افتراضي
                   </button>
                 </div>
               </div>
 
-              <div className="flex flex-col gap-1.5 pt-2 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
-                <label className="text-[11px] font-bold text-[#475569] dark:text-[#A8B5C7]">
+              <div className="flex flex-col gap-1.5 pt-2 border-t border-[#DCE3ED] dark:border-[#242424]">
+                <label className="text-[11px] font-bold text-[#475569] dark:text-[#A3A3A3]">
                   لون نص العناوين
                 </label>
                 <div className="flex items-center gap-2">
@@ -1898,7 +1914,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                       setConfig((prev) => ({ ...prev, tableHeaderTextColor: val }));
                       setHasUnsavedChanges(true);
                     }}
-                    className="w-9 h-7 rounded border border-slate-300 dark:border-slate-600 cursor-pointer p-0 bg-transparent"
+                    className="w-9 h-7 rounded border border-slate-300 dark:border-[#242424] cursor-pointer p-0 bg-transparent"
                   />
                   <input
                     type="text"
@@ -1909,7 +1925,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                         tableHeaderTextColor: e.target.value,
                       }))
                     }
-                    className="flex-1 h-7 px-2 text-xs font-mono bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-md"
+                    className="flex-1 h-7 px-2 text-xs font-mono bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] dark:text-[#FFFFFF] rounded-md"
                   />
                   <button
                     type="button"
@@ -1919,15 +1935,15 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                         tableHeaderTextColor: DEFAULT_TEACHER_RECORD_HEADER_TEXT_COLOR,
                       }))
                     }
-                    className="px-2 py-1 rounded text-[10px] font-bold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
+                    className="px-2 py-1 rounded text-[10px] font-bold bg-slate-200 dark:bg-[#151515] dark:hover:bg-[#242424] text-slate-700 dark:text-[#FFFFFF] cursor-pointer"
                   >
                     افتراضي
                   </button>
                 </div>
               </div>
 
-              <label className="flex items-center justify-between gap-2 pt-2 border-t border-[#DCE3ED] dark:border-[#2D3B4D] cursor-pointer select-none">
-                <span className="text-[11px] font-bold text-[#334155] dark:text-[#CBD5E1]">
+              <label className="flex items-center justify-between gap-2 pt-2 border-t border-[#DCE3ED] dark:border-[#242424] cursor-pointer select-none">
+                <span className="text-[11px] font-bold text-[#334155] dark:text-[#FFFFFF]">
                   تظليل خلايا الرسوب والإعفاء بالألوان في الطباعة
                 </span>
                 <input
@@ -1939,48 +1955,48 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                       showStatusTones: e.target.checked,
                     }))
                   }
-                  className="w-4 h-4 accent-[#3156C9] rounded cursor-pointer"
+                  className="w-4 h-4 accent-[#3156C9] dark:accent-[#00D878] rounded cursor-pointer"
                 />
               </label>
             </div>
 
             {/* Full Collapsible Table Customization & Column Visibility Panel */}
-            <div className="rounded-xl bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] overflow-visible">
+            <div className="rounded-xl bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] overflow-visible">
               <button
                 type="button"
                 onClick={() => setTablePanelOpen((v) => !v)}
-                className={`w-full px-3 py-2.5 flex items-center justify-between gap-2 text-right hover:bg-[#EDF1F7]/70 dark:hover:bg-[#26364B]/70 transition cursor-pointer ${
+                className={`w-full px-3 py-2.5 flex items-center justify-between gap-2 text-right hover:bg-[#EDF1F7]/70 dark:hover:bg-[#151515] transition cursor-pointer ${
                   tablePanelOpen ? 'rounded-t-xl' : 'rounded-xl'
                 }`}
               >
                 <div className="flex items-center gap-2">
-                  <SlidersHorizontal className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#60A5FA] shrink-0" />
+                  <SlidersHorizontal className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#00D878] shrink-0" />
                   <div>
-                    <span className="text-xs font-black text-[#1E293B] dark:text-[#E2E8F0] block">
+                    <span className="text-xs font-black text-[#1E293B] dark:text-[#FFFFFF] block">
                       تخصيص جدول الدرجات والأعمدة
                     </span>
-                    <span className="text-[10px] text-[#64748B] dark:text-[#A8B5C7] block">
+                    <span className="text-[10px] text-[#64748B] dark:text-[#A3A3A3] block">
                       إظهار/إخفاء الأعمدة ({visibleGradeCount}/6)، العرض، الصفوف، والخطوط
                     </span>
                   </div>
                 </div>
                 {tablePanelOpen ? (
-                  <ChevronUp className="w-4 h-4 text-[#64748B]" />
+                  <ChevronUp className="w-4 h-4 text-[#64748B] dark:text-[#A3A3A3]" />
                 ) : (
-                  <ChevronDown className="w-4 h-4 text-[#64748B]" />
+                  <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#A3A3A3]" />
                 )}
               </button>
 
               {tablePanelOpen && (
-                <div className="p-3 border-t border-[#DCE3ED] dark:border-[#2D3B4D] flex flex-col gap-3 bg-white dark:bg-[#1C2939] rounded-b-xl">
+                <div className="p-3 border-t border-[#DCE3ED] dark:border-[#242424] flex flex-col gap-3 bg-white dark:bg-[#0D0D0D] rounded-b-xl">
                   {/* Section 0: Table Width % & Horizontal Align */}
-                  <div className="rounded-lg border border-[#DCE3ED] dark:border-[#2D3B4D] p-2.5 bg-[#F8FAFC] dark:bg-[#202E40] flex flex-col gap-2.5">
+                  <div className="rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2.5 bg-[#F8FAFC] dark:bg-[#080808] flex flex-col gap-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <div>
-                        <span className="text-xs font-black text-[#1E293B] dark:text-[#E2E8F0] block">
+                        <span className="text-xs font-black text-[#1E293B] dark:text-[#FFFFFF] block">
                           عرض الجدول الكلي
                         </span>
-                        <span className="text-[10px] text-[#64748B] dark:text-[#A8B5C7] font-mono">
+                        <span className="text-[10px] text-[#64748B] dark:text-[#A3A3A3] font-mono">
                           {tableMetrics.effectiveTableWidthMm} / {tableMetrics.availableWidthMm} مم
                         </span>
                       </div>
@@ -1999,9 +2015,9 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                               tableWidthPercent: Math.max(40, Math.min(100, Math.round(parsed))),
                             }));
                           }}
-                          className="w-14 h-7 px-1 text-[11px] font-mono font-bold text-center bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded"
+                          className="w-14 h-7 px-1 text-[11px] font-mono font-bold text-center bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] dark:text-[#FFFFFF] rounded"
                         />
-                        <span className="text-[10px] font-bold text-[#64748B]">%</span>
+                        <span className="text-[10px] font-bold text-[#64748B] dark:text-[#A3A3A3]">%</span>
                         <button
                           type="button"
                           onClick={() =>
@@ -2011,7 +2027,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                               tableHorizontalAlign: 'center',
                             }))
                           }
-                          className="px-2 py-1 rounded text-[10px] font-bold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
+                          className="px-2 py-1 rounded text-[10px] font-bold bg-slate-200 dark:bg-[#151515] dark:hover:bg-[#242424] text-slate-700 dark:text-[#FFFFFF] cursor-pointer"
                         >
                           افتراضي
                         </button>
@@ -2034,10 +2050,10 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                           false
                         )
                       }
-                      className="w-full accent-[#3156C9] cursor-pointer h-1.5"
+                      className="w-full accent-[#3156C9] dark:accent-[#00D878] cursor-pointer h-1.5"
                     />
 
-                    <div className="grid grid-cols-3 gap-1 pt-1 border-t border-[#DCE3ED]/70 dark:border-[#2D3B4D]/70">
+                    <div className="grid grid-cols-3 gap-1 pt-1 border-t border-[#DCE3ED]/70 dark:border-[#242424]">
                       {[
                         { id: 'right' as const, label: 'محاذاة لليمين' },
                         { id: 'center' as const, label: 'توسيط الجدول' },
@@ -2054,8 +2070,8 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                           }
                           className={`py-1.5 px-1 rounded-md text-[10px] font-bold border cursor-pointer ${
                             tableMetrics.tableHorizontalAlign === opt.id
-                              ? 'bg-[#3156C9] text-white border-[#3156C9]'
-                              : 'bg-white dark:bg-[#1C2939] text-[#475569] dark:text-[#A8B5C7] border-[#DCE3ED] dark:border-[#2D3B4D]'
+                              ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black border-[#3156C9] dark:border-[#00D878]'
+                              : 'bg-white dark:bg-[#0D0D0D] text-[#475569] dark:text-[#A3A3A3] border-[#DCE3ED] dark:border-[#242424]'
                           }`}
                         >
                           {opt.label}
@@ -2065,25 +2081,25 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                   </div>
 
                   {/* Section 1: Columns Visibility + Widths + Titles + Vertical Header */}
-                  <div className="rounded-lg border border-[#DCE3ED] dark:border-[#2D3B4D] overflow-hidden">
+                  <div className="rounded-lg border border-[#DCE3ED] dark:border-[#242424] overflow-hidden">
                     <button
                       type="button"
                       onClick={() => setTableColsSectionOpen((v) => !v)}
-                      className="w-full px-2.5 py-2 bg-[#F8FAFC] dark:bg-[#202E40] flex items-center justify-between text-xs font-black text-[#1E293B] dark:text-[#E2E8F0] cursor-pointer"
+                      className="w-full px-2.5 py-2 bg-[#F8FAFC] dark:bg-[#080808] flex items-center justify-between text-xs font-black text-[#1E293B] dark:text-[#FFFFFF] cursor-pointer"
                     >
                       <span>
                         أعمدة الجدول وإظهار/إخفاء الدرجات ({tableMetrics.visibleColumns.length}/8)
                       </span>
                       {tableColsSectionOpen ? (
-                        <ChevronUp className="w-3.5 h-3.5 text-[#64748B]" />
+                        <ChevronUp className="w-3.5 h-3.5 text-[#64748B] dark:text-[#A3A3A3]" />
                       ) : (
-                        <ChevronDown className="w-3.5 h-3.5 text-[#64748B]" />
+                        <ChevronDown className="w-3.5 h-3.5 text-[#64748B] dark:text-[#A3A3A3]" />
                       )}
                     </button>
 
                     {tableColsSectionOpen && (
                       <div className="p-2.5 flex flex-col gap-2.5">
-                        <div className="p-2 rounded-md bg-[#3156C9]/6 border border-[#3156C9]/20 text-[10px] font-semibold text-[#1E293B] dark:text-[#CBD5E1] leading-relaxed">
+                        <div className="p-2 rounded-md bg-[#3156C9]/6 dark:bg-[#00D878]/10 border border-[#3156C9]/20 dark:border-[#00D878]/30 text-[10px] font-semibold text-[#1E293B] dark:text-[#FFFFFF] leading-relaxed">
                           عمودا <strong>«ت»</strong> و<strong>«اسم الطالب»</strong> أساسيان ولا يمكن إخفاؤهما. إخفاء أي عمود درجة يغيّر العرض والطباعة فقط مع إعادة توزيع العرض تلقائياً دون مساس بالدرجات المحفوظة.
                         </div>
 
@@ -2093,7 +2109,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                             onClick={() =>
                               commitConfigChange((prev) => showAllTeacherGradeRecordColumns(prev))
                             }
-                            className="px-2 py-1 rounded text-[10px] font-bold bg-[#10B981]/12 text-[#059669] dark:text-[#34D399] border border-[#10B981]/30 cursor-pointer"
+                            className="px-2 py-1 rounded text-[10px] font-bold bg-[#10B981]/12 dark:bg-[#00D878]/15 text-[#059669] dark:text-[#00D878] border border-[#10B981]/30 dark:border-[#00D878]/35 cursor-pointer"
                           >
                             إظهار جميع الأعمدة الستة
                           </button>
@@ -2107,7 +2123,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                                 ),
                               }))
                             }
-                            className="px-2 py-1 rounded text-[10px] font-bold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
+                            className="px-2 py-1 rounded text-[10px] font-bold bg-slate-200 dark:bg-[#151515] dark:hover:bg-[#242424] text-slate-700 dark:text-[#FFFFFF] cursor-pointer"
                           >
                             استعادة أبعاد الأعمدة الافتراضية
                           </button>
@@ -2125,15 +2141,15 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                                 key={col.key}
                                 className={`p-2 rounded-md border flex flex-col gap-2 transition-colors ${
                                   isVisible
-                                    ? 'border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#F8FAFC] dark:bg-[#202E40]'
-                                    : 'border-dashed border-[#CBD5E1] dark:border-[#334155] bg-[#F1F5F9]/60 dark:bg-[#16202C] opacity-75'
+                                    ? 'border-[#DCE3ED] dark:border-[#242424] bg-[#F8FAFC] dark:bg-[#080808]'
+                                    : 'border-dashed border-[#CBD5E1] dark:border-[#242424] bg-[#F1F5F9]/60 dark:bg-[#080808] opacity-75'
                                 }`}
                               >
                                 <div className="flex items-center justify-between gap-2">
                                   <div className="flex items-center gap-1.5 flex-1 min-w-0">
                                     {locked ? (
                                       <span
-                                        className="w-6 h-6 rounded flex items-center justify-center bg-[#3156C9]/12 text-[#3156C9] dark:text-[#60A5FA] shrink-0"
+                                        className="w-6 h-6 rounded flex items-center justify-center bg-[#3156C9]/12 dark:bg-[#00D878]/15 text-[#3156C9] dark:text-[#00D878] shrink-0"
                                         title="عمود أساسي مقفل (لا يمكن إخفاؤه)"
                                       >
                                         <Lock className="w-3.5 h-3.5" />
@@ -2152,7 +2168,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                                             )
                                           );
                                         }}
-                                        className="w-4 h-4 accent-[#3156C9] rounded cursor-pointer shrink-0"
+                                        className="w-4 h-4 accent-[#3156C9] dark:accent-[#00D878] rounded cursor-pointer shrink-0"
                                         title={isVisible ? 'إخفاء العمود' : 'إظهار العمود'}
                                       />
                                     )}
@@ -2170,18 +2186,18 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                                           columns: nextCols,
                                         }));
                                       }}
-                                      className="flex-1 h-7 px-2 text-xs font-bold bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded text-[#1E293B] dark:text-white min-w-0"
+                                      className="flex-1 h-7 px-2 text-xs font-bold bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded text-[#1E293B] dark:text-[#FFFFFF] min-w-0"
                                     />
                                   </div>
-                                  <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 shrink-0">
+                                  <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-200 dark:bg-[#151515] text-slate-700 dark:text-[#A3A3A3] shrink-0">
                                     {isVisible ? `${effectiveWidthMm} مم` : 'مخفي'}
                                   </span>
                                 </div>
 
                                 {isVisible && (
-                                  <div className="grid grid-cols-2 gap-2 pt-1 border-t border-[#DCE3ED]/60 dark:border-[#2D3B4D]/60 text-[11px]">
+                                  <div className="grid grid-cols-2 gap-2 pt-1 border-t border-[#DCE3ED]/60 dark:border-[#242424] text-[11px]">
                                     <div className="flex flex-col gap-1 col-span-2">
-                                      <div className="flex items-center justify-between text-[10px] text-[#64748B]">
+                                      <div className="flex items-center justify-between text-[10px] text-[#64748B] dark:text-[#A3A3A3]">
                                         <span>العرض النسبي (مم): {col.widthMm} مم</span>
                                         <span className="font-mono">
                                           {Math.round((tableMetrics.columnWidthsPercent[col.key] || 0) * 10) / 10}%
@@ -2206,7 +2222,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                                               false
                                             );
                                           }}
-                                          className="flex-1 accent-[#3156C9] cursor-pointer h-1.5"
+                                          className="flex-1 accent-[#3156C9] dark:accent-[#00D878] cursor-pointer h-1.5"
                                         />
                                         <input
                                           type="number"
@@ -2226,13 +2242,13 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                                               columns: nextCols,
                                             }));
                                           }}
-                                          className="w-12 h-6 px-1 text-[11px] font-mono font-bold text-center bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded"
+                                          className="w-12 h-6 px-1 text-[11px] font-mono font-bold text-center bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] dark:text-[#FFFFFF] rounded"
                                         />
                                       </div>
                                     </div>
 
-                                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#DCE3ED]/60 dark:border-[#2D3B4D]/60">
-                                      <label className="flex items-center gap-1.5 cursor-pointer text-[10px] text-[#475569] dark:text-[#CBD5E1]">
+                                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#DCE3ED]/60 dark:border-[#242424]">
+                                      <label className="flex items-center gap-1.5 cursor-pointer text-[10px] text-[#475569] dark:text-[#FFFFFF]">
                                         <input
                                           type="checkbox"
                                           checked={col.isVerticalHeader === true}
@@ -2254,13 +2270,13 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                                               columns: nextCols,
                                             }));
                                           }}
-                                          className="w-3.5 h-3.5 accent-[#3156C9]"
+                                          className="w-3.5 h-3.5 accent-[#3156C9] dark:accent-[#00D878]"
                                         />
                                         <span>عنوان عمودي (مائل)</span>
                                       </label>
 
                                       <div className="flex items-center justify-end gap-1">
-                                        <span className="text-[10px] text-[#64748B]">المحاذاة:</span>
+                                        <span className="text-[10px] text-[#64748B] dark:text-[#A3A3A3]">المحاذاة:</span>
                                         <select
                                           value={col.align || 'center'}
                                           onChange={(e) => {
@@ -2273,7 +2289,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                                               columns: nextCols,
                                             }));
                                           }}
-                                          className="h-6 px-1 text-[10px] font-bold bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded"
+                                          className="h-6 px-1 text-[10px] font-bold bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] dark:text-[#FFFFFF] rounded"
                                         >
                                           <option value="right">يمين</option>
                                           <option value="center">وسط</option>
@@ -2283,10 +2299,10 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                                     </div>
 
                                     {col.isVerticalHeader && (
-                                      <div className="flex items-center gap-2 p-1.5 bg-[#F1F5F9] dark:bg-[#16202C] rounded-lg border border-[#DCE3ED] dark:border-[#2D3B4D]">
-                                        <span className="text-[10px] font-bold text-[#64748B]">اتجاه الميل:</span>
+                                      <div className="flex items-center gap-2 p-1.5 bg-[#F1F5F9] dark:bg-[#0D0D0D] rounded-lg border border-[#DCE3ED] dark:border-[#242424]">
+                                        <span className="text-[10px] font-bold text-[#64748B] dark:text-[#A3A3A3]">اتجاه الميل:</span>
                                         <div className="flex items-center gap-3">
-                                          <label className="flex items-center gap-1 cursor-pointer text-[10px] font-bold text-[#334155] dark:text-[#CBD5E1]">
+                                          <label className="flex items-center gap-1 cursor-pointer text-[10px] font-bold text-[#334155] dark:text-[#FFFFFF]">
                                             <input
                                               type="radio"
                                               name={`tgr-col-dir-${col.key}`}
@@ -2300,11 +2316,11 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                                                   columns: nextCols,
                                                 }));
                                               }}
-                                              className="accent-[#3156C9]"
+                                              className="accent-[#3156C9] dark:accent-[#00D878]"
                                             />
                                             <span>الاتجاه الأول (افتراضي)</span>
                                           </label>
-                                          <label className="flex items-center gap-1 cursor-pointer text-[10px] font-bold text-[#334155] dark:text-[#CBD5E1]">
+                                          <label className="flex items-center gap-1 cursor-pointer text-[10px] font-bold text-[#334155] dark:text-[#FFFFFF]">
                                             <input
                                               type="radio"
                                               name={`tgr-col-dir-${col.key}`}
@@ -2318,7 +2334,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                                                   columns: nextCols,
                                                 }));
                                               }}
-                                              className="accent-[#3156C9]"
+                                              className="accent-[#3156C9] dark:accent-[#00D878]"
                                             />
                                             <span>الاتجاه الثاني (المعاكس)</span>
                                           </label>
@@ -2335,22 +2351,644 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                     )}
                   </div>
 
+                  {/* Section 1B: Horizontal Row Management (Add / Edit / Delete / Reorder / Height / Color) */}
+                  <div className="rounded-lg border border-[#DCE3ED] dark:border-[#242424] overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => setTableManageRowsSectionOpen((v) => !v)}
+                      className="w-full px-2.5 py-2 bg-[#F8FAFC] dark:bg-[#080808] flex items-center justify-between text-xs font-black text-[#1E293B] dark:text-[#FFFFFF] cursor-pointer"
+                    >
+                      <span>إدارة صفوف الجدول ({effectiveDesignerRows.length})</span>
+                      <div className="flex items-center gap-1.5">
+                        {Array.isArray(config.tableConfig?.rows) && (
+                          <span className="px-1.5 py-0.5 rounded bg-[#3156C9]/15 dark:bg-[#00D878]/15 text-[#3156C9] dark:text-[#00D878] text-[9px] font-black">
+                            مخصص
+                          </span>
+                        )}
+                        {tableManageRowsSectionOpen ? (
+                          <ChevronUp className="w-3.5 h-3.5 text-[#64748B] dark:text-[#A3A3A3]" />
+                        ) : (
+                          <ChevronDown className="w-3.5 h-3.5 text-[#64748B] dark:text-[#A3A3A3]" />
+                        )}
+                      </div>
+                    </button>
+
+                    {tableManageRowsSectionOpen && (
+                      <div className="p-2.5 flex flex-col gap-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-1.5 pb-1.5 border-b border-[#DCE3ED] dark:border-[#242424]">
+                          <span className="text-[10px] font-bold text-[#64748B] dark:text-[#A3A3A3]">
+                            تحكم بصفوف الطلبة والصفوف المخصصة داخل السجل دون المساس ببيانات الطلبة أو الدرجات الأصلية
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              updateTableConfig((prev) => ({
+                                ...prev,
+                                rows: undefined,
+                                rowsScopeKey: undefined,
+                                customRowHeightsMm: undefined,
+                              }));
+                            }}
+                            className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-200 dark:bg-[#151515] dark:hover:bg-[#242424] text-slate-700 dark:text-[#FFFFFF] cursor-pointer"
+                          >
+                            إعادة تعيين الافتراضي
+                          </button>
+                        </div>
+
+                        {(() => {
+                          const buildEditableRows = (
+                            prevTable: TeacherGradeRecordTableConfig
+                          ): TeacherGradeRecordRowConfig[] => {
+                            if (Array.isArray(prevTable.rows)) {
+                              const studentIds = new Set(rows.map((r) => r.student.id));
+                              const scopeMatches =
+                                !prevTable.rowsScopeKey ||
+                                !rowsScopeKey ||
+                                prevTable.rowsScopeKey === rowsScopeKey ||
+                                prevTable.rows.some(
+                                  (rc) => rc.rowType === 'student' && rc.studentId && studentIds.has(rc.studentId)
+                                );
+                              if (scopeMatches) {
+                                return prevTable.rows.map((rc) => ({ ...rc }));
+                              }
+                            }
+                            return effectiveDesignerRows.map((r) => ({
+                              id: r._rowId || r.student.id,
+                              rowType: r._isCustomRow ? ('custom' as const) : ('student' as const),
+                              ...(!r._isCustomRow
+                                ? {
+                                    studentId: r.student.id,
+                                    studentName: r.student.name,
+                                  }
+                                : {}),
+                              label: r._displayName ?? r.student.name,
+                              ...(r._customIndex !== undefined ? { customIndex: r._customIndex } : {}),
+                              ...(r._heightMm !== undefined && r._heightMm !== null
+                                ? { heightMm: r._heightMm }
+                                : {}),
+                              ...(r._bgColor ? { bgColor: r._bgColor } : {}),
+                              ...(r._textColor ? { textColor: r._textColor } : {}),
+                              ...(r._customCells ? { customCells: { ...r._customCells } } : {}),
+                            }));
+                          };
+
+                          const mutateRows = (
+                            mutator: (
+                              nextRows: TeacherGradeRecordRowConfig[],
+                              prevTable: TeacherGradeRecordTableConfig
+                            ) => {
+                              rows: TeacherGradeRecordRowConfig[];
+                              customRowHeightsMm?: Record<string, number>;
+                            },
+                            recordUndo = true
+                          ) => {
+                            updateTableConfig((prevTable) => {
+                              const currentRows = buildEditableRows(prevTable);
+                              const result = mutator(currentRows, prevTable);
+                              return {
+                                ...prevTable,
+                                rows: result.rows,
+                                rowsScopeKey: rowsScopeKey || prevTable.rowsScopeKey,
+                                ...(result.customRowHeightsMm !== undefined
+                                  ? { customRowHeightsMm: result.customRowHeightsMm }
+                                  : {}),
+                              };
+                            }, recordUndo);
+                          };
+
+                          const editableGradeColumns = tableMetrics.visibleColumns.filter(
+                            (c) => c.key !== 'index' && c.key !== 'studentName'
+                          );
+
+                          return (
+                            <div className="flex flex-col gap-2.5">
+                              {effectiveDesignerRows.length === 0 ? (
+                                <div className="p-3 rounded-md border border-dashed border-[#CBD5E1] dark:border-[#242424] text-center text-[11px] font-bold text-[#64748B] dark:text-[#A3A3A3]">
+                                  لا توجد صفوف في الجدول حالياً. يمكنك إضافة صف طالب أو صف مخصص أو إعادة تعيين الافتراضي.
+                                </div>
+                              ) : (
+                                effectiveDesignerRows.map((row, index) => {
+                                  const rowId = row._rowId || row.student.id;
+                                  const rowType: 'student' | 'custom' = row._isCustomRow
+                                    ? 'custom'
+                                    : 'student';
+                                  const rowLabel = row._displayName ?? row.student.name;
+                                  const hasCustomHeight =
+                                    (typeof row._heightMm === 'number' && Number.isFinite(row._heightMm)) ||
+                                    typeof config.tableConfig?.customRowHeightsMm?.[rowId] === 'number';
+                                  const displayedHeightMm =
+                                    typeof row._heightMm === 'number' && Number.isFinite(row._heightMm)
+                                      ? row._heightMm
+                                      : typeof config.tableConfig?.customRowHeightsMm?.[rowId] === 'number'
+                                      ? config.tableConfig.customRowHeightsMm[rowId]
+                                      : tableMetrics.uniformRowHeightMm;
+
+                                  return (
+                                    <div
+                                      key={rowId}
+                                      className="p-2 rounded-md border border-[#DCE3ED] dark:border-[#242424] bg-[#F8FAFC] dark:bg-[#080808] flex flex-col gap-2"
+                                    >
+                                      <div className="flex items-center justify-between gap-2">
+                                        <div className="flex items-center gap-1.5 flex-1 min-w-0">
+                                          <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-200 dark:bg-[#151515] text-slate-700 dark:text-[#A3A3A3] shrink-0">
+                                            #{index + 1}
+                                          </span>
+                                          <input
+                                            type="text"
+                                            value={rowLabel}
+                                            onChange={(e) => {
+                                              const val = e.target.value;
+                                              mutateRows((nextRows) => {
+                                                if (nextRows[index]) {
+                                                  nextRows[index] = {
+                                                    ...nextRows[index],
+                                                    label: val,
+                                                  };
+                                                }
+                                                return { rows: nextRows };
+                                              });
+                                            }}
+                                            className="flex-1 h-7 px-2 text-xs font-bold bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded text-[#1E293B] dark:text-[#FFFFFF] min-w-0"
+                                            placeholder="الاسم الظاهر في السجل"
+                                          />
+                                        </div>
+                                        <div className="flex items-center gap-1 shrink-0">
+                                          <button
+                                            type="button"
+                                            disabled={index === 0}
+                                            onClick={() => {
+                                              if (index === 0) return;
+                                              mutateRows((nextRows) => {
+                                                const tmp = nextRows[index];
+                                                nextRows[index] = nextRows[index - 1];
+                                                nextRows[index - 1] = tmp;
+                                                return { rows: nextRows };
+                                              });
+                                            }}
+                                            className="w-6 h-6 flex items-center justify-center rounded bg-slate-200 dark:bg-[#151515] dark:hover:bg-[#242424] text-slate-700 dark:text-[#FFFFFF] disabled:opacity-40 cursor-pointer"
+                                            title="تحريك للأعلى"
+                                          >
+                                            <ArrowUp className="w-3.5 h-3.5" />
+                                          </button>
+                                          <button
+                                            type="button"
+                                            disabled={index === effectiveDesignerRows.length - 1}
+                                            onClick={() => {
+                                              if (index === effectiveDesignerRows.length - 1) return;
+                                              mutateRows((nextRows) => {
+                                                const tmp = nextRows[index];
+                                                nextRows[index] = nextRows[index + 1];
+                                                nextRows[index + 1] = tmp;
+                                                return { rows: nextRows };
+                                              });
+                                            }}
+                                            className="w-6 h-6 flex items-center justify-center rounded bg-slate-200 dark:bg-[#151515] dark:hover:bg-[#242424] text-slate-700 dark:text-[#FFFFFF] disabled:opacity-40 cursor-pointer"
+                                            title="تحريك للأسفل"
+                                          >
+                                            <ArrowDown className="w-3.5 h-3.5" />
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              mutateRows((nextRows, prevTable) => {
+                                                const removed = nextRows[index];
+                                                const filtered = nextRows.filter((_, i) => i !== index);
+                                                const nextCustom = {
+                                                  ...(prevTable.customRowHeightsMm || {}),
+                                                };
+                                                if (removed) {
+                                                  delete nextCustom[removed.id];
+                                                }
+                                                return {
+                                                  rows: filtered,
+                                                  customRowHeightsMm:
+                                                    Object.keys(nextCustom).length > 0
+                                                      ? nextCustom
+                                                      : undefined,
+                                                };
+                                              });
+                                            }}
+                                            className="w-6 h-6 flex items-center justify-center rounded bg-rose-100 hover:bg-rose-200 dark:bg-[#E35D6A]/15 dark:hover:bg-[#E35D6A]/25 text-rose-700 dark:text-[#E35D6A] cursor-pointer"
+                                            title="حذف الصف من السجل"
+                                          >
+                                            <Trash2 className="w-3.5 h-3.5" />
+                                          </button>
+                                        </div>
+                                      </div>
+
+                                      <div className="grid grid-cols-2 gap-2 pt-1 border-t border-[#DCE3ED]/60 dark:border-[#242424] text-[11px]">
+                                        <div className="flex flex-col gap-1">
+                                          <span className="text-[10px] text-[#64748B] dark:text-[#A3A3A3]">نوع الصف</span>
+                                          <select
+                                            value={rowType}
+                                            onChange={(e) => {
+                                              const nextType = e.target.value as 'student' | 'custom';
+                                              mutateRows((nextRows) => {
+                                                const cur = nextRows[index];
+                                                if (!cur) return { rows: nextRows };
+                                                if (nextType === 'student') {
+                                                  const fallbackRow =
+                                                    rows.find((r) => r.student.id === cur.studentId) ||
+                                                    rows[0];
+                                                  nextRows[index] = {
+                                                    ...cur,
+                                                    rowType: 'student',
+                                                    studentId: fallbackRow?.student.id,
+                                                    studentName: fallbackRow?.student.name,
+                                                    label:
+                                                      cur.label && cur.label !== 'صف مخصص'
+                                                        ? cur.label
+                                                        : fallbackRow?.student.name || cur.label,
+                                                  };
+                                                } else {
+                                                  nextRows[index] = {
+                                                    ...cur,
+                                                    rowType: 'custom',
+                                                    studentId: undefined,
+                                                    studentName: undefined,
+                                                  };
+                                                }
+                                                return { rows: nextRows };
+                                              });
+                                            }}
+                                            className="h-7 px-1.5 text-[11px] font-bold bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded text-[#1E293B] dark:text-[#FFFFFF]"
+                                          >
+                                            <option value="student">طالب (مرتبط بالدرجات)</option>
+                                            <option value="custom">صف مخصص / فارغ</option>
+                                          </select>
+                                        </div>
+
+                                        {rowType === 'student' ? (
+                                          <div className="flex flex-col gap-1">
+                                            <span className="text-[10px] text-[#64748B] dark:text-[#A3A3A3]">الطالب المرتبط</span>
+                                            <select
+                                              value={row.student.id || ''}
+                                              onChange={(e) => {
+                                                const nextStuId = e.target.value;
+                                                const matched = rows.find((r) => r.student.id === nextStuId);
+                                                mutateRows((nextRows) => {
+                                                  const cur = nextRows[index];
+                                                  if (!cur) return { rows: nextRows };
+                                                  const oldStu = rows.find(
+                                                    (r) => r.student.id === cur.studentId
+                                                  );
+                                                  const shouldUpdateLabel =
+                                                    !cur.label ||
+                                                    cur.label === oldStu?.student.name ||
+                                                    cur.label === cur.studentName;
+                                                  nextRows[index] = {
+                                                    ...cur,
+                                                    studentId: nextStuId || undefined,
+                                                    studentName: matched?.student.name,
+                                                    label:
+                                                      shouldUpdateLabel && matched
+                                                        ? matched.student.name
+                                                        : cur.label,
+                                                  };
+                                                  return { rows: nextRows };
+                                                });
+                                              }}
+                                              className="h-7 px-1.5 text-[11px] font-bold bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded text-[#1E293B] dark:text-[#FFFFFF]"
+                                            >
+                                              {rows.length === 0 ? (
+                                                <option value="">(لا يوجد طلبة)</option>
+                                              ) : (
+                                                rows.map((r) => (
+                                                  <option key={r.student.id} value={r.student.id}>
+                                                    {r.student.name}
+                                                  </option>
+                                                ))
+                                              )}
+                                            </select>
+                                          </div>
+                                        ) : (
+                                          <div className="flex flex-col gap-1">
+                                            <span className="text-[10px] text-[#64748B] dark:text-[#A3A3A3]">وضع البيانات</span>
+                                            <div className="h-7 px-2 flex items-center text-[10px] font-bold rounded bg-slate-100 dark:bg-[#0D0D0D] border border-transparent dark:border-[#242424] text-[#64748B] dark:text-[#A3A3A3]">
+                                              نصوص / خلايا يدوية
+                                            </div>
+                                          </div>
+                                        )}
+
+                                        <div className="col-span-2 flex items-center justify-between gap-2">
+                                          <span className="text-[10px] text-[#64748B] dark:text-[#A3A3A3] shrink-0">
+                                            التسلسل الظاهر (ت):
+                                          </span>
+                                          <input
+                                            type="text"
+                                            value={row._customIndex ?? ''}
+                                            onChange={(e) => {
+                                              const nextIdxText = e.target.value;
+                                              mutateRows((nextRows) => {
+                                                if (nextRows[index]) {
+                                                  nextRows[index] = {
+                                                    ...nextRows[index],
+                                                    customIndex:
+                                                      nextIdxText.length > 0 ? nextIdxText : undefined,
+                                                  };
+                                                }
+                                                return { rows: nextRows };
+                                              });
+                                            }}
+                                            className="w-28 h-6 px-2 text-[10px] font-mono font-bold text-center bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] dark:text-[#FFFFFF] rounded"
+                                            placeholder={`تلقائي (${index + 1})`}
+                                          />
+                                        </div>
+
+                                        <div className="flex flex-col gap-1 col-span-2 pt-1 border-t border-[#DCE3ED]/60 dark:border-[#242424]">
+                                          <div className="flex items-center justify-between text-[10px] text-[#64748B] dark:text-[#A3A3A3]">
+                                            <span>
+                                              ارتفاع الصف (مم): {displayedHeightMm} مم{' '}
+                                              {hasCustomHeight ? '(مخصص)' : '(افتراضي)'}
+                                            </span>
+                                            {hasCustomHeight && (
+                                              <button
+                                                type="button"
+                                                onClick={() => {
+                                                  mutateRows((nextRows, prevTable) => {
+                                                    if (nextRows[index]) {
+                                                      const updated = { ...nextRows[index] };
+                                                      delete updated.heightMm;
+                                                      nextRows[index] = updated;
+                                                    }
+                                                    const nextCustom = {
+                                                      ...(prevTable.customRowHeightsMm || {}),
+                                                    };
+                                                    delete nextCustom[rowId];
+                                                    if (row.student.id && row.student.id !== rowId) {
+                                                      delete nextCustom[row.student.id];
+                                                    }
+                                                    return {
+                                                      rows: nextRows,
+                                                      customRowHeightsMm:
+                                                        Object.keys(nextCustom).length > 0
+                                                          ? nextCustom
+                                                          : undefined,
+                                                    };
+                                                  });
+                                                }}
+                                                className="text-[10px] font-bold text-[#3156C9] dark:text-[#00D878] cursor-pointer"
+                                              >
+                                                تلقائي
+                                              </button>
+                                            )}
+                                          </div>
+                                          <div className="flex items-center gap-1.5">
+                                            <input
+                                              type="range"
+                                              min={4}
+                                              max={35}
+                                              step={0.5}
+                                              value={displayedHeightMm}
+                                              onMouseDown={beginTableSliderDrag}
+                                              onMouseUp={endTableSliderDrag}
+                                              onTouchStart={beginTableSliderDrag}
+                                              onTouchEnd={endTableSliderDrag}
+                                              onChange={(e) => {
+                                                const parsed = parseFloat(e.target.value);
+                                                if (!Number.isFinite(parsed)) return;
+                                                const rounded =
+                                                  Math.max(4, Math.min(35, Math.round(parsed * 10) / 10));
+                                                mutateRows(
+                                                  (nextRows, prevTable) => {
+                                                    if (nextRows[index]) {
+                                                      nextRows[index] = {
+                                                        ...nextRows[index],
+                                                        heightMm: rounded,
+                                                      };
+                                                    }
+                                                    return {
+                                                      rows: nextRows,
+                                                      customRowHeightsMm: {
+                                                        ...(prevTable.customRowHeightsMm || {}),
+                                                        [rowId]: rounded,
+                                                      },
+                                                    };
+                                                  },
+                                                  false
+                                                );
+                                              }}
+                                              className="flex-1 accent-[#3156C9] dark:accent-[#00D878] cursor-pointer h-1.5"
+                                            />
+                                            <input
+                                              type="number"
+                                              min={4}
+                                              max={35}
+                                              step={0.5}
+                                              value={displayedHeightMm}
+                                              onChange={(e) => {
+                                                const parsed = parseFloat(e.target.value);
+                                                if (!Number.isFinite(parsed)) return;
+                                                const clamped =
+                                                  Math.max(4, Math.min(35, Math.round(parsed * 10) / 10));
+                                                mutateRows((nextRows, prevTable) => {
+                                                  if (nextRows[index]) {
+                                                    nextRows[index] = {
+                                                      ...nextRows[index],
+                                                      heightMm: clamped,
+                                                    };
+                                                  }
+                                                  return {
+                                                    rows: nextRows,
+                                                    customRowHeightsMm: {
+                                                      ...(prevTable.customRowHeightsMm || {}),
+                                                      [rowId]: clamped,
+                                                    },
+                                                  };
+                                                });
+                                              }}
+                                              className="w-14 h-6 px-1 text-[11px] font-mono font-bold text-center bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] dark:text-[#FFFFFF] rounded"
+                                            />
+                                          </div>
+                                        </div>
+
+                                        {rowType === 'custom' && editableGradeColumns.length > 0 && (
+                                          <div className="col-span-2 pt-1 border-t border-[#DCE3ED]/60 dark:border-[#242424] flex flex-col gap-1.5">
+                                            <span className="text-[10px] font-bold text-[#64748B] dark:text-[#A3A3A3]">
+                                              قيم خلايا الصف المخصص:
+                                            </span>
+                                            <div className="grid grid-cols-2 gap-1.5">
+                                              {editableGradeColumns.map((colItem) => (
+                                                <div key={colItem.key} className="flex flex-col gap-0.5">
+                                                  <span className="text-[9px] text-[#64748B] dark:text-[#A3A3A3] truncate">
+                                                    {colItem.label}
+                                                  </span>
+                                                  <input
+                                                    type="text"
+                                                    value={
+                                                      row._customCells?.[colItem.key as TeacherGradeRecordColumnKey] ??
+                                                      ''
+                                                    }
+                                                    onChange={(e) => {
+                                                      const cellText = e.target.value;
+                                                      mutateRows((nextRows) => {
+                                                        const cur = nextRows[index];
+                                                        if (!cur) return { rows: nextRows };
+                                                        nextRows[index] = {
+                                                          ...cur,
+                                                          customCells: {
+                                                            ...(cur.customCells || {}),
+                                                            [colItem.key]: cellText,
+                                                          },
+                                                        };
+                                                        return { rows: nextRows };
+                                                      });
+                                                    }}
+                                                    className="h-6 px-1.5 text-[10px] font-bold bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] dark:text-[#FFFFFF] rounded"
+                                                    placeholder="قيمة..."
+                                                  />
+                                                </div>
+                                              ))}
+                                            </div>
+                                          </div>
+                                        )}
+
+                                        <div className="col-span-2 flex items-center justify-between gap-2 pt-1 border-t border-[#DCE3ED]/60 dark:border-[#242424]">
+                                          <label className="flex items-center gap-1.5 text-[10px] text-[#64748B] dark:text-[#A3A3A3]">
+                                            <span>الخلفية:</span>
+                                            <input
+                                              type="color"
+                                              value={row._bgColor || '#FFFFFF'}
+                                              onChange={(e) => {
+                                                const colorVal = e.target.value;
+                                                mutateRows((nextRows) => {
+                                                  if (nextRows[index]) {
+                                                    nextRows[index] = {
+                                                      ...nextRows[index],
+                                                      bgColor: colorVal,
+                                                    };
+                                                  }
+                                                  return { rows: nextRows };
+                                                });
+                                              }}
+                                              className="w-6 h-5 rounded border border-slate-300 dark:border-[#242424] cursor-pointer p-0 bg-transparent"
+                                            />
+                                          </label>
+                                          <label className="flex items-center gap-1.5 text-[10px] text-[#64748B] dark:text-[#A3A3A3]">
+                                            <span>النص:</span>
+                                            <input
+                                              type="color"
+                                              value={row._textColor || '#0F172A'}
+                                              onChange={(e) => {
+                                                const colorVal = e.target.value;
+                                                mutateRows((nextRows) => {
+                                                  if (nextRows[index]) {
+                                                    nextRows[index] = {
+                                                      ...nextRows[index],
+                                                      textColor: colorVal,
+                                                    };
+                                                  }
+                                                  return { rows: nextRows };
+                                                });
+                                              }}
+                                              className="w-6 h-5 rounded border border-slate-300 dark:border-[#242424] cursor-pointer p-0 bg-transparent"
+                                            />
+                                          </label>
+                                          {(row._bgColor || row._textColor) && (
+                                            <button
+                                              type="button"
+                                              onClick={() => {
+                                                mutateRows((nextRows) => {
+                                                  if (nextRows[index]) {
+                                                    const updated = { ...nextRows[index] };
+                                                    delete updated.bgColor;
+                                                    delete updated.textColor;
+                                                    nextRows[index] = updated;
+                                                  }
+                                                  return { rows: nextRows };
+                                                });
+                                              }}
+                                              className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-200 dark:bg-[#151515] dark:text-[#FFFFFF] cursor-pointer"
+                                            >
+                                              مسح الألوان
+                                            </button>
+                                          )}
+                                        </div>
+                                      </div>
+                                    </div>
+                                  );
+                                })
+                              )}
+
+                              <div className="grid grid-cols-2 gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    mutateRows((nextRows) => {
+                                      const usedStudentIds = new Set(
+                                        nextRows
+                                          .filter((rc) => rc.rowType === 'student' && rc.studentId)
+                                          .map((rc) => rc.studentId!)
+                                      );
+                                      const nextStuRow =
+                                        rows.find((r) => !usedStudentIds.has(r.student.id)) || rows[0];
+                                      const newRow: TeacherGradeRecordRowConfig = nextStuRow
+                                        ? {
+                                            id: `tgr-row-stu-${nextStuRow.student.id}-${Date.now()}`,
+                                            rowType: 'student',
+                                            studentId: nextStuRow.student.id,
+                                            studentName: nextStuRow.student.name,
+                                            label: nextStuRow.student.name,
+                                          }
+                                        : {
+                                            id: `tgr-row-custom-${Date.now()}`,
+                                            rowType: 'custom',
+                                            label: 'صف جديد',
+                                            customCells: {},
+                                          };
+                                      return { rows: [...nextRows, newRow] };
+                                    });
+                                  }}
+                                  className="py-2 px-2 rounded-lg border-2 border-dashed border-[#3156C9]/40 hover:border-[#3156C9] dark:border-[#00D878]/40 dark:hover:border-[#00D878] bg-[#3156C9]/5 dark:bg-[#00D878]/10 text-[#3156C9] dark:text-[#00D878] text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer transition-colors"
+                                >
+                                  <Plus className="w-3.5 h-3.5" />
+                                  <span>إضافة صف طالب</span>
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    mutateRows((nextRows) => ({
+                                      rows: [
+                                        ...nextRows,
+                                        {
+                                          id: `tgr-row-custom-${Date.now()}`,
+                                          rowType: 'custom',
+                                          label: 'صف مخصص',
+                                          customCells: {},
+                                        },
+                                      ],
+                                    }));
+                                  }}
+                                  className="py-2 px-2 rounded-lg border-2 border-dashed border-[#10B981]/40 hover:border-[#10B981] dark:border-[#00D878]/40 dark:hover:border-[#00D878] bg-[#10B981]/5 dark:bg-[#00D878]/10 text-[#059669] dark:text-[#00D878] text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer transition-colors"
+                                >
+                                  <Plus className="w-3.5 h-3.5" />
+                                  <span>إضافة صف مخصص</span>
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })()}
+                      </div>
+                    )}
+                  </div>
+
                   {/* Section 2: Header Height & Wrapping */}
-                  <div className="rounded-lg border border-[#DCE3ED] dark:border-[#2D3B4D] overflow-hidden">
+                  <div className="rounded-lg border border-[#DCE3ED] dark:border-[#242424] overflow-hidden">
                     <button
                       type="button"
                       onClick={() => setTableHeaderSectionOpen((v) => !v)}
-                      className="w-full px-2.5 py-2 bg-[#F8FAFC] dark:bg-[#202E40] flex items-center justify-between text-xs font-black text-[#1E293B] dark:text-[#E2E8F0] cursor-pointer"
+                      className="w-full px-2.5 py-2 bg-[#F8FAFC] dark:bg-[#151515] flex items-center justify-between text-xs font-black text-[#1E293B] dark:text-[#FFFFFF] cursor-pointer"
                     >
                       <span>ارتفاع صف العناوين والتفاف النص</span>
                       <div className="flex items-center gap-1.5">
-                        <span className="text-[10px] font-mono font-bold text-[#64748B]">
+                        <span className="text-[10px] font-mono font-bold text-[#64748B] dark:text-[#A3A3A3]">
                           {tableMetrics.effectiveHeaderMm} مم
                         </span>
                         {tableHeaderSectionOpen ? (
-                          <ChevronUp className="w-3.5 h-3.5 text-[#64748B]" />
+                          <ChevronUp className="w-3.5 h-3.5 text-[#64748B] dark:text-[#A3A3A3]" />
                         ) : (
-                          <ChevronDown className="w-3.5 h-3.5 text-[#64748B]" />
+                          <ChevronDown className="w-3.5 h-3.5 text-[#64748B] dark:text-[#A3A3A3]" />
                         )}
                       </div>
                     </button>
@@ -2358,7 +2996,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                     {tableHeaderSectionOpen && (
                       <div className="p-2.5 flex flex-col gap-2.5">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-bold text-[#334155] dark:text-[#CBD5E1]">
+                          <span className="text-[11px] font-bold text-[#334155] dark:text-[#A3A3A3]">
                             ارتفاع العناوين (مم)
                           </span>
                           <div className="flex items-center gap-1">
@@ -2376,7 +3014,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                                   headerRowHeightMm: Math.max(8, Math.min(55, parsed)),
                                 }));
                               }}
-                              className="w-14 h-6 px-1 text-[11px] font-mono font-bold text-center bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded"
+                              className="w-14 h-6 px-1 text-[11px] font-mono font-bold text-center bg-[#F8FAFC] dark:bg-[#080808] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] rounded"
                             />
                             <button
                               type="button"
@@ -2386,7 +3024,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                                   headerRowHeightMm: DEFAULT_TEACHER_RECORD_TABLE_HEADER_HEIGHT_MM,
                                 }))
                               }
-                              className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
+                              className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-200 dark:bg-[#151515] text-slate-700 dark:text-[#A3A3A3] dark:border dark:border-[#242424] cursor-pointer"
                             >
                               افتراضي
                             </button>
@@ -2410,11 +3048,11 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                               false
                             )
                           }
-                          className="w-full accent-[#3156C9] cursor-pointer h-1.5"
+                          className="w-full accent-[#3156C9] dark:accent-[#00D878] cursor-pointer h-1.5"
                         />
 
-                        <label className="flex items-center justify-between gap-2 cursor-pointer select-none pt-1 border-t border-[#DCE3ED]/70 dark:border-[#2D3B4D]/70">
-                          <span className="text-[11px] font-bold text-[#334155] dark:text-[#CBD5E1]">
+                        <label className="flex items-center justify-between gap-2 cursor-pointer select-none pt-1 border-t border-[#DCE3ED]/70 dark:border-[#242424]">
+                          <span className="text-[11px] font-bold text-[#334155] dark:text-[#A3A3A3]">
                             التفاف النص في عناوين الأعمدة
                           </span>
                           <input
@@ -2426,16 +3064,16 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                                 headerTextWrap: e.target.checked,
                               }))
                             }
-                            className="w-4 h-4 accent-[#3156C9] rounded cursor-pointer"
+                            className="w-4 h-4 accent-[#3156C9] dark:accent-[#00D878] rounded cursor-pointer"
                           />
                         </label>
 
-                        <div className="pt-2 border-t border-[#DCE3ED]/70 dark:border-[#2D3B4D]/70 flex flex-col gap-1.5">
-                          <span className="text-[11px] font-bold text-[#334155] dark:text-[#CBD5E1]">
+                        <div className="pt-2 border-t border-[#DCE3ED]/70 dark:border-[#242424] flex flex-col gap-1.5">
+                          <span className="text-[11px] font-bold text-[#334155] dark:text-[#A3A3A3]">
                             الاتجاه الافتراضي لعناوين الأعمدة المائلة
                           </span>
                           <div className="flex items-center gap-4 text-[11px]">
-                            <label className="flex items-center gap-1.5 cursor-pointer text-[#334155] dark:text-[#CBD5E1]">
+                            <label className="flex items-center gap-1.5 cursor-pointer text-[#334155] dark:text-[#FFFFFF]">
                               <input
                                 type="radio"
                                 name="tgr-table-vertical-direction"
@@ -2447,11 +3085,11 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                                     verticalHeaderDirection: 'normal',
                                   }))
                                 }
-                                className="accent-[#3156C9]"
+                                className="accent-[#3156C9] dark:accent-[#00D878]"
                               />
                               <span>الاتجاه الأول (افتراضي)</span>
                             </label>
-                            <label className="flex items-center gap-1.5 cursor-pointer text-[#334155] dark:text-[#CBD5E1]">
+                            <label className="flex items-center gap-1.5 cursor-pointer text-[#334155] dark:text-[#FFFFFF]">
                               <input
                                 type="radio"
                                 name="tgr-table-vertical-direction"
@@ -2463,7 +3101,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                                     verticalHeaderDirection: 'opposite',
                                   }))
                                 }
-                                className="accent-[#3156C9]"
+                                className="accent-[#3156C9] dark:accent-[#00D878]"
                               />
                               <span>الاتجاه الثاني (المعاكس)</span>
                             </label>
@@ -2474,21 +3112,21 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                   </div>
 
                   {/* Section 3: Student Rows Height Mode & Uniform mm */}
-                  <div className="rounded-lg border border-[#DCE3ED] dark:border-[#2D3B4D] overflow-hidden">
+                  <div className="rounded-lg border border-[#DCE3ED] dark:border-[#242424] overflow-hidden">
                     <button
                       type="button"
                       onClick={() => setTableRowsSectionOpen((v) => !v)}
-                      className="w-full px-2.5 py-2 bg-[#F8FAFC] dark:bg-[#202E40] flex items-center justify-between text-xs font-black text-[#1E293B] dark:text-[#E2E8F0] cursor-pointer"
+                      className="w-full px-2.5 py-2 bg-[#F8FAFC] dark:bg-[#151515] flex items-center justify-between text-xs font-black text-[#1E293B] dark:text-[#FFFFFF] cursor-pointer"
                     >
                       <span>ارتفاع صفوف الطلبة وتقسيم الصفحات</span>
                       <div className="flex items-center gap-1.5">
-                        <span className="text-[10px] font-bold text-[#64748B]">
+                        <span className="text-[10px] font-bold text-[#64748B] dark:text-[#A3A3A3]">
                           {tableMetrics.bodyMode === 'auto' ? 'تلقائي متوازن' : 'موحد يدوي'}
                         </span>
                         {tableRowsSectionOpen ? (
-                          <ChevronUp className="w-3.5 h-3.5 text-[#64748B]" />
+                          <ChevronUp className="w-3.5 h-3.5 text-[#64748B] dark:text-[#A3A3A3]" />
                         ) : (
-                          <ChevronDown className="w-3.5 h-3.5 text-[#64748B]" />
+                          <ChevronDown className="w-3.5 h-3.5 text-[#64748B] dark:text-[#A3A3A3]" />
                         )}
                       </div>
                     </button>
@@ -2503,8 +3141,8 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                             }
                             className={`py-1.5 px-2 rounded-lg text-[11px] font-bold border cursor-pointer ${
                               tableMetrics.bodyMode === 'auto'
-                                ? 'bg-[#3156C9] text-white border-[#3156C9]'
-                                : 'bg-[#F8FAFC] dark:bg-[#202E40] text-[#475569] dark:text-[#A8B5C7] border-[#DCE3ED] dark:border-[#2D3B4D]'
+                                ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black border-[#3156C9] dark:border-[#00D878]'
+                                : 'bg-[#F8FAFC] dark:bg-[#080808] text-[#475569] dark:text-[#A3A3A3] border-[#DCE3ED] dark:border-[#242424]'
                             }`}
                           >
                             تلقائي متوازن
@@ -2520,8 +3158,8 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                             }
                             className={`py-1.5 px-2 rounded-lg text-[11px] font-bold border cursor-pointer ${
                               tableMetrics.bodyMode === 'uniform'
-                                ? 'bg-[#3156C9] text-white border-[#3156C9]'
-                                : 'bg-[#F8FAFC] dark:bg-[#202E40] text-[#475569] dark:text-[#A8B5C7] border-[#DCE3ED] dark:border-[#2D3B4D]'
+                                ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black border-[#3156C9] dark:border-[#00D878]'
+                                : 'bg-[#F8FAFC] dark:bg-[#080808] text-[#475569] dark:text-[#A3A3A3] border-[#DCE3ED] dark:border-[#242424]'
                             }`}
                           >
                             يدوي موحّد (مم)
@@ -2529,13 +3167,13 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                         </div>
 
                         {tableMetrics.bodyMode === 'auto' ? (
-                          <p className="text-[10px] font-semibold text-[#64748B] dark:text-[#A8B5C7] leading-relaxed">
+                          <p className="text-[10px] font-semibold text-[#64748B] dark:text-[#A3A3A3] leading-relaxed">
                             يوزع البرنامج الصفوف تلقائياً داخل المنطقة الوسطى ({tableMetrics.middleZoneHeightMm} مم) ويقسّم الطلبة على {pages.length} {pages.length === 1 ? 'صفحة' : 'صفحات'} بشكل متناسق.
                           </p>
                         ) : (
                           <div className="flex flex-col gap-1.5">
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-[11px] font-bold text-[#334155] dark:text-[#CBD5E1]">
+                              <span className="text-[11px] font-bold text-[#334155] dark:text-[#A3A3A3]">
                                 ارتفاع الصف الموحّد (مم)
                               </span>
                               <input
@@ -2553,7 +3191,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                                     uniformRowHeightMm: Math.max(4, Math.min(30, parsed)),
                                   }));
                                 }}
-                                className="w-14 h-6 px-1 text-[11px] font-mono font-bold text-center bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded"
+                                className="w-14 h-6 px-1 text-[11px] font-mono font-bold text-center bg-[#F8FAFC] dark:bg-[#080808] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] rounded"
                               />
                             </div>
                             <input
@@ -2574,7 +3212,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                                   false
                                 )
                               }
-                              className="w-full accent-[#3156C9] cursor-pointer h-1.5"
+                              className="w-full accent-[#3156C9] dark:accent-[#00D878] cursor-pointer h-1.5"
                             />
                           </div>
                         )}
@@ -2583,52 +3221,98 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                   </div>
 
                   {/* Section 4: Advanced Per-Student Individual Row Height */}
-                  <div className="rounded-lg border border-[#DCE3ED] dark:border-[#2D3B4D] overflow-hidden">
+                  <div className="rounded-lg border border-[#DCE3ED] dark:border-[#242424] overflow-hidden">
                     <button
                       type="button"
                       onClick={() => setTableAdvancedRowsOpen((v) => !v)}
-                      className="w-full px-2.5 py-2 bg-[#F8FAFC] dark:bg-[#202E40] flex items-center justify-between text-xs font-black text-[#1E293B] dark:text-[#E2E8F0] cursor-pointer"
+                      className="w-full px-2.5 py-2 bg-[#F8FAFC] dark:bg-[#151515] flex items-center justify-between text-xs font-black text-[#1E293B] dark:text-[#FFFFFF] cursor-pointer"
                     >
                       <span>إعدادات متقدمة للصفوف (طالب محدد)</span>
                       {tableAdvancedRowsOpen ? (
-                        <ChevronUp className="w-3.5 h-3.5 text-[#64748B]" />
+                        <ChevronUp className="w-3.5 h-3.5 text-[#64748B] dark:text-[#A3A3A3]" />
                       ) : (
-                        <ChevronDown className="w-3.5 h-3.5 text-[#64748B]" />
+                        <ChevronDown className="w-3.5 h-3.5 text-[#64748B] dark:text-[#A3A3A3]" />
                       )}
                     </button>
 
                     {tableAdvancedRowsOpen && (
                       <div className="p-2.5 flex flex-col gap-2">
-                        {rows.length === 0 ? (
-                          <p className="text-[10px] font-bold text-[#64748B]">
-                            لا يوجد طلبة في الشعبة المختارة حالياً.
+                        {effectiveDesignerRows.length === 0 ? (
+                          <p className="text-[10px] font-bold text-[#64748B] dark:text-[#A3A3A3]">
+                            لا توجد صفوف في السجل حالياً.
                           </p>
                         ) : (
                           <>
                             <select
                               value={selectedCustomRowStudentId}
                               onChange={(e) => setSelectedCustomRowStudentId(e.target.value)}
-                              className="w-full h-8 px-2 text-xs font-bold bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg"
+                              className="w-full h-8 px-2 text-xs font-bold bg-[#F8FAFC] dark:bg-[#080808] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] rounded-lg"
                             >
-                              {rows.map((r) => {
+                              {effectiveDesignerRows.map((r, i) => {
+                                const rId = r._rowId || r.student.id;
+                                const rName = r._displayName ?? r.student.name;
                                 const hasCustom =
-                                  typeof config.tableConfig?.customRowHeightsMm?.[r.student.id] ===
-                                  'number';
+                                  typeof r._heightMm === 'number' ||
+                                  typeof config.tableConfig?.customRowHeightsMm?.[rId] === 'number';
                                 return (
-                                  <option key={r.student.id} value={r.student.id}>
-                                    {r.index}. {r.student.name} {hasCustom ? '(مخصص)' : ''}
+                                  <option key={rId} value={rId}>
+                                    {i + 1}. {rName} {hasCustom ? '(مخصص)' : ''}
                                   </option>
                                 );
                               })}
                             </select>
                             {selectedCustomRowStudentId && (() => {
+                              const selectedRowObj = effectiveDesignerRows.find(
+                                (r) => (r._rowId || r.student.id) === selectedCustomRowStudentId
+                              );
                               const currentVal =
+                                selectedRowObj?._heightMm ??
                                 config.tableConfig?.customRowHeightsMm?.[selectedCustomRowStudentId] ??
                                 tableMetrics.uniformRowHeightMm;
+                              const isOverridden =
+                                typeof selectedRowObj?._heightMm === 'number' ||
+                                config.tableConfig?.customRowHeightsMm?.[
+                                  selectedCustomRowStudentId
+                                ] !== undefined;
+
+                              const syncRowHeight = (heightVal: number | null, pushHistory: boolean) => {
+                                updateTableConfig(
+                                  (prev) => {
+                                    const copy = { ...(prev.customRowHeightsMm || {}) };
+                                    if (heightVal === null) {
+                                      delete copy[selectedCustomRowStudentId];
+                                      if (selectedRowObj?.student.id) {
+                                        delete copy[selectedRowObj.student.id];
+                                      }
+                                    } else {
+                                      copy[selectedCustomRowStudentId] = heightVal;
+                                    }
+                                    const nextRows = Array.isArray(prev.rows)
+                                      ? prev.rows.map((rc) => {
+                                          if (rc.id !== selectedCustomRowStudentId) return rc;
+                                          if (heightVal === null) {
+                                            const cleaned = { ...rc };
+                                            delete cleaned.heightMm;
+                                            return cleaned;
+                                          }
+                                          return { ...rc, heightMm: heightVal };
+                                        })
+                                      : prev.rows;
+                                    return {
+                                      ...prev,
+                                      rows: nextRows,
+                                      customRowHeightsMm:
+                                        Object.keys(copy).length > 0 ? copy : undefined,
+                                    };
+                                  },
+                                  pushHistory
+                                );
+                              };
+
                               return (
                                 <div className="flex flex-col gap-1.5">
                                   <div className="flex items-center justify-between text-[11px] font-bold">
-                                    <span>ارتفاع صف الطالب (مم)</span>
+                                    <span>ارتفاع الصف المختار (مم)</span>
                                     <span className="font-mono">{currentVal} مم</span>
                                   </div>
                                   <input
@@ -2639,34 +3323,19 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                                     value={currentVal}
                                     onMouseDown={beginTableSliderDrag}
                                     onMouseUp={endTableSliderDrag}
-                                    onChange={(e) =>
-                                      updateTableConfig(
-                                        (prev) => ({
-                                          ...prev,
-                                          customRowHeightsMm: {
-                                            ...(prev.customRowHeightsMm || {}),
-                                            [selectedCustomRowStudentId]: parseFloat(e.target.value),
-                                          },
-                                        }),
-                                        false
-                                      )
-                                    }
-                                    className="w-full accent-[#3156C9] cursor-pointer h-1.5"
+                                    onChange={(e) => {
+                                      const parsed = parseFloat(e.target.value);
+                                      if (!Number.isFinite(parsed)) return;
+                                      syncRowHeight(parsed, false);
+                                    }}
+                                    className="w-full accent-[#3156C9] dark:accent-[#00D878] cursor-pointer h-1.5"
                                   />
                                   <div className="flex items-center justify-between gap-2">
-                                    {config.tableConfig?.customRowHeightsMm?.[
-                                      selectedCustomRowStudentId
-                                    ] !== undefined && (
+                                    {isOverridden && (
                                       <button
                                         type="button"
-                                        onClick={() =>
-                                          updateTableConfig((prev) => {
-                                            const copy = { ...(prev.customRowHeightsMm || {}) };
-                                            delete copy[selectedCustomRowStudentId];
-                                            return { ...prev, customRowHeightsMm: copy };
-                                          })
-                                        }
-                                        className="px-2 py-1 rounded text-[10px] font-bold bg-slate-200 dark:bg-slate-700 cursor-pointer"
+                                        onClick={() => syncRowHeight(null, true)}
+                                        className="px-2 py-1 rounded text-[10px] font-bold bg-slate-200 dark:bg-[#151515] dark:text-[#A3A3A3] dark:border dark:border-[#242424] cursor-pointer"
                                       >
                                         إلغاء التخصيص
                                       </button>
@@ -2678,10 +3347,17 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                                         onClick={() =>
                                           updateTableConfig((prev) => ({
                                             ...prev,
+                                            rows: Array.isArray(prev.rows)
+                                              ? prev.rows.map((rc) => {
+                                                  const cleaned = { ...rc };
+                                                  delete cleaned.heightMm;
+                                                  return cleaned;
+                                                })
+                                              : prev.rows,
                                             customRowHeightsMm: undefined,
                                           }))
                                         }
-                                        className="px-2 py-1 rounded text-[10px] font-bold bg-rose-100 dark:bg-rose-900/30 text-rose-700 dark:text-rose-300 cursor-pointer mr-auto"
+                                        className="px-2 py-1 rounded text-[10px] font-bold bg-rose-100 dark:bg-[#E35D6A]/15 text-rose-700 dark:text-[#E35D6A] dark:border dark:border-[#E35D6A]/30 cursor-pointer mr-auto"
                                       >
                                         إعادة تعيين جميع الصفوف
                                       </button>
@@ -2697,14 +3373,14 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                   </div>
 
                   {/* Section 5: Table Typography (Installed Fonts + General & Independent Sizes) */}
-                  <div className="rounded-lg border border-[#DCE3ED] dark:border-[#2D3B4D] overflow-visible">
+                  <div className="rounded-lg border border-[#DCE3ED] dark:border-[#242424] overflow-visible">
                     <button
                       type="button"
                       onClick={() => setTableTypographySectionOpen((v) => !v)}
-                      className="w-full px-2.5 py-2 bg-[#F8FAFC] dark:bg-[#202E40] flex items-center justify-between text-xs font-black text-[#1E293B] dark:text-[#E2E8F0] cursor-pointer rounded-t-lg"
+                      className="w-full px-2.5 py-2 bg-[#F8FAFC] dark:bg-[#151515] flex items-center justify-between text-xs font-black text-[#1E293B] dark:text-[#FFFFFF] cursor-pointer rounded-t-lg"
                     >
                       <span>الخطوط وحجم النص داخل الجدول</span>
-                      <span className="text-[10px] font-bold text-[#64748B] max-w-[115px] truncate">
+                      <span className="text-[10px] font-bold text-[#64748B] dark:text-[#A3A3A3] max-w-[115px] truncate">
                         {config.tableConfig?.tableFontFamily || 'Cairo (الافتراضي)'}
                       </span>
                     </button>
@@ -2713,7 +3389,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                       <div className="p-2.5 flex flex-col gap-3">
                         <div ref={tableFontPickerRef} className="relative">
                           <div className="flex items-center justify-between mb-1">
-                            <span className="text-[11px] font-bold text-[#334155] dark:text-[#CBD5E1]">
+                            <span className="text-[11px] font-bold text-[#334155] dark:text-[#A3A3A3]">
                               نوع خط الجدول ({deviceFonts.length} خط)
                             </span>
                             <div className="flex items-center gap-2">
@@ -2726,7 +3402,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                                       tableFontFamily: null,
                                     }))
                                   }
-                                  className="text-[10px] font-bold text-[#64748B] cursor-pointer"
+                                  className="text-[10px] font-bold text-[#64748B] dark:text-[#A3A3A3] cursor-pointer"
                                 >
                                   افتراضي
                                 </button>
@@ -2735,7 +3411,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                                 type="button"
                                 onClick={() => loadFonts(true)}
                                 disabled={isLoadingFonts}
-                                className="text-[10px] font-bold text-[#3156C9] dark:text-[#60A5FA] flex items-center gap-1 cursor-pointer"
+                                className="text-[10px] font-bold text-[#3156C9] dark:text-[#00D878] flex items-center gap-1 cursor-pointer"
                               >
                                 <RefreshCw
                                   className={`w-3 h-3 ${isLoadingFonts ? 'animate-spin' : ''}`}
@@ -2748,7 +3424,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                           <button
                             type="button"
                             onClick={() => setTableFontDropdownOpen((o) => !o)}
-                            className="w-full h-8 px-2.5 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg flex items-center justify-between text-xs text-[#1E293B] dark:text-[#E2E8F0] cursor-pointer"
+                            className="w-full h-8 px-2.5 bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-lg flex items-center justify-between text-xs text-[#1E293B] dark:text-[#FFFFFF] cursor-pointer"
                           >
                             <span
                               className="truncate font-bold"
@@ -2760,21 +3436,21 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                             >
                               {config.tableConfig?.tableFontFamily || 'Cairo (الخط العربي الافتراضي)'}
                             </span>
-                            <ChevronDown className="w-3.5 h-3.5 text-[#64748B]" />
+                            <ChevronDown className="w-3.5 h-3.5 text-[#64748B] dark:text-[#A3A3A3]" />
                           </button>
 
                           <AnimatePresence>
                             {tableFontDropdownOpen && (
-                              <MotionDropdown className="absolute left-0 right-0 top-full mt-1 z-50 bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[12px] shadow-xl p-2 flex flex-col gap-2 origin-top">
+                              <MotionDropdown className="absolute left-0 right-0 top-full mt-1 z-50 bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-[12px] shadow-xl p-2 flex flex-col gap-2 origin-top">
                                 <div className="relative">
-                                  <Search className="w-3.5 h-3.5 text-[#64748B] absolute right-2.5 top-2.5" />
+                                  <Search className="w-3.5 h-3.5 text-[#64748B] dark:text-[#A3A3A3] absolute right-2.5 top-2.5" />
                                   <input
                                     type="text"
                                     autoFocus
                                     value={tableFontSearchQuery}
                                     onChange={(e) => setTableFontSearchQuery(e.target.value)}
                                     placeholder="ابحث في خطوط الجهاز..."
-                                    className="w-full h-8 pr-8 pl-2 text-xs bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg"
+                                    className="w-full h-8 pr-8 pl-2 text-xs bg-[#F8FAFC] dark:bg-[#080808] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] rounded-lg"
                                   />
                                 </div>
                                 <div className="max-h-48 overflow-y-auto flex flex-col gap-0.5">
@@ -2795,8 +3471,8 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                                         }}
                                         className={`w-full px-2.5 py-1.5 rounded-lg text-right flex items-center justify-between gap-2 text-xs cursor-pointer ${
                                           active
-                                            ? 'bg-[#3156C9] text-white'
-                                            : 'hover:bg-[#EDF1F7] dark:hover:bg-[#26364B]'
+                                            ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black font-bold'
+                                            : 'hover:bg-[#EDF1F7] dark:hover:bg-[#151515]'
                                         }`}
                                       >
                                         <span
@@ -2821,9 +3497,9 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                         </div>
 
                         {/* General Table Font Size */}
-                        <div className="p-2 rounded-lg bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] flex flex-col gap-1.5">
+                        <div className="p-2 rounded-lg bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] flex flex-col gap-1.5">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-[11px] font-black text-[#1E293B] dark:text-[#E2E8F0]">
+                            <span className="text-[11px] font-black text-[#1E293B] dark:text-[#FFFFFF]">
                               الحجم العام لنص الجدول
                             </span>
                             <div className="flex items-center gap-1">
@@ -2841,9 +3517,9 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                                     tableBaseFontSizePt: Math.max(5.5, Math.min(16, parsed)),
                                   }));
                                 }}
-                                className="w-12 h-6 px-1 text-[11px] font-mono font-bold text-center bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded"
+                                className="w-12 h-6 px-1 text-[11px] font-mono font-bold text-center bg-white dark:bg-[#0D0D0D] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] rounded"
                               />
-                              <span className="text-[10px] text-[#64748B]">pt</span>
+                              <span className="text-[10px] text-[#64748B] dark:text-[#A3A3A3]">pt</span>
                               <button
                                 type="button"
                                 onClick={() =>
@@ -2856,7 +3532,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                                     gradeFontSizePt: null,
                                   }))
                                 }
-                                className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-200 dark:bg-slate-700 cursor-pointer"
+                                className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-200 dark:bg-[#151515] dark:text-[#A3A3A3] dark:border dark:border-[#242424] cursor-pointer"
                               >
                                 افتراضي
                               </button>
@@ -2879,7 +3555,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                                 false
                               )
                             }
-                            className="w-full accent-[#3156C9] cursor-pointer h-1.5"
+                            className="w-full accent-[#3156C9] dark:accent-[#00D878] cursor-pointer h-1.5"
                           />
                         </div>
 
@@ -2899,10 +3575,10 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                           return (
                             <div key={item.key} className="flex flex-col gap-1">
                               <div className="flex items-center justify-between text-[11px]">
-                                <span className="font-bold text-[#334155] dark:text-[#CBD5E1]">
+                                <span className="font-bold text-[#334155] dark:text-[#A3A3A3]">
                                   {item.label}
                                 </span>
-                                <span className="font-mono text-[#64748B]">{val} pt</span>
+                                <span className="font-mono text-[#64748B] dark:text-[#A3A3A3]">{val} pt</span>
                               </div>
                               <input
                                 type="range"
@@ -2921,7 +3597,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                                     false
                                   )
                                 }
-                                className="w-full accent-[#3156C9] cursor-pointer h-1.5"
+                                className="w-full accent-[#3156C9] dark:accent-[#00D878] cursor-pointer h-1.5"
                               />
                             </div>
                           );
@@ -2936,13 +3612,13 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
 
           {/* Card 2: Selected Element Inspector */}
           {selectedElement ? (
-            <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[14px] p-4 shadow-xs flex flex-col gap-4">
-              <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
+            <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-[14px] p-4 shadow-xs flex flex-col gap-4">
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#DCE3ED] dark:border-[#242424]">
                 <div>
-                  <span className="text-[11px] font-bold text-[#64748B] dark:text-[#A8B5C7] block">
+                  <span className="text-[11px] font-bold text-[#64748B] dark:text-[#A3A3A3] block">
                     العنصر المحدد
                   </span>
-                  <h3 className="text-sm font-black text-[#1E293B] dark:text-[#E2E8F0]">
+                  <h3 className="text-sm font-black text-[#1E293B] dark:text-[#FFFFFF]">
                     {getElementSummaryLabel(selectedElement)}
                   </h3>
                 </div>
@@ -2950,7 +3626,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                   <button
                     type="button"
                     onClick={handleDuplicateSelected}
-                    className="p-2 rounded-lg bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] cursor-pointer"
+                    className="p-2 rounded-lg bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#151515] dark:hover:bg-[#242424] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] cursor-pointer"
                     title="نسخ (Ctrl+D)"
                   >
                     <Copy className="w-3.5 h-3.5" />
@@ -2972,7 +3648,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                   <button
                     type="button"
                     onClick={() => handleChangeLayer('front')}
-                    className="p-1.5 rounded-lg bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] cursor-pointer"
+                    className="p-1.5 rounded-lg bg-[#F8FAFC] dark:bg-[#151515] dark:hover:bg-[#242424] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] cursor-pointer"
                     title="إحضار للمقدمة"
                   >
                     <ChevronsUp className="w-3.5 h-3.5" />
@@ -2980,7 +3656,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                   <button
                     type="button"
                     onClick={() => handleChangeLayer('forward')}
-                    className="p-1.5 rounded-lg bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] cursor-pointer"
+                    className="p-1.5 rounded-lg bg-[#F8FAFC] dark:bg-[#151515] dark:hover:bg-[#242424] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] cursor-pointer"
                     title="تقديم طبقة"
                   >
                     <ArrowUp className="w-3.5 h-3.5" />
@@ -2988,7 +3664,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                   <button
                     type="button"
                     onClick={() => handleChangeLayer('backward')}
-                    className="p-1.5 rounded-lg bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] cursor-pointer"
+                    className="p-1.5 rounded-lg bg-[#F8FAFC] dark:bg-[#151515] dark:hover:bg-[#242424] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] cursor-pointer"
                     title="تأخير طبقة"
                   >
                     <ArrowDown className="w-3.5 h-3.5" />
@@ -2996,7 +3672,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                   <button
                     type="button"
                     onClick={() => handleChangeLayer('back')}
-                    className="p-1.5 rounded-lg bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] cursor-pointer"
+                    className="p-1.5 rounded-lg bg-[#F8FAFC] dark:bg-[#151515] dark:hover:bg-[#242424] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] cursor-pointer"
                     title="إرسال للخلف"
                   >
                     <ChevronsDown className="w-3.5 h-3.5" />
@@ -3010,8 +3686,8 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                   }
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 border cursor-pointer ${
                     selectedElement.visible !== false
-                      ? 'bg-[#10B981]/10 text-[#059669] border-[#10B981]/30'
-                      : 'bg-[#EDF1F7] dark:bg-[#26364B] text-[#64748B] border-[#DCE3ED] dark:border-[#2D3B4D]'
+                      ? 'bg-[#10B981]/10 dark:bg-[#00D878]/10 text-[#059669] dark:text-[#00D878] border-[#10B981]/30 dark:border-[#00D878]/30'
+                      : 'bg-[#EDF1F7] dark:bg-[#151515] text-[#64748B] dark:text-[#A3A3A3] border-[#DCE3ED] dark:border-[#242424]'
                   }`}
                 >
                   {selectedElement.visible !== false ? (
@@ -3030,14 +3706,14 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
 
               {/* Text Element Content & Dynamic Tokens */}
               {selectedElement.type === 'text' && (
-                <div className="flex flex-col gap-2.5 p-3 rounded-[10px] bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]">
+                <div className="flex flex-col gap-2.5 p-3 rounded-[10px] bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424]">
                   <textarea
                     ref={textEditorRef}
                     rows={3}
                     dir={selectedElement.direction || 'rtl'}
                     value={selectedElement.text || ''}
                     onChange={(e) => updateSelectedElement({ text: e.target.value })}
-                    className="w-full p-2 text-xs bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg"
+                    className="w-full p-2 text-xs bg-white dark:bg-[#0D0D0D] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] rounded-lg"
                   />
                   <div className="flex flex-wrap gap-1">
                     {TEACHER_RECORD_DYNAMIC_FIELD_METADATA.map((item) => (
@@ -3046,7 +3722,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                         type="button"
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => handleInsertDynamicTokenIntoText(item.field)}
-                        className="px-2 py-0.5 rounded bg-white hover:bg-[#3156C9] dark:bg-[#1C2939] hover:text-white border border-[#DCE3ED] dark:border-[#2D3B4D] text-[10px] font-bold cursor-pointer"
+                        className="px-2 py-0.5 rounded bg-white hover:bg-[#3156C9] dark:bg-[#151515] dark:hover:bg-[#00D878] dark:text-[#FFFFFF] dark:hover:text-black hover:text-white border border-[#DCE3ED] dark:border-[#242424] text-[10px] font-bold cursor-pointer"
                       >
                         + {item.label}
                       </button>
@@ -3055,7 +3731,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                       type="button"
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => handleInsertDynamicTokenIntoText('pageNumber')}
-                      className="px-2 py-0.5 rounded bg-white hover:bg-[#3156C9] dark:bg-[#1C2939] hover:text-white border border-[#DCE3ED] dark:border-[#2D3B4D] text-[10px] font-bold cursor-pointer"
+                      className="px-2 py-0.5 rounded bg-white hover:bg-[#3156C9] dark:bg-[#151515] dark:hover:bg-[#00D878] dark:text-[#FFFFFF] dark:hover:text-black hover:text-white border border-[#DCE3ED] dark:border-[#242424] text-[10px] font-bold cursor-pointer"
                     >
                       + رقم الصفحة
                     </button>
@@ -3063,12 +3739,12 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                       type="button"
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => handleInsertDynamicTokenIntoText('totalPages')}
-                      className="px-2 py-0.5 rounded bg-white hover:bg-[#3156C9] dark:bg-[#1C2939] hover:text-white border border-[#DCE3ED] dark:border-[#2D3B4D] text-[10px] font-bold cursor-pointer"
+                      className="px-2 py-0.5 rounded bg-white hover:bg-[#3156C9] dark:bg-[#151515] dark:hover:bg-[#00D878] dark:text-[#FFFFFF] dark:hover:text-black hover:text-white border border-[#DCE3ED] dark:border-[#242424] text-[10px] font-bold cursor-pointer"
                     >
                       + إجمالي الصفحات
                     </button>
                   </div>
-                  <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg p-2 text-xs font-bold text-[#3156C9] dark:text-[#60A5FA] whitespace-pre-wrap">
+                  <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-lg p-2 text-xs font-bold text-[#3156C9] dark:text-[#00D878] whitespace-pre-wrap">
                     {resolveTeacherRecordTextWithTokens(selectedElement.text || '', {
                       academicYearName,
                       className,
@@ -3086,7 +3762,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
 
               {/* Dynamic Element Content */}
               {selectedElement.type === 'dynamic' && (
-                <div className="flex flex-col gap-2 p-3 rounded-[10px] bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]">
+                <div className="flex flex-col gap-2 p-3 rounded-[10px] bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424]">
                   <select
                     value={selectedElement.dynamicField || 'subjectName'}
                     onChange={(e) =>
@@ -3094,7 +3770,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                         dynamicField: e.target.value as StudentCardDynamicField,
                       })
                     }
-                    className="w-full h-8 px-2 text-xs font-bold bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg"
+                    className="w-full h-8 px-2 text-xs font-bold bg-white dark:bg-[#0D0D0D] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] rounded-lg"
                   >
                     {TEACHER_RECORD_DYNAMIC_FIELD_METADATA.map((m) => (
                       <option key={m.field} value={m.field}>
@@ -3108,17 +3784,17 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                       value={selectedElement.prefixLabel ?? ''}
                       placeholder="نص قبل..."
                       onChange={(e) => updateSelectedElement({ prefixLabel: e.target.value })}
-                      className="h-8 px-2 text-xs bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg"
+                      className="h-8 px-2 text-xs bg-white dark:bg-[#0D0D0D] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] rounded-lg"
                     />
                     <input
                       type="text"
                       value={selectedElement.suffixLabel ?? ''}
                       placeholder="نص بعد..."
                       onChange={(e) => updateSelectedElement({ suffixLabel: e.target.value })}
-                      className="h-8 px-2 text-xs bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg"
+                      className="h-8 px-2 text-xs bg-white dark:bg-[#0D0D0D] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] rounded-lg"
                     />
                   </div>
-                  <div className="text-xs font-bold text-[#3156C9] dark:text-[#60A5FA]">
+                  <div className="text-xs font-bold text-[#3156C9] dark:text-[#00D878]">
                     {`${selectedElement.prefixLabel ?? ''}${resolveTeacherRecordDynamicValue(
                       selectedElement.dynamicField,
                       {
@@ -3137,24 +3813,24 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
 
               {/* Typography Controls (Text & Dynamic) */}
               {(selectedElement.type === 'text' || selectedElement.type === 'dynamic') && (
-                <div className="flex flex-col gap-3 p-3 rounded-[10px] bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]">
+                <div className="flex flex-col gap-3 p-3 rounded-[10px] bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424]">
                   <div ref={fontPickerRef} className="relative">
                     <button
                       type="button"
                       onClick={() => setFontDropdownOpen((o) => !o)}
-                      className="w-full h-8 px-2.5 bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg flex items-center justify-between text-xs font-bold cursor-pointer"
+                      className="w-full h-8 px-2.5 bg-white dark:bg-[#0D0D0D] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] rounded-lg flex items-center justify-between text-xs font-bold cursor-pointer"
                     >
                       <span className="truncate">{selectedElement.fontFamily || 'Cairo'}</span>
-                      <ChevronDown className="w-3.5 h-3.5 text-[#64748B]" />
+                      <ChevronDown className="w-3.5 h-3.5 text-[#64748B] dark:text-[#A3A3A3]" />
                     </button>
                     {fontDropdownOpen && (
-                      <div className="absolute left-0 right-0 top-full mt-1 z-50 bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl shadow-xl p-2 flex flex-col gap-1.5">
+                      <div className="absolute left-0 right-0 top-full mt-1 z-50 bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-xl shadow-xl p-2 flex flex-col gap-1.5">
                         <input
                           type="text"
                           value={fontSearchQuery}
                           onChange={(e) => setFontSearchQuery(e.target.value)}
                           placeholder="بحث في الخطوط..."
-                          className="w-full h-7 px-2 text-xs bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded"
+                          className="w-full h-7 px-2 text-xs bg-[#F8FAFC] dark:bg-[#080808] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] rounded"
                         />
                         <div className="max-h-40 overflow-y-auto flex flex-col gap-0.5">
                           {filteredFonts.map((f) => (
@@ -3165,7 +3841,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                                 updateSelectedElement({ fontFamily: f });
                                 setFontDropdownOpen(false);
                               }}
-                              className="w-full px-2 py-1 rounded text-right text-xs hover:bg-[#EDF1F7] dark:hover:bg-[#26364B] cursor-pointer"
+                              className="w-full px-2 py-1 rounded text-right text-xs hover:bg-[#EDF1F7] dark:hover:bg-[#151515] dark:text-[#FFFFFF] cursor-pointer"
                               style={{ fontFamily: buildElementFontFamilyCss(f) }}
                             >
                               {f}
@@ -3178,7 +3854,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
 
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="block text-[10px] font-bold text-[#64748B] mb-1">
+                      <label className="block text-[10px] font-bold text-[#64748B] dark:text-[#A3A3A3] mb-1">
                         الحجم (pt)
                       </label>
                       <input
@@ -3190,11 +3866,11 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                         onChange={(e) =>
                           updateSelectedElement({ fontSize: parseFloat(e.target.value) || 10 })
                         }
-                        className="w-full h-8 px-2 text-xs font-mono bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg"
+                        className="w-full h-8 px-2 text-xs font-mono bg-white dark:bg-[#0D0D0D] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] rounded-lg"
                       />
                     </div>
                     <div>
-                      <label className="block text-[10px] font-bold text-[#64748B] mb-1">
+                      <label className="block text-[10px] font-bold text-[#64748B] dark:text-[#A3A3A3] mb-1">
                         السُمك
                       </label>
                       <select
@@ -3202,7 +3878,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                         onChange={(e) =>
                           updateSelectedElement({ fontWeight: e.target.value as any })
                         }
-                        className="w-full h-8 px-2 text-xs font-bold bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg"
+                        className="w-full h-8 px-2 text-xs font-bold bg-white dark:bg-[#0D0D0D] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] rounded-lg"
                       >
                         <option value="400">عادي (400)</option>
                         <option value="600">متوسط (600)</option>
@@ -3229,8 +3905,8 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                             onClick={() => updateSelectedElement({ textAlign: al.id })}
                             className={`p-1.5 rounded border cursor-pointer ${
                               (selectedElement.textAlign || 'right') === al.id
-                                ? 'bg-[#3156C9] text-white border-[#3156C9]'
-                                : 'bg-white dark:bg-[#1C2939] border-[#DCE3ED] dark:border-[#2D3B4D]'
+                                ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black border-[#3156C9] dark:border-[#00D878]'
+                                : 'bg-white dark:bg-[#0D0D0D] dark:text-[#A3A3A3] border-[#DCE3ED] dark:border-[#242424]'
                             }`}
                           >
                             <Icon className="w-3.5 h-3.5" />
@@ -3244,7 +3920,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                         type="color"
                         value={selectedElement.fontColor || '#0F172A'}
                         onChange={(e) => updateSelectedElement({ fontColor: e.target.value })}
-                        className="w-7 h-7 rounded border border-[#DCE3ED] cursor-pointer"
+                        className="w-7 h-7 rounded border border-[#DCE3ED] dark:border-[#242424] cursor-pointer"
                       />
                       {COLOR_SWATCHES.slice(0, 5).map((c) => (
                         <button
@@ -3262,10 +3938,10 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
 
               {/* Shape / Line / Frame Controls */}
               {selectedElement.type === 'shape' && (
-                <div className="flex flex-col gap-3 p-3 rounded-[10px] bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]">
+                <div className="flex flex-col gap-3 p-3 rounded-[10px] bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424]">
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="block text-[10px] font-bold text-[#64748B] mb-1">
+                      <label className="block text-[10px] font-bold text-[#64748B] dark:text-[#A3A3A3] mb-1">
                         سماكة الخط (px)
                       </label>
                       <input
@@ -3277,11 +3953,11 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                         onChange={(e) =>
                           updateSelectedElement({ strokeWidth: parseFloat(e.target.value) || 0 })
                         }
-                        className="w-full h-8 px-2 text-xs bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg"
+                        className="w-full h-8 px-2 text-xs bg-white dark:bg-[#0D0D0D] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] rounded-lg"
                       />
                     </div>
                     <div>
-                      <label className="block text-[10px] font-bold text-[#64748B] mb-1">
+                      <label className="block text-[10px] font-bold text-[#64748B] dark:text-[#A3A3A3] mb-1">
                         نمط الخط
                       </label>
                       <select
@@ -3291,7 +3967,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                             strokeStyle: e.target.value as 'solid' | 'dashed' | 'dotted',
                           })
                         }
-                        className="w-full h-8 px-2 text-xs bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg"
+                        className="w-full h-8 px-2 text-xs bg-white dark:bg-[#0D0D0D] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] rounded-lg"
                       >
                         <option value="solid">متصل</option>
                         <option value="dashed">متقطع</option>
@@ -3305,9 +3981,9 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                       type="color"
                       value={selectedElement.strokeColor || '#0F172A'}
                       onChange={(e) => updateSelectedElement({ strokeColor: e.target.value })}
-                      className="w-7 h-7 rounded border border-[#DCE3ED] cursor-pointer"
+                      className="w-7 h-7 rounded border border-[#DCE3ED] dark:border-[#242424] cursor-pointer"
                     />
-                    <span className="text-[11px] font-bold text-[#64748B]">شفافية الإطار:</span>
+                    <span className="text-[11px] font-bold text-[#64748B] dark:text-[#A3A3A3]">شفافية الإطار:</span>
                     <input
                       type="range"
                       min={0}
@@ -3319,7 +3995,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                           strokeOpacity: (parseInt(e.target.value, 10) || 0) / 100,
                         })
                       }
-                      className="flex-1 accent-[#C5A15A] cursor-pointer"
+                      className="flex-1 accent-[#C5A15A] dark:accent-[#D69B42] cursor-pointer"
                     />
                   </div>
 
@@ -3337,7 +4013,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                         : DEFAULT_RECT_GRADIENT;
 
                     return (
-                      <div className="flex flex-col gap-2 pt-2 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
+                      <div className="flex flex-col gap-2 pt-2 border-t border-[#DCE3ED] dark:border-[#242424]">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[11px] font-bold">التعبئة</span>
                           <div className="flex items-center gap-1">
@@ -3366,8 +4042,8 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                                 }
                                 className={`px-2 py-1 rounded text-[10px] font-bold cursor-pointer ${
                                   effectiveFillMode === fm.id
-                                    ? 'bg-[#3156C9] text-white'
-                                    : 'bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D]'
+                                    ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black'
+                                    : 'bg-white dark:bg-[#0D0D0D] dark:text-[#A3A3A3] border border-[#DCE3ED] dark:border-[#242424]'
                                 }`}
                               >
                                 {fm.label}
@@ -3392,7 +4068,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                                   fillColor: e.target.value,
                                 })
                               }
-                              className="w-7 h-7 rounded border cursor-pointer"
+                              className="w-7 h-7 rounded border dark:border-[#242424] cursor-pointer"
                             />
                             {['#FFFFFF', '#FAF7EF', '#F1F5F9', '#EFF6FF', '#ECFDF5'].map((c) => (
                               <button
@@ -3420,7 +4096,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                                     fillGradient: JSON.parse(JSON.stringify(preset.gradient)),
                                   })
                                 }
-                                className="p-1 rounded border border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] text-[9px] font-bold flex flex-col items-center gap-1 cursor-pointer"
+                                className="p-1 rounded border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] dark:text-[#FFFFFF] text-[9px] font-bold flex flex-col items-center gap-1 cursor-pointer"
                               >
                                 <span
                                   className="w-full h-3 rounded-xs"
@@ -3438,7 +4114,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
               )}
 
               {/* Coordinates X/Y/W/H */}
-              <div className="grid grid-cols-4 gap-2 pt-2 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
+              <div className="grid grid-cols-4 gap-2 pt-2 border-t border-[#DCE3ED] dark:border-[#242424]">
                 {(
                   [
                     { prop: 'x' as const, label: 'أفقي %' },
@@ -3448,7 +4124,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                   ] as const
                 ).map((coord) => (
                   <div key={coord.prop}>
-                    <label className="block text-[10px] font-bold text-[#64748B] mb-1">
+                    <label className="block text-[10px] font-bold text-[#64748B] dark:text-[#A3A3A3] mb-1">
                       {coord.label}
                     </label>
                     <input
@@ -3460,23 +4136,23 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                           [coord.prop]: parseFloat(e.target.value) || 0,
                         })
                       }
-                      className="w-full h-7 px-1.5 text-[11px] font-mono font-bold bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded"
+                      className="w-full h-7 px-1.5 text-[11px] font-mono font-bold bg-[#F8FAFC] dark:bg-[#080808] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] rounded"
                     />
                   </div>
                 ))}
               </div>
             </div>
           ) : (
-            <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[14px] p-4 shadow-xs text-center text-xs font-bold text-[#64748B] dark:text-[#A8B5C7]">
+            <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-[14px] p-4 shadow-xs text-center text-xs font-bold text-[#64748B] dark:text-[#A3A3A3]">
               انقر على أي عنصر في الترويسة أو التذييل لتعديل خصائصه، أو اسحب الحدود الزرقاء/الخضراء لتغيير ارتفاع مناطق الورقة.
             </div>
           )}
 
           {/* Card 3: Layers List */}
-          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[14px] p-3 shadow-xs flex flex-col gap-2">
-            <div className="flex items-center justify-between text-xs font-black text-[#1E293B] dark:text-[#E2E8F0]">
+          <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-[14px] p-3 shadow-xs flex flex-col gap-2">
+            <div className="flex items-center justify-between text-xs font-black text-[#1E293B] dark:text-[#FFFFFF]">
               <span className="flex items-center gap-1.5">
-                <Layers className="w-3.5 h-3.5 text-[#3156C9]" />
+                <Layers className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#00D878]" />
                 <span>طبقات التصميم ({sortedLayers.length})</span>
               </span>
             </div>
@@ -3487,8 +4163,8 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                   onClick={() => setSelectedElementId(el.id)}
                   className={`px-2.5 py-1.5 rounded-lg border text-xs flex items-center justify-between gap-2 cursor-pointer ${
                     selectedElementId === el.id
-                      ? 'bg-[#3156C9]/10 border-[#3156C9] text-[#3156C9] dark:text-[#60A5FA] font-bold'
-                      : 'bg-[#F8FAFC] dark:bg-[#202E40] border-[#DCE3ED] dark:border-[#2D3B4D]'
+                      ? 'bg-[#3156C9]/10 dark:bg-[#00D878]/10 border-[#3156C9] dark:border-[#00D878] text-[#3156C9] dark:text-[#00D878] font-bold'
+                      : 'bg-[#F8FAFC] dark:bg-[#080808] dark:text-[#A3A3A3] border-[#DCE3ED] dark:border-[#242424]'
                   }`}
                 >
                   <span className="truncate">{getElementSummaryLabel(el)}</span>
@@ -3503,7 +4179,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                         ),
                       }));
                     }}
-                    className="p-1 text-[#64748B] hover:text-[#1E293B] cursor-pointer"
+                    className="p-1 text-[#64748B] dark:text-[#A3A3A3] hover:text-[#1E293B] dark:hover:text-[#FFFFFF] cursor-pointer"
                   >
                     {el.visible !== false ? (
                       <Eye className="w-3.5 h-3.5" />
@@ -3520,14 +4196,14 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
         {/* Left Main Paper Canvas Viewport */}
         <div className="xl:col-span-8 flex flex-col gap-2">
           {overflowReport.hasOverflow && (
-            <div className="px-4 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/70 text-[11px] font-bold text-rose-800 dark:text-rose-200 flex items-start gap-2">
-              <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+            <div className="px-4 py-2 rounded-xl bg-rose-50 dark:bg-[#E35D6A]/10 border border-rose-200 dark:border-[#E35D6A]/30 text-[11px] font-bold text-rose-800 dark:text-[#E35D6A] flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-[#E35D6A] shrink-0 mt-0.5" />
               <span>{overflowReport.reasons.join(' • ')}</span>
             </div>
           )}
 
           {pages.length > 1 && (
-            <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl px-3 py-1.5 flex items-center justify-between text-xs font-bold">
+            <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-xl px-3 py-1.5 flex items-center justify-between text-xs font-bold dark:text-[#FFFFFF]">
               <span>
                 معاينة تقسيم الصفوف التلقائي: صفحة {safePageIdx + 1} من {pages.length}
               </span>
@@ -3536,7 +4212,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                   type="button"
                   disabled={safePageIdx <= 0}
                   onClick={() => setActiveDesignerPageIdx((p) => Math.max(0, p - 1))}
-                  className="p-1 rounded border border-[#DCE3ED] dark:border-[#2D3B4D] disabled:opacity-40 cursor-pointer"
+                  className="p-1 rounded border border-[#DCE3ED] dark:border-[#242424] dark:bg-[#151515] disabled:opacity-40 cursor-pointer"
                 >
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
@@ -3544,7 +4220,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                   type="button"
                   disabled={safePageIdx >= pages.length - 1}
                   onClick={() => setActiveDesignerPageIdx((p) => Math.min(pages.length - 1, p + 1))}
-                  className="p-1 rounded border border-[#DCE3ED] dark:border-[#2D3B4D] disabled:opacity-40 cursor-pointer"
+                  className="p-1 rounded border border-[#DCE3ED] dark:border-[#242424] dark:bg-[#151515] disabled:opacity-40 cursor-pointer"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
@@ -3554,7 +4230,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
 
           <div
             ref={designerViewportRef}
-            className="w-full h-[76dvh] min-h-[500px] overflow-auto rounded-[16px] bg-[#E2E8F0] dark:bg-[#111C2A] border border-[#DCE3ED] dark:border-[#2D3B4D] p-5 flex"
+            className="w-full h-[76dvh] min-h-[500px] overflow-auto rounded-[16px] bg-[#E2E8F0] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] p-5 flex"
             dir="ltr"
           >
             <div
@@ -3588,7 +4264,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                   className={className}
                   sectionName={sectionName}
                   subjectName={subjectName}
-                  totalStudentCount={rows.length}
+                  totalStudentCount={effectiveDesignerRows.length}
                   maxScore={maxScore}
                   settings={settings}
                   paperSize={paperSize}
@@ -3622,34 +4298,34 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
       <AnimatePresence>
         {pendingImport && (
           <MotionModal
-            backdropClassName="fixed inset-0 z-[9999] flex items-center justify-center bg-[#0F172A]/70 backdrop-blur-xs p-4"
-            panelClassName="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden"
+            backdropClassName="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 backdrop-blur-xs p-4"
+            panelClassName="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden"
             onBackdropClick={() => setPendingImport(null)}
           >
-            <div className="px-5 py-4 border-b border-[#DCE3ED] dark:border-[#2D3B4D] flex items-center justify-between">
-              <h3 className="text-base font-black text-[#1E293B] dark:text-[#E2E8F0]">
+            <div className="px-5 py-4 bg-[#F8FAFC] dark:bg-[#151515] border-b border-[#DCE3ED] dark:border-[#242424] flex items-center justify-between">
+              <h3 className="text-base font-black text-[#1E293B] dark:text-[#FFFFFF]">
                 تأكيد استيراد قالب سجل درجات المدرسين
               </h3>
               <button
                 type="button"
                 onClick={() => setPendingImport(null)}
-                className="p-1.5 rounded-lg bg-[#EDF1F7] dark:bg-[#26364B] cursor-pointer"
+                className="p-1.5 rounded-lg bg-[#EDF1F7] dark:bg-[#080808] dark:text-[#A3A3A3] dark:border dark:border-[#242424] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <div className="p-5 flex flex-col gap-3 text-xs">
-              <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700/60 text-amber-900 dark:text-amber-200 font-bold">
+              <div className="p-3 rounded-xl bg-amber-50 dark:bg-[#D69B42]/10 border border-amber-200 dark:border-[#D69B42]/30 text-amber-900 dark:text-[#D69B42] font-bold">
                 سيتم استبدال تصميم وإعدادات سجل درجات المدرسين الحالية فقط، دون التأثير على بطاقات الإدارة أو بيانات الدرجات.
               </div>
               {pendingImport.missingFonts.length > 0 && (
-                <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-900/20 border border-rose-200 text-rose-800 dark:text-rose-200 font-bold">
+                <div className="p-3 rounded-xl bg-rose-50 dark:bg-[#E35D6A]/10 border border-rose-200 dark:border-[#E35D6A]/30 text-rose-800 dark:text-[#E35D6A] font-bold">
                   الخطوط التالية غير مثبتة: {pendingImport.missingFonts.join('، ')} — سيتم استبدالها بـ{' '}
                   {pendingImport.fallbackFont}.
                 </div>
               )}
               {pendingImport.embeddedLogo && (
-                <label className="flex items-center gap-2 p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] cursor-pointer font-bold">
+                <label className="flex items-center gap-2 p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-[#080808] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] cursor-pointer font-bold">
                   <input
                     type="checkbox"
                     checked={pendingImport.applyEmbeddedLogoToSettings}
@@ -3658,24 +4334,24 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                         prev ? { ...prev, applyEmbeddedLogoToSettings: e.target.checked } : prev
                       )
                     }
-                    className="w-4 h-4 accent-[#3156C9]"
+                    className="w-4 h-4 accent-[#3156C9] dark:accent-[#00D878]"
                   />
                   <span>تطبيق الشعار المضمّن كشعار المدرسة في الإعدادات</span>
                 </label>
               )}
             </div>
-            <div className="px-5 py-3 border-t border-[#DCE3ED] dark:border-[#2D3B4D] flex items-center justify-end gap-2">
+            <div className="px-5 py-3 bg-[#F8FAFC] dark:bg-[#151515] border-t border-[#DCE3ED] dark:border-[#242424] flex items-center justify-end gap-2">
               <MotionButton
                 type="button"
                 onClick={() => setPendingImport(null)}
-                className="px-4 py-2 rounded-xl bg-[#EDF1F7] dark:bg-[#26364B] text-xs font-bold cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[#EDF1F7] dark:bg-[#080808] dark:text-[#A3A3A3] dark:border dark:border-[#242424] text-xs font-bold cursor-pointer"
               >
                 إلغاء
               </MotionButton>
               <MotionButton
                 type="button"
                 onClick={handleConfirmImport}
-                className="px-4 py-2 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[#10B981] hover:bg-[#059669] dark:bg-[#00D878] dark:hover:bg-[#00C06B] text-white dark:text-black text-xs font-bold cursor-pointer"
               >
                 تأكيد الاستيراد والتطبيق
               </MotionButton>

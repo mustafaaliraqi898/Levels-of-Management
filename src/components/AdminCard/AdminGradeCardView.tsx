@@ -39,6 +39,7 @@ import { StudentGradeCard } from '../Reports/StudentGradeCard';
 import {
   detectCardDesignOverflow,
   resolveStudentCardDesignMargins,
+  resolveStudentCardTableRows,
 } from '../Reports/StudentCardCanvas';
 import {
   BatchGradePeriodScope,
@@ -535,23 +536,29 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
     [adminCardMode, liveDesignerConfig, adminCardTemplate]
   );
 
-  const activeCardOverflowReport = useMemo(
-    () =>
-      detectCardDesignOverflow(
-        adminCardMode === 'designer' ? liveDesignerConfig : adminCardTemplate,
-        adminCardPaperSize,
-        adminCardOrientation,
-        classSubjects.map((s) => s.id)
-      ),
-    [
-      adminCardMode,
-      liveDesignerConfig,
-      adminCardTemplate,
+  const activeCardOverflowReport = useMemo(() => {
+    const activeCfg =
+      adminCardMode === 'designer' ? liveDesignerConfig : adminCardTemplate;
+    const resolvedRows = resolveStudentCardTableRows(
+      activeCfg,
+      classSubjects,
+      selectedClassId
+    );
+    return detectCardDesignOverflow(
+      activeCfg,
       adminCardPaperSize,
       adminCardOrientation,
-      classSubjects,
-    ]
-  );
+      resolvedRows
+    );
+  }, [
+    adminCardMode,
+    liveDesignerConfig,
+    adminCardTemplate,
+    adminCardPaperSize,
+    adminCardOrientation,
+    classSubjects,
+    selectedClassId,
+  ]);
 
   const renderAdminCardDocument = () => {
     if (!targetStudent) {
@@ -588,14 +595,14 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
   return (
     <div className="flex flex-col gap-6 pb-16">
       {/* Configuration & Actions Bar (Hidden during print) */}
-      <div className="no-print bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] p-5 rounded-[14px] shadow-xs flex flex-col gap-4 app-card-surface">
+      <div className="no-print bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] p-5 rounded-[14px] shadow-xs flex flex-col gap-4 app-card-surface">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-black text-[#1E293B] dark:text-[#E2E8F0] flex items-center gap-2">
-              <IdCard className="w-6 h-6 text-[#3156C9] dark:text-[#60A5FA]" />
+            <h1 className="text-2xl font-black text-[#1E293B] dark:text-[#FFFFFF] flex items-center gap-2">
+              <IdCard className="w-6 h-6 text-[#3156C9] dark:text-[#00D878]" />
               بطاقة درجات الإدارة
             </h1>
-            <p className="text-xs text-[#64748B] dark:text-[#A8B5C7] mt-1">
+            <p className="text-xs text-[#64748B] dark:text-[#A3A3A3] mt-1">
               تصميم وإعداد ومعاينة وطباعة بطاقة درجات الإدارة الخاصة بشكل مستقل عن بطاقة درجات الطالب الفردية
             </p>
           </div>
@@ -605,7 +612,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
               type="button"
               disabled={allClassStudents.length === 0}
               onClick={() => setShowBatchExportModal(true)}
-              className="px-4 py-2.5 rounded-[10px] bg-[#0F766E] hover:bg-[#0D655E] disabled:opacity-45 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer"
+              className="px-4 py-2.5 rounded-[10px] bg-[#0F766E] hover:bg-[#0D655E] dark:bg-[#080808] dark:hover:bg-[#151515] disabled:opacity-45 text-white dark:text-[#00D878] dark:border dark:border-[#00D878]/35 font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer"
               title="إعداد وتصدير بطاقات درجات الإدارة لجميع الطلاب دفعة واحدة مع خيار تحديث الدرجات قبل التصدير"
             >
               <Users className="w-4 h-4" />
@@ -615,17 +622,17 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
             <button
               type="button"
               onClick={() => setShowPrintPreview(true)}
-              className="px-4 py-2.5 rounded-[10px] bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] border border-[#DCE3ED] dark:border-[#2D3B4D] hover:border-[#2785F5]/60 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
+              className="px-4 py-2.5 rounded-[10px] bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#080808] dark:hover:bg-[#151515] text-[#1E293B] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] hover:border-[#2785F5]/60 dark:hover:border-[#00D878]/50 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
               title="فتح نافذة المعاينة التفاعلية والطباعة"
             >
-              <Eye className="w-4 h-4 text-[#3156C9] dark:text-[#60A5FA]" />
+              <Eye className="w-4 h-4 text-[#3156C9] dark:text-[#00D878]" />
               <span>معاينة للطباعة</span>
             </button>
 
             <button
               type="button"
               onClick={() => setShowPrintPreview(true)}
-              className="px-5 py-2.5 rounded-[10px] bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#3156C9] dark:hover:bg-[#3979E6] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer"
+              className="px-5 py-2.5 rounded-[10px] bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] text-white dark:text-black font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer"
             >
               <Printer className="w-4 h-4" />
               <span>طباعة البطاقة الحالية</span>
@@ -634,19 +641,19 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
         </div>
 
         {/* Mode Switcher Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
-          <div className="flex items-center gap-2 text-xs font-bold text-[#64748B] dark:text-[#A8B5C7]">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#DCE3ED] dark:border-[#242424]">
+          <div className="flex items-center gap-2 text-xs font-bold text-[#64748B] dark:text-[#A3A3A3]">
             <span>وضع العمل في بطاقة درجات الإدارة:</span>
           </div>
 
-          <div className="flex items-center gap-1.5 flex-wrap bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[10px] p-1">
+          <div className="flex items-center gap-1.5 flex-wrap bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-[10px] p-1">
             <button
               type="button"
               onClick={() => setAdminCardMode('preview')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
                 adminCardMode === 'preview'
-                  ? 'bg-[#3156C9] text-white shadow-xs'
-                  : 'text-[#475569] dark:text-[#A8B5C7] hover:text-[#1E293B] dark:hover:text-[#E2E8F0]'
+                  ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black shadow-xs'
+                  : 'text-[#475569] dark:text-[#A3A3A3] hover:text-[#1E293B] dark:hover:text-[#FFFFFF]'
               }`}
             >
               <Eye className="w-3.5 h-3.5" />
@@ -660,8 +667,8 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
               }}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
                 adminCardMode === 'designer'
-                  ? 'bg-[#C5A15A] text-white shadow-xs'
-                  : 'text-[#8C6B2D] dark:text-[#E5C784] hover:bg-[#C5A15A]/12'
+                  ? 'bg-[#C5A15A] dark:bg-[#D69B42] text-white dark:text-black shadow-xs'
+                  : 'text-[#8C6B2D] dark:text-[#D69B42] hover:bg-[#C5A15A]/12'
               }`}
             >
               <PenTool className="w-3.5 h-3.5" />
@@ -672,8 +679,8 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
               onClick={() => setAdminCardMode('sequence_order')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
                 adminCardMode === 'sequence_order'
-                  ? 'bg-[#0F766E] text-white shadow-xs'
-                  : 'text-[#0F766E] dark:text-[#34D399] hover:bg-[#0F766E]/12'
+                  ? 'bg-[#0F766E] dark:bg-[#00D878] text-white dark:text-black shadow-xs'
+                  : 'text-[#0F766E] dark:text-[#00D878] hover:bg-[#0F766E]/12 dark:hover:bg-[#00D878]/10'
               }`}
             >
               <ListOrdered className="w-3.5 h-3.5" />
@@ -685,14 +692,14 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
         {/* Filters */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.65fr)_minmax(0,0.9fr)_minmax(0,1.2fr)_minmax(0,0.95fr)] gap-3 pt-2">
           <div>
-            <label className="block text-[11px] font-bold text-[#64748B] dark:text-[#A8B5C7] mb-1">
+            <label className="block text-[11px] font-bold text-[#64748B] dark:text-[#A3A3A3] mb-1">
               العام الدراسي
             </label>
             <div className="relative">
               <select
                 value={effectiveYearId}
                 onChange={(e) => setSelectedYearId(e.target.value)}
-                className="w-full h-9 px-3 text-xs bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[10px] text-[#1E293B] dark:text-[#E2E8F0] font-bold focus:outline-hidden focus:border-[#2785F5] appearance-none cursor-pointer"
+                className="w-full h-9 px-3 text-xs bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-[10px] text-[#1E293B] dark:text-[#FFFFFF] font-bold focus:outline-hidden focus:border-[#2785F5] dark:focus:border-[#00D878] appearance-none cursor-pointer"
               >
                 {academicYears.map((y) => (
                   <option key={y.id} value={y.id}>
@@ -700,12 +707,12 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
                   </option>
                 ))}
               </select>
-              <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#8493A8] absolute left-2.5 top-2.5 pointer-events-none" />
+              <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#A3A3A3] absolute left-2.5 top-2.5 pointer-events-none" />
             </div>
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold text-[#64748B] dark:text-[#A8B5C7] mb-1">
+            <label className="block text-[11px] font-bold text-[#64748B] dark:text-[#A3A3A3] mb-1">
               الصف
             </label>
             <div className="flex items-center gap-1.5">
@@ -713,7 +720,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
                 <select
                   value={selectedClassId}
                   onChange={(e) => setSelectedClassId(e.target.value)}
-                  className="w-full h-9 px-3 text-xs bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[10px] text-[#1E293B] dark:text-[#E2E8F0] font-bold focus:outline-hidden focus:border-[#2785F5] appearance-none cursor-pointer"
+                  className="w-full h-9 px-3 text-xs bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-[10px] text-[#1E293B] dark:text-[#FFFFFF] font-bold focus:outline-hidden focus:border-[#2785F5] dark:focus:border-[#00D878] appearance-none cursor-pointer"
                 >
                   {availableClasses.length === 0 ? (
                     <option value="">(لا توجد صفوف مسجلة لهذا العام)</option>
@@ -725,12 +732,12 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
                     ))
                   )}
                 </select>
-                <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#8493A8] absolute left-2.5 top-2.5 pointer-events-none" />
+                <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#A3A3A3] absolute left-2.5 top-2.5 pointer-events-none" />
               </div>
               <button
                 type="button"
                 onClick={() => setIsAddClassModalOpen(true)}
-                className="h-9 px-2.5 shrink-0 rounded-[10px] bg-[#3156C9]/10 hover:bg-[#3156C9]/18 dark:bg-[#2785F5]/15 dark:hover:bg-[#2785F5]/25 text-[#3156C9] dark:text-[#60A5FA] border border-[#3156C9]/25 dark:border-[#2785F5]/30 font-bold text-[11px] flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+                className="h-9 px-2.5 shrink-0 rounded-[10px] bg-[#3156C9]/10 hover:bg-[#3156C9]/18 dark:bg-[#080808] dark:hover:bg-[#151515] text-[#3156C9] dark:text-[#00D878] border border-[#3156C9]/25 dark:border-[#00D878]/30 font-bold text-[11px] flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
                 title="إضافة صف دراسي جديد وربطه بالعام الدراسي المحدد"
               >
                 <Plus className="w-3.5 h-3.5 shrink-0" />
@@ -740,7 +747,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold text-[#64748B] dark:text-[#A8B5C7] mb-1">
+            <label className="block text-[11px] font-bold text-[#64748B] dark:text-[#A3A3A3] mb-1">
               الشعبة
             </label>
             <div className="relative">
@@ -748,7 +755,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
                 value={selectedSectionId}
                 disabled={availableSections.length === 0}
                 onChange={(e) => setSelectedSectionId(e.target.value)}
-                className={`w-full h-9 px-3 text-xs bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[10px] text-[#1E293B] dark:text-[#E2E8F0] font-bold focus:outline-hidden focus:border-[#2785F5] appearance-none cursor-pointer ${
+                className={`w-full h-9 px-3 text-xs bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-[10px] text-[#1E293B] dark:text-[#FFFFFF] font-bold focus:outline-hidden focus:border-[#2785F5] dark:focus:border-[#00D878] appearance-none cursor-pointer ${
                   availableSections.length === 0 ? 'opacity-60 cursor-not-allowed' : ''
                 }`}
               >
@@ -762,12 +769,12 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
                   ))
                 )}
               </select>
-              <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#8493A8] absolute left-2.5 top-2.5 pointer-events-none" />
+              <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#A3A3A3] absolute left-2.5 top-2.5 pointer-events-none" />
             </div>
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold text-[#64748B] dark:text-[#A8B5C7] mb-1">
+            <label className="block text-[11px] font-bold text-[#64748B] dark:text-[#A3A3A3] mb-1">
               اختر الطالب
             </label>
             <div className="relative">
@@ -775,7 +782,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
                 value={selectedStudentId}
                 disabled={sectionStudents.length === 0}
                 onChange={(e) => setSelectedStudentId(e.target.value)}
-                className={`w-full h-9 px-3 text-xs bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[10px] text-[#1E293B] dark:text-[#E2E8F0] font-bold focus:outline-hidden focus:border-[#2785F5] appearance-none cursor-pointer ${
+                className={`w-full h-9 px-3 text-xs bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-[10px] text-[#1E293B] dark:text-[#FFFFFF] font-bold focus:outline-hidden focus:border-[#2785F5] dark:focus:border-[#00D878] appearance-none cursor-pointer ${
                   sectionStudents.length === 0 ? 'opacity-60 cursor-not-allowed' : ''
                 }`}
               >
@@ -790,15 +797,15 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
                   ))
                 )}
               </select>
-              <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#8493A8] absolute left-2.5 top-2.5 pointer-events-none" />
+              <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#A3A3A3] absolute left-2.5 top-2.5 pointer-events-none" />
             </div>
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold text-[#3156C9] dark:text-[#60A5FA] mb-1">
+            <label className="block text-[11px] font-bold text-[#3156C9] dark:text-[#00D878] mb-1">
               حجم ورق البطاقة
             </label>
-            <div className="flex items-center gap-1.5 h-9 bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[10px] p-1">
+            <div className="flex items-center gap-1.5 h-9 bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-[10px] p-1">
               {(['A5', 'A4'] as PaperSize[]).map((size) => (
                 <button
                   key={size}
@@ -806,8 +813,8 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
                   onClick={() => setAdminCardPaperSize(size)}
                   className={`flex-1 h-full rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                     adminCardPaperSize === size
-                      ? 'bg-[#3156C9] text-white shadow-xs'
-                      : 'text-[#64748B] dark:text-[#A8B5C7] hover:text-[#1E293B] dark:hover:text-[#E2E8F0]'
+                      ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black shadow-xs'
+                      : 'text-[#64748B] dark:text-[#A3A3A3] hover:text-[#1E293B] dark:hover:text-[#FFFFFF]'
                   }`}
                   title={PAPER_SIZE_SPECS[size].label}
                 >
@@ -863,8 +870,8 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
         />
       ) : (
         <div className="flex flex-col items-center gap-3 w-full">
-          <div className="no-print w-full max-w-6xl bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[12px] px-4 py-2.5 shadow-xs flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-[#64748B] dark:text-[#A8B5C7]">
+          <div className="no-print w-full max-w-6xl bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-[12px] px-4 py-2.5 shadow-xs flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold text-[#64748B] dark:text-[#A3A3A3]">
               <span>
                 حجم المعاينة الحالي: {activeAdminCardDims.spec.label} —{' '}
                 {adminCardOrientation === 'landscape' ? 'أفقي' : 'عمودي'}
@@ -872,8 +879,8 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
               <span
                 className={`px-2 py-0.5 rounded-md border ${
                   activeCardGradesSnapshot
-                    ? 'bg-[#10B981]/10 border-[#10B981]/30 text-[#047857] dark:text-[#34D399]'
-                    : 'bg-slate-100 dark:bg-[#202E40] border-[#DCE3ED] dark:border-[#2D3B4D] text-[#475569] dark:text-[#A8B5C7]'
+                    ? 'bg-[#10B981]/10 dark:bg-[#00D878]/10 border-[#10B981]/30 dark:border-[#00D878]/30 text-[#047857] dark:text-[#00D878]'
+                    : 'bg-slate-100 dark:bg-[#080808] border-[#DCE3ED] dark:border-[#242424] text-[#475569] dark:text-[#A3A3A3]'
                 }`}
               >
                 {activeCardGradesSnapshot
@@ -883,14 +890,14 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
             </div>
 
             <div className="flex items-center gap-2 flex-wrap">
-              <div className="flex items-center gap-1 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[10px] p-1">
+              <div className="flex items-center gap-1 bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-[10px] p-1">
                 <button
                   type="button"
                   onClick={() => setAdminCardOrientation('portrait')}
                   className={`px-2.5 py-1 rounded-md text-[11px] font-bold cursor-pointer transition-colors ${
                     adminCardOrientation === 'portrait'
-                      ? 'bg-[#3156C9] text-white'
-                      : 'text-[#64748B] dark:text-[#A8B5C7]'
+                      ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black'
+                      : 'text-[#64748B] dark:text-[#A3A3A3]'
                   }`}
                 >
                   عمودي
@@ -900,8 +907,8 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
                   onClick={() => setAdminCardOrientation('landscape')}
                   className={`px-2.5 py-1 rounded-md text-[11px] font-bold cursor-pointer transition-colors ${
                     adminCardOrientation === 'landscape'
-                      ? 'bg-[#3156C9] text-white'
-                      : 'text-[#64748B] dark:text-[#A8B5C7]'
+                      ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black'
+                      : 'text-[#64748B] dark:text-[#A3A3A3]'
                   }`}
                 >
                   أفقي
@@ -912,7 +919,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
                 type="button"
                 disabled={!targetStudent}
                 onClick={handleFetchAdminCardGrades}
-                className="px-3.5 py-1.5 rounded-[10px] bg-[#3156C9] hover:bg-[#2749B0] disabled:opacity-45 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors"
+                className="px-3.5 py-1.5 rounded-[10px] bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] disabled:opacity-45 text-white dark:text-black text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors"
                 title="جلب درجات الطالب الفعلية من النظام لعرضها في البطاقة"
               >
                 <ClipboardCheck className="w-3.5 h-3.5" />
@@ -923,7 +930,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
                 <button
                   type="button"
                   onClick={handleClearAdminCardGrades}
-                  className="px-2.5 py-1.5 rounded-[10px] bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#475569] dark:text-[#A8B5C7] text-xs font-bold flex items-center gap-1 cursor-pointer border border-[#DCE3ED] dark:border-[#2D3B4D]"
+                  className="px-2.5 py-1.5 rounded-[10px] bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#080808] dark:hover:bg-[#151515] text-[#475569] dark:text-[#A3A3A3] text-xs font-bold flex items-center gap-1 cursor-pointer border border-[#DCE3ED] dark:border-[#242424]"
                   title="إفراغ الدرجات المعروضة في البطاقة مؤقتاً دون المساس بالدرجات المحفوظة"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
@@ -935,7 +942,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
                 type="button"
                 disabled={allClassStudents.length === 0}
                 onClick={() => setShowBatchExportModal(true)}
-                className="px-3 py-1.5 rounded-[10px] bg-[#0F766E]/12 hover:bg-[#0F766E]/20 disabled:opacity-45 text-[#0F766E] dark:text-[#34D399] border border-[#0F766E]/35 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
+                className="px-3 py-1.5 rounded-[10px] bg-[#0F766E]/12 hover:bg-[#0F766E]/20 dark:bg-[#080808] dark:hover:bg-[#151515] disabled:opacity-45 text-[#0F766E] dark:text-[#00D878] border border-[#0F766E]/35 dark:border-[#00D878]/35 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
                 title="تصدير وطباعة بطاقات جميع الطلاب دفعة واحدة"
               >
                 <Users className="w-3.5 h-3.5" />
@@ -949,7 +956,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
                     setLiveDesignerConfig(adminCardTemplate);
                     setAdminCardMode('designer');
                   }}
-                  className="px-3 py-1.5 rounded-[10px] bg-[#C5A15A]/15 hover:bg-[#C5A15A]/25 text-[#8C6B2D] dark:text-[#E5C784] border border-[#C5A15A]/40 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-1.5 rounded-[10px] bg-[#C5A15A]/15 hover:bg-[#C5A15A]/25 dark:bg-[#080808] dark:hover:bg-[#151515] text-[#8C6B2D] dark:text-[#D69B42] border border-[#C5A15A]/40 dark:border-[#D69B42]/40 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                 >
                   <PenTool className="w-3.5 h-3.5" />
                   <span>افتح محرر التصميم</span>
@@ -1099,7 +1106,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
 
       {classCreatedToast && (
         <div
-          className="no-print fixed bottom-6 left-6 z-50 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 border text-sm font-bold bg-[#059669] dark:bg-[#10B981] text-white dark:text-[#0B1420] border-[#10B981]/50"
+          className="no-print fixed bottom-6 left-6 z-50 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 border text-sm font-bold bg-[#059669] dark:bg-[#00D878] text-white dark:text-black border-[#10B981]/50 dark:border-[#00D878]/50"
           dir="rtl"
         >
           <CheckCircle2 className="w-5 h-5 shrink-0" />

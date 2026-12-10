@@ -806,13 +806,13 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
   return (
     <div className="w-full flex flex-col gap-6 pb-20" dir="rtl">
       {/* Top Header Banner */}
-      <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl p-6 shadow-sm dark:shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4 app-card-surface">
+      <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-2xl p-6 shadow-sm dark:shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4 app-card-surface">
         <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-[#3156C9]/8 dark:bg-[#2785F5]/12 border border-[#3156C9]/25 dark:border-[#2785F5]/25 flex items-center justify-center text-[#3156C9] dark:text-[#60A5FA] shrink-0">
+          <div className="w-12 h-12 rounded-2xl bg-[#3156C9]/8 dark:bg-[#080808] border border-[#3156C9]/25 dark:border-[#242424] flex items-center justify-center text-[#3156C9] dark:text-[#00D878] shrink-0">
             <GraduationCap className="w-6 h-6" />
           </div>
           <div>
-            <h1 className="text-xl font-black text-[#1E293B] dark:text-[#E2E8F0] flex items-center gap-2 flex-wrap">
+            <h1 className="text-xl font-black text-[#1E293B] dark:text-[#FFFFFF] flex items-center gap-2 flex-wrap">
               <span>ترحيل الطلاب وترقيتهم للسنة الدراسية الجديدة</span>
             </h1>
           </div>
@@ -822,18 +822,18 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
           <button
             type="button"
             onClick={handleExportExcel}
-            className="px-3.5 py-2 rounded-xl bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] text-xs font-bold flex items-center gap-2 border border-[#DCE3ED] dark:border-[#2D3B4D] transition-colors cursor-pointer"
+            className="px-3.5 py-2 rounded-xl bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#080808] dark:hover:bg-[#151515] text-[#1E293B] dark:text-[#FFFFFF] text-xs font-bold flex items-center gap-2 border border-[#DCE3ED] dark:border-[#242424] transition-colors cursor-pointer"
           >
-            <FileSpreadsheet className="w-4 h-4 text-[#059669] dark:text-[#10B981]" />
+            <FileSpreadsheet className="w-4 h-4 text-[#059669] dark:text-[#00D878]" />
             <span>تصدير قائمة الترحيل Excel</span>
           </button>
           {onNavigateToStudents && (
             <button
               type="button"
               onClick={onNavigateToStudents}
-              className="px-3.5 py-2 rounded-xl bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] text-xs font-bold flex items-center gap-2 border border-[#DCE3ED] dark:border-[#2D3B4D] transition-colors cursor-pointer"
+              className="px-3.5 py-2 rounded-xl bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#080808] dark:hover:bg-[#151515] text-[#1E293B] dark:text-[#FFFFFF] text-xs font-bold flex items-center gap-2 border border-[#DCE3ED] dark:border-[#242424] transition-colors cursor-pointer"
             >
-              <Users className="w-4 h-4 text-[#3156C9] dark:text-[#60A5FA]" />
+              <Users className="w-4 h-4 text-[#3156C9] dark:text-[#00D878]" />
               <span>إدارة الطلاب</span>
             </button>
           )}
@@ -845,8 +845,8 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
         <div
           className={`p-4 rounded-xl border flex items-center justify-between gap-3 animate-in fade-in ${
             feedbackMessage.type === 'success'
-              ? 'bg-[#10B981]/12 dark:bg-[#10B981]/15 border-[#10B981]/30 text-[#059669] dark:text-[#10B981]'
-              : 'bg-[#E35D6A]/10 dark:bg-[#E35D6A]/15 border-[#E35D6A]/30 text-[#C83D4B] dark:text-[#E35D6A]'
+              ? 'bg-[#10B981]/12 dark:bg-[#0D0D0D] border-[#10B981]/30 dark:border-[#00D878]/40 text-[#059669] dark:text-[#00D878]'
+              : 'bg-[#E35D6A]/10 dark:bg-[#0D0D0D] border-[#E35D6A]/30 dark:border-[#E35D6A]/40 text-[#C83D4B] dark:text-[#E35D6A]'
           }`}
         >
           <div className="flex items-center gap-2.5 text-xs font-bold">
@@ -868,20 +868,20 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
       )}
 
       {/* SECTION 1: Academic Years & Class Selection */}
-      <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl p-5 shadow-sm dark:shadow-lg flex flex-col gap-5 app-card-surface">
-        <div className="flex items-center justify-between pb-3 border-b border-[#DCE3ED] dark:border-[#2D3B4D] flex-wrap gap-2">
+      <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-2xl p-5 shadow-sm dark:shadow-lg flex flex-col gap-5 app-card-surface">
+        <div className="flex items-center justify-between pb-3 border-b border-[#DCE3ED] dark:border-[#242424] flex-wrap gap-2">
           <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-lg bg-[#3156C9]/8 dark:bg-[#2785F5]/12 border border-[#3156C9]/25 dark:border-[#2785F5]/25 text-[#3156C9] dark:text-[#60A5FA] font-black text-xs flex items-center justify-center font-mono">
+            <div className="w-7 h-7 rounded-lg bg-[#3156C9]/8 dark:bg-[#080808] border border-[#3156C9]/25 dark:border-[#242424] text-[#3156C9] dark:text-[#00D878] font-black text-xs flex items-center justify-center font-mono">
               ١
             </div>
-            <h2 className="text-base font-bold text-[#1E293B] dark:text-[#E2E8F0]">
+            <h2 className="text-base font-bold text-[#1E293B] dark:text-[#FFFFFF]">
               تحديد الأعوام والصفوف الدراسية
             </h2>
           </div>
           <button
             type="button"
             onClick={handleCopyClassStructure}
-            className="text-xs font-bold text-[#3156C9] dark:text-[#60A5FA] hover:bg-[#3156C9]/15 dark:hover:bg-[#2785F5]/20 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#3156C9]/8 dark:bg-[#2785F5]/12 border border-[#3156C9]/25 dark:border-[#2785F5]/25 cursor-pointer transition-colors"
+            className="text-xs font-bold text-[#3156C9] dark:text-[#00D878] hover:bg-[#3156C9]/15 dark:hover:bg-[#151515] flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#3156C9]/8 dark:bg-[#080808] border border-[#3156C9]/25 dark:border-[#242424] cursor-pointer transition-colors"
           >
             <Copy className="w-3.5 h-3.5" />
             <span>نسخ هيكل الصفوف والشُعب والمواد إلى السنة الجديدة</span>
@@ -890,32 +890,32 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
 
         {/* Source and destination selection cards */}
         <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-3 items-stretch">
-          <section className="relative overflow-hidden rounded-2xl border border-[#BFD5FF] dark:border-[#365681] bg-gradient-to-br from-[#F1F6FF] via-white to-[#E5EFFF] dark:from-[#1B2D46] dark:via-[#1C2939] dark:to-[#203657] p-4 sm:p-5 shadow-sm flex flex-col gap-4 app-card-surface">
-            <div className="absolute -left-8 -top-8 w-32 h-32 rounded-full bg-[#3976DB]/[0.07] dark:bg-[#60A5FA]/[0.08] pointer-events-none" />
-            <div className="relative flex items-center justify-between gap-2 pb-3 border-b border-[#C9D9F2] dark:border-[#344D6E]">
+          <section className="relative overflow-hidden rounded-2xl border border-[#BFD5FF] dark:border-[#242424] bg-gradient-to-br from-[#F1F6FF] via-white to-[#E5EFFF] dark:from-[#0D0D0D] dark:via-[#0D0D0D] dark:to-[#0D0D0D] p-4 sm:p-5 shadow-sm flex flex-col gap-4 app-card-surface">
+            <div className="absolute -left-8 -top-8 w-32 h-32 rounded-full bg-[#3976DB]/[0.07] dark:bg-white/[0.02] pointer-events-none" />
+            <div className="relative flex items-center justify-between gap-2 pb-3 border-b border-[#C9D9F2] dark:border-[#242424]">
               <div className="flex items-center gap-2.5">
-                <span className="w-8 h-8 rounded-xl bg-[#DCE9FF] dark:bg-[#24466F] text-[#3156C9] dark:text-[#A9C3FF] flex items-center justify-center"><Calendar className="w-4 h-4" /></span>
+                <span className="w-8 h-8 rounded-xl bg-[#DCE9FF] dark:bg-[#080808] dark:border dark:border-[#242424] text-[#3156C9] dark:text-[#FFFFFF] flex items-center justify-center"><Calendar className="w-4 h-4" /></span>
                 <div>
-                  <h3 className="text-sm font-black text-[#23477F] dark:text-[#C9DCFF]">السنة والصف المصدر</h3>
-                  <p className="text-[10px] text-[#6B82A5] dark:text-[#91A9CA]">البيانات الحالية للطلبة</p>
+                  <h3 className="text-sm font-black text-[#23477F] dark:text-[#FFFFFF]">السنة والصف المصدر</h3>
+                  <p className="text-[10px] text-[#6B82A5] dark:text-[#A3A3A3]">البيانات الحالية للطلبة</p>
                 </div>
               </div>
-              <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#DCE9FF] dark:bg-[#24466F] text-[#3156C9] dark:text-[#B7D0FF] border border-[#BFD5FF] dark:border-[#365681]">المصدر</span>
+              <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#DCE9FF] dark:bg-[#080808] text-[#3156C9] dark:text-[#A3A3A3] border border-[#BFD5FF] dark:border-[#242424]">المصدر</span>
             </div>
             <div className="relative flex flex-col gap-1.5">
-              <label className="text-[11px] font-bold text-[#526987] dark:text-[#A8BBD5]">السنة الدراسية المنصرمة</label>
-              <select value={sourceYearId} onChange={(e) => setSourceYearId(e.target.value)} className="w-full h-11 px-3 bg-white/90 dark:bg-[#26364B] border border-[#C7D7EF] dark:border-[#3B5577] rounded-xl text-[#1E293B] dark:text-[#E2E8F0] text-sm font-bold shadow-xs focus:border-[#3976DB] focus:ring-2 focus:ring-[#3976DB]/15 focus:outline-none">
+              <label className="text-[11px] font-bold text-[#526987] dark:text-[#A3A3A3]">السنة الدراسية المنصرمة</label>
+              <select value={sourceYearId} onChange={(e) => setSourceYearId(e.target.value)} className="w-full h-11 px-3 bg-white/90 dark:bg-[#080808] border border-[#C7D7EF] dark:border-[#242424] rounded-xl text-[#1E293B] dark:text-[#FFFFFF] text-sm font-bold shadow-xs focus:border-[#3976DB] dark:focus:border-[#00D878] focus:ring-2 focus:ring-[#3976DB]/15 dark:focus:ring-[#00D878]/15 focus:outline-none">
                 {academicYears.map((y) => <option key={y.id} value={y.id}>{formatNumeralString(y.name, settings.numeralStyle)} {y.isCurrent ? '(العام الحالي)' : ''}</option>)}
               </select>
             </div>
           {/* Source Class (تُعرض فقط صفوف السنة المنصرمة) */}
           <div className="flex flex-col gap-3">
-            <div className="flex items-center justify-between pb-2 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
-              <label className="text-xs font-bold text-[#1E293B] dark:text-[#E2E8F0] flex items-center gap-2">
-                <Layers className="w-4 h-4 text-[#3156C9] dark:text-[#60A5FA]" />
+            <div className="flex items-center justify-between pb-2 border-b border-[#DCE3ED] dark:border-[#242424]">
+              <label className="text-xs font-bold text-[#1E293B] dark:text-[#FFFFFF] flex items-center gap-2">
+                <Layers className="w-4 h-4 text-[#3156C9] dark:text-[#00D878]" />
                 <span>الصف المنصرم (من سنة {formatNumeralString(sourceYearObj?.name || '', settings.numeralStyle)})</span>
               </label>
-              <span className="text-[11px] font-mono tabular-nums text-[#64748B] dark:text-[#8493A8]">
+              <span className="text-[11px] font-mono tabular-nums text-[#64748B] dark:text-[#A3A3A3]">
                 إجمالي طلاب الصف: {formatDisplayNumber(sourceYearStudents.filter((s) => s.classId === sourceClassId).length, settings.numeralStyle)}
               </span>
             </div>
@@ -923,7 +923,7 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
             <select
               value={sourceClassId}
               onChange={(e) => setSourceClassId(e.target.value)}
-              className="w-full h-9 px-3 bg-white dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg text-xs font-bold text-[#1E293B] dark:text-[#E2E8F0] focus:border-[#2785F5] focus:outline-hidden"
+              className="w-full h-9 px-3 bg-white dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-lg text-xs font-bold text-[#1E293B] dark:text-[#FFFFFF] focus:border-[#2785F5] dark:focus:border-[#00D878] focus:outline-hidden"
             >
               {availableSourceClasses.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -935,22 +935,22 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
             {/* Source Sections Multi-select */}
             <div className="flex flex-col gap-2 pt-1">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-[#475569] dark:text-[#A8B5C7]">
+                <span className="text-[11px] font-bold text-[#475569] dark:text-[#A3A3A3]">
                   شُعب الصف المنصرم ({formatNumeralString(sourceYearObj?.name || '', settings.numeralStyle)}):
                 </span>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setSelectedSourceSectionIds(availableSourceSections.map((s) => s.id))}
-                    className="text-[10px] text-[#3156C9] dark:text-[#60A5FA] hover:underline font-bold cursor-pointer"
+                    className="text-[10px] text-[#3156C9] dark:text-[#00D878] hover:underline font-bold cursor-pointer"
                   >
                     تحديد الكل
                   </button>
-                  <span className="text-[#DCE3ED] dark:text-[#2D3B4D]">|</span>
+                  <span className="text-[#DCE3ED] dark:text-[#242424]">|</span>
                   <button
                     type="button"
                     onClick={() => setSelectedSourceSectionIds([])}
-                    className="text-[10px] text-[#64748B] dark:text-[#8493A8] hover:text-[#1E293B] dark:hover:text-[#E2E8F0] font-bold cursor-pointer"
+                    className="text-[10px] text-[#64748B] dark:text-[#A3A3A3] hover:text-[#1E293B] dark:hover:text-[#FFFFFF] font-bold cursor-pointer"
                   >
                     إلغاء
                   </button>
@@ -958,7 +958,7 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
               </div>
 
               {availableSourceSections.length === 0 ? (
-                <span className="text-[11px] text-[#64748B] dark:text-[#8493A8] italic">لا توجد شُعب منفصلة لهذا الصف</span>
+                <span className="text-[11px] text-[#64748B] dark:text-[#A3A3A3] italic">لا توجد شُعب منفصلة لهذا الصف</span>
               ) : (
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {availableSourceSections.map((sec) => {
@@ -980,15 +980,15 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
                         }}
                         className={`p-2 rounded-lg border text-xs font-bold flex items-center justify-between transition-colors cursor-pointer ${
                           isChecked
-                            ? 'bg-[#3156C9]/8 dark:bg-[#2785F5]/12 border-[#3156C9] dark:border-[#2785F5] text-[#3156C9] dark:text-[#60A5FA]'
-                            : 'bg-white dark:bg-[#26364B] border-[#DCE3ED] dark:border-[#2D3B4D] text-[#475569] dark:text-[#A8B5C7] hover:bg-[#EDF1F7] dark:hover:bg-[#2D3B4D]'
+                            ? 'bg-[#3156C9]/8 dark:bg-[#080808] border-[#3156C9] dark:border-[#00D878] text-[#3156C9] dark:text-[#00D878]'
+                            : 'bg-white dark:bg-[#080808] border-[#DCE3ED] dark:border-[#242424] text-[#475569] dark:text-[#A3A3A3] hover:bg-[#EDF1F7] dark:hover:bg-[#151515]'
                         }`}
                       >
                         <span className="flex items-center gap-1.5">
-                          {isChecked ? <CheckSquare className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#60A5FA]" /> : <Square className="w-3.5 h-3.5" />}
+                          {isChecked ? <CheckSquare className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#00D878]" /> : <Square className="w-3.5 h-3.5" />}
                           <span>شعبة {sec.name}</span>
                         </span>
-                        <span className="text-[10px] font-mono tabular-nums px-1.5 py-0.5 rounded bg-[#EDF1F7] dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] text-[#475569] dark:text-[#A8B5C7]">
+                        <span className="text-[10px] font-mono tabular-nums px-1.5 py-0.5 rounded bg-[#EDF1F7] dark:bg-[#151515] border border-[#DCE3ED] dark:border-[#242424] text-[#475569] dark:text-[#A3A3A3]">
                           {formatDisplayNumber(secCount, settings.numeralStyle)}
                         </span>
                       </button>
@@ -1003,38 +1003,38 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
           </section>
 
           <div className="hidden xl:flex items-center justify-center px-1">
-            <span className="w-12 h-12 rounded-full bg-white dark:bg-[#26364B] border border-[#D7E2F1] dark:border-[#3B5577] shadow-sm text-[#3156C9] dark:text-[#8DB5FF] flex items-center justify-center"><ArrowRightLeft className="w-6 h-6" /></span>
+            <span className="w-12 h-12 rounded-full bg-white dark:bg-[#080808] border border-[#D7E2F1] dark:border-[#242424] shadow-sm text-[#3156C9] dark:text-[#00D878] flex items-center justify-center"><ArrowRightLeft className="w-6 h-6" /></span>
           </div>
 
-          <section className="relative overflow-hidden rounded-2xl border border-[#BFE8D7] dark:border-[#326B58] bg-gradient-to-br from-[#EDFBF5] via-white to-[#E1F7EC] dark:from-[#193B34] dark:via-[#1C2939] dark:to-[#1B4038] p-4 sm:p-5 shadow-sm flex flex-col gap-4 app-card-surface">
-            <div className="absolute -left-8 -top-8 w-32 h-32 rounded-full bg-[#15966B]/[0.07] dark:bg-[#54D6A6]/[0.08] pointer-events-none" />
-            <div className="relative flex items-center justify-between gap-2 pb-3 border-b border-[#C8E8D9] dark:border-[#326B58]">
+          <section className="relative overflow-hidden rounded-2xl border border-[#BFE8D7] dark:border-[#242424] bg-gradient-to-br from-[#EDFBF5] via-white to-[#E1F7EC] dark:from-[#0D0D0D] dark:via-[#0D0D0D] dark:to-[#0D0D0D] p-4 sm:p-5 shadow-sm flex flex-col gap-4 app-card-surface">
+            <div className="absolute -left-8 -top-8 w-32 h-32 rounded-full bg-[#15966B]/[0.07] dark:bg-[#00D878]/[0.04] pointer-events-none" />
+            <div className="relative flex items-center justify-between gap-2 pb-3 border-b border-[#C8E8D9] dark:border-[#242424]">
               <div className="flex items-center gap-2.5">
-                <span className="w-8 h-8 rounded-xl bg-[#DDF5EA] dark:bg-[#205344] text-[#087E59] dark:text-[#70E0B7] flex items-center justify-center"><GraduationCap className="w-4 h-4" /></span>
+                <span className="w-8 h-8 rounded-xl bg-[#DDF5EA] dark:bg-[#080808] dark:border dark:border-[#242424] text-[#087E59] dark:text-[#00D878] flex items-center justify-center"><GraduationCap className="w-4 h-4" /></span>
                 <div>
-                  <h3 className="text-sm font-black text-[#176447] dark:text-[#B8F0D8]">السنة والصف الوجهة</h3>
-                  <p className="text-[10px] text-[#668E7D] dark:text-[#91BBA9]">الوجهة الجديدة للطلبة</p>
+                  <h3 className="text-sm font-black text-[#176447] dark:text-[#FFFFFF]">السنة والصف الوجهة</h3>
+                  <p className="text-[10px] text-[#668E7D] dark:text-[#A3A3A3]">الوجهة الجديدة للطلبة</p>
                 </div>
               </div>
-              <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#DDF5EA] dark:bg-[#205344] text-[#087E59] dark:text-[#70E0B7] border border-[#BFE8D7] dark:border-[#326B58]">الوجهة</span>
+              <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#DDF5EA] dark:bg-[#080808] text-[#087E59] dark:text-[#00D878] border border-[#BFE8D7] dark:border-[#00D878]/40">الوجهة</span>
             </div>
             <div className="relative flex flex-col gap-1.5">
               <div className="flex items-center justify-between gap-2">
-                <label className="text-[11px] font-bold text-[#527969] dark:text-[#A8CBBB]">السنة الدراسية الجديدة</label>
-                <button type="button" onClick={() => setIsAddYearModalOpen(true)} className="text-[10px] font-bold text-[#087E59] dark:text-[#70E0B7] hover:underline flex items-center gap-1 cursor-pointer"><Plus className="w-3 h-3" /> إنشاء عام</button>
+                <label className="text-[11px] font-bold text-[#527969] dark:text-[#A3A3A3]">السنة الدراسية الجديدة</label>
+                <button type="button" onClick={() => setIsAddYearModalOpen(true)} className="text-[10px] font-bold text-[#087E59] dark:text-[#00D878] hover:underline flex items-center gap-1 cursor-pointer"><Plus className="w-3 h-3" /> إنشاء عام</button>
               </div>
-              <select value={targetYearId} onChange={(e) => setTargetYearId(e.target.value)} className="w-full h-11 px-3 bg-white/90 dark:bg-[#26364B] border border-[#BFE0D0] dark:border-[#326B58] rounded-xl text-[#1E293B] dark:text-[#E2E8F0] text-sm font-bold shadow-xs focus:border-[#15966B] focus:ring-2 focus:ring-[#15966B]/15 focus:outline-none">
+              <select value={targetYearId} onChange={(e) => setTargetYearId(e.target.value)} className="w-full h-11 px-3 bg-white/90 dark:bg-[#080808] border border-[#BFE0D0] dark:border-[#242424] rounded-xl text-[#1E293B] dark:text-[#FFFFFF] text-sm font-bold shadow-xs focus:border-[#15966B] dark:focus:border-[#00D878] focus:ring-2 focus:ring-[#15966B]/15 dark:focus:ring-[#00D878]/15 focus:outline-none">
                 {academicYears.map((y) => <option key={y.id} value={y.id} disabled={y.id === sourceYearId}>{formatNumeralString(y.name, settings.numeralStyle)} {y.id === sourceYearId ? '(نفس العام)' : ''}</option>)}
               </select>
             </div>
           {/* Target Class (تُعرض فقط صفوف السنة الجديدة) */}
           <div className="flex flex-col gap-3">
-            <div className="flex items-center justify-between pb-2 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
-              <label className="text-xs font-bold text-[#1E293B] dark:text-[#E2E8F0] flex items-center gap-2">
-                <GraduationCap className="w-4 h-4 text-[#059669] dark:text-[#10B981]" />
+            <div className="flex items-center justify-between pb-2 border-b border-[#DCE3ED] dark:border-[#242424]">
+              <label className="text-xs font-bold text-[#1E293B] dark:text-[#FFFFFF] flex items-center gap-2">
+                <GraduationCap className="w-4 h-4 text-[#059669] dark:text-[#00D878]" />
                 <span>الصف الوجهة للناجحين (في سنة {formatNumeralString(targetYearObj?.name || '', settings.numeralStyle)})</span>
               </label>
-              <span className="text-[11px] font-mono tabular-nums text-[#64748B] dark:text-[#8493A8]">
+              <span className="text-[11px] font-mono tabular-nums text-[#64748B] dark:text-[#A3A3A3]">
                 شُعب الصف الجديد: {formatDisplayNumber(availableTargetSections.length, settings.numeralStyle)}
               </span>
             </div>
@@ -1042,7 +1042,7 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
             <select
               value={targetClassId}
               onChange={(e) => setTargetClassId(e.target.value)}
-              className="w-full h-9 px-3 bg-white dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg text-xs font-bold text-[#1E293B] dark:text-[#E2E8F0] focus:border-[#2785F5] focus:outline-hidden"
+              className="w-full h-9 px-3 bg-white dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-lg text-xs font-bold text-[#1E293B] dark:text-[#FFFFFF] focus:border-[#2785F5] dark:focus:border-[#00D878] focus:outline-hidden"
             >
               {availableTargetClasses.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -1056,13 +1056,13 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
             {targetClassId !== 'graduated' && (
               <div className="flex flex-col gap-2 pt-1">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold text-[#475569] dark:text-[#A8B5C7]">
+                  <span className="text-[11px] font-bold text-[#475569] dark:text-[#A3A3A3]">
                     الشُعب المستقبلة للناجحين في السنة الجديدة ({formatNumeralString(targetYearObj?.name || '', settings.numeralStyle)}):
                   </span>
                   <button
                     type="button"
                     onClick={() => setIsAddSectionModalOpen(true)}
-                    className="text-[11px] font-bold text-[#3156C9] dark:text-[#60A5FA] hover:underline flex items-center gap-1 cursor-pointer"
+                    className="text-[11px] font-bold text-[#3156C9] dark:text-[#00D878] hover:underline flex items-center gap-1 cursor-pointer"
                   >
                     <Plus className="w-3 h-3" />
                     <span>+ إضافة شعبة</span>
@@ -1070,12 +1070,12 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
                 </div>
 
                 {availableTargetSections.length === 0 ? (
-                  <div className="p-3 rounded-lg bg-[#D69B42]/10 dark:bg-[#D69B42]/15 border border-[#D69B42]/30 text-[#B45309] dark:text-[#D69B42] text-xs flex items-center justify-between">
+                  <div className="p-3 rounded-lg bg-[#D69B42]/10 dark:bg-[#080808] border border-[#D69B42]/30 text-[#B45309] dark:text-[#D69B42] text-xs flex items-center justify-between">
                     <span>الصف المختار في السنة الجديدة لا يحتوي على شُعب.</span>
                     <button
                       type="button"
                       onClick={() => setIsAddSectionModalOpen(true)}
-                      className="px-2.5 py-1 rounded bg-[#D69B42] hover:bg-[#B45309] text-white font-bold text-[11px] cursor-pointer"
+                      className="px-2.5 py-1 rounded bg-[#D69B42] hover:bg-[#B45309] text-white dark:text-black font-bold text-[11px] cursor-pointer"
                     >
                       إضافة شعبة
                     </button>
@@ -1097,12 +1097,12 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
                           }}
                           className={`p-2 rounded-lg border text-xs font-bold flex items-center justify-between transition-colors cursor-pointer ${
                             isChecked
-                              ? 'bg-[#3156C9]/8 dark:bg-[#2785F5]/12 border-[#3156C9] dark:border-[#2785F5] text-[#3156C9] dark:text-[#60A5FA]'
-                              : 'bg-white dark:bg-[#26364B] border-[#DCE3ED] dark:border-[#2D3B4D] text-[#475569] dark:text-[#A8B5C7] hover:bg-[#EDF1F7] dark:hover:bg-[#2D3B4D]'
+                              ? 'bg-[#3156C9]/8 dark:bg-[#080808] border-[#3156C9] dark:border-[#00D878] text-[#3156C9] dark:text-[#00D878]'
+                              : 'bg-white dark:bg-[#080808] border-[#DCE3ED] dark:border-[#242424] text-[#475569] dark:text-[#A3A3A3] hover:bg-[#EDF1F7] dark:hover:bg-[#151515]'
                           }`}
                         >
                           <span className="flex items-center gap-1.5">
-                            {isChecked ? <CheckSquare className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#60A5FA]" /> : <Square className="w-3.5 h-3.5" />}
+                            {isChecked ? <CheckSquare className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#00D878]" /> : <Square className="w-3.5 h-3.5" />}
                             <span>شعبة {sec.name}</span>
                           </span>
                         </button>
@@ -1118,12 +1118,12 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
 
         {/* Warning if target year has no classes */}
         {availableTargetClasses.length === 0 && targetYearId && (
-          <div className="p-4 rounded-xl bg-[#D69B42]/10 dark:bg-[#D69B42]/15 border border-[#D69B42]/30 text-[#B45309] dark:text-[#D69B42] text-xs flex items-center justify-between gap-3 flex-wrap">
+          <div className="p-4 rounded-xl bg-[#D69B42]/10 dark:bg-[#080808] border border-[#D69B42]/30 text-[#B45309] dark:text-[#D69B42] text-xs flex items-center justify-between gap-3 flex-wrap">
             <div className="flex items-center gap-2">
               <AlertTriangle className="w-5 h-5 shrink-0" />
               <span>السنة الدراسية الجديدة ({formatNumeralString(targetYearObj?.name || '', settings.numeralStyle)}) لا تحتوي على أي صفوف معرّفة بعد.</span>
             </div>
-            <button type="button" onClick={handleCopyClassStructure} className="px-3.5 py-1.5 rounded-lg bg-[#D69B42] hover:bg-[#B45309] text-white font-black text-xs cursor-pointer flex items-center gap-1.5 shadow-xs">
+            <button type="button" onClick={handleCopyClassStructure} className="px-3.5 py-1.5 rounded-lg bg-[#D69B42] hover:bg-[#B45309] text-white dark:text-black font-black text-xs cursor-pointer flex items-center gap-1.5 shadow-xs">
               <Copy className="w-4 h-4" />
               <span>نسخ هيكل الصفوف والشُعب من السنة المنصرمة</span>
             </button>
@@ -1131,14 +1131,14 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
         )}
 
         {/* Options Row: Repeater Students Handling */}
-        <div className="flex flex-col gap-3 p-4 rounded-xl bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]">
+        <div className="flex flex-col gap-3 p-4 rounded-xl bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424]">
           <div className="flex items-center justify-between flex-wrap gap-3">
-            <label className="flex items-center gap-2.5 text-xs text-[#1E293B] dark:text-[#E2E8F0] cursor-pointer select-none">
+            <label className="flex items-center gap-2.5 text-xs text-[#1E293B] dark:text-[#FFFFFF] cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={includeFailingAsRepeaters}
                 onChange={(e) => setIncludeFailingAsRepeaters(e.target.checked)}
-                className="w-4 h-4 rounded focus:ring-0 cursor-pointer accent-[#3156C9] dark:accent-[#2785F5]"
+                className="w-4 h-4 rounded focus:ring-0 cursor-pointer accent-[#3156C9] dark:accent-[#00D878]"
               />
               <span className="font-bold text-[#B45309] dark:text-[#D69B42]">
                 تسجيل الطلاب الراسبين كـ «معيدين» في السنة الجديدة ({formatNumeralString(targetYearObj?.name || '', settings.numeralStyle)})
@@ -1147,8 +1147,8 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
 
             {includeFailingAsRepeaters && (
               <div className="flex items-center gap-2 text-xs">
-                <span className="text-[#64748B] dark:text-[#8493A8]">صف المعيدين بالسنة الجديدة:</span>
-                <span className="font-bold text-[#B45309] dark:text-[#D69B42] bg-[#D69B42]/10 dark:bg-[#D69B42]/15 px-2.5 py-1 rounded-lg border border-[#D69B42]/30">
+                <span className="text-[#64748B] dark:text-[#A3A3A3]">صف المعيدين بالسنة الجديدة:</span>
+                <span className="font-bold text-[#B45309] dark:text-[#D69B42] bg-[#D69B42]/10 dark:bg-[#0D0D0D] px-2.5 py-1 rounded-lg border border-[#D69B42]/30">
                   {repeaterTargetClassObj ? repeaterTargetClassObj.name : 'غير متوفر (يرجى نسخ الهيكل)'}
                 </span>
               </div>
@@ -1156,7 +1156,7 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
           </div>
 
           {includeFailingAsRepeaters && (
-            <p className="text-[11px] text-[#64748B] dark:text-[#8493A8]">
+            <p className="text-[11px] text-[#64748B] dark:text-[#A3A3A3]">
               * سيتم ربط الطلاب الراسبين بصف {repeaterTargetClassObj?.name || 'المعيدين'} التابع مباشرة للعام الدراسي الجديد {formatNumeralString(targetYearObj?.name || '', settings.numeralStyle)} وليس بالصف القديم، مع تعيين شُعبهم المخصصة.
             </p>
           )}
@@ -1165,34 +1165,34 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
 
       {/* SECTION 2: Summary KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
-        <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] p-3.5 rounded-xl flex flex-col shadow-xs">
-          <span className="text-[11px] text-[#64748B] dark:text-[#8493A8]">إجمالي طلاب الشُعب</span>
-          <span className="text-xl font-bold font-mono tabular-nums text-[#1E293B] dark:text-[#E2E8F0] mt-1">{formatDisplayNumber(stats.total, settings.numeralStyle)}</span>
+        <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] p-3.5 rounded-xl flex flex-col shadow-xs">
+          <span className="text-[11px] text-[#64748B] dark:text-[#A3A3A3]">إجمالي طلاب الشُعب</span>
+          <span className="text-xl font-bold font-mono tabular-nums text-[#1E293B] dark:text-[#FFFFFF] mt-1">{formatDisplayNumber(stats.total, settings.numeralStyle)}</span>
         </div>
 
-        <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] p-3.5 rounded-xl flex flex-col shadow-xs">
-          <span className="text-[11px] text-[#059669] dark:text-[#10B981] font-bold">المستحقون للترقية</span>
-          <span className="text-xl font-bold font-mono tabular-nums text-[#059669] dark:text-[#10B981] mt-1">{formatDisplayNumber(stats.eligiblePromote, settings.numeralStyle)}</span>
+        <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] p-3.5 rounded-xl flex flex-col shadow-xs">
+          <span className="text-[11px] text-[#059669] dark:text-[#00D878] font-bold">المستحقون للترقية</span>
+          <span className="text-xl font-bold font-mono tabular-nums text-[#059669] dark:text-[#00D878] mt-1">{formatDisplayNumber(stats.eligiblePromote, settings.numeralStyle)}</span>
         </div>
 
-        <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] p-3.5 rounded-xl flex flex-col shadow-xs">
+        <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] p-3.5 rounded-xl flex flex-col shadow-xs">
           <span className="text-[11px] text-[#B45309] dark:text-[#D69B42] font-bold">المعيدون (الراسبون)</span>
           <span className="text-xl font-bold font-mono tabular-nums text-[#B45309] dark:text-[#D69B42] mt-1">{formatDisplayNumber(stats.repeating, settings.numeralStyle)}</span>
         </div>
 
-        <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] p-3.5 rounded-xl flex flex-col shadow-xs">
+        <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] p-3.5 rounded-xl flex flex-col shadow-xs">
           <span className="text-[11px] text-[#C83D4B] dark:text-[#E35D6A] font-bold">المكمّلون / غير مكتمل</span>
           <span className="text-xl font-bold font-mono tabular-nums text-[#C83D4B] dark:text-[#E35D6A] mt-1">{formatDisplayNumber(stats.incompleteTotal, settings.numeralStyle)}</span>
         </div>
 
-        <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] p-3.5 rounded-xl flex flex-col shadow-xs">
-          <span className="text-[11px] text-[#3156C9] dark:text-[#60A5FA] font-bold">مُرحّلون مسبقاً</span>
-          <span className="text-xl font-bold font-mono tabular-nums text-[#3156C9] dark:text-[#60A5FA] mt-1">{formatDisplayNumber(stats.alreadyMigrated, settings.numeralStyle)}</span>
+        <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] p-3.5 rounded-xl flex flex-col shadow-xs">
+          <span className="text-[11px] text-[#3156C9] dark:text-[#A3A3A3] font-bold">مُرحّلون مسبقاً</span>
+          <span className="text-xl font-bold font-mono tabular-nums text-[#3156C9] dark:text-[#FFFFFF] mt-1">{formatDisplayNumber(stats.alreadyMigrated, settings.numeralStyle)}</span>
         </div>
 
-        <div className="bg-[#3156C9]/8 dark:bg-[#2785F5]/12 border border-[#3156C9]/25 dark:border-[#2785F5]/30 p-3.5 rounded-xl flex flex-col shadow-xs">
-          <span className="text-[11px] text-[#3156C9] dark:text-[#60A5FA] font-bold">الجاهزون للتوزيع والترحيل</span>
-          <span className="text-xl font-black font-mono tabular-nums text-[#3156C9] dark:text-[#60A5FA] mt-1">
+        <div className="bg-[#3156C9]/8 dark:bg-[#0D0D0D] border border-[#3156C9]/25 dark:border-[#00D878]/40 p-3.5 rounded-xl flex flex-col shadow-xs">
+          <span className="text-[11px] text-[#3156C9] dark:text-[#00D878] font-bold">الجاهزون للتوزيع والترحيل</span>
+          <span className="text-xl font-black font-mono tabular-nums text-[#3156C9] dark:text-[#00D878] mt-1">
             {formatDisplayNumber(stats.pendingEligible + (includeFailingAsRepeaters ? stats.repeating : 0), settings.numeralStyle)}
           </span>
         </div>
@@ -1200,17 +1200,17 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
 
       {/* SECTION 3: Distribution Methods & Live Section Counters */}
       {targetClassId !== 'graduated' && (
-        <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl p-5 shadow-sm dark:shadow-lg flex flex-col gap-4 app-card-surface">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
+        <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-2xl p-5 shadow-sm dark:shadow-lg flex flex-col gap-4 app-card-surface">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#DCE3ED] dark:border-[#242424]">
             <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 rounded-lg bg-[#3156C9]/8 dark:bg-[#2785F5]/12 border border-[#3156C9]/25 dark:border-[#2785F5]/25 text-[#3156C9] dark:text-[#60A5FA] font-black text-xs flex items-center justify-center font-mono">
+              <div className="w-7 h-7 rounded-lg bg-[#3156C9]/8 dark:bg-[#080808] border border-[#3156C9]/25 dark:border-[#242424] text-[#3156C9] dark:text-[#00D878] font-black text-xs flex items-center justify-center font-mono">
                 {formatDisplayNumber(2, settings.numeralStyle)}
               </div>
               <div>
-                <h2 className="text-base font-bold text-[#1E293B] dark:text-[#E2E8F0]">
+                <h2 className="text-base font-bold text-[#1E293B] dark:text-[#FFFFFF]">
                   توزيع الطلبة على شُعب السنة الجديدة
                 </h2>
-                <p className="text-xs text-[#64748B] dark:text-[#8493A8]">
+                <p className="text-xs text-[#64748B] dark:text-[#A3A3A3]">
                   اختر بين التوزيع التلقائي المتوازن بالتساوي، أو التوزيع اليدوي لكل طالب
                 </p>
               </div>
@@ -1222,21 +1222,21 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
                 type="button"
                 aria-pressed={distributionMethod === 'manual'}
                 onClick={() => setDistributionMethod('manual')}
-                className={`group relative min-h-[104px] rounded-2xl border-2 p-4 flex items-center gap-4 text-right transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#3976DB]/25 ${
+                className={`group relative min-h-[104px] rounded-2xl border-2 p-4 flex items-center gap-4 text-right transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#3976DB]/25 dark:focus:ring-[#00D878]/25 ${
                   distributionMethod === 'manual'
-                    ? 'border-[#8B5CF6] bg-gradient-to-br from-[#F6F1FF] to-white dark:from-[#33264D] dark:to-[#202B3C] shadow-md shadow-[#8B5CF6]/10'
-                    : 'border-[#DCE3ED] dark:border-[#3B4D66] bg-white dark:bg-[#202E40] hover:border-[#B7A0EA] dark:hover:border-[#7058A5]'
+                    ? 'border-[#8B5CF6] dark:border-[#00D878] bg-gradient-to-br from-[#F6F1FF] to-white dark:from-[#080808] dark:to-[#080808] shadow-md shadow-[#8B5CF6]/10 dark:shadow-none'
+                    : 'border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#080808] hover:border-[#B7A0EA] dark:hover:border-[#3A3A3A]'
                 }`}
               >
-                <span className={`w-12 h-12 shrink-0 rounded-xl flex items-center justify-center transition-colors ${distributionMethod === 'manual' ? 'bg-[#E9DDFF] dark:bg-[#49366D] text-[#7045B5] dark:text-[#C5A9FF]' : 'bg-[#F1F5F9] dark:bg-[#2B3B52] text-[#71819A] dark:text-[#A8B5C7]'}`}>
+                <span className={`w-12 h-12 shrink-0 rounded-xl flex items-center justify-center transition-colors ${distributionMethod === 'manual' ? 'bg-[#E9DDFF] dark:bg-[#151515] text-[#7045B5] dark:text-[#00D878]' : 'bg-[#F1F5F9] dark:bg-[#151515] text-[#71819A] dark:text-[#A3A3A3]'}`}>
                   <Sliders className="w-6 h-6" />
                 </span>
                 <span className="flex-1 min-w-0">
-                  <span className="block text-sm font-black text-[#263B5A] dark:text-[#E2E8F0]">التوزيع اليدوي</span>
-                  <span className="block mt-1 text-[11px] leading-5 text-[#71819A] dark:text-[#A8B5C7]">تحديد شعبة كل طالب من جدول المعاينة بشكل مستقل</span>
+                  <span className="block text-sm font-black text-[#263B5A] dark:text-[#FFFFFF]">التوزيع اليدوي</span>
+                  <span className="block mt-1 text-[11px] leading-5 text-[#71819A] dark:text-[#A3A3A3]">تحديد شعبة كل طالب من جدول المعاينة بشكل مستقل</span>
                 </span>
-                <span className={`w-5 h-5 rounded-full border-2 shrink-0 flex items-center justify-center ${distributionMethod === 'manual' ? 'border-[#8B5CF6]' : 'border-[#B8C4D3] dark:border-[#60738C]'}`}>
-                  {distributionMethod === 'manual' && <span className="w-2.5 h-2.5 rounded-full bg-[#8B5CF6]" />}
+                <span className={`w-5 h-5 rounded-full border-2 shrink-0 flex items-center justify-center ${distributionMethod === 'manual' ? 'border-[#8B5CF6] dark:border-[#00D878]' : 'border-[#B8C4D3] dark:border-[#737373]'}`}>
+                  {distributionMethod === 'manual' && <span className="w-2.5 h-2.5 rounded-full bg-[#8B5CF6] dark:bg-[#00D878]" />}
                 </span>
               </button>
 
@@ -1247,21 +1247,21 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
                   setDistributionMethod('auto_balanced');
                   executeBalancedDistribution();
                 }}
-                className={`group relative min-h-[104px] rounded-2xl border-2 p-4 flex items-center gap-4 text-right transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#3976DB]/25 ${
+                className={`group relative min-h-[104px] rounded-2xl border-2 p-4 flex items-center gap-4 text-right transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#3976DB]/25 dark:focus:ring-[#00D878]/25 ${
                   distributionMethod === 'auto_balanced'
-                    ? 'border-[#3976DB] bg-gradient-to-br from-[#EAF2FF] to-white dark:from-[#203D67] dark:to-[#202B3C] shadow-md shadow-[#3976DB]/10'
-                    : 'border-[#DCE3ED] dark:border-[#3B4D66] bg-white dark:bg-[#202E40] hover:border-[#9BB9EE] dark:hover:border-[#4D79B8]'
+                    ? 'border-[#3976DB] dark:border-[#00D878] bg-gradient-to-br from-[#EAF2FF] to-white dark:from-[#080808] dark:to-[#080808] shadow-md shadow-[#3976DB]/10 dark:shadow-none'
+                    : 'border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#080808] hover:border-[#9BB9EE] dark:hover:border-[#3A3A3A]'
                 }`}
               >
-                <span className={`w-12 h-12 shrink-0 rounded-xl flex items-center justify-center transition-colors ${distributionMethod === 'auto_balanced' ? 'bg-[#D7E6FF] dark:bg-[#2B5288] text-[#245BC5] dark:text-[#A9C3FF]' : 'bg-[#F1F5F9] dark:bg-[#2B3B52] text-[#71819A] dark:text-[#A8B5C7]'}`}>
+                <span className={`w-12 h-12 shrink-0 rounded-xl flex items-center justify-center transition-colors ${distributionMethod === 'auto_balanced' ? 'bg-[#D7E6FF] dark:bg-[#151515] text-[#245BC5] dark:text-[#00D878]' : 'bg-[#F1F5F9] dark:bg-[#151515] text-[#71819A] dark:text-[#A3A3A3]'}`}>
                   <Shuffle className="w-6 h-6" />
                 </span>
                 <span className="flex-1 min-w-0">
-                  <span className="block text-sm font-black text-[#263B5A] dark:text-[#E2E8F0]">التوزيع التلقائي المتوازن</span>
-                  <span className="block mt-1 text-[11px] leading-5 text-[#71819A] dark:text-[#A8B5C7]">توزيع الطلبة بالتتابع على الشُعب المحددة لتحقيق تقارب في الأعداد</span>
+                  <span className="block text-sm font-black text-[#263B5A] dark:text-[#FFFFFF]">التوزيع التلقائي المتوازن</span>
+                  <span className="block mt-1 text-[11px] leading-5 text-[#71819A] dark:text-[#A3A3A3]">توزيع الطلبة بالتتابع على الشُعب المحددة لتحقيق تقارب في الأعداد</span>
                 </span>
-                <span className={`w-5 h-5 rounded-full border-2 shrink-0 flex items-center justify-center ${distributionMethod === 'auto_balanced' ? 'border-[#3976DB]' : 'border-[#B8C4D3] dark:border-[#60738C]'}`}>
-                  {distributionMethod === 'auto_balanced' && <span className="w-2.5 h-2.5 rounded-full bg-[#3976DB]" />}
+                <span className={`w-5 h-5 rounded-full border-2 shrink-0 flex items-center justify-center ${distributionMethod === 'auto_balanced' ? 'border-[#3976DB] dark:border-[#00D878]' : 'border-[#B8C4D3] dark:border-[#737373]'}`}>
+                  {distributionMethod === 'auto_balanced' && <span className="w-2.5 h-2.5 rounded-full bg-[#3976DB] dark:bg-[#00D878]" />}
                 </span>
               </button>
             </div>
@@ -1269,7 +1269,7 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
 
           {/* Live Section Balancer Counters */}
           <div className="flex flex-col gap-2 pt-1">
-            <span className="text-xs font-bold text-[#475569] dark:text-[#A8B5C7]">
+            <span className="text-xs font-bold text-[#475569] dark:text-[#A3A3A3]">
               توزيع أعداد الناجحين على شُعب الصف الجديد ({targetClassObj?.name}):
             </span>
             <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5">
@@ -1278,10 +1278,10 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
                 return (
                   <div
                     key={sec.id}
-                    className="p-2.5 rounded-xl bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] flex items-center justify-between"
+                    className="p-2.5 rounded-xl bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] flex items-center justify-between"
                   >
-                    <span className="font-bold text-xs text-[#1E293B] dark:text-[#E2E8F0]">شعبة ({sec.name})</span>
-                    <span className="text-sm font-black font-mono tabular-nums text-[#3156C9] dark:text-[#60A5FA] bg-[#3156C9]/8 dark:bg-[#2785F5]/12 px-2 py-0.5 rounded-lg border border-[#3156C9]/25 dark:border-[#2785F5]/25">
+                    <span className="font-bold text-xs text-[#1E293B] dark:text-[#FFFFFF]">شعبة ({sec.name})</span>
+                    <span className="text-sm font-black font-mono tabular-nums text-[#3156C9] dark:text-[#00D878] bg-[#3156C9]/8 dark:bg-[#151515] px-2 py-0.5 rounded-lg border border-[#3156C9]/25 dark:border-[#242424]">
                       {formatDisplayNumber(count, settings.numeralStyle)} طالب
                     </span>
                   </div>
@@ -1289,9 +1289,9 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
               })}
 
               {targetSectionCounts.unassignedCount > 0 && (
-                <div className="p-2.5 rounded-xl bg-[#E35D6A]/10 dark:bg-[#E35D6A]/15 border border-[#E35D6A]/30 flex items-center justify-between">
+                <div className="p-2.5 rounded-xl bg-[#E35D6A]/10 dark:bg-[#080808] border border-[#E35D6A]/30 flex items-center justify-between">
                   <span className="font-bold text-xs text-[#C83D4B] dark:text-[#E35D6A]">غير محدد</span>
-                  <span className="text-sm font-black font-mono tabular-nums text-[#C83D4B] dark:text-[#E35D6A] bg-white dark:bg-[#1C2939] px-2 py-0.5 rounded-lg border border-[#E35D6A]/30">
+                  <span className="text-sm font-black font-mono tabular-nums text-[#C83D4B] dark:text-[#E35D6A] bg-white dark:bg-[#0D0D0D] px-2 py-0.5 rounded-lg border border-[#E35D6A]/30">
                     {formatDisplayNumber(targetSectionCounts.unassignedCount, settings.numeralStyle)} طالب
                   </span>
                 </div>
@@ -1302,15 +1302,15 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
       )}
 
       {/* SECTION 4: Ledger Table & Review Trigger */}
-      <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl p-5 shadow-sm dark:shadow-xl flex flex-col gap-4 app-card-surface">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-3 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
+      <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-2xl p-5 shadow-sm dark:shadow-none flex flex-col gap-4 app-card-surface">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-3 border-b border-[#DCE3ED] dark:border-[#242424]">
           <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-lg bg-[#3156C9]/8 dark:bg-[#2785F5]/12 border border-[#3156C9]/25 dark:border-[#2785F5]/25 text-[#3156C9] dark:text-[#60A5FA] font-black text-xs flex items-center justify-center font-mono">
+            <div className="w-7 h-7 rounded-lg bg-[#3156C9]/8 dark:bg-[#080808] border border-[#3156C9]/25 dark:border-[#242424] text-[#3156C9] dark:text-[#00D878] font-black text-xs flex items-center justify-center font-mono">
               {formatDisplayNumber(3, settings.numeralStyle)}
             </div>
             <div>
-              <h2 className="text-base font-bold text-[#1E293B] dark:text-[#E2E8F0]">جدول تعيينات الصفوف والشُعب للعام الجديد</h2>
-              <p className="text-xs text-[#64748B] dark:text-[#8493A8]">
+              <h2 className="text-base font-bold text-[#1E293B] dark:text-[#FFFFFF]">جدول تعيينات الصفوف والشُعب للعام الجديد</h2>
+              <p className="text-xs text-[#64748B] dark:text-[#A3A3A3]">
                 تأكد من صحة الصف والشعبة المسندة لكل طالب ناجح أو معيد قبل اعتماد العملية
               </p>
             </div>
@@ -1320,7 +1320,7 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
             type="button"
             disabled={stats.pendingEligible === 0 && (!includeFailingAsRepeaters || stats.repeating === 0)}
             onClick={handleProceedToReview}
-            className="px-6 py-2.5 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#3156C9] dark:hover:bg-[#3979E6] text-white font-black text-xs flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-6 py-2.5 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] text-white dark:text-black font-black text-xs flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <GraduationCap className="w-4 h-4" />
             <span>معاينة ومراجعة الترحيل قبل الاعتماد (<span className="font-mono tabular-nums">{formatDisplayNumber(stats.pendingEligible + (includeFailingAsRepeaters ? stats.repeating : 0), settings.numeralStyle)}</span> طالب)</span>
@@ -1335,8 +1335,8 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
               onClick={() => setStatusFilter('all')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
                 statusFilter === 'all'
-                  ? 'bg-[#3156C9] text-white shadow-xs'
-                  : 'bg-[#EDF1F7] dark:bg-[#26364B] text-[#475569] dark:text-[#A8B5C7] hover:bg-[#E2E8F0] dark:hover:bg-[#2D3B4D] border border-[#DCE3ED] dark:border-[#2D3B4D]'
+                  ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black shadow-xs'
+                  : 'bg-[#EDF1F7] dark:bg-[#080808] text-[#475569] dark:text-[#A3A3A3] hover:bg-[#E2E8F0] dark:hover:bg-[#151515] border border-[#DCE3ED] dark:border-[#242424]'
               }`}
             >
               الكل (<span className="font-mono tabular-nums">{formatDisplayNumber(stats.total, settings.numeralStyle)}</span>)
@@ -1346,8 +1346,8 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
               onClick={() => setStatusFilter('promote')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
                 statusFilter === 'promote'
-                  ? 'bg-[#3156C9] text-white shadow-xs'
-                  : 'bg-[#EDF1F7] dark:bg-[#26364B] text-[#059669] dark:text-[#10B981] hover:bg-[#E2E8F0] dark:hover:bg-[#2D3B4D] border border-[#DCE3ED] dark:border-[#2D3B4D]'
+                  ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black shadow-xs'
+                  : 'bg-[#EDF1F7] dark:bg-[#080808] text-[#059669] dark:text-[#00D878] hover:bg-[#E2E8F0] dark:hover:bg-[#151515] border border-[#DCE3ED] dark:border-[#242424]'
               }`}
             >
               مستحقو الترقية (<span className="font-mono tabular-nums">{formatDisplayNumber(stats.eligiblePromote, settings.numeralStyle)}</span>)
@@ -1358,8 +1358,8 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
                 onClick={() => setStatusFilter('repeat')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
                   statusFilter === 'repeat'
-                    ? 'bg-[#3156C9] text-white shadow-xs'
-                    : 'bg-[#EDF1F7] dark:bg-[#26364B] text-[#B45309] dark:text-[#D69B42] hover:bg-[#E2E8F0] dark:hover:bg-[#2D3B4D] border border-[#DCE3ED] dark:border-[#2D3B4D]'
+                    ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black shadow-xs'
+                    : 'bg-[#EDF1F7] dark:bg-[#080808] text-[#B45309] dark:text-[#D69B42] hover:bg-[#E2E8F0] dark:hover:bg-[#151515] border border-[#DCE3ED] dark:border-[#242424]'
                 }`}
               >
                 المعيدون (<span className="font-mono tabular-nums">{formatDisplayNumber(stats.repeating, settings.numeralStyle)}</span>)
@@ -1370,8 +1370,8 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
               onClick={() => setStatusFilter('exclude')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
                 statusFilter === 'exclude'
-                  ? 'bg-[#3156C9] text-white shadow-xs'
-                  : 'bg-[#EDF1F7] dark:bg-[#26364B] text-[#C83D4B] dark:text-[#E35D6A] hover:bg-[#E2E8F0] dark:hover:bg-[#2D3B4D] border border-[#DCE3ED] dark:border-[#2D3B4D]'
+                  ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black shadow-xs'
+                  : 'bg-[#EDF1F7] dark:bg-[#080808] text-[#C83D4B] dark:text-[#E35D6A] hover:bg-[#E2E8F0] dark:hover:bg-[#151515] border border-[#DCE3ED] dark:border-[#242424]'
               }`}
             >
               المستبعدون (<span className="font-mono tabular-nums">{formatDisplayNumber(stats.excluded, settings.numeralStyle)}</span>)
@@ -1381,8 +1381,8 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
               onClick={() => setStatusFilter('migrated')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
                 statusFilter === 'migrated'
-                  ? 'bg-[#3156C9] text-white shadow-xs'
-                  : 'bg-[#EDF1F7] dark:bg-[#26364B] text-[#3156C9] dark:text-[#60A5FA] hover:bg-[#E2E8F0] dark:hover:bg-[#2D3B4D] border border-[#DCE3ED] dark:border-[#2D3B4D]'
+                  ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black shadow-xs'
+                  : 'bg-[#EDF1F7] dark:bg-[#080808] text-[#3156C9] dark:text-[#FFFFFF] hover:bg-[#E2E8F0] dark:hover:bg-[#151515] border border-[#DCE3ED] dark:border-[#242424]'
               }`}
             >
               مُرحّلون مسبقاً (<span className="font-mono tabular-nums">{formatDisplayNumber(stats.alreadyMigrated, settings.numeralStyle)}</span>)
@@ -1396,31 +1396,31 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="بحث باسم الطالب أو رقم القيد..."
-              className="w-full h-9 pr-8 pl-3 bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl text-xs text-[#1E293B] dark:text-[#E2E8F0] placeholder:text-[#64748B] dark:placeholder:text-[#8493A8] focus:outline-hidden focus:border-[#2785F5]"
+              className="w-full h-9 pr-8 pl-3 bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl text-xs text-[#1E293B] dark:text-[#FFFFFF] placeholder:text-[#64748B] dark:placeholder:text-[#A3A3A3] focus:outline-hidden focus:border-[#2785F5] dark:focus:border-[#00D878]"
             />
-            <Search className="w-3.5 h-3.5 text-[#64748B] dark:text-[#8493A8] absolute right-2.5 top-2.5" />
+            <Search className="w-3.5 h-3.5 text-[#64748B] dark:text-[#A3A3A3] absolute right-2.5 top-2.5" />
           </div>
         </div>
 
         {/* Ledger Table */}
-        <div className="overflow-x-auto rounded-xl border border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939]">
+        <div className="overflow-x-auto rounded-xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D]">
           <table className="w-full text-right border-collapse text-xs select-none">
             <thead>
-              <tr className="bg-[#EDF1F7] dark:bg-[#26364B] border-b border-[#DCE3ED] dark:border-[#2D3B4D] text-[#475569] dark:text-[#A8B5C7] font-bold">
-                <th className="p-3 text-center w-12 border-l border-[#DCE3ED] dark:border-[#2D3B4D]">ت</th>
-                <th className="p-3 border-l border-[#DCE3ED] dark:border-[#2D3B4D] min-w-[180px]">اسم الطالب ورقم القيد</th>
-                <th className="p-3 border-l border-[#DCE3ED] dark:border-[#2D3B4D] text-center">النتيجة الرسمية</th>
-                <th className="p-3 border-l border-[#DCE3ED] dark:border-[#2D3B4D] text-center min-w-[130px]">الصف والشعبة الحالية</th>
-                <th className="p-3 border-l border-[#DCE3ED] dark:border-[#2D3B4D] text-center">الإجراء المعتمد</th>
-                <th className="p-3 border-l border-[#DCE3ED] dark:border-[#2D3B4D] text-center min-w-[150px]">الصف في السنة الجديدة</th>
-                <th className="p-3 border-l border-[#DCE3ED] dark:border-[#2D3B4D] text-center min-w-[160px]">الشعبة في السنة الجديدة</th>
+              <tr className="bg-[#EDF1F7] dark:bg-[#151515] border-b border-[#DCE3ED] dark:border-[#242424] text-[#475569] dark:text-[#FFFFFF] font-bold">
+                <th className="p-3 text-center w-12 border-l border-[#DCE3ED] dark:border-[#242424]">ت</th>
+                <th className="p-3 border-l border-[#DCE3ED] dark:border-[#242424] min-w-[180px]">اسم الطالب ورقم القيد</th>
+                <th className="p-3 border-l border-[#DCE3ED] dark:border-[#242424] text-center">النتيجة الرسمية</th>
+                <th className="p-3 border-l border-[#DCE3ED] dark:border-[#242424] text-center min-w-[130px]">الصف والشعبة الحالية</th>
+                <th className="p-3 border-l border-[#DCE3ED] dark:border-[#242424] text-center">الإجراء المعتمد</th>
+                <th className="p-3 border-l border-[#DCE3ED] dark:border-[#242424] text-center min-w-[150px]">الصف في السنة الجديدة</th>
+                <th className="p-3 border-l border-[#DCE3ED] dark:border-[#242424] text-center min-w-[160px]">الشعبة في السنة الجديدة</th>
                 <th className="p-3 text-center min-w-[100px]">الحالة</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#DCE3ED] dark:divide-[#2D3B4D] font-sans">
+            <tbody className="divide-y divide-[#DCE3ED] dark:divide-[#242424] font-sans">
               {filteredCandidates.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-[#64748B] dark:text-[#8493A8] font-bold">
+                  <td colSpan={8} className="py-12 text-center text-[#64748B] dark:text-[#A3A3A3] font-bold">
                     لا توجد سجلات مطابقة للفلتر أو البحث المحدد.
                   </td>
                 </tr>
@@ -1432,29 +1432,29 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
                   return (
                     <tr
                       key={item.student.id}
-                      className={`hover:bg-[#F8FAFC] dark:hover:bg-[#202E40] transition-colors ${
-                        item.isAlreadyMigrated ? 'opacity-75 bg-[#3156C9]/5 dark:bg-[#2785F5]/8' : ''
+                      className={`hover:bg-[#F8FAFC] dark:hover:bg-[#151515] transition-colors ${
+                        item.isAlreadyMigrated ? 'opacity-75 bg-[#3156C9]/5 dark:bg-[#151515]' : ''
                       }`}
                     >
-                      <td className="p-2.5 text-center font-mono tabular-nums text-[#64748B] dark:text-[#8493A8] border-l border-[#DCE3ED] dark:border-[#2D3B4D]">
+                      <td className="p-2.5 text-center font-mono tabular-nums text-[#64748B] dark:text-[#A3A3A3] border-l border-[#DCE3ED] dark:border-[#242424]">
                         {formatDisplayNumber(idx + 1, settings.numeralStyle)}
                       </td>
-                      <td className="p-2.5 border-l border-[#DCE3ED] dark:border-[#2D3B4D]">
-                        <div className="font-bold text-[#1E293B] dark:text-[#E2E8F0] flex items-center gap-1.5">
+                      <td className="p-2.5 border-l border-[#DCE3ED] dark:border-[#242424]">
+                        <div className="font-bold text-[#1E293B] dark:text-[#FFFFFF] flex items-center gap-1.5">
                           <span>{item.student.name}</span>
                           <StudentStatusBadge status={item.student.status} />
                         </div>
-                        <div className="text-[10px] text-[#64748B] dark:text-[#8493A8] font-mono tabular-nums">
+                        <div className="text-[10px] text-[#64748B] dark:text-[#A3A3A3] font-mono tabular-nums">
                           قيد: {item.student.registrationNumber ? formatNumeralString(item.student.registrationNumber, settings.numeralStyle) : `#${formatDisplayNumber(item.student.seatNumber, settings.numeralStyle)}`}
                         </div>
                       </td>
-                      <td className="p-2.5 text-center border-l border-[#DCE3ED] dark:border-[#2D3B4D]">
+                      <td className="p-2.5 text-center border-l border-[#DCE3ED] dark:border-[#242424]">
                         <span
                           className={`inline-block px-2 py-0.5 rounded text-[11px] font-bold ${
                             item.statusFinal === 'ناجح' ||
                             item.statusFinal === 'ناجح — إعفاء عام' ||
                             item.statusFinal === 'معفى عام'
-                              ? 'bg-[#10B981]/12 dark:bg-[#10B981]/15 text-[#059669] dark:text-[#10B981] border border-[#10B981]/30'
+                              ? 'bg-[#10B981]/12 dark:bg-[#00D878]/15 text-[#059669] dark:text-[#00D878] border border-[#10B981]/30 dark:border-[#00D878]/30'
                               : item.statusFinal === 'راسب'
                               ? 'bg-[#E35D6A]/10 dark:bg-[#E35D6A]/15 text-[#C83D4B] dark:text-[#E35D6A] border border-[#E35D6A]/30'
                               : 'bg-[#D69B42]/10 dark:bg-[#D69B42]/15 text-[#B45309] dark:text-[#D69B42] border border-[#D69B42]/30'
@@ -1463,12 +1463,12 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
                           {item.statusFinal}
                         </span>
                       </td>
-                      <td className="p-2.5 text-center font-mono text-[#475569] dark:text-[#A8B5C7] border-l border-[#DCE3ED] dark:border-[#2D3B4D]">
+                      <td className="p-2.5 text-center font-mono text-[#475569] dark:text-[#A3A3A3] border-l border-[#DCE3ED] dark:border-[#242424]">
                         {item.sourceClass?.name} ({item.sourceSection?.name})
                       </td>
-                      <td className="p-2.5 text-center border-l border-[#DCE3ED] dark:border-[#2D3B4D]">
+                      <td className="p-2.5 text-center border-l border-[#DCE3ED] dark:border-[#242424]">
                         {item.action === 'promote' && (
-                          <span className="inline-flex items-center gap-1 text-[#059669] dark:text-[#10B981] font-bold">
+                          <span className="inline-flex items-center gap-1 text-[#059669] dark:text-[#00D878] font-bold">
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             <span>ترقية للصف الأعلى</span>
                           </span>
@@ -1480,7 +1480,7 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
                           </span>
                         )}
                         {item.action === 'graduate' && (
-                          <span className="inline-flex items-center gap-1 text-[#3156C9] dark:text-[#60A5FA] font-bold">
+                          <span className="inline-flex items-center gap-1 text-[#3156C9] dark:text-[#00D878] font-bold">
                             <GraduationCap className="w-3.5 h-3.5" />
                             <span>خريج</span>
                           </span>
@@ -1497,27 +1497,27 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
                       </td>
 
                       {/* Target Class Name in New Academic Year */}
-                      <td className="p-2.5 text-center font-bold text-[#1E293B] dark:text-[#E2E8F0] border-l border-[#DCE3ED] dark:border-[#2D3B4D]">
+                      <td className="p-2.5 text-center font-bold text-[#1E293B] dark:text-[#FFFFFF] border-l border-[#DCE3ED] dark:border-[#242424]">
                         {item.action === 'promote' ? (
                           targetClassId === 'graduated' ? (
-                            <span className="text-[#3156C9] dark:text-[#60A5FA] font-normal">خريج</span>
+                            <span className="text-[#3156C9] dark:text-[#00D878] font-normal">خريج</span>
                           ) : (
-                            <span className="text-[#059669] dark:text-[#10B981]">{targetClassObj?.name}</span>
+                            <span className="text-[#059669] dark:text-[#00D878]">{targetClassObj?.name}</span>
                           )
                         ) : item.action === 'repeat' ? (
                           <span className="text-[#B45309] dark:text-[#D69B42]">
                             {repeaterTargetClassObj ? repeaterTargetClassObj.name : 'غير محدد'}
                           </span>
                         ) : (
-                          <span className="text-[#64748B] dark:text-[#8493A8] font-normal">—</span>
+                          <span className="text-[#64748B] dark:text-[#A3A3A3] font-normal">—</span>
                         )}
                       </td>
 
                       {/* Target Section dropdown in New Academic Year */}
-                      <td className="p-2.5 text-center border-l border-[#DCE3ED] dark:border-[#2D3B4D]">
+                      <td className="p-2.5 text-center border-l border-[#DCE3ED] dark:border-[#242424]">
                         {isPromoted ? (
                           targetClassId === 'graduated' ? (
-                            <span className="text-[#64748B] dark:text-[#8493A8] font-mono">خريج</span>
+                            <span className="text-[#64748B] dark:text-[#A3A3A3] font-mono">خريج</span>
                           ) : (
                             <select
                               value={studentTargetSections[item.student.id] || ''}
@@ -1527,7 +1527,7 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
                                   [item.student.id]: e.target.value,
                                 }))
                               }
-                              className="w-full h-8 px-2 bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg text-xs font-bold text-[#3156C9] dark:text-[#60A5FA] focus:outline-hidden focus:border-[#2785F5]"
+                              className="w-full h-8 px-2 bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-lg text-xs font-bold text-[#3156C9] dark:text-[#FFFFFF] focus:outline-hidden focus:border-[#2785F5] dark:focus:border-[#00D878]"
                             >
                               <option value="">— اختر الشعبة —</option>
                               {activeTargetSections.map((ts) => (
@@ -1546,7 +1546,7 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
                                 [item.student.id]: e.target.value,
                               }))
                             }
-                            className="w-full h-8 px-2 bg-[#D69B42]/10 dark:bg-[#26364B] border border-[#D69B42]/40 rounded-lg text-xs font-bold text-[#B45309] dark:text-[#D69B42] focus:outline-hidden focus:border-[#D69B42]"
+                            className="w-full h-8 px-2 bg-[#D69B42]/10 dark:bg-[#080808] border border-[#D69B42]/40 dark:border-[#D69B42]/40 rounded-lg text-xs font-bold text-[#B45309] dark:text-[#D69B42] focus:outline-hidden focus:border-[#D69B42]"
                           >
                             <option value="">— شعبة المعيدين —</option>
                             {availableRepeaterSections.map((rs) => (
@@ -1556,21 +1556,21 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
                             ))}
                           </select>
                         ) : (
-                          <span className="text-[#64748B] dark:text-[#8493A8] font-sans text-[11px]">—</span>
+                          <span className="text-[#64748B] dark:text-[#A3A3A3] font-sans text-[11px]">—</span>
                         )}
                       </td>
 
                       <td className="p-2.5 text-center">
                         {item.isAlreadyMigrated ? (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#3156C9]/8 dark:bg-[#2785F5]/12 text-[#3156C9] dark:text-[#60A5FA] border border-[#3156C9]/25 dark:border-[#2785F5]/25">
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#3156C9]/8 dark:bg-[#080808] text-[#3156C9] dark:text-[#FFFFFF] border border-[#3156C9]/25 dark:border-[#242424]">
                             مُرحّل مسبقاً
                           </span>
                         ) : isPromoted || isRepeater ? (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#10B981]/12 dark:bg-[#10B981]/15 text-[#059669] dark:text-[#10B981] border border-[#10B981]/30">
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#10B981]/12 dark:bg-[#00D878]/15 text-[#059669] dark:text-[#00D878] border border-[#10B981]/30 dark:border-[#00D878]/30">
                             جاهز للترحيل
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#EDF1F7] dark:bg-[#26364B] text-[#64748B] dark:text-[#8493A8] border border-[#DCE3ED] dark:border-[#2D3B4D]">
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#EDF1F7] dark:bg-[#080808] text-[#64748B] dark:text-[#A3A3A3] border border-[#DCE3ED] dark:border-[#242424]">
                             مستبعد
                           </span>
                         )}
@@ -1589,19 +1589,19 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
       {isReviewModalOpen && (
         <MotionModal
           key="promotion-review-modal"
-          backdropClassName="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
-          panelClassName="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] max-w-2xl w-full max-h-[92dvh] flex flex-col shadow-2xl text-[#1E293B] dark:text-[#E2E8F0]"
+          backdropClassName="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/80 backdrop-blur-xs flex items-center justify-center p-4"
+          panelClassName="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-[16px] max-w-2xl w-full max-h-[92dvh] flex flex-col shadow-2xl text-[#1E293B] dark:text-[#FFFFFF]"
           onBackdropClick={() => { if (!isSubmitting) setIsReviewModalOpen(false); }}
         >
             {/* Modal Header */}
-            <div className="p-5 border-b border-[#DCE3ED] dark:border-[#2D3B4D] flex items-center justify-between">
+            <div className="p-5 border-b border-[#DCE3ED] dark:border-[#242424] flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#3156C9]/8 dark:bg-[#2785F5]/12 border border-[#3156C9]/25 dark:border-[#2785F5]/25 flex items-center justify-center text-[#3156C9] dark:text-[#60A5FA]">
+                <div className="w-10 h-10 rounded-xl bg-[#3156C9]/8 dark:bg-[#080808] border border-[#3156C9]/25 dark:border-[#242424] flex items-center justify-center text-[#3156C9] dark:text-[#00D878]">
                   <GraduationCap className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-[#1E293B] dark:text-[#E2E8F0]">مراجعة وتأكيد ترحيل الطلاب النهائي</h3>
-                  <p className="text-xs text-[#64748B] dark:text-[#8493A8]">
+                  <h3 className="text-base font-bold text-[#1E293B] dark:text-[#FFFFFF]">مراجعة وتأكيد ترحيل الطلاب النهائي</h3>
+                  <p className="text-xs text-[#64748B] dark:text-[#A3A3A3]">
                     تدقيق ربط صفوف وشُعب السنة الجديدة وتوزيع الطلاب قبل الاعتماد
                   </p>
                 </div>
@@ -1609,7 +1609,7 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
               <button
                 type="button"
                 onClick={() => setIsReviewModalOpen(false)}
-                className="text-[#64748B] dark:text-[#8493A8] hover:text-[#1E293B] dark:hover:text-[#E2E8F0] hover:bg-[#EDF1F7] dark:hover:bg-[#26364B] rounded-lg cursor-pointer p-1"
+                className="text-[#64748B] dark:text-[#A3A3A3] hover:text-[#1E293B] dark:hover:text-[#FFFFFF] hover:bg-[#EDF1F7] dark:hover:bg-[#151515] rounded-lg cursor-pointer p-1"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1618,43 +1618,43 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
             {/* Modal Content */}
             <div className="p-5 overflow-y-auto flex flex-col gap-4">
               {/* Summary Specs Card */}
-              <div className="grid grid-cols-2 gap-3 text-xs bg-[#F8FAFC] dark:bg-[#202E40] p-4 rounded-xl border border-[#DCE3ED] dark:border-[#2D3B4D] font-mono">
+              <div className="grid grid-cols-2 gap-3 text-xs bg-[#F8FAFC] dark:bg-[#080808] p-4 rounded-xl border border-[#DCE3ED] dark:border-[#242424] font-mono">
                 <div className="flex flex-col gap-1">
-                  <span className="text-[#64748B] dark:text-[#8493A8] font-sans">السنة المنصرمة:</span>
-                  <span className="font-bold text-[#1E293B] dark:text-[#E2E8F0] font-sans">{formatNumeralString(sourceYearObj?.name || '', settings.numeralStyle)}</span>
+                  <span className="text-[#64748B] dark:text-[#A3A3A3] font-sans">السنة المنصرمة:</span>
+                  <span className="font-bold text-[#1E293B] dark:text-[#FFFFFF] font-sans">{formatNumeralString(sourceYearObj?.name || '', settings.numeralStyle)}</span>
                 </div>
                 <div className="flex flex-col gap-1">
-                  <span className="text-[#64748B] dark:text-[#8493A8] font-sans">السنة الجديدة المستقبلة:</span>
-                  <span className="font-bold text-[#3156C9] dark:text-[#60A5FA] font-sans">{formatNumeralString(targetYearObj?.name || '', settings.numeralStyle)}</span>
+                  <span className="text-[#64748B] dark:text-[#A3A3A3] font-sans">السنة الجديدة المستقبلة:</span>
+                  <span className="font-bold text-[#3156C9] dark:text-[#00D878] font-sans">{formatNumeralString(targetYearObj?.name || '', settings.numeralStyle)}</span>
                 </div>
                 <div className="flex flex-col gap-1">
-                  <span className="text-[#64748B] dark:text-[#8493A8] font-sans">الصف المنصرم:</span>
-                  <span className="font-bold text-[#1E293B] dark:text-[#E2E8F0] font-sans">{sourceClassObj?.name}</span>
+                  <span className="text-[#64748B] dark:text-[#A3A3A3] font-sans">الصف المنصرم:</span>
+                  <span className="font-bold text-[#1E293B] dark:text-[#FFFFFF] font-sans">{sourceClassObj?.name}</span>
                 </div>
                 <div className="flex flex-col gap-1">
-                  <span className="text-[#64748B] dark:text-[#8493A8] font-sans">الصف الجديد للناجحين:</span>
-                  <span className="font-bold text-[#059669] dark:text-[#10B981] font-sans">
+                  <span className="text-[#64748B] dark:text-[#A3A3A3] font-sans">الصف الجديد للناجحين:</span>
+                  <span className="font-bold text-[#059669] dark:text-[#00D878] font-sans">
                     {targetClassId === 'graduated' ? 'خريجون (تخرج)' : targetClassObj?.name}
                   </span>
                 </div>
                 {includeFailingAsRepeaters && (
-                  <div className="flex flex-col gap-1 col-span-2 pt-2 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
-                    <span className="text-[#64748B] dark:text-[#8493A8] font-sans">صف المعيدين في السنة الجديدة:</span>
+                  <div className="flex flex-col gap-1 col-span-2 pt-2 border-t border-[#DCE3ED] dark:border-[#242424]">
+                    <span className="text-[#64748B] dark:text-[#A3A3A3] font-sans">صف المعيدين في السنة الجديدة:</span>
                     <span className="font-bold text-[#B45309] dark:text-[#D69B42] font-sans">
                       {repeaterTargetClassObj?.name} (ربط بالسنة الجديدة: {formatNumeralString(targetYearObj?.name || '', settings.numeralStyle)})
                     </span>
                   </div>
                 )}
-                <div className="flex flex-col gap-1 col-span-2 pt-2 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
-                  <span className="text-[#64748B] dark:text-[#8493A8] font-sans">إجمالي الانتسابات التي ستُحدث بالسنة الجديدة:</span>
-                  <span className="text-base font-black text-[#3156C9] dark:text-[#60A5FA] tabular-nums">
+                <div className="flex flex-col gap-1 col-span-2 pt-2 border-t border-[#DCE3ED] dark:border-[#242424]">
+                  <span className="text-[#64748B] dark:text-[#A3A3A3] font-sans">إجمالي الانتسابات التي ستُحدث بالسنة الجديدة:</span>
+                  <span className="text-base font-black text-[#3156C9] dark:text-[#00D878] tabular-nums">
                     {formatDisplayNumber(stats.pendingEligible + (includeFailingAsRepeaters ? stats.repeating : 0), settings.numeralStyle)} طالب
                   </span>
                 </div>
               </div>
 
               {/* Data Safety Notice */}
-              <div className="p-3 rounded-xl bg-[#10B981]/12 dark:bg-[#10B981]/15 border border-[#10B981]/30 text-[#059669] dark:text-[#10B981] text-xs flex items-start gap-2">
+              <div className="p-3 rounded-xl bg-[#10B981]/12 dark:bg-[#080808] border border-[#10B981]/30 dark:border-[#00D878]/30 text-[#059669] dark:text-[#00D878] text-xs flex items-start gap-2">
                 <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>
                   ضمان السجلات التاريخية: لن تمس درجات أو بيانات العام الماضي {formatNumeralString(sourceYearObj?.name || '', settings.numeralStyle)}. ستُنشأ سجلات جديدة تماماً في السنة الجديدة {formatNumeralString(targetYearObj?.name || '', settings.numeralStyle)} مع إمكانية الوصول للسجلات القديمة عبر الفلاتر دائماً.
@@ -1663,12 +1663,12 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
             </div>
 
             {/* Modal Actions */}
-            <div className="p-4 border-t border-[#DCE3ED] dark:border-[#2D3B4D] flex items-center justify-end gap-3">
+            <div className="p-4 border-t border-[#DCE3ED] dark:border-[#242424] flex items-center justify-end gap-3">
               <MotionButton
                 type="button"
                 disabled={isSubmitting}
                 onClick={() => setIsReviewModalOpen(false)}
-                className="px-4 py-2 rounded-xl bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] border border-[#DCE3ED] dark:border-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
+                className="px-4 py-2 rounded-xl bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#080808] dark:hover:bg-[#151515] border border-[#DCE3ED] dark:border-[#242424] text-[#1E293B] dark:text-[#FFFFFF] text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
               >
                 العودة للتعديل (إلغاء)
               </MotionButton>
@@ -1676,7 +1676,7 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
                 type="button"
                 disabled={isSubmitting}
                 onClick={handleConfirmAndExecutePromotion}
-                className="px-5 py-2.5 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#3156C9] dark:hover:bg-[#3979E6] text-white text-xs font-black transition-colors shadow-sm cursor-pointer flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-5 py-2.5 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] text-white dark:text-black text-xs font-black transition-colors shadow-sm cursor-pointer flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Check className="w-4 h-4" />
                 <span>{isSubmitting ? 'جاري تنفيذ وحفظ الترحيل...' : 'تأكيد وتنفيذ عملية الترحيل نهائياً'}</span>
@@ -1689,16 +1689,16 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
       {isAddYearModalOpen && (
         <MotionModal
           key="promotion-add-year-modal"
-          backdropClassName="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
-          panelClassName="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] max-w-md w-full max-h-[92dvh] overflow-y-auto p-6 shadow-2xl flex flex-col gap-4 text-[#1E293B] dark:text-[#E2E8F0]"
+          backdropClassName="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/80 backdrop-blur-xs flex items-center justify-center p-4"
+          panelClassName="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-[16px] max-w-md w-full max-h-[92dvh] overflow-y-auto p-6 shadow-2xl flex flex-col gap-4 text-[#1E293B] dark:text-[#FFFFFF]"
           onBackdropClick={() => {
             setIsAddYearModalOpen(false);
             setAddYearError(null);
           }}
         >
-            <div className="flex items-center justify-between pb-3 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
+            <div className="flex items-center justify-between pb-3 border-b border-[#DCE3ED] dark:border-[#242424]">
               <h3 className="text-base font-bold flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-[#3156C9] dark:text-[#60A5FA]" />
+                <Calendar className="w-4 h-4 text-[#3156C9] dark:text-[#00D878]" />
                 <span>إنشاء عام دراسي جديد للترحيل</span>
               </h3>
               <button
@@ -1707,14 +1707,14 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
                   setIsAddYearModalOpen(false);
                   setAddYearError(null);
                 }}
-                className="text-[#64748B] dark:text-[#8493A8] hover:text-[#1E293B] dark:hover:text-[#E2E8F0] hover:bg-[#EDF1F7] dark:hover:bg-[#26364B] rounded-lg cursor-pointer p-1"
+                className="text-[#64748B] dark:text-[#A3A3A3] hover:text-[#1E293B] dark:hover:text-[#FFFFFF] hover:bg-[#EDF1F7] dark:hover:bg-[#151515] rounded-lg cursor-pointer p-1"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="flex flex-col gap-2">
-              <label className="text-xs font-bold text-[#475569] dark:text-[#A8B5C7]">اسم العام الدراسي الجديد (مثال: 2027–2028)</label>
+              <label className="text-xs font-bold text-[#475569] dark:text-[#A3A3A3]">اسم العام الدراسي الجديد (مثال: 2027–2028)</label>
               <input
                 type="text"
                 value={newYearName}
@@ -1723,23 +1723,23 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
                   if (addYearError) setAddYearError(null);
                 }}
                 placeholder="2027–2028"
-                className="w-full h-10 px-3 bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl text-sm font-bold text-[#1E293B] dark:text-[#E2E8F0] placeholder:text-[#64748B] dark:placeholder:text-[#8493A8] focus:outline-hidden focus:border-[#2785F5]"
+                className="w-full h-10 px-3 bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl text-sm font-bold text-[#1E293B] dark:text-[#FFFFFF] placeholder:text-[#64748B] dark:placeholder:text-[#A3A3A3] focus:outline-hidden focus:border-[#2785F5] dark:focus:border-[#00D878]"
               />
               {addYearError && <span className="text-xs text-[#C83D4B] dark:text-[#E35D6A] font-bold">{addYearError}</span>}
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-2 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
+            <div className="flex items-center justify-end gap-3 pt-2 border-t border-[#DCE3ED] dark:border-[#242424]">
               <MotionButton
                 type="button"
                 onClick={() => setIsAddYearModalOpen(false)}
-                className="px-4 py-2 rounded-xl bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] border border-[#DCE3ED] dark:border-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] text-xs font-bold transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#080808] dark:hover:bg-[#151515] border border-[#DCE3ED] dark:border-[#242424] text-[#1E293B] dark:text-[#FFFFFF] text-xs font-bold transition-colors cursor-pointer"
               >
                 إلغاء
               </MotionButton>
               <MotionButton
                 type="button"
                 onClick={handleCreateAcademicYear}
-                className="px-5 py-2 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#3156C9] dark:hover:bg-[#3979E6] text-white text-xs font-black transition-colors shadow-sm cursor-pointer"
+                className="px-5 py-2 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] text-white dark:text-black text-xs font-black transition-colors shadow-sm cursor-pointer"
               >
                 إنشاء العام الدراسي
               </MotionButton>
@@ -1751,16 +1751,16 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
       {isAddSectionModalOpen && (
         <MotionModal
           key="promotion-add-section-modal"
-          backdropClassName="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
-          panelClassName="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] max-w-md w-full max-h-[92dvh] overflow-y-auto p-6 shadow-2xl flex flex-col gap-4 text-[#1E293B] dark:text-[#E2E8F0]"
+          backdropClassName="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/80 backdrop-blur-xs flex items-center justify-center p-4"
+          panelClassName="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-[16px] max-w-md w-full max-h-[92dvh] overflow-y-auto p-6 shadow-2xl flex flex-col gap-4 text-[#1E293B] dark:text-[#FFFFFF]"
           onBackdropClick={() => {
             setIsAddSectionModalOpen(false);
             setAddSectionError(null);
           }}
         >
-            <div className="flex items-center justify-between pb-3 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
+            <div className="flex items-center justify-between pb-3 border-b border-[#DCE3ED] dark:border-[#242424]">
               <h3 className="text-base font-bold flex items-center gap-2">
-                <Layers className="w-4 h-4 text-[#3156C9] dark:text-[#60A5FA]" />
+                <Layers className="w-4 h-4 text-[#3156C9] dark:text-[#00D878]" />
                 <span>إضافة شعبة جديدة للصف ({targetClassObj?.name})</span>
               </h3>
               <button
@@ -1769,14 +1769,14 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
                   setIsAddSectionModalOpen(false);
                   setAddSectionError(null);
                 }}
-                className="text-[#64748B] dark:text-[#8493A8] hover:text-[#1E293B] dark:hover:text-[#E2E8F0] hover:bg-[#EDF1F7] dark:hover:bg-[#26364B] rounded-lg cursor-pointer p-1"
+                className="text-[#64748B] dark:text-[#A3A3A3] hover:text-[#1E293B] dark:hover:text-[#FFFFFF] hover:bg-[#EDF1F7] dark:hover:bg-[#151515] rounded-lg cursor-pointer p-1"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="flex flex-col gap-2">
-              <label className="text-xs font-bold text-[#475569] dark:text-[#A8B5C7]">اسم الشعبة (مثال: أ، ب، ج، د)</label>
+              <label className="text-xs font-bold text-[#475569] dark:text-[#A3A3A3]">اسم الشعبة (مثال: أ، ب، ج، د)</label>
               <input
                 type="text"
                 value={newSectionName}
@@ -1785,23 +1785,23 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
                   if (addSectionError) setAddSectionError(null);
                 }}
                 placeholder="أ"
-                className="w-full h-10 px-3 bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl text-sm font-bold text-[#1E293B] dark:text-[#E2E8F0] placeholder:text-[#64748B] dark:placeholder:text-[#8493A8] focus:outline-hidden focus:border-[#2785F5]"
+                className="w-full h-10 px-3 bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl text-sm font-bold text-[#1E293B] dark:text-[#FFFFFF] placeholder:text-[#64748B] dark:placeholder:text-[#A3A3A3] focus:outline-hidden focus:border-[#2785F5] dark:focus:border-[#00D878]"
               />
               {addSectionError && <span className="text-xs text-[#C83D4B] dark:text-[#E35D6A] font-bold">{addSectionError}</span>}
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-2 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
+            <div className="flex items-center justify-end gap-3 pt-2 border-t border-[#DCE3ED] dark:border-[#242424]">
               <MotionButton
                 type="button"
                 onClick={() => setIsAddSectionModalOpen(false)}
-                className="px-4 py-2 rounded-xl bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] border border-[#DCE3ED] dark:border-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] text-xs font-bold transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#080808] dark:hover:bg-[#151515] border border-[#DCE3ED] dark:border-[#242424] text-[#1E293B] dark:text-[#FFFFFF] text-xs font-bold transition-colors cursor-pointer"
               >
                 إلغاء
               </MotionButton>
               <MotionButton
                 type="button"
                 onClick={handleCreateSection}
-                className="px-5 py-2 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#3156C9] dark:hover:bg-[#3979E6] text-white text-xs font-black transition-colors shadow-sm cursor-pointer"
+                className="px-5 py-2 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] text-white dark:text-black text-xs font-black transition-colors shadow-sm cursor-pointer"
               >
                 إضافة الشعبة
               </MotionButton>

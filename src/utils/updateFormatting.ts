@@ -30,30 +30,30 @@ export function getUpdateStatusBadgeStyle(status: UpdateStatusCode): string {
     case 'up_to_date':
     case 'downloaded':
     case 'ready_to_install':
-      return 'bg-[#10B981]/12 dark:bg-[#10B981]/15 border-[#10B981]/30 text-[#059669] dark:text-[#10B981]';
+      return 'bg-[#10B981]/12 dark:bg-[#00D878]/15 border-[#10B981]/30 dark:border-[#00D878]/35 text-[#059669] dark:text-[#00D878]';
     case 'checking':
     case 'downloading':
-      return 'bg-[#3156C9]/12 dark:bg-[#2785F5]/15 border-[#3156C9]/30 text-[#3156C9] dark:text-[#60A5FA]';
+      return 'bg-[#3156C9]/12 dark:bg-[#00D878]/15 border-[#3156C9]/30 dark:border-[#00D878]/35 text-[#3156C9] dark:text-[#00D878]';
     case 'update_available':
     case 'awaiting_confirmation':
-      return 'bg-[#D69B42]/12 dark:bg-[#D69B42]/15 border-[#D69B42]/30 text-[#B45309] dark:text-[#D69B42]';
+      return 'bg-[#D69B42]/12 dark:bg-amber-500/15 border-[#D69B42]/30 dark:border-amber-500/35 text-[#B45309] dark:text-amber-400';
     case 'connection_error':
     case 'download_error':
     case 'integrity_error':
-      return 'bg-[#E35D6A]/12 dark:bg-[#E35D6A]/15 border-[#E35D6A]/30 text-[#C83D4B] dark:text-[#E35D6A]';
+      return 'bg-[#E35D6A]/12 dark:bg-rose-500/15 border-[#E35D6A]/30 dark:border-rose-500/35 text-[#C83D4B] dark:text-rose-400';
     default:
-      return 'bg-slate-500/10 border-slate-500/25 text-slate-600 dark:text-slate-300';
+      return 'bg-slate-500/10 dark:bg-[#151515] border-slate-500/25 dark:border-[#242424] text-slate-600 dark:text-[#A3A3A3]';
   }
 }
 
 export function getUpdatePolicyBadgeStyle(policy: UpdatePolicy): string {
   switch (policy) {
     case 'critical':
-      return 'bg-[#E35D6A]/12 dark:bg-[#E35D6A]/15 border-[#E35D6A]/35 text-[#C83D4B] dark:text-[#E35D6A]';
+      return 'bg-[#E35D6A]/12 dark:bg-rose-500/15 border-[#E35D6A]/35 text-[#C83D4B] dark:text-rose-400';
     case 'security':
-      return 'bg-[#D69B42]/12 dark:bg-[#D69B42]/15 border-[#D69B42]/35 text-[#B45309] dark:text-[#D69B42]';
+      return 'bg-[#D69B42]/12 dark:bg-amber-500/15 border-[#D69B42]/35 text-[#B45309] dark:text-amber-400';
     default:
-      return 'bg-[#3156C9]/10 dark:bg-[#2785F5]/15 border-[#3156C9]/25 text-[#3156C9] dark:text-[#60A5FA]';
+      return 'bg-[#3156C9]/10 dark:bg-[#00D878]/15 border-[#3156C9]/25 dark:border-[#00D878]/35 text-[#3156C9] dark:text-[#00D878]';
   }
 }
 

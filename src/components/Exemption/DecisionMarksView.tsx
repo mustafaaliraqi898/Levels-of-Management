@@ -502,15 +502,15 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
   return (
     <div className="w-full flex flex-col gap-6 pb-12">
       {/* Header */}
-      <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl px-5 py-4 shadow-sm flex items-center gap-3 app-card-surface">
-        <div className="w-11 h-11 rounded-xl bg-[#3156C9]/10 dark:bg-[#2785F5]/15 border border-[#3156C9]/25 dark:border-[#2785F5]/30 flex items-center justify-center text-[#3156C9] dark:text-[#60A5FA] shrink-0">
+      <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-2xl px-5 py-4 shadow-sm flex items-center gap-3 app-card-surface">
+        <div className="w-11 h-11 rounded-xl bg-[#3156C9]/10 dark:bg-[#00D878]/12 border border-[#3156C9]/25 dark:border-[#00D878]/30 flex items-center justify-center text-[#3156C9] dark:text-[#00D878] shrink-0">
           <ShieldCheck className="w-5 h-5" />
         </div>
-        <h1 className="text-lg sm:text-xl font-black text-[#1E293B] dark:text-[#E2E8F0]">إضافة درجات القرار ومساعدة المدير</h1>
+        <h1 className="text-lg sm:text-xl font-black text-[#1E293B] dark:text-[#FFFFFF]">إضافة درجات القرار ومساعدة المدير</h1>
       </div>
 
       {/* Summary Statistics */}
-      <div className="rounded-2xl border border-[#DCE3ED] dark:border-[#2D3B4D] bg-white/90 dark:bg-[#1C2939] p-3 shadow-sm app-card-surface">
+      <div className="rounded-2xl border border-[#DCE3ED] dark:border-[#242424] bg-white/90 dark:bg-[#0D0D0D] p-3 shadow-sm app-card-surface">
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
           {[
             { label: 'الطلاب المستحقون', value: qualifiedStudentsList.length, icon: Users, tone: 'blue' },
@@ -519,26 +519,26 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
             { label: 'الرصيد المتبقي', value: totalRemainingMarks, suffix: 'درجة', icon: Sparkles, tone: 'violet' },
           ].map((item) => {
             const tones: Record<string, string> = {
-              blue: 'border-blue-200 dark:border-blue-900/70 bg-gradient-to-br from-blue-50 to-blue-100/80 dark:from-blue-950/55 dark:to-blue-900/25 text-blue-800 dark:text-blue-300',
-              amber: 'border-amber-200 dark:border-amber-900/70 bg-gradient-to-br from-amber-50 to-orange-100/70 dark:from-amber-950/50 dark:to-orange-950/25 text-amber-800 dark:text-amber-300',
-              green: 'border-emerald-200 dark:border-emerald-900/70 bg-gradient-to-br from-emerald-50 to-green-100/80 dark:from-emerald-950/55 dark:to-green-900/25 text-emerald-800 dark:text-emerald-300',
-              violet: 'border-violet-200 dark:border-violet-900/70 bg-gradient-to-br from-violet-50 to-purple-100/80 dark:from-violet-950/55 dark:to-purple-900/25 text-violet-800 dark:text-violet-300',
+              blue: 'border-blue-200 dark:border-[#242424] bg-gradient-to-br from-blue-50 to-blue-100/80 dark:from-[#080808] dark:to-[#080808] text-blue-800 dark:text-[#FFFFFF]',
+              amber: 'border-amber-200 dark:border-[#242424] bg-gradient-to-br from-amber-50 to-orange-100/70 dark:from-[#080808] dark:to-[#080808] text-amber-800 dark:text-[#D69B42]',
+              green: 'border-emerald-200 dark:border-[#242424] bg-gradient-to-br from-emerald-50 to-green-100/80 dark:from-[#080808] dark:to-[#080808] text-emerald-800 dark:text-[#00D878]',
+              violet: 'border-violet-200 dark:border-[#242424] bg-gradient-to-br from-violet-50 to-purple-100/80 dark:from-[#080808] dark:to-[#080808] text-violet-800 dark:text-[#FFFFFF]',
             };
             const iconTones: Record<string, string> = {
-              blue: 'text-blue-600 dark:text-blue-400',
-              amber: 'text-amber-600 dark:text-amber-400',
-              green: 'text-emerald-600 dark:text-emerald-400',
-              violet: 'text-violet-600 dark:text-violet-400',
+              blue: 'text-blue-600 dark:text-[#00D878]',
+              amber: 'text-amber-600 dark:text-[#D69B42]',
+              green: 'text-emerald-600 dark:text-[#00D878]',
+              violet: 'text-violet-600 dark:text-[#00D878]',
             };
             const Icon = item.icon;
             return (
               <div key={item.label} className={`min-h-[112px] rounded-2xl border p-4 flex flex-col justify-between shadow-sm ${tones[item.tone]}`}>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-extrabold">{item.label}</span>
+                  <span className="text-sm font-extrabold dark:text-[#A3A3A3]">{item.label}</span>
                   <Icon className={`w-8 h-8 shrink-0 ${iconTones[item.tone]}`} strokeWidth={2.1} />
                 </div>
                 <div className="text-3xl font-black font-mono tabular-nums leading-none">
-                  {formatDisplayNumber(item.value, settings.numeralStyle)}{item.suffix ? <span className="mr-1.5 text-sm font-bold">{item.suffix}</span> : null}
+                  {formatDisplayNumber(item.value, settings.numeralStyle)}{item.suffix ? <span className="mr-1.5 text-sm font-bold dark:text-[#A3A3A3]">{item.suffix}</span> : null}
                 </div>
               </div>
             );
@@ -551,7 +551,7 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
         <div
           className={`p-4 rounded-xl border flex items-center justify-between gap-3 animate-in fade-in ${
             feedbackMessage.type === 'success'
-              ? 'bg-[#10B981]/10 border-[#10B981]/30 text-[#059669] dark:text-[#10B981]'
+              ? 'bg-[#10B981]/10 dark:bg-[#00D878]/12 border-[#10B981]/30 dark:border-[#00D878]/30 text-[#059669] dark:text-[#00D878]'
               : 'bg-[#E35D6A]/10 border-[#E35D6A]/30 text-[#C83D4B] dark:text-[#E35D6A]'
           }`}
         >
@@ -573,17 +573,17 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
       )}
 
       {/* Filter Controls Bar */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl p-4 shadow-sm app-card-surface">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-2xl p-4 shadow-sm app-card-surface">
         {/* 1. Academic Year */}
         <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-bold text-[#475569] dark:text-[#A8B5C7] flex items-center gap-1.5">
-            <Calendar className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#60A5FA]" />
+          <label className="text-xs font-bold text-[#475569] dark:text-[#A3A3A3] flex items-center gap-1.5">
+            <Calendar className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#00D878]" />
             <span>العام الدراسي</span>
           </label>
           <select
             value={selectedYearId}
             onChange={(e) => setSelectedYearId(e.target.value)}
-            className="w-full h-10 px-3 bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl text-[#1E293B] dark:text-[#E2E8F0] text-sm focus:outline-none focus:border-[#2785F5] font-bold cursor-pointer"
+            className="w-full h-10 px-3 bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl text-[#1E293B] dark:text-[#FFFFFF] text-sm focus:outline-none focus:border-[#2785F5] dark:focus:border-[#00D878] font-bold cursor-pointer"
           >
             {academicYears.map((y) => (
               <option key={y.id} value={y.id}>
@@ -595,14 +595,14 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
 
         {/* 2. Class */}
         <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-bold text-[#475569] dark:text-[#A8B5C7] flex items-center gap-1.5">
-            <Layers className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#60A5FA]" />
+          <label className="text-xs font-bold text-[#475569] dark:text-[#A3A3A3] flex items-center gap-1.5">
+            <Layers className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#00D878]" />
             <span>الصف الدراسي</span>
           </label>
           <select
             value={selectedClassId}
             onChange={(e) => setSelectedClassId(e.target.value)}
-            className="w-full h-10 px-3 bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl text-[#1E293B] dark:text-[#E2E8F0] text-sm focus:outline-none focus:border-[#2785F5] font-bold"
+            className="w-full h-10 px-3 bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl text-[#1E293B] dark:text-[#FFFFFF] text-sm focus:outline-none focus:border-[#2785F5] dark:focus:border-[#00D878] font-bold"
           >
             {availableClasses.map((cls) => (
               <option key={cls.id} value={cls.id}>
@@ -614,14 +614,14 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
 
         {/* 3. Section */}
         <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-bold text-[#475569] dark:text-[#A8B5C7] flex items-center gap-1.5">
-            <Users className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#60A5FA]" />
+          <label className="text-xs font-bold text-[#475569] dark:text-[#A3A3A3] flex items-center gap-1.5">
+            <Users className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#00D878]" />
             <span>الشعبة</span>
           </label>
           <select
             value={selectedSectionId}
             onChange={(e) => setSelectedSectionId(e.target.value)}
-            className="w-full h-10 px-3 bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl text-[#1E293B] dark:text-[#E2E8F0] text-sm focus:outline-none focus:border-[#2785F5] font-bold"
+            className="w-full h-10 px-3 bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl text-[#1E293B] dark:text-[#FFFFFF] text-sm focus:outline-none focus:border-[#2785F5] dark:focus:border-[#00D878] font-bold"
           >
             <option value="all">جميع الشعب</option>
             {classSections.map((sec) => (
@@ -634,14 +634,14 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
 
         {/* 4. Round */}
         <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-bold text-[#475569] dark:text-[#A8B5C7] flex items-center gap-1.5">
-            <FileCheck className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#60A5FA]" />
+          <label className="text-xs font-bold text-[#475569] dark:text-[#A3A3A3] flex items-center gap-1.5">
+            <FileCheck className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#00D878]" />
             <span>الدور</span>
           </label>
           <select
             value={selectedRound}
             onChange={(e) => setSelectedRound(e.target.value as 'round1' | 'round2')}
-            className="w-full h-10 px-3 bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl text-[#1E293B] dark:text-[#E2E8F0] text-sm focus:outline-none focus:border-[#2785F5] font-bold"
+            className="w-full h-10 px-3 bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl text-[#1E293B] dark:text-[#FFFFFF] text-sm focus:outline-none focus:border-[#2785F5] dark:focus:border-[#00D878] font-bold"
           >
             <option value="round1">الدور الأول</option>
             <option value="round2">الدور الثاني (الإكمال)</option>
@@ -650,8 +650,8 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
 
         {/* 5. Search Student */}
         <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-bold text-[#475569] dark:text-[#A8B5C7] flex items-center gap-1.5">
-            <Search className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#60A5FA]" />
+          <label className="text-xs font-bold text-[#475569] dark:text-[#A3A3A3] flex items-center gap-1.5">
+            <Search className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#00D878]" />
             <span>بحث باسم الطالب</span>
           </label>
           <div className="relative">
@@ -660,37 +660,37 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="اكتب للبحث..."
-              className="w-full h-10 px-3 pl-9 bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl text-[#1E293B] dark:text-[#E2E8F0] placeholder:text-[#64748B] dark:placeholder:text-[#8493A8] text-sm focus:outline-none focus:border-[#2785F5]"
+              className="w-full h-10 px-3 pl-9 bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl text-[#1E293B] dark:text-[#FFFFFF] placeholder:text-[#64748B] dark:placeholder:text-[#A3A3A3] text-sm focus:outline-none focus:border-[#2785F5] dark:focus:border-[#00D878]"
             />
-            <Search className="absolute left-3 top-3 w-4 h-4 text-[#64748B] dark:text-[#8493A8]" />
+            <Search className="absolute left-3 top-3 w-4 h-4 text-[#64748B] dark:text-[#A3A3A3]" />
           </div>
         </div>
       </div>
 
       {/* Main Students List */}
       <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3"><button type="button" onClick={()=>handleBuildBulkPreview('higherYearly')} disabled={!qualifiedStudentsList.some(x=>x.eligibleSubjects.some(s=>!s.isGranted)&&x.balance.remainingMarks>0)} className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-700 px-4 py-3 text-sm font-black text-white shadow-md disabled:opacity-40 disabled:cursor-not-allowed"><Sparkles className="h-5 w-5"/> توزيع القرار تلقائياً للكل</button></div>
+        <div className="flex flex-wrap items-center justify-between gap-3"><button type="button" onClick={()=>handleBuildBulkPreview('higherYearly')} disabled={!qualifiedStudentsList.some(x=>x.eligibleSubjects.some(s=>!s.isGranted)&&x.balance.remainingMarks>0)} className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-700 dark:from-[#00D878] dark:to-[#00D878] dark:hover:from-[#00C06B] dark:hover:to-[#00C06B] px-4 py-3 text-sm font-black text-white dark:text-black shadow-md disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"><Sparkles className="h-5 w-5"/> توزيع القرار تلقائياً للكل</button></div>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-1">
           <div className="flex items-center gap-2 flex-wrap">
-            <button type="button" onClick={() => { setShowTieCasesOnly(v => !v); }} className={`rounded-xl px-3 py-2 text-xs font-bold border transition-colors ${showTieCasesOnly ? 'bg-amber-500 text-white border-amber-500' : 'bg-white dark:bg-[#202E40] text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-900/70'}`}>تحديد حالات التعادل ({formatDisplayNumber(tieCaseStudents.length, settings.numeralStyle)})</button>
-            <button type="button" onClick={() => { setStudentDisplayFilter('eligible'); setShowTieCasesOnly(false); }} className={`rounded-xl px-3 py-2 text-xs font-bold border transition-colors ${studentDisplayFilter === 'eligible' ? 'bg-[#3156C9] text-white border-[#3156C9]' : 'bg-white dark:bg-[#202E40] text-[#475569] dark:text-[#A8B5C7] border-[#DCE3ED] dark:border-[#2D3B4D]'}`}>المستحقون فقط ({formatDisplayNumber(qualifiedStudentsList.length, settings.numeralStyle)})</button>
-            <button type="button" onClick={() => { setStudentDisplayFilter('all'); setShowTieCasesOnly(false); }} className={`rounded-xl px-3 py-2 text-xs font-bold border transition-colors ${studentDisplayFilter === 'all' ? 'bg-[#3156C9] text-white border-[#3156C9]' : 'bg-white dark:bg-[#202E40] text-[#475569] dark:text-[#A8B5C7] border-[#DCE3ED] dark:border-[#2D3B4D]'}`}>جميع الطلبة ({formatDisplayNumber(eligibleStudentsList.length, settings.numeralStyle)})</button>
+            <button type="button" onClick={() => { setShowTieCasesOnly(v => !v); }} className={`rounded-xl px-3 py-2 text-xs font-bold border transition-colors cursor-pointer ${showTieCasesOnly ? 'bg-amber-500 text-white border-amber-500 dark:bg-[#D69B42] dark:text-black dark:border-[#D69B42]' : 'bg-white dark:bg-[#0D0D0D] text-amber-700 dark:text-[#D69B42] border-amber-200 dark:border-[#242424] dark:hover:bg-[#151515]'}`}>تحديد حالات التعادل ({formatDisplayNumber(tieCaseStudents.length, settings.numeralStyle)})</button>
+            <button type="button" onClick={() => { setStudentDisplayFilter('eligible'); setShowTieCasesOnly(false); }} className={`rounded-xl px-3 py-2 text-xs font-bold border transition-colors cursor-pointer ${studentDisplayFilter === 'eligible' ? 'bg-[#3156C9] text-white border-[#3156C9] dark:bg-[#00D878] dark:text-black dark:border-[#00D878]' : 'bg-white dark:bg-[#0D0D0D] text-[#475569] dark:text-[#A3A3A3] border-[#DCE3ED] dark:border-[#242424] dark:hover:bg-[#151515]'}`}>المستحقون فقط ({formatDisplayNumber(qualifiedStudentsList.length, settings.numeralStyle)})</button>
+            <button type="button" onClick={() => { setStudentDisplayFilter('all'); setShowTieCasesOnly(false); }} className={`rounded-xl px-3 py-2 text-xs font-bold border transition-colors cursor-pointer ${studentDisplayFilter === 'all' ? 'bg-[#3156C9] text-white border-[#3156C9] dark:bg-[#00D878] dark:text-black dark:border-[#00D878]' : 'bg-white dark:bg-[#0D0D0D] text-[#475569] dark:text-[#A3A3A3] border-[#DCE3ED] dark:border-[#242424] dark:hover:bg-[#151515]'}`}>جميع الطلبة ({formatDisplayNumber(eligibleStudentsList.length, settings.numeralStyle)})</button>
           </div>
-          <h2 className="text-base font-bold text-[#1E293B] dark:text-[#E2E8F0] flex items-center gap-2">
+          <h2 className="text-base font-bold text-[#1E293B] dark:text-[#FFFFFF] flex items-center gap-2">
             <span>{showTieCasesOnly ? 'الطلبة ذوو حالات التعادل' : (studentDisplayFilter === 'eligible' ? 'الطلبة المستحقون والمشمولون بالقرار' : 'جميع طلبة الصف والشعبة')}</span>
-            <span className="px-2.5 py-0.5 rounded-full bg-[#3156C9]/10 dark:bg-[#2785F5]/15 text-[#3156C9] dark:text-[#60A5FA] border border-[#3156C9]/25 dark:border-[#2785F5]/30 font-mono tabular-nums text-xs">
+            <span className="px-2.5 py-0.5 rounded-full bg-[#3156C9]/10 dark:bg-[#00D878]/12 text-[#3156C9] dark:text-[#00D878] border border-[#3156C9]/25 dark:border-[#00D878]/30 font-mono tabular-nums text-xs">
               {formatDisplayNumber(displayedStudentsList.length, settings.numeralStyle)} طالب
             </span>
           </h2>
         </div>
 
         {displayedStudentsList.length === 0 ? (
-          <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl p-12 text-center flex flex-col items-center justify-center gap-3 shadow-sm">
-            <div className="w-16 h-16 rounded-2xl bg-[#EDF1F7] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] flex items-center justify-center text-[#64748B] dark:text-[#8493A8]">
+          <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-2xl p-12 text-center flex flex-col items-center justify-center gap-3 shadow-sm">
+            <div className="w-16 h-16 rounded-2xl bg-[#EDF1F7] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] flex items-center justify-center text-[#64748B] dark:text-[#A3A3A3]">
               <ShieldCheck className="w-8 h-8" />
             </div>
-            <p className="text-[#1E293B] dark:text-[#E2E8F0] font-bold text-base">{studentDisplayFilter === 'eligible' ? 'لا يوجد طلبة مستحقون للقرار وفق الفلاتر المحددة.' : 'لا يوجد طلبة ضمن الصف والشعبة المحددين.'}</p>
-            <p className="text-xs text-[#64748B] dark:text-[#8493A8] max-w-md">يمكنك تغيير العام أو الصف أو الشعبة أو الدور لمراجعة نتائج أخرى.</p>
+            <p className="text-[#1E293B] dark:text-[#FFFFFF] font-bold text-base">{studentDisplayFilter === 'eligible' ? 'لا يوجد طلبة مستحقون للقرار وفق الفلاتر المحددة.' : 'لا يوجد طلبة ضمن الصف والشعبة المحددين.'}</p>
+            <p className="text-xs text-[#64748B] dark:text-[#A3A3A3] max-w-md">يمكنك تغيير العام أو الصف أو الشعبة أو الدور لمراجعة نتائج أخرى.</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4">
@@ -701,24 +701,24 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
               return (
                 <div
                   key={student.id}
-                  className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl p-4 shadow-sm flex flex-col gap-3 transition-all hover:border-[#2785F5]/40 app-card-surface"
+                  className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-2xl p-4 shadow-sm flex flex-col gap-3 transition-all hover:border-[#2785F5]/40 dark:hover:border-[#00D878]/40 app-card-surface"
                 >
                   {/* Compact student header: RTL order seat, name, materials toggle, count, balance, action */}
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <div className="w-10 h-10 shrink-0 rounded-xl bg-[#EDF1F7] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] flex items-center justify-center font-mono tabular-nums font-bold text-[#3156C9] dark:text-[#60A5FA] text-sm">#{formatDisplayNumber(student.seatNumber, settings.numeralStyle)}</div>
-                    <div className="min-w-[120px] flex-1"><div className="flex items-center gap-2"><h3 className="text-base font-bold text-[#1E293B] dark:text-[#E2E8F0]">{student.name}</h3><StudentStatusBadge status={student.status}/></div><p className="text-xs text-[#64748B] dark:text-[#8493A8]">{classObj?.name} · الشعبة ({sectionObj?.name||'—'})</p></div>
-                    <button type="button" onClick={()=>setExpandedStudents(prev=>{const next=new Set(prev);if(next.has(student.id))next.delete(student.id);else next.add(student.id);return next;})} className="rounded-xl border border-[#DCE3ED] dark:border-[#2D3B4D] px-3 py-2 text-xs font-bold text-[#475569] dark:text-[#A8B5C7]">{expandedStudents.has(student.id)?'إخفاء المواد ▲':'عرض المواد ▼'}</button>
-                    <div className="rounded-xl bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 px-3 py-1.5 text-xs font-bold text-blue-700 dark:text-blue-300">المواد {formatDisplayNumber(eligibleSubjects.filter(x=>!x.isGranted).length, settings.numeralStyle)}</div>
-                    <div className="rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 px-3 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300">المتبقي {formatDisplayNumber(balance.remainingMarks, settings.numeralStyle)} درجة</div>
-                    {eligibleSubjects.some(x=>!x.isGranted)&&<button type="button" onClick={()=>handleBuildAutoGrantPreview(student,eligibleSubjects,balance.remainingMarks)} className="inline-flex items-center gap-2 rounded-xl bg-[#3156C9] px-3 py-2 text-xs font-bold text-white"><Sparkles className="h-4 w-4"/> توزيع القرار تلقائياً</button>}
+                    <div className="w-10 h-10 shrink-0 rounded-xl bg-[#EDF1F7] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] flex items-center justify-center font-mono tabular-nums font-bold text-[#3156C9] dark:text-[#00D878] text-sm">#{formatDisplayNumber(student.seatNumber, settings.numeralStyle)}</div>
+                    <div className="min-w-[120px] flex-1"><div className="flex items-center gap-2"><h3 className="text-base font-bold text-[#1E293B] dark:text-[#FFFFFF]">{student.name}</h3><StudentStatusBadge status={student.status}/></div><p className="text-xs text-[#64748B] dark:text-[#A3A3A3]">{classObj?.name} · الشعبة ({sectionObj?.name||'—'})</p></div>
+                    <button type="button" onClick={()=>setExpandedStudents(prev=>{const next=new Set(prev);if(next.has(student.id))next.delete(student.id);else next.add(student.id);return next;})} className="rounded-xl border border-[#DCE3ED] dark:border-[#242424] dark:bg-[#080808] dark:hover:bg-[#151515] px-3 py-2 text-xs font-bold text-[#475569] dark:text-[#A3A3A3] cursor-pointer">{expandedStudents.has(student.id)?'إخفاء المواد ▲':'عرض المواد ▼'}</button>
+                    <div className="rounded-xl bg-blue-50 dark:bg-[#080808] border border-blue-200 dark:border-[#242424] px-3 py-1.5 text-xs font-bold text-blue-700 dark:text-[#FFFFFF]">المواد {formatDisplayNumber(eligibleSubjects.filter(x=>!x.isGranted).length, settings.numeralStyle)}</div>
+                    <div className="rounded-xl bg-emerald-50 dark:bg-[#00D878]/12 border border-emerald-200 dark:border-[#00D878]/30 px-3 py-1.5 text-xs font-bold text-emerald-700 dark:text-[#00D878]">المتبقي {formatDisplayNumber(balance.remainingMarks, settings.numeralStyle)} درجة</div>
+                    {eligibleSubjects.some(x=>!x.isGranted)&&<button type="button" onClick={()=>handleBuildAutoGrantPreview(student,eligibleSubjects,balance.remainingMarks)} className="inline-flex items-center gap-2 rounded-xl bg-[#3156C9] dark:bg-[#00D878] dark:hover:bg-[#00C06B] px-3 py-2 text-xs font-bold text-white dark:text-black cursor-pointer"><Sparkles className="h-4 w-4"/> توزيع القرار تلقائياً</button>}
                   </div>
                   {expandedStudents.has(student.id) && (
-                  <div className="flex flex-col gap-3 border-t border-[#DCE3ED] dark:border-[#2D3B4D] pt-3">
+                  <div className="flex flex-col gap-3 border-t border-[#DCE3ED] dark:border-[#242424] pt-3">
                   {/* Eligible Subjects Table */}
                   {eligibleSubjects.length > 0 ? <div className="overflow-x-auto">
                     <table className="w-full text-right border-collapse">
                       <thead>
-                        <tr className="border-b border-[#DCE3ED] dark:border-[#2D3B4D] text-xs text-[#475569] dark:text-[#A8B5C7] bg-[#EDF1F7] dark:bg-[#26364B]">
+                        <tr className="border-b border-[#DCE3ED] dark:border-[#242424] text-xs text-[#475569] dark:text-[#A3A3A3] bg-[#EDF1F7] dark:bg-[#151515]">
                           <th className="p-3 font-bold">المادة الدراسية</th>
                           <th className="p-3 font-bold text-center">درجة السعي السنوي</th>
                           <th className="p-3 font-bold text-center">
@@ -730,27 +730,27 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
                           <th className="p-3 font-bold text-center">الإجراء</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#DCE3ED] dark:divide-[#2D3B4D] font-mono tabular-nums text-sm">
+                      <tbody className="divide-y divide-[#DCE3ED] dark:divide-[#242424] font-mono tabular-nums text-sm">
                         {eligibleSubjects.map((item) => {
                           const subEval = evaluation.subjects[item.subject.id];
                           const yearlyScore = subEval?.termYearlyScore ?? '—';
                           const examScore = selectedRound === 'round1' ? subEval?.finalExamScore ?? '—' : subEval?.secondRoundScore ?? '—';
 
                           return (
-                            <tr key={item.subject.id} className="hover:bg-[#F8FAFC] dark:hover:bg-[#26364B]/60 transition-colors">
-                              <td className="p-3 font-sans font-bold text-[#1E293B] dark:text-[#E2E8F0]">
+                            <tr key={item.subject.id} className="hover:bg-[#F8FAFC] dark:hover:bg-[#151515] transition-colors">
+                              <td className="p-3 font-sans font-bold text-[#1E293B] dark:text-[#FFFFFF]">
                                 {item.subject.name}
                               </td>
-                              <td className="p-3 text-center text-[#475569] dark:text-[#A8B5C7]">{formatScore(yearlyScore === '—' ? null : yearlyScore, settings.numeralStyle)}</td>
-                              <td className="p-3 text-center text-[#475569] dark:text-[#A8B5C7]">{formatScore(examScore === '—' ? null : examScore, settings.numeralStyle)}</td>
+                              <td className="p-3 text-center text-[#475569] dark:text-[#A3A3A3]">{formatScore(yearlyScore === '—' ? null : yearlyScore, settings.numeralStyle)}</td>
+                              <td className="p-3 text-center text-[#475569] dark:text-[#A3A3A3]">{formatScore(examScore === '—' ? null : examScore, settings.numeralStyle)}</td>
                               <td className="p-3 text-center">
                                 {item.isGranted && item.grantRecord && item.originalScore !== item.grantRecord.finalScoreAfterDecision ? (
                                   <div className="relative w-full h-full flex items-center justify-center min-h-[32px]">
-                                    <span className="text-base font-black text-[#059669] dark:text-[#10B981]">
+                                    <span className="text-base font-black text-[#059669] dark:text-[#00D878]">
                                       {formatDisplayNumber(item.grantRecord.finalScoreAfterDecision, settings.numeralStyle)}
                                     </span>
                                     <span
-                                      className="absolute text-[9px] text-[#C83D4B] dark:text-[#E35D6A] font-mono font-bold leading-none select-none bg-white dark:bg-[#1C2939] border border-[#E35D6A]/35 px-0.5 rounded"
+                                      className="absolute text-[9px] text-[#C83D4B] dark:text-[#E35D6A] font-mono font-bold leading-none select-none bg-white dark:bg-[#0D0D0D] border border-[#E35D6A]/35 px-0.5 rounded"
                                       style={{ right: '5px', bottom: '3px' }}
                                       title={`الدرجة الأصلية قبل القرار: ${formatDisplayNumber(item.originalScore, settings.numeralStyle)}`}
                                     >
@@ -768,11 +768,11 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
                               </td>
                               <td className="p-3 text-center">
                                 {item.isGranted ? (
-                                  <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-sans font-bold bg-[#10B981]/10 text-[#059669] dark:text-[#10B981] border border-[#10B981]/30">
+                                  <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-sans font-bold bg-[#10B981]/10 dark:bg-[#00D878]/12 text-[#059669] dark:text-[#00D878] border border-[#10B981]/30 dark:border-[#00D878]/30">
                                     ممنوح ({formatDisplayNumber(item.grantRecord?.appliedMarks, settings.numeralStyle)} درجات)
                                   </span>
                                 ) : (
-                                  <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-sans text-[#64748B] dark:text-[#8493A8] bg-[#EDF1F7] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D]">
+                                  <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-sans text-[#64748B] dark:text-[#A3A3A3] bg-[#EDF1F7] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424]">
                                     غير ممنوح
                                   </span>
                                 )}
@@ -800,8 +800,8 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
                                     disabled={balance.remainingMarks < item.neededMarks}
                                     className={`px-3 py-1.5 rounded-xl text-xs font-sans font-bold transition-colors cursor-pointer ${
                                       balance.remainingMarks >= item.neededMarks
-                                        ? 'bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#3156C9] dark:hover:bg-[#3979E6] text-white shadow-sm'
-                                        : 'bg-[#EDF1F7] dark:bg-[#26364B] text-[#64748B] dark:text-[#8493A8] cursor-not-allowed border border-[#DCE3ED] dark:border-[#2D3B4D]'
+                                        ? 'bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] text-white dark:text-black shadow-sm'
+                                        : 'bg-[#EDF1F7] dark:bg-[#080808] text-[#64748B] dark:text-[#A3A3A3] cursor-not-allowed border border-[#DCE3ED] dark:border-[#242424]'
                                     }`}
                                   >
                                     {balance.remainingMarks >= item.neededMarks ? 'منح القرار (موافق)' : 'الرصيد غير كافٍ'}
@@ -814,7 +814,7 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
                       </tbody>
                     </table>
                   </div> : (
-                    <div className="rounded-xl border border-dashed border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#F8FAFC] dark:bg-[#202E40] p-5 text-center text-xs font-semibold text-[#64748B] dark:text-[#A8B5C7]">
+                    <div className="rounded-xl border border-dashed border-[#DCE3ED] dark:border-[#242424] bg-[#F8FAFC] dark:bg-[#080808] p-5 text-center text-xs font-semibold text-[#64748B] dark:text-[#A3A3A3]">
                       لا توجد مواد مستحقة للقرار لهذا الطالب في الدور المحدد.
                     </div>
                   )}
@@ -831,20 +831,20 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
       <AnimatePresence>
       {bulkPreview && (
         <MotionModal
-          backdropClassName="no-print fixed inset-0 z-50 flex items-center justify-center bg-[#111C2A]/75 p-3 backdrop-blur-xs"
-          panelClassName="flex max-h-[92dvh] w-full max-w-4xl flex-col gap-4 overflow-y-auto rounded-2xl border border-[#DCE3ED] bg-white p-4 sm:p-5 shadow-2xl dark:border-[#2D3B4D] dark:bg-[#1C2939]"
+          backdropClassName="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-xs"
+          panelClassName="flex max-h-[92dvh] w-full max-w-4xl flex-col gap-4 overflow-y-auto rounded-2xl border border-[#DCE3ED] bg-white p-4 sm:p-5 shadow-2xl dark:border-[#242424] dark:bg-[#0D0D0D]"
           onBackdropClick={() => setBulkPreview(null)}
         >
-            <div className="flex items-center justify-between border-b border-[#DCE3ED] pb-3 dark:border-[#2D3B4D]"><div><h3 className="font-black text-[#1E293B] dark:text-[#E2E8F0]">معاينة التوزيع التلقائي للكل</h3><p className="mt-1 text-xs text-[#64748B] dark:text-[#A8B5C7]">راجع توزيع درجات القرار على الطلبة قبل اعتماد التنفيذ</p></div><button type="button" onClick={()=>setBulkPreview(null)} className="rounded-lg p-2 text-[#64748B] hover:bg-[#EDF1F7] dark:text-[#A8B5C7] dark:hover:bg-[#26364B] cursor-pointer"><X className="h-5 w-5"/></button></div>
-            <div className="rounded-xl border border-[#DCE3ED] dark:border-[#2D3B4D] p-3"><p className="text-sm font-bold mb-2 text-[#1E293B] dark:text-[#E2E8F0]">طريقة المفاضلة عند تساوي المواد</p><div className="flex flex-wrap gap-2">
-              <button type="button" onClick={()=>handleBuildBulkPreview('manual')} className={`rounded-xl px-3 py-2 text-xs font-bold border transition-colors ${bulkPreview.preference==='manual'?'bg-[#3156C9] text-white border-[#3156C9] shadow-sm':'bg-white dark:bg-[#202E40] text-[#475569] dark:text-[#A8B5C7] border-[#DCE3ED] dark:border-[#2D3B4D]'}`}>تحديد المادة يدوياً</button>
-              <button type="button" onClick={()=>handleBuildBulkPreview('higherYearly')} className={`rounded-xl px-3 py-2 text-xs font-bold border transition-colors ${bulkPreview.preference==='higherYearly'?'bg-[#3156C9] text-white border-[#3156C9] shadow-sm':'bg-white dark:bg-[#202E40] text-[#475569] dark:text-[#A8B5C7] border-[#DCE3ED] dark:border-[#2D3B4D]'}`}>حسب السعي السنوي الأعلى</button>
-              <button type="button" onClick={()=>handleBuildBulkPreview('lowerYearly')} className={`rounded-xl px-3 py-2 text-xs font-bold border transition-colors ${bulkPreview.preference==='lowerYearly'?'bg-[#3156C9] text-white border-[#3156C9] shadow-sm':'bg-white dark:bg-[#202E40] text-[#475569] dark:text-[#A8B5C7] border-[#DCE3ED] dark:border-[#2D3B4D]'}`}>حسب السعي السنوي الأقل</button>
+            <div className="flex items-center justify-between border-b border-[#DCE3ED] pb-3 dark:border-[#242424]"><div><h3 className="font-black text-[#1E293B] dark:text-[#FFFFFF]">معاينة التوزيع التلقائي للكل</h3><p className="mt-1 text-xs text-[#64748B] dark:text-[#A3A3A3]">راجع توزيع درجات القرار على الطلبة قبل اعتماد التنفيذ</p></div><button type="button" onClick={()=>setBulkPreview(null)} className="rounded-lg p-2 text-[#64748B] hover:bg-[#EDF1F7] dark:text-[#A3A3A3] dark:hover:bg-[#151515] cursor-pointer"><X className="h-5 w-5"/></button></div>
+            <div className="rounded-xl border border-[#DCE3ED] dark:border-[#242424] dark:bg-[#080808] p-3"><p className="text-sm font-bold mb-2 text-[#1E293B] dark:text-[#FFFFFF]">طريقة المفاضلة عند تساوي المواد</p><div className="flex flex-wrap gap-2">
+              <button type="button" onClick={()=>handleBuildBulkPreview('manual')} className={`rounded-xl px-3 py-2 text-xs font-bold border transition-colors cursor-pointer ${bulkPreview.preference==='manual'?'bg-[#3156C9] text-white border-[#3156C9] dark:bg-[#00D878] dark:text-black dark:border-[#00D878] shadow-sm':'bg-white dark:bg-[#0D0D0D] text-[#475569] dark:text-[#A3A3A3] border-[#DCE3ED] dark:border-[#242424]'}`}>تحديد المادة يدوياً</button>
+              <button type="button" onClick={()=>handleBuildBulkPreview('higherYearly')} className={`rounded-xl px-3 py-2 text-xs font-bold border transition-colors cursor-pointer ${bulkPreview.preference==='higherYearly'?'bg-[#3156C9] text-white border-[#3156C9] dark:bg-[#00D878] dark:text-black dark:border-[#00D878] shadow-sm':'bg-white dark:bg-[#0D0D0D] text-[#475569] dark:text-[#A3A3A3] border-[#DCE3ED] dark:border-[#242424]'}`}>حسب السعي السنوي الأعلى</button>
+              <button type="button" onClick={()=>handleBuildBulkPreview('lowerYearly')} className={`rounded-xl px-3 py-2 text-xs font-bold border transition-colors cursor-pointer ${bulkPreview.preference==='lowerYearly'?'bg-[#3156C9] text-white border-[#3156C9] dark:bg-[#00D878] dark:text-black dark:border-[#00D878] shadow-sm':'bg-white dark:bg-[#0D0D0D] text-[#475569] dark:text-[#A3A3A3] border-[#DCE3ED] dark:border-[#242424]'}`}>حسب السعي السنوي الأقل</button>
             </div></div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2"><div className="rounded-xl bg-blue-50 dark:bg-blue-900/20 p-3"><p className="text-xs">الطلبة</p><p className="text-xl font-black text-blue-700 dark:text-blue-300">{formatDisplayNumber(bulkPreview.students.length, settings.numeralStyle)}</p></div><div className="rounded-xl bg-violet-50 dark:bg-violet-900/20 p-3"><p className="text-xs">المواد</p><p className="text-xl font-black text-violet-700 dark:text-violet-300">{formatDisplayNumber(bulkPreview.students.reduce((s,x)=>s+x.items.length,0), settings.numeralStyle)}</p></div><div className="rounded-xl bg-emerald-50 dark:bg-emerald-900/20 p-3"><p className="text-xs">الدرجات الموزعة</p><p className="text-xl font-black text-emerald-700 dark:text-emerald-300">{formatDisplayNumber(bulkPreview.totalMarks, settings.numeralStyle)}</p></div><div className="rounded-xl bg-amber-50 dark:bg-amber-900/20 p-3"><p className="text-xs">تعادل يحتاج مراجعة</p><p className="text-xl font-black text-amber-700 dark:text-amber-300">{formatDisplayNumber(bulkPreview.tieCases.length, settings.numeralStyle)}</p></div></div>
-            <div className="overflow-x-auto rounded-xl border border-[#DCE3ED] dark:border-[#2D3B4D]"><table className="w-full text-right text-sm"><thead className="bg-[#EDF1F7] dark:bg-[#26364B] text-xs"><tr><th className="p-3">الطالب</th><th className="p-3">المواد التي ستمنح</th><th className="p-3 text-center">مجموع الدرجات</th></tr></thead><tbody className="divide-y divide-[#DCE3ED] dark:divide-[#2D3B4D]">{bulkPreview.students.map(({student,items})=><tr key={student.id}><td className="p-3 font-bold">{student.name}</td><td className="p-3">{items.map(x=>`${x.subject.name} (+${formatDisplayNumber(x.neededMarks, settings.numeralStyle)})`).join('، ')}</td><td className="p-3 text-center font-bold text-emerald-600">{formatDisplayNumber(items.reduce((s,x)=>s+x.neededMarks,0), settings.numeralStyle)}</td></tr>)}</tbody></table></div>
-            {bulkPreview.tieCases.length>0&&<div className="rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-900/20 p-3 text-sm text-amber-800 dark:text-amber-300"><p className="font-black">حالات التعادل التي لم يتجاوزها التوزيع</p><ul className="mt-2 list-disc pr-5">{bulkPreview.tieCases.map(x=><li key={x.student.id}>{x.student.name}: {x.subjects.map(s=>s.name).join('، ')}</li>)}</ul><p className="mt-2 text-xs">هذه الحالات تُترك دون منح في التوزيع الجماعي، ويمكن مراجعتها واختيار المادة من التوزيع الفردي.</p></div>}
-            <div className="flex flex-wrap justify-end gap-2"><MotionButton type="button" onClick={()=>setBulkPreview(null)} className="rounded-xl border border-[#DCE3ED] px-4 py-2 text-xs font-bold text-[#475569] dark:border-[#2D3B4D] dark:text-[#A8B5C7] cursor-pointer">إلغاء</MotionButton><MotionButton type="button" onClick={handleConfirmBulkGrant} disabled={!bulkPreview.students.some(x=>x.items.length)} className="rounded-xl bg-emerald-700 px-5 py-2 text-xs font-bold text-white disabled:opacity-40 cursor-pointer">اعتماد التوزيع للكل</MotionButton></div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2"><div className="rounded-xl bg-blue-50 dark:bg-[#080808] dark:border dark:border-[#242424] p-3"><p className="text-xs dark:text-[#A3A3A3]">الطلبة</p><p className="text-xl font-black text-blue-700 dark:text-[#FFFFFF]">{formatDisplayNumber(bulkPreview.students.length, settings.numeralStyle)}</p></div><div className="rounded-xl bg-violet-50 dark:bg-[#080808] dark:border dark:border-[#242424] p-3"><p className="text-xs dark:text-[#A3A3A3]">المواد</p><p className="text-xl font-black text-violet-700 dark:text-[#FFFFFF]">{formatDisplayNumber(bulkPreview.students.reduce((s,x)=>s+x.items.length,0), settings.numeralStyle)}</p></div><div className="rounded-xl bg-emerald-50 dark:bg-[#080808] dark:border dark:border-[#242424] p-3"><p className="text-xs dark:text-[#A3A3A3]">الدرجات الموزعة</p><p className="text-xl font-black text-emerald-700 dark:text-[#00D878]">{formatDisplayNumber(bulkPreview.totalMarks, settings.numeralStyle)}</p></div><div className="rounded-xl bg-amber-50 dark:bg-[#080808] dark:border dark:border-[#242424] p-3"><p className="text-xs dark:text-[#A3A3A3]">تعادل يحتاج مراجعة</p><p className="text-xl font-black text-amber-700 dark:text-[#D69B42]">{formatDisplayNumber(bulkPreview.tieCases.length, settings.numeralStyle)}</p></div></div>
+            <div className="overflow-x-auto rounded-xl border border-[#DCE3ED] dark:border-[#242424]"><table className="w-full text-right text-sm"><thead className="bg-[#EDF1F7] dark:bg-[#151515] text-xs dark:text-[#A3A3A3]"><tr><th className="p-3">الطالب</th><th className="p-3">المواد التي ستمنح</th><th className="p-3 text-center">مجموع الدرجات</th></tr></thead><tbody className="divide-y divide-[#DCE3ED] dark:divide-[#242424]">{bulkPreview.students.map(({student,items})=><tr key={student.id} className="dark:hover:bg-[#151515]"><td className="p-3 font-bold dark:text-[#FFFFFF]">{student.name}</td><td className="p-3 dark:text-[#A3A3A3]">{items.map(x=>`${x.subject.name} (+${formatDisplayNumber(x.neededMarks, settings.numeralStyle)})`).join('، ')}</td><td className="p-3 text-center font-bold text-emerald-600 dark:text-[#00D878]">{formatDisplayNumber(items.reduce((s,x)=>s+x.neededMarks,0), settings.numeralStyle)}</td></tr>)}</tbody></table></div>
+            {bulkPreview.tieCases.length>0&&<div className="rounded-xl border border-amber-300 dark:border-[#D69B42]/40 bg-amber-50 dark:bg-[#080808] p-3 text-sm text-amber-800 dark:text-[#D69B42]"><p className="font-black">حالات التعادل التي لم يتجاوزها التوزيع</p><ul className="mt-2 list-disc pr-5">{bulkPreview.tieCases.map(x=><li key={x.student.id}>{x.student.name}: {x.subjects.map(s=>s.name).join('، ')}</li>)}</ul><p className="mt-2 text-xs">هذه الحالات تُترك دون منح في التوزيع الجماعي، ويمكن مراجعتها واختيار المادة من التوزيع الفردي.</p></div>}
+            <div className="flex flex-wrap justify-end gap-2"><MotionButton type="button" onClick={()=>setBulkPreview(null)} className="rounded-xl border border-[#DCE3ED] dark:bg-[#080808] dark:hover:bg-[#151515] px-4 py-2 text-xs font-bold text-[#475569] dark:border-[#242424] dark:text-[#FFFFFF] cursor-pointer">إلغاء</MotionButton><MotionButton type="button" onClick={handleConfirmBulkGrant} disabled={!bulkPreview.students.some(x=>x.items.length)} className="rounded-xl bg-emerald-700 dark:bg-[#00D878] dark:hover:bg-[#00C06B] px-5 py-2 text-xs font-bold text-white dark:text-black disabled:opacity-40 cursor-pointer">اعتماد التوزيع للكل</MotionButton></div>
         </MotionModal>
       )}
       </AnimatePresence>
@@ -853,39 +853,39 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
       <AnimatePresence>
       {autoGrantPreview && (
         <MotionModal
-          backdropClassName="no-print fixed inset-0 z-50 flex items-center justify-center bg-[#111C2A]/75 p-4 backdrop-blur-xs"
-          panelClassName="flex max-h-[92dvh] w-full max-w-2xl flex-col gap-4 overflow-y-auto rounded-2xl border border-[#DCE3ED] bg-white p-5 shadow-2xl dark:border-[#2D3B4D] dark:bg-[#1C2939]"
+          backdropClassName="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-xs"
+          panelClassName="flex max-h-[92dvh] w-full max-w-2xl flex-col gap-4 overflow-y-auto rounded-2xl border border-[#DCE3ED] bg-white p-5 shadow-2xl dark:border-[#242424] dark:bg-[#0D0D0D]"
           onBackdropClick={() => setAutoGrantPreview(null)}
         >
-            <div className="flex items-center justify-between border-b border-[#DCE3ED] pb-3 dark:border-[#2D3B4D]">
+            <div className="flex items-center justify-between border-b border-[#DCE3ED] pb-3 dark:border-[#242424]">
               <div>
-                <h3 className="font-black text-[#1E293B] dark:text-[#E2E8F0]">معاينة توزيع القرار تلقائياً</h3>
-                <p className="mt-1 text-xs text-[#64748B] dark:text-[#A8B5C7]">{autoGrantPreview.student.name}</p>
+                <h3 className="font-black text-[#1E293B] dark:text-[#FFFFFF]">معاينة توزيع القرار تلقائياً</h3>
+                <p className="mt-1 text-xs text-[#64748B] dark:text-[#A3A3A3]">{autoGrantPreview.student.name}</p>
               </div>
-              <button type="button" onClick={() => setAutoGrantPreview(null)} className="rounded-lg p-2 text-[#64748B] hover:bg-[#EDF1F7] dark:text-[#A8B5C7] dark:hover:bg-[#26364B]"><X className="h-5 w-5"/></button>
+              <button type="button" onClick={() => setAutoGrantPreview(null)} className="rounded-lg p-2 text-[#64748B] hover:bg-[#EDF1F7] dark:text-[#A3A3A3] dark:hover:bg-[#151515] cursor-pointer"><X className="h-5 w-5"/></button>
             </div>
-            <div className="rounded-xl border border-[#DCE3ED] dark:border-[#2D3B4D] p-3">
-              <p className="text-sm font-bold mb-2 text-[#1E293B] dark:text-[#E2E8F0]">طريقة المفاضلة عند تساوي المواد</p>
+            <div className="rounded-xl border border-[#DCE3ED] dark:border-[#242424] dark:bg-[#080808] p-3">
+              <p className="text-sm font-bold mb-2 text-[#1E293B] dark:text-[#FFFFFF]">طريقة المفاضلة عند تساوي المواد</p>
               <div className="flex flex-col sm:flex-row flex-wrap gap-2">
-                <button type="button" onClick={() => { setAutoTiePreference('manual'); handleBuildAutoGrantPreview(autoGrantPreview.student, eligibleStudentsList.find(x=>x.student.id===autoGrantPreview.student.id)?.eligibleSubjects || [], autoGrantPreview.balanceBefore, 'manual'); }} className={`rounded-xl px-3 py-2 text-xs font-bold border ${autoTiePreference==='manual'?'bg-[#3156C9] text-white border-[#3156C9]':'border-[#DCE3ED] dark:border-[#2D3B4D] text-[#475569] dark:text-[#A8B5C7]'}`}>تحديد المادة يدوياً</button>
-                <button type="button" onClick={() => { setAutoTiePreference('higherYearly'); handleBuildAutoGrantPreview(autoGrantPreview.student, eligibleStudentsList.find(x=>x.student.id===autoGrantPreview.student.id)?.eligibleSubjects || [], autoGrantPreview.balanceBefore, 'higherYearly'); }} className={`rounded-xl px-3 py-2 text-xs font-bold border ${autoTiePreference==='higherYearly'?'bg-[#3156C9] text-white border-[#3156C9]':'border-[#DCE3ED] dark:border-[#2D3B4D] text-[#475569] dark:text-[#A8B5C7]'}`}>حسب السعي السنوي الأعلى</button>
-                <button type="button" onClick={() => { setAutoTiePreference('lowerYearly'); handleBuildAutoGrantPreview(autoGrantPreview.student, eligibleStudentsList.find(x=>x.student.id===autoGrantPreview.student.id)?.eligibleSubjects || [], autoGrantPreview.balanceBefore, 'lowerYearly'); }} className={`rounded-xl px-3 py-2 text-xs font-bold border ${autoTiePreference==='lowerYearly'?'bg-[#3156C9] text-white border-[#3156C9]':'border-[#DCE3ED] dark:border-[#2D3B4D] text-[#475569] dark:text-[#A8B5C7]'}`}>حسب السعي السنوي الأقل</button>
+                <button type="button" onClick={() => { setAutoTiePreference('manual'); handleBuildAutoGrantPreview(autoGrantPreview.student, eligibleStudentsList.find(x=>x.student.id===autoGrantPreview.student.id)?.eligibleSubjects || [], autoGrantPreview.balanceBefore, 'manual'); }} className={`rounded-xl px-3 py-2 text-xs font-bold border cursor-pointer ${autoTiePreference==='manual'?'bg-[#3156C9] text-white border-[#3156C9] dark:bg-[#00D878] dark:text-black dark:border-[#00D878]':'border-[#DCE3ED] dark:border-[#242424] dark:bg-[#0D0D0D] text-[#475569] dark:text-[#A3A3A3]'}`}>تحديد المادة يدوياً</button>
+                <button type="button" onClick={() => { setAutoTiePreference('higherYearly'); handleBuildAutoGrantPreview(autoGrantPreview.student, eligibleStudentsList.find(x=>x.student.id===autoGrantPreview.student.id)?.eligibleSubjects || [], autoGrantPreview.balanceBefore, 'higherYearly'); }} className={`rounded-xl px-3 py-2 text-xs font-bold border cursor-pointer ${autoTiePreference==='higherYearly'?'bg-[#3156C9] text-white border-[#3156C9] dark:bg-[#00D878] dark:text-black dark:border-[#00D878]':'border-[#DCE3ED] dark:border-[#242424] dark:bg-[#0D0D0D] text-[#475569] dark:text-[#A3A3A3]'}`}>حسب السعي السنوي الأعلى</button>
+                <button type="button" onClick={() => { setAutoTiePreference('lowerYearly'); handleBuildAutoGrantPreview(autoGrantPreview.student, eligibleStudentsList.find(x=>x.student.id===autoGrantPreview.student.id)?.eligibleSubjects || [], autoGrantPreview.balanceBefore, 'lowerYearly'); }} className={`rounded-xl px-3 py-2 text-xs font-bold border cursor-pointer ${autoTiePreference==='lowerYearly'?'bg-[#3156C9] text-white border-[#3156C9] dark:bg-[#00D878] dark:text-black dark:border-[#00D878]':'border-[#DCE3ED] dark:border-[#242424] dark:bg-[#0D0D0D] text-[#475569] dark:text-[#A3A3A3]'}`}>حسب السعي السنوي الأقل</button>
               </div>
             </div>
             {autoGrantPreview.items.length > 0 ? (
-              <div className="overflow-x-auto rounded-xl border border-[#DCE3ED] dark:border-[#2D3B4D]">
+              <div className="overflow-x-auto rounded-xl border border-[#DCE3ED] dark:border-[#242424]">
                 <table className="w-full text-right text-sm">
-                  <thead className="bg-[#EDF1F7] text-xs text-[#475569] dark:bg-[#26364B] dark:text-[#A8B5C7]">
+                  <thead className="bg-[#EDF1F7] text-xs text-[#475569] dark:bg-[#151515] dark:text-[#A3A3A3]">
                     <tr><th className="p-3">المادة</th><th className="p-3 text-center">الدرجة الحالية</th><th className="p-3 text-center">السعي السنوي</th><th className="p-3 text-center">الدرجات الممنوحة</th><th className="p-3 text-center">بعد القرار</th></tr>
                   </thead>
-                  <tbody className="divide-y divide-[#DCE3ED] dark:divide-[#2D3B4D]">
+                  <tbody className="divide-y divide-[#DCE3ED] dark:divide-[#242424]">
                     {autoGrantPreview.items.map((item) => (
-                      <tr key={item.subject.id}>
-                        <td className="p-3 font-bold text-[#1E293B] dark:text-[#E2E8F0]">{item.subject.name}</td>
-                        <td className="p-3 text-center">{formatDisplayNumber(item.originalScore, settings.numeralStyle)}</td>
-                        <td className="p-3 text-center">{item.yearlyScore !== null && item.yearlyScore !== undefined ? formatDisplayNumber(item.yearlyScore, settings.numeralStyle) : '—'}</td>
-                        <td className="p-3 text-center font-bold text-[#059669]">+{formatDisplayNumber(item.neededMarks, settings.numeralStyle)}</td>
-                        <td className="p-3 text-center font-black text-[#059669]">{formatDisplayNumber(item.subject.passScore || 50, settings.numeralStyle)}</td>
+                      <tr key={item.subject.id} className="dark:hover:bg-[#151515]">
+                        <td className="p-3 font-bold text-[#1E293B] dark:text-[#FFFFFF]">{item.subject.name}</td>
+                        <td className="p-3 text-center dark:text-[#A3A3A3]">{formatDisplayNumber(item.originalScore, settings.numeralStyle)}</td>
+                        <td className="p-3 text-center dark:text-[#A3A3A3]">{item.yearlyScore !== null && item.yearlyScore !== undefined ? formatDisplayNumber(item.yearlyScore, settings.numeralStyle) : '—'}</td>
+                        <td className="p-3 text-center font-bold text-[#059669] dark:text-[#00D878]">+{formatDisplayNumber(item.neededMarks, settings.numeralStyle)}</td>
+                        <td className="p-3 text-center font-black text-[#059669] dark:text-[#00D878]">{formatDisplayNumber(item.subject.passScore || 50, settings.numeralStyle)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -893,31 +893,28 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
               </div>
             ) : null}
             {autoGrantPreview.manualTieSubjects.length > 0 && (
-              <div className="rounded-xl border border-[#D69B42]/40 bg-[#D69B42]/10 p-3 text-xs text-[#9A6418] dark:text-[#E8B75D]">
+              <div className="rounded-xl border border-[#D69B42]/40 bg-[#D69B42]/10 p-3 text-xs text-[#9A6418] dark:text-[#D69B42]">
                 <p className="font-black">اختر المادة التي تريد منح القرار إليها من المواد المتساوية:</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {autoGrantPreview.manualTieSubjects.map((subject) => (
                     <button key={subject.id} type="button" onClick={() => {
                       const list = eligibleStudentsList.find(x=>x.student.id===autoGrantPreview.student.id)?.eligibleSubjects || [];
                       const tieIds = new Set(autoGrantPreview.manualTieSubjects.map(x=>x.id));
-                      const chosen = list.find(x=>x.subject.id===subject.id && !x.isGranted);
-                      // في الاختيار اليدوي: نضم المادة التي اختارها المدير فقط من مجموعة التعادل،
-                      // ونستبعد بقية مواد المجموعة حتى لا تُمنح تلقائياً.
                       const adjusted = list.filter(x=>!x.isGranted && (!tieIds.has(x.subject.id) || x.subject.id===subject.id));
                       handleBuildAutoGrantPreview(autoGrantPreview.student, adjusted, autoGrantPreview.balanceBefore, 'manual');
-                    }} className="rounded-lg border border-[#D69B42]/50 bg-white dark:bg-[#26364B] px-3 py-2 font-bold">{subject.name}</button>
+                    }} className="rounded-lg border border-[#D69B42]/50 bg-white dark:bg-[#080808] dark:text-[#FFFFFF] px-3 py-2 font-bold cursor-pointer">{subject.name}</button>
                   ))}
                 </div>
                 <p className="mt-2">اختيار المادة هنا اختياري، ويمكنك العودة وتغيير طريقة المفاضلة.</p>
               </div>
             )}
-            <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#F8FAFC] p-3 text-xs dark:bg-[#202E40]">
-              <div><span className="text-[#64748B] dark:text-[#A8B5C7]">الرصيد قبل التوزيع</span><p className="mt-1 font-black">{formatDisplayNumber(autoGrantPreview.balanceBefore, settings.numeralStyle)} درجة</p></div>
-              <div><span className="text-[#64748B] dark:text-[#A8B5C7]">الرصيد بعد التوزيع</span><p className="mt-1 font-black text-[#059669]">{formatDisplayNumber(autoGrantPreview.balanceAfter, settings.numeralStyle)} درجة</p></div>
+            <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#F8FAFC] p-3 text-xs dark:bg-[#080808] dark:border dark:border-[#242424]">
+              <div><span className="text-[#64748B] dark:text-[#A3A3A3]">الرصيد قبل التوزيع</span><p className="mt-1 font-black dark:text-[#FFFFFF]">{formatDisplayNumber(autoGrantPreview.balanceBefore, settings.numeralStyle)} درجة</p></div>
+              <div><span className="text-[#64748B] dark:text-[#A3A3A3]">الرصيد بعد التوزيع</span><p className="mt-1 font-black text-[#059669] dark:text-[#00D878]">{formatDisplayNumber(autoGrantPreview.balanceAfter, settings.numeralStyle)} درجة</p></div>
             </div>
             <div className="flex justify-end gap-2">
-              <MotionButton type="button" onClick={() => setAutoGrantPreview(null)} className="rounded-xl border border-[#DCE3ED] px-4 py-2 text-xs font-bold text-[#475569] dark:border-[#2D3B4D] dark:text-[#A8B5C7] cursor-pointer">رجوع</MotionButton>
-              <MotionButton type="button" onClick={handleConfirmAutoGrant} disabled={autoGrantPreview.items.length === 0} className="rounded-xl bg-[#3156C9] px-5 py-2 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer">اعتماد التوزيع</MotionButton>
+              <MotionButton type="button" onClick={() => setAutoGrantPreview(null)} className="rounded-xl border border-[#DCE3ED] dark:bg-[#080808] dark:hover:bg-[#151515] px-4 py-2 text-xs font-bold text-[#475569] dark:border-[#242424] dark:text-[#FFFFFF] cursor-pointer">رجوع</MotionButton>
+              <MotionButton type="button" onClick={handleConfirmAutoGrant} disabled={autoGrantPreview.items.length === 0} className="rounded-xl bg-[#3156C9] dark:bg-[#00D878] dark:hover:bg-[#00C06B] px-5 py-2 text-xs font-bold text-white dark:text-black disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer">اعتماد التوزيع</MotionButton>
             </div>
         </MotionModal>
       )}
@@ -927,55 +924,55 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
       <AnimatePresence>
       {grantModalData && (
         <MotionModal
-          backdropClassName="no-print fixed inset-0 z-50 bg-[#111C2A]/75 backdrop-blur-xs flex items-center justify-center p-4"
-          panelClassName="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl w-full max-w-lg max-h-[92dvh] overflow-y-auto p-6 shadow-2xl flex flex-col gap-5"
+          backdropClassName="no-print fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4"
+          panelClassName="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-2xl w-full max-w-lg max-h-[92dvh] overflow-y-auto p-6 shadow-2xl flex flex-col gap-5"
           onBackdropClick={() => setGrantModalData(null)}
         >
-            <div className="flex items-center justify-between pb-4 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
+            <div className="flex items-center justify-between pb-4 border-b border-[#DCE3ED] dark:border-[#242424]">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#3156C9]/10 dark:bg-[#2785F5]/15 border border-[#3156C9]/25 dark:border-[#2785F5]/30 flex items-center justify-center text-[#3156C9] dark:text-[#60A5FA]">
+                <div className="w-10 h-10 rounded-xl bg-[#3156C9]/10 dark:bg-[#00D878]/12 border border-[#3156C9]/25 dark:border-[#00D878]/30 flex items-center justify-center text-[#3156C9] dark:text-[#00D878]">
                   <ShieldCheck className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-[#1E293B] dark:text-[#E2E8F0]">تأكيد منح قرار المساعدة الوزارية</h3>
+                  <h3 className="text-base font-bold text-[#1E293B] dark:text-[#FFFFFF]">تأكيد منح قرار المساعدة الوزارية</h3>
                     </div>
               </div>
               <button
                 onClick={() => setGrantModalData(null)}
-                className="text-[#64748B] hover:text-[#1E293B] dark:text-[#8493A8] dark:hover:text-[#E2E8F0] cursor-pointer p-1"
+                className="text-[#64748B] hover:text-[#1E293B] dark:text-[#A3A3A3] dark:hover:text-[#FFFFFF] cursor-pointer p-1"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="flex flex-col gap-3 text-sm bg-[#F8FAFC] dark:bg-[#202E40] p-4 rounded-xl border border-[#DCE3ED] dark:border-[#2D3B4D] font-mono tabular-nums">
-              <div className="flex justify-between items-center pb-2 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
-                <span className="text-[#64748B] dark:text-[#8493A8] font-sans">اسم الطالب:</span>
-                <span className="font-bold text-[#1E293B] dark:text-[#E2E8F0] font-sans">{grantModalData.student.name}</span>
+            <div className="flex flex-col gap-3 text-sm bg-[#F8FAFC] dark:bg-[#080808] p-4 rounded-xl border border-[#DCE3ED] dark:border-[#242424] font-mono tabular-nums">
+              <div className="flex justify-between items-center pb-2 border-b border-[#DCE3ED] dark:border-[#242424]">
+                <span className="text-[#64748B] dark:text-[#A3A3A3] font-sans">اسم الطالب:</span>
+                <span className="font-bold text-[#1E293B] dark:text-[#FFFFFF] font-sans">{grantModalData.student.name}</span>
               </div>
-              <div className="flex justify-between items-center pb-2 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
-                <span className="text-[#64748B] dark:text-[#8493A8] font-sans">المادة الدراسية:</span>
-                <span className="font-bold text-[#3156C9] dark:text-[#60A5FA] font-sans">{grantModalData.subject.name}</span>
+              <div className="flex justify-between items-center pb-2 border-b border-[#DCE3ED] dark:border-[#242424]">
+                <span className="text-[#64748B] dark:text-[#A3A3A3] font-sans">المادة الدراسية:</span>
+                <span className="font-bold text-[#3156C9] dark:text-[#00D878] font-sans">{grantModalData.subject.name}</span>
               </div>
-              <div className="flex justify-between items-center pb-2 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
-                <span className="text-[#64748B] dark:text-[#8493A8] font-sans">الدرجة النهائية الأصلية قبل القرار:</span>
+              <div className="flex justify-between items-center pb-2 border-b border-[#DCE3ED] dark:border-[#242424]">
+                <span className="text-[#64748B] dark:text-[#A3A3A3] font-sans">الدرجة النهائية الأصلية قبل القرار:</span>
                 <span className="text-[#C83D4B] dark:text-[#E35D6A] font-bold">{formatDisplayNumber(grantModalData.originalScore, settings.numeralStyle)} من {formatDisplayNumber(grantModalData.passScore, settings.numeralStyle)}</span>
               </div>
-              <div className="flex justify-between items-center pb-2 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
-                <span className="text-[#64748B] dark:text-[#8493A8] font-sans">مقدار المساعدة اللازم للوصول إلى النجاح:</span>
+              <div className="flex justify-between items-center pb-2 border-b border-[#DCE3ED] dark:border-[#242424]">
+                <span className="text-[#64748B] dark:text-[#A3A3A3] font-sans">مقدار المساعدة اللازم للوصول إلى النجاح:</span>
                 <span className="text-[#B45309] dark:text-[#D69B42] font-bold">+{formatDisplayNumber(grantModalData.neededMarks, settings.numeralStyle)} درجات</span>
               </div>
-              <div className="flex justify-between items-center pb-2 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
-                <span className="text-[#64748B] dark:text-[#8493A8] font-sans">رصيد المساعدة المتاح قبل المنح:</span>
-                <span className="text-[#1E293B] dark:text-[#E2E8F0] font-bold">{formatDisplayNumber(grantModalData.balanceRemaining, settings.numeralStyle)} درجات</span>
+              <div className="flex justify-between items-center pb-2 border-b border-[#DCE3ED] dark:border-[#242424]">
+                <span className="text-[#64748B] dark:text-[#A3A3A3] font-sans">رصيد المساعدة المتاح قبل المنح:</span>
+                <span className="text-[#1E293B] dark:text-[#FFFFFF] font-bold">{formatDisplayNumber(grantModalData.balanceRemaining, settings.numeralStyle)} درجات</span>
               </div>
-              <div className="flex justify-between items-center pb-2 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
-                <span className="text-[#64748B] dark:text-[#8493A8] font-sans">الدرجة التي ستظهر بعد القرار:</span>
-                <span className="text-[#059669] dark:text-[#10B981] font-black text-base">{formatDisplayNumber(grantModalData.passScore, settings.numeralStyle)} (ناجح)</span>
+              <div className="flex justify-between items-center pb-2 border-b border-[#DCE3ED] dark:border-[#242424]">
+                <span className="text-[#64748B] dark:text-[#A3A3A3] font-sans">الدرجة التي ستظهر بعد القرار:</span>
+                <span className="text-[#059669] dark:text-[#00D878] font-black text-base">{formatDisplayNumber(grantModalData.passScore, settings.numeralStyle)} (ناجح)</span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-[#64748B] dark:text-[#8493A8] font-sans">الرصيد المتبقي بعد المنح:</span>
-                <span className="text-[#3156C9] dark:text-[#60A5FA] font-bold">{formatDisplayNumber(grantModalData.balanceRemaining - grantModalData.neededMarks, settings.numeralStyle)} درجات</span>
+                <span className="text-[#64748B] dark:text-[#A3A3A3] font-sans">الرصيد المتبقي بعد المنح:</span>
+                <span className="text-[#3156C9] dark:text-[#00D878] font-bold">{formatDisplayNumber(grantModalData.balanceRemaining - grantModalData.neededMarks, settings.numeralStyle)} درجات</span>
               </div>
             </div>
 
@@ -990,14 +987,14 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
               <MotionButton
                 type="button"
                 onClick={() => setGrantModalData(null)}
-                className="px-4 py-2 rounded-xl bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] border border-[#DCE3ED] dark:border-[#2D3B4D] text-xs font-bold transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#080808] dark:hover:bg-[#151515] text-[#1E293B] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] text-xs font-bold transition-colors cursor-pointer"
               >
                 إلغاء
               </MotionButton>
               <MotionButton
                 type="button"
                 onClick={handleConfirmGrant}
-                className="px-5 py-2 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#3156C9] dark:hover:bg-[#3979E6] text-white text-xs font-bold transition-colors shadow-sm cursor-pointer"
+                className="px-5 py-2 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] text-white dark:text-black text-xs font-bold transition-colors shadow-sm cursor-pointer"
               >
                 موافق (منح القرار)
               </MotionButton>

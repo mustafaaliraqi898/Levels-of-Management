@@ -46,37 +46,37 @@ export const InlineScaledPaperPreview: React.FC<InlineScaledPaperPreviewProps> =
   );
 
   return (
-    <div className="w-full max-w-6xl bg-[#E2E8F0] dark:bg-[#111C2A] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] flex flex-col overflow-hidden h-[70dvh] min-h-[440px] max-h-[880px] print:bg-transparent print:border-none print:rounded-none print:h-auto print:min-h-0 print:max-h-none print:overflow-visible">
+    <div className="w-full max-w-6xl bg-[#E2E8F0] dark:bg-[#000000] border border-[#DCE3ED] dark:border-[#242424] rounded-[16px] flex flex-col overflow-hidden h-[70dvh] min-h-[440px] max-h-[880px] print:bg-transparent print:border-none print:rounded-none print:h-auto print:min-h-0 print:max-h-none print:overflow-visible">
       {/* Preview Zoom & Fit Toolbar */}
-      <div className="no-print shrink-0 px-4 py-2 bg-white/95 dark:bg-[#1C2939]/95 border-b border-[#DCE3ED] dark:border-[#2D3B4D] flex flex-wrap items-center justify-between gap-2 text-[11px]">
-        <div className="flex flex-wrap items-center gap-2 font-bold text-[#475569] dark:text-[#A8B5C7]">
-          <span className="text-[#1E293B] dark:text-[#E2E8F0]">
+      <div className="no-print shrink-0 px-4 py-2 bg-white/95 dark:bg-[#0D0D0D]/95 border-b border-[#DCE3ED] dark:border-[#242424] flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <div className="flex flex-wrap items-center gap-2 font-bold text-[#475569] dark:text-[#A3A3A3]">
+          <span className="text-[#1E293B] dark:text-[#FFFFFF]">
             مقاس الورقة الحقيقي: {dims.spec.shortLabel} ({dims.widthMm} × {dims.heightMm} مم —{' '}
             {orientation === 'landscape' ? 'أفقي' : 'عمودي'})
           </span>
-          <span className="px-2 py-0.5 rounded-md bg-[#3156C9]/10 dark:bg-[#60A5FA]/15 text-[#3156C9] dark:text-[#60A5FA] font-mono tabular-nums">
+          <span className="px-2 py-0.5 rounded-md bg-[#3156C9]/10 dark:bg-[#00D878]/12 text-[#3156C9] dark:text-[#00D878] font-mono tabular-nums">
             {fitMode === 'auto' ? `ملاءمة تلقائية: ${zoomPercent}%` : `عرض يدوي: ${zoomPercent}%`}
           </span>
         </div>
 
-        <div className="flex items-center gap-1 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[10px] p-1">
+        <div className="flex items-center gap-1 bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-[10px] p-1">
           <button
             type="button"
             onClick={zoomOut}
             disabled={activeScale <= 0.25}
-            className="p-1 rounded-md text-[#475569] dark:text-[#A8B5C7] hover:bg-[#EDF1F7] dark:hover:bg-[#26364B] disabled:opacity-35 cursor-pointer"
+            className="p-1 rounded-md text-[#475569] dark:text-[#A3A3A3] hover:bg-[#EDF1F7] dark:hover:bg-[#151515] disabled:opacity-35 cursor-pointer"
             title="تصغير المعاينة"
           >
             <ZoomOut className="w-3.5 h-3.5" />
           </button>
-          <span className="px-2 font-mono tabular-nums font-bold text-[#1E293B] dark:text-[#E2E8F0] min-w-[42px] text-center">
+          <span className="px-2 font-mono tabular-nums font-bold text-[#1E293B] dark:text-[#FFFFFF] min-w-[42px] text-center">
             {zoomPercent}%
           </span>
           <button
             type="button"
             onClick={zoomIn}
             disabled={activeScale >= 2}
-            className="p-1 rounded-md text-[#475569] dark:text-[#A8B5C7] hover:bg-[#EDF1F7] dark:hover:bg-[#26364B] disabled:opacity-35 cursor-pointer"
+            className="p-1 rounded-md text-[#475569] dark:text-[#A3A3A3] hover:bg-[#EDF1F7] dark:hover:bg-[#151515] disabled:opacity-35 cursor-pointer"
             title="تكبير المعاينة"
           >
             <ZoomIn className="w-3.5 h-3.5" />
@@ -86,8 +86,8 @@ export const InlineScaledPaperPreview: React.FC<InlineScaledPaperPreviewProps> =
             onClick={fitToScreen}
             className={`px-2.5 py-1 rounded-md font-bold flex items-center gap-1 cursor-pointer transition-colors ${
               fitMode === 'auto'
-                ? 'bg-[#3156C9] text-white shadow-xs'
-                : 'bg-white dark:bg-[#1C2939] text-[#3156C9] dark:text-[#60A5FA] border border-[#3156C9]/30 hover:bg-[#3156C9]/10'
+                ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black shadow-xs'
+                : 'bg-white dark:bg-[#0D0D0D] text-[#3156C9] dark:text-[#00D878] border border-[#3156C9]/30 dark:border-[#00D878]/35 hover:bg-[#3156C9]/10 dark:hover:bg-[#00D878]/12'
             }`}
             title="ضبط الورقة تلقائياً لتظهر كاملة داخل مساحة المعاينة"
           >

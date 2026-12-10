@@ -36,6 +36,7 @@ import {
   normalizeTeacherGradeRecordDesignMargins,
   normalizeTeacherGradeRecordTemplate,
   paginateTeacherGradeRecordRows,
+  resolveTeacherGradeRecordEffectiveRows,
   resolveTeacherGradeRecordTableMetrics,
   setTeacherGradeRecordColumnVisibility,
   showAllTeacherGradeRecordColumns,
@@ -418,10 +419,27 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
     return allRows.filter((row) => row.student.name.toLowerCase().includes(q));
   }, [allRows, searchQuery]);
 
+  const rowsScopeKey = `${selectedYearId}__${selectedClassId}__${selectedSectionId}`;
+
+  const effectivePrintRows = useMemo(
+    () =>
+      resolveTeacherGradeRecordEffectiveRows(
+        allRows,
+        activeTemplateConfig,
+        rowsScopeKey
+      ),
+    [allRows, activeTemplateConfig, rowsScopeKey]
+  );
+
   // Pagination & overflow for Preview & Print
   const paginatedSlices = useMemo(
-    () => paginateTeacherGradeRecordRows(allRows, activeTemplateConfig, activeTableMetrics),
-    [allRows, activeTemplateConfig, activeTableMetrics]
+    () =>
+      paginateTeacherGradeRecordRows(
+        effectivePrintRows,
+        activeTemplateConfig,
+        activeTableMetrics
+      ),
+    [effectivePrintRows, activeTemplateConfig, activeTableMetrics]
   );
 
   useEffect(() => {
@@ -558,8 +576,15 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
           });
         });
 
-        const itemSlices = paginateTeacherGradeRecordRows(
+        const itemScopeKey = `${selectedYearId}__${selectedClassId}__${item.sectionId}`;
+        const effectiveItemRows = resolveTeacherGradeRecordEffectiveRows(
           itemRows,
+          activeTemplateConfig,
+          itemScopeKey
+        );
+
+        const itemSlices = paginateTeacherGradeRecordRows(
+          effectiveItemRows,
           activeTemplateConfig,
           activeTableMetrics
         );
@@ -570,7 +595,7 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
             sectionName: availableSections.length > 0 ? item.sectionName : '',
             subjectName: item.subject.name,
             maxScore: item.subject.maxScore || settings.maxScoreDefault || 100,
-            totalStudentCount: itemRows.length,
+            totalStudentCount: effectiveItemRows.length,
             pageSlice: slice,
           });
         });
@@ -840,10 +865,10 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
       return (
         <td
           key={field}
-          className={`p-2 text-center text-xs border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] select-none cursor-not-allowed ${
+          className={`p-2 text-center text-xs border-b border-l border-[#DCE3ED] dark:border-[#242424] select-none cursor-not-allowed ${
             row.isGeneralExempt
-              ? 'bg-[#10B981]/10 text-[#059669] dark:text-[#10B981]'
-              : 'bg-[#2785F5]/10 text-[#3156C9] dark:text-[#60A5FA]'
+              ? 'bg-[#10B981]/10 dark:bg-[#00D878]/10 text-[#059669] dark:text-[#00D878]'
+              : 'bg-[#2785F5]/10 dark:bg-[#D69B42]/10 text-[#3156C9] dark:text-[#D69B42]'
           }`}
           title={row.isGeneralExempt ? 'معفى عام من الامتحان النهائي' : 'معفى فردياً في هذه المادة'}
         >
@@ -859,7 +884,7 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
       return (
         <td
           key={field}
-          className="p-1 bg-[#2785F5]/10 ring-2 ring-[#2785F5] relative z-[15] border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D]"
+          className="p-1 bg-[#2785F5]/10 dark:bg-[#00D878]/10 ring-2 ring-[#2785F5] dark:ring-[#00D878] relative z-[15] border-b border-l border-[#DCE3ED] dark:border-[#242424]"
         >
           <div className="relative">
             <input
@@ -879,7 +904,7 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
                   await handleSaveCell('none');
                 }
               }}
-              className="w-full h-9 px-2 text-center font-mono tabular-nums text-sm font-bold bg-white dark:bg-[#111C2A] border border-[#2785F5] rounded-lg text-[#1E293B] dark:text-[#E2E8F0] focus:outline-hidden"
+              className="w-full h-9 px-2 text-center font-mono tabular-nums text-sm font-bold bg-white dark:bg-[#080808] border border-[#2785F5] dark:border-[#00D878] rounded-lg text-[#1E293B] dark:text-[#FFFFFF] focus:outline-hidden"
               placeholder={`0 - ${maxScore}`}
               dir="ltr"
             />
@@ -900,28 +925,28 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
       <td
         key={field}
         onClick={() => startEditing(rowIndex, field)}
-        className={`p-2 text-center font-mono tabular-nums text-sm border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] transition-colors select-none group ${
+        className={`p-2 text-center font-mono tabular-nums text-sm border-b border-l border-[#DCE3ED] dark:border-[#242424] transition-colors select-none group ${
           isReadOnly ? 'cursor-default' : 'cursor-pointer'
         } ${
           isEmpty
-            ? 'bg-[#F8FAFC] dark:bg-[#202E40]/60 text-[#64748B] dark:text-[#8493A8] hover:bg-[#EDF1F7] dark:hover:bg-[#26364B]'
-            : 'bg-white dark:bg-[#1C2939] text-[#1E293B] dark:text-[#E2E8F0] font-bold hover:bg-[#3156C9]/[0.06] dark:hover:bg-[#2785F5]/12'
+            ? 'bg-[#F8FAFC] dark:bg-[#080808] text-[#64748B] dark:text-[#A3A3A3] hover:bg-[#EDF1F7] dark:hover:bg-[#151515]'
+            : 'bg-white dark:bg-[#0D0D0D] text-[#1E293B] dark:text-[#FFFFFF] font-bold hover:bg-[#3156C9]/[0.06] dark:hover:bg-[#151515]'
         }`}
         title={isReadOnly ? undefined : `انقر لإدخال أو تعديل (${getFieldArabic(field)})`}
       >
         <div className="flex items-center justify-center gap-1.5">
           {isSaved ? (
-            <span className="flex items-center gap-1 text-[#059669] dark:text-[#10B981] text-xs font-bold">
+            <span className="flex items-center gap-1 text-[#059669] dark:text-[#00D878] text-xs font-bold">
               <Check className="w-3.5 h-3.5" />
               <span>{formatScore(score, settings.numeralStyle)}</span>
             </span>
           ) : isEmpty ? (
-            <span className="text-xs font-sans text-[#94A3B8] dark:text-[#64748B]">—</span>
+            <span className="text-xs font-sans text-[#94A3B8] dark:text-[#A3A3A3]">—</span>
           ) : (
             <span className="text-sm font-extrabold">{formatScore(score, settings.numeralStyle)}</span>
           )}
           {!isReadOnly && (
-            <Edit3 className="w-3 h-3 text-[#3156C9] dark:text-[#60A5FA] opacity-0 group-hover:opacity-100 transition-opacity" />
+            <Edit3 className="w-3 h-3 text-[#3156C9] dark:text-[#00D878] opacity-0 group-hover:opacity-100 transition-opacity" />
           )}
         </div>
       </td>
@@ -942,7 +967,7 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
       return (
         <td
           key={keySuffix}
-          className="p-2 text-center font-sans text-xs font-bold border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#10B981]/10 text-[#059669] dark:text-[#10B981]"
+          className="p-2 text-center font-sans text-xs font-bold border-b border-l border-[#DCE3ED] dark:border-[#242424] bg-[#10B981]/10 dark:bg-[#00D878]/10 text-[#059669] dark:text-[#00D878]"
         >
           إعفاء عام
         </td>
@@ -953,7 +978,7 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
       return (
         <td
           key={keySuffix}
-          className="p-2 text-center font-sans text-xs font-bold border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#2785F5]/10 text-[#3156C9] dark:text-[#60A5FA]"
+          className="p-2 text-center font-sans text-xs font-bold border-b border-l border-[#DCE3ED] dark:border-[#242424] bg-[#2785F5]/10 dark:bg-[#D69B42]/10 text-[#3156C9] dark:text-[#D69B42]"
         >
           معفى
         </td>
@@ -962,15 +987,15 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
 
     const isMissing = score === null || score === undefined;
     const toneClass = isMissing
-      ? 'bg-[#F8FAFC] dark:bg-[#202E40]/50 text-[#64748B] dark:text-[#8493A8]'
+      ? 'bg-[#F8FAFC] dark:bg-[#080808] text-[#64748B] dark:text-[#A3A3A3]'
       : score >= settings.passScoreDefault
-      ? 'bg-[#10B981]/10 text-[#059669] dark:text-[#10B981]'
+      ? 'bg-[#10B981]/10 dark:bg-[#00D878]/10 text-[#059669] dark:text-[#00D878]'
       : 'bg-[#E35D6A]/10 text-[#C83D4B] dark:text-[#E35D6A]';
 
     return (
       <td
         key={keySuffix}
-        className={`p-2 text-center font-mono tabular-nums text-sm font-extrabold border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] ${toneClass}`}
+        className={`p-2 text-center font-mono tabular-nums text-sm font-extrabold border-b border-l border-[#DCE3ED] dark:border-[#242424] ${toneClass}`}
         title={
           options?.isDecisionGranted && options.rawScore !== null && options.rawScore !== undefined
             ? `بعد القرار (الأصلية: ${formatDisplayNumber(options.rawScore, settings.numeralStyle)})`
@@ -985,7 +1010,7 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
           <div className="relative w-full h-full flex items-center justify-center min-h-[24px]">
             <span>{formatDisplayNumber(score, settings.numeralStyle)}</span>
             <span
-              className="absolute text-[9px] text-[#C83D4B] dark:text-[#E35D6A] font-bold leading-none bg-white dark:bg-[#1C2939] border border-[#E35D6A]/35 px-1 rounded"
+              className="absolute text-[9px] text-[#C83D4B] dark:text-[#E35D6A] font-bold leading-none bg-white dark:bg-[#0D0D0D] border border-[#E35D6A]/35 px-1 rounded"
               style={{ right: '4px', bottom: '1px' }}
             >
               {formatDisplayNumber(options.rawScore, settings.numeralStyle)}
@@ -1008,10 +1033,10 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
     );
 
     return (
-      <div className="no-print bg-[#F8FAFC] dark:bg-[#162130] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[12px] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <div className="no-print bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-[12px] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-black text-[#1E293B] dark:text-[#E2E8F0]">
-            <Columns3 className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#60A5FA]" />
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-black text-[#1E293B] dark:text-[#FFFFFF]">
+            <Columns3 className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#00D878]" />
             <span>أعمدة الدرجات الظاهرة:</span>
           </span>
 
@@ -1019,10 +1044,10 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
           {lockedColumns.map((col) => (
             <span
               key={col.key}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#EDF1F7] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] text-[10px] font-bold text-[#475569] dark:text-[#A8B5C7]"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#EDF1F7] dark:bg-[#151515] border border-[#DCE3ED] dark:border-[#242424] text-[10px] font-bold text-[#475569] dark:text-[#A3A3A3]"
               title="عمود أساسي ثابت لا يمكن إخفاؤه"
             >
-              <Lock className="w-2.5 h-2.5 text-[#64748B]" />
+              <Lock className="w-2.5 h-2.5 text-[#64748B] dark:text-[#A3A3A3]" />
               <span>{col.label}</span>
             </span>
           ))}
@@ -1039,8 +1064,8 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
                   onClick={() => handleToggleGradeColumn(colKey)}
                   className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
                     isVisible
-                      ? 'bg-[#3156C9]/10 dark:bg-[#2785F5]/18 border-[#3156C9]/35 dark:border-[#60A5FA]/40 text-[#3156C9] dark:text-[#93C5FD]'
-                      : 'bg-white dark:bg-[#1C2939] border-[#DCE3ED] dark:border-[#2D3B4D] text-[#64748B] dark:text-[#8493A8] line-through opacity-75 hover:opacity-100'
+                      ? 'bg-[#3156C9]/10 dark:bg-[#00D878]/10 border-[#3156C9]/35 dark:border-[#00D878]/40 text-[#3156C9] dark:text-[#00D878]'
+                      : 'bg-white dark:bg-[#0D0D0D] border-[#DCE3ED] dark:border-[#242424] text-[#64748B] dark:text-[#A3A3A3] line-through opacity-75 hover:opacity-100'
                   }`}
                   title={
                     isVisible
@@ -1064,7 +1089,7 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
           <button
             type="button"
             onClick={handleShowAllColumns}
-            className="px-2.5 py-1 rounded-lg bg-[#0F766E]/10 hover:bg-[#0F766E]/20 text-[#0F766E] dark:text-[#34D399] border border-[#0F766E]/30 text-[11px] font-bold cursor-pointer transition-colors shrink-0"
+            className="px-2.5 py-1 rounded-lg bg-[#0F766E]/10 dark:bg-[#00D878]/10 hover:bg-[#0F766E]/20 dark:hover:bg-[#00D878]/20 text-[#0F766E] dark:text-[#00D878] border border-[#0F766E]/30 dark:border-[#00D878]/35 text-[11px] font-bold cursor-pointer transition-colors shrink-0"
           >
             إظهار كافة الأعمدة ({formatDisplayNumber(TEACHER_GRADE_RECORD_COLUMNS.length, settings.numeralStyle)})
           </button>
@@ -1076,14 +1101,14 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
   return (
     <div className="flex flex-col gap-6 pb-16">
       {/* Header & Filter Card (mirrors AdminGradeCardView pattern) */}
-      <div className="no-print bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] p-5 rounded-[14px] shadow-xs flex flex-col gap-4 app-card-surface">
+      <div className="no-print bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] p-5 rounded-[14px] shadow-xs flex flex-col gap-4 app-card-surface">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-black text-[#1E293B] dark:text-[#E2E8F0] flex items-center gap-2">
-              <ClipboardList className="w-6 h-6 text-[#3156C9] dark:text-[#60A5FA]" />
+            <h1 className="text-2xl font-black text-[#1E293B] dark:text-[#FFFFFF] flex items-center gap-2">
+              <ClipboardList className="w-6 h-6 text-[#3156C9] dark:text-[#00D878]" />
               سجل درجات المدرسين
             </h1>
-            <p className="text-xs text-[#64748B] dark:text-[#A8B5C7] mt-1">
+            <p className="text-xs text-[#64748B] dark:text-[#A3A3A3] mt-1">
               سجل رصد وتخصيص ومعاينة وطباعة درجات الطلبة مع التحكم الكامل بالتصميم والأعمدة الظاهرة
             </p>
           </div>
@@ -1093,7 +1118,7 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
               type="button"
               disabled={batchCandidates.length === 0}
               onClick={() => setShowBatchExportModal(true)}
-              className="px-4 py-2.5 rounded-[10px] bg-[#0F766E]/12 hover:bg-[#0F766E]/20 disabled:opacity-45 text-[#0F766E] dark:text-[#34D399] border border-[#0F766E]/35 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
+              className="px-4 py-2.5 rounded-[10px] bg-[#0F766E]/12 dark:bg-[#00D878]/10 hover:bg-[#0F766E]/20 dark:hover:bg-[#00D878]/20 disabled:opacity-45 text-[#0F766E] dark:text-[#00D878] border border-[#0F766E]/35 dark:border-[#00D878]/35 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
             >
               <Layers className="w-4 h-4" />
               <span>تصدير شُعب ومواد متعددة</span>
@@ -1103,9 +1128,9 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
               type="button"
               disabled={!activeSubject}
               onClick={() => setShowPrintPreview(true)}
-              className="px-4 py-2.5 rounded-[10px] bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] disabled:opacity-45 text-[#1E293B] dark:text-[#E2E8F0] border border-[#DCE3ED] dark:border-[#2D3B4D] hover:border-[#2785F5]/60 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
+              className="px-4 py-2.5 rounded-[10px] bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#080808] dark:hover:bg-[#151515] disabled:opacity-45 text-[#1E293B] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] hover:border-[#2785F5]/60 dark:hover:border-[#00D878]/50 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
             >
-              <Eye className="w-4 h-4 text-[#3156C9] dark:text-[#60A5FA]" />
+              <Eye className="w-4 h-4 text-[#3156C9] dark:text-[#00D878]" />
               <span>معاينة للطباعة</span>
             </button>
 
@@ -1113,7 +1138,7 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
               type="button"
               disabled={!activeSubject}
               onClick={() => setShowPrintPreview(true)}
-              className="px-5 py-2.5 rounded-[10px] bg-[#3156C9] hover:bg-[#2749B0] disabled:opacity-45 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer"
+              className="px-5 py-2.5 rounded-[10px] bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] disabled:opacity-45 text-white dark:text-black font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer"
             >
               <Printer className="w-4 h-4" />
               <span>طباعة السجل</span>
@@ -1122,8 +1147,8 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
         </div>
 
         {/* Mode Switcher Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
-          <div className="flex items-center gap-2 text-xs font-bold text-[#64748B] dark:text-[#A8B5C7]">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#DCE3ED] dark:border-[#242424]">
+          <div className="flex items-center gap-2 text-xs font-bold text-[#64748B] dark:text-[#A3A3A3]">
             <span>وضع العمل في سجل درجات المدرسين:</span>
             {isReadOnly && (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#A78BFA]/15 text-[#7C3AED] dark:text-[#C4B5FD] border border-[#A78BFA]/30 text-[11px]">
@@ -1133,14 +1158,14 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
             )}
           </div>
 
-          <div className="flex items-center gap-1.5 flex-wrap bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[10px] p-1">
+          <div className="flex items-center gap-1.5 flex-wrap bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-[10px] p-1">
             <button
               type="button"
               onClick={() => setViewMode('ledger')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
                 viewMode === 'ledger'
-                  ? 'bg-[#3156C9] text-white shadow-xs'
-                  : 'text-[#475569] dark:text-[#A8B5C7] hover:text-[#1E293B] dark:hover:text-[#E2E8F0]'
+                  ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black shadow-xs'
+                  : 'text-[#475569] dark:text-[#A3A3A3] hover:text-[#1E293B] dark:hover:text-[#FFFFFF]'
               }`}
             >
               <Table2 className="w-3.5 h-3.5" />
@@ -1151,8 +1176,8 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
               onClick={() => setViewMode('preview')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
                 viewMode === 'preview'
-                  ? 'bg-[#3156C9] text-white shadow-xs'
-                  : 'text-[#475569] dark:text-[#A8B5C7] hover:text-[#1E293B] dark:hover:text-[#E2E8F0]'
+                  ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black shadow-xs'
+                  : 'text-[#475569] dark:text-[#A3A3A3] hover:text-[#1E293B] dark:hover:text-[#FFFFFF]'
               }`}
             >
               <Eye className="w-3.5 h-3.5" />
@@ -1166,8 +1191,8 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
               }}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
                 viewMode === 'designer'
-                  ? 'bg-[#C5A15A] text-white shadow-xs'
-                  : 'text-[#8C6B2D] dark:text-[#E5C784] hover:bg-[#C5A15A]/12'
+                  ? 'bg-[#C5A15A] dark:bg-[#D69B42] text-white dark:text-black shadow-xs'
+                  : 'text-[#8C6B2D] dark:text-[#D69B42] hover:bg-[#C5A15A]/12 dark:hover:bg-[#D69B42]/12'
               }`}
             >
               <PenTool className="w-3.5 h-3.5" />
@@ -1179,14 +1204,14 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
         {/* Filters */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 pt-2">
           <div>
-            <label className="block text-[11px] font-bold text-[#64748B] dark:text-[#A8B5C7] mb-1">
+            <label className="block text-[11px] font-bold text-[#64748B] dark:text-[#A3A3A3] mb-1">
               العام الدراسي
             </label>
             <div className="relative">
               <select
                 value={selectedYearId}
                 onChange={(e) => setSelectedYearId(e.target.value)}
-                className="w-full h-9 px-3 text-xs bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[10px] text-[#1E293B] dark:text-[#E2E8F0] font-bold focus:outline-hidden focus:border-[#2785F5] appearance-none cursor-pointer"
+                className="w-full h-9 px-3 text-xs bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-[10px] text-[#1E293B] dark:text-[#FFFFFF] font-bold focus:outline-hidden focus:border-[#2785F5] dark:focus:border-[#00D878] appearance-none cursor-pointer"
               >
                 {academicYears.map((y) => (
                   <option key={y.id} value={y.id}>
@@ -1194,19 +1219,19 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
                   </option>
                 ))}
               </select>
-              <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#8493A8] absolute left-2.5 top-2.5 pointer-events-none" />
+              <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#A3A3A3] absolute left-2.5 top-2.5 pointer-events-none" />
             </div>
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold text-[#64748B] dark:text-[#A8B5C7] mb-1">
+            <label className="block text-[11px] font-bold text-[#64748B] dark:text-[#A3A3A3] mb-1">
               الصف
             </label>
             <div className="relative">
               <select
                 value={selectedClassId}
                 onChange={(e) => setSelectedClassId(e.target.value)}
-                className="w-full h-9 px-3 text-xs bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[10px] text-[#1E293B] dark:text-[#E2E8F0] font-bold focus:outline-hidden focus:border-[#2785F5] appearance-none cursor-pointer"
+                className="w-full h-9 px-3 text-xs bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-[10px] text-[#1E293B] dark:text-[#FFFFFF] font-bold focus:outline-hidden focus:border-[#2785F5] dark:focus:border-[#00D878] appearance-none cursor-pointer"
               >
                 {availableClasses.length === 0 ? (
                   <option value="">(لا توجد صفوف مسجلة لهذا العام)</option>
@@ -1218,12 +1243,12 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
                   ))
                 )}
               </select>
-              <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#8493A8] absolute left-2.5 top-2.5 pointer-events-none" />
+              <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#A3A3A3] absolute left-2.5 top-2.5 pointer-events-none" />
             </div>
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold text-[#64748B] dark:text-[#A8B5C7] mb-1">
+            <label className="block text-[11px] font-bold text-[#64748B] dark:text-[#A3A3A3] mb-1">
               الشعبة
             </label>
             <div className="relative">
@@ -1231,7 +1256,7 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
                 value={selectedSectionId}
                 disabled={availableSections.length === 0}
                 onChange={(e) => setSelectedSectionId(e.target.value)}
-                className={`w-full h-9 px-3 text-xs bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[10px] text-[#1E293B] dark:text-[#E2E8F0] font-bold focus:outline-hidden focus:border-[#2785F5] appearance-none cursor-pointer ${
+                className={`w-full h-9 px-3 text-xs bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-[10px] text-[#1E293B] dark:text-[#FFFFFF] font-bold focus:outline-hidden focus:border-[#2785F5] dark:focus:border-[#00D878] appearance-none cursor-pointer ${
                   availableSections.length === 0 ? 'opacity-60 cursor-not-allowed' : ''
                 }`}
               >
@@ -1245,12 +1270,12 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
                   ))
                 )}
               </select>
-              <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#8493A8] absolute left-2.5 top-2.5 pointer-events-none" />
+              <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#A3A3A3] absolute left-2.5 top-2.5 pointer-events-none" />
             </div>
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold text-[#64748B] dark:text-[#A8B5C7] mb-1">
+            <label className="block text-[11px] font-bold text-[#64748B] dark:text-[#A3A3A3] mb-1">
               المادة الدراسية
             </label>
             <div className="relative">
@@ -1258,7 +1283,7 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
                 value={selectedSubjectId}
                 disabled={classSubjects.length === 0}
                 onChange={(e) => setSelectedSubjectId(e.target.value)}
-                className="w-full h-9 px-3 text-xs bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[10px] text-[#1E293B] dark:text-[#E2E8F0] font-bold focus:outline-hidden focus:border-[#2785F5] appearance-none cursor-pointer disabled:opacity-60"
+                className="w-full h-9 px-3 text-xs bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-[10px] text-[#1E293B] dark:text-[#FFFFFF] font-bold focus:outline-hidden focus:border-[#2785F5] dark:focus:border-[#00D878] appearance-none cursor-pointer disabled:opacity-60"
               >
                 {classSubjects.length === 0 ? (
                   <option value="">(لا توجد مواد لهذا الصف)</option>
@@ -1270,15 +1295,15 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
                   ))
                 )}
               </select>
-              <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#8493A8] absolute left-2.5 top-2.5 pointer-events-none" />
+              <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#A3A3A3] absolute left-2.5 top-2.5 pointer-events-none" />
             </div>
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold text-[#3156C9] dark:text-[#60A5FA] mb-1">
+            <label className="block text-[11px] font-bold text-[#3156C9] dark:text-[#00D878] mb-1">
               حجم ورق السجل
             </label>
-            <div className="flex items-center gap-1.5 h-9 bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[10px] p-1">
+            <div className="flex items-center gap-1.5 h-9 bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-[10px] p-1">
               {(['A5', 'A4'] as PaperSize[]).map((size) => (
                 <button
                   key={size}
@@ -1286,8 +1311,8 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
                   onClick={() => setPaperSize(size)}
                   className={`flex-1 h-full rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                     paperSize === size
-                      ? 'bg-[#3156C9] text-white shadow-xs'
-                      : 'text-[#64748B] dark:text-[#A8B5C7] hover:text-[#1E293B] dark:hover:text-[#E2E8F0]'
+                      ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black shadow-xs'
+                      : 'text-[#64748B] dark:text-[#A3A3A3] hover:text-[#1E293B] dark:hover:text-[#FFFFFF]'
                   }`}
                   title={PAPER_SIZE_SPECS[size].label}
                 >
@@ -1298,17 +1323,17 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold text-[#64748B] dark:text-[#A8B5C7] mb-1">
+            <label className="block text-[11px] font-bold text-[#64748B] dark:text-[#A3A3A3] mb-1">
               اتجاه الورقة
             </label>
-            <div className="flex items-center gap-1.5 h-9 bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[10px] p-1">
+            <div className="flex items-center gap-1.5 h-9 bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-[10px] p-1">
               <button
                 type="button"
                 onClick={() => setOrientation('landscape')}
                 className={`flex-1 h-full rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                   orientation === 'landscape'
-                    ? 'bg-[#3156C9] text-white shadow-xs'
-                    : 'text-[#64748B] dark:text-[#A8B5C7] hover:text-[#1E293B] dark:hover:text-[#E2E8F0]'
+                    ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black shadow-xs'
+                    : 'text-[#64748B] dark:text-[#A3A3A3] hover:text-[#1E293B] dark:hover:text-[#FFFFFF]'
                 }`}
               >
                 أفقي
@@ -1318,8 +1343,8 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
                 onClick={() => setOrientation('portrait')}
                 className={`flex-1 h-full rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                   orientation === 'portrait'
-                    ? 'bg-[#3156C9] text-white shadow-xs'
-                    : 'text-[#64748B] dark:text-[#A8B5C7] hover:text-[#1E293B] dark:hover:text-[#E2E8F0]'
+                    ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black shadow-xs'
+                    : 'text-[#64748B] dark:text-[#A3A3A3] hover:text-[#1E293B] dark:hover:text-[#FFFFFF]'
                 }`}
               >
                 عمودي
@@ -1334,6 +1359,7 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
         <TeacherGradeRecordDesigner
           initialConfig={templateConfig}
           rows={allRows}
+          rowsScopeKey={rowsScopeKey}
           academicYearName={activeYear?.name}
           className={activeClass?.name}
           sectionName={activeSection?.name}
@@ -1360,7 +1386,7 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
           <div className="no-print w-full max-w-6xl flex flex-col gap-2.5">
             {renderColumnVisibilityBar()}
 
-            <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[12px] px-4 py-2.5 shadow-xs flex flex-wrap items-center justify-between gap-2.5 text-[11px] font-bold text-[#64748B] dark:text-[#A8B5C7]">
+            <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-[12px] px-4 py-2.5 shadow-xs flex flex-wrap items-center justify-between gap-2.5 text-[11px] font-bold text-[#64748B] dark:text-[#A3A3A3]">
               <div className="flex flex-wrap items-center gap-2">
                 <span>
                   حجم المعاينة الحالي: {activeDims.spec.label} —{' '}
@@ -1369,22 +1395,22 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
                 <span>•</span>
                 <span>
                   المادة:{' '}
-                  <strong className="text-[#1E293B] dark:text-[#E2E8F0]">
+                  <strong className="text-[#1E293B] dark:text-[#FFFFFF]">
                     {activeSubject?.name || '—'}
                   </strong>
                 </span>
                 <span>•</span>
                 <span>
                   الطلبة:{' '}
-                  <strong className="text-[#1E293B] dark:text-[#E2E8F0] tabular-nums">
-                    {formatDisplayNumber(allRows.length, settings.numeralStyle)}
+                  <strong className="text-[#1E293B] dark:text-[#FFFFFF] tabular-nums">
+                    {formatDisplayNumber(effectivePrintRows.length, settings.numeralStyle)}
                   </strong>
                 </span>
                 <span
                   className={`px-2 py-0.5 rounded-md border ${
                     gradesLoaded
-                      ? 'bg-[#10B981]/10 border-[#10B981]/30 text-[#047857] dark:text-[#34D399]'
-                      : 'bg-slate-100 dark:bg-[#202E40] border-[#DCE3ED] dark:border-[#2D3B4D] text-[#475569] dark:text-[#A8B5C7]'
+                      ? 'bg-[#10B981]/10 dark:bg-[#00D878]/10 border-[#10B981]/30 dark:border-[#00D878]/30 text-[#047857] dark:text-[#00D878]'
+                      : 'bg-slate-100 dark:bg-[#080808] border-[#DCE3ED] dark:border-[#242424] text-[#475569] dark:text-[#A3A3A3]'
                   }`}
                 >
                   {gradesLoaded
@@ -1395,17 +1421,17 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
 
               <div className="flex items-center gap-2 flex-wrap">
                 {paginatedSlices.length > 1 && (
-                  <div className="flex items-center gap-1 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[10px] px-1.5 py-0.5">
+                  <div className="flex items-center gap-1 bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-[10px] px-1.5 py-0.5">
                     <button
                       type="button"
                       disabled={previewPageIndex <= 0}
                       onClick={() => setPreviewPageIndex((p) => Math.max(0, p - 1))}
-                      className="p-1 rounded hover:bg-[#EDF1F7] dark:hover:bg-[#26364B] disabled:opacity-40 cursor-pointer"
+                      className="p-1 rounded hover:bg-[#EDF1F7] dark:hover:bg-[#151515] disabled:opacity-40 cursor-pointer"
                       title="الصفحة السابقة"
                     >
                       <ChevronRight className="w-3.5 h-3.5" />
                     </button>
-                    <span className="px-1.5 tabular-nums text-[#1E293B] dark:text-[#E2E8F0]">
+                    <span className="px-1.5 tabular-nums text-[#1E293B] dark:text-[#FFFFFF]">
                       صفحة {formatDisplayNumber(previewPageIndex + 1, settings.numeralStyle)} من{' '}
                       {formatDisplayNumber(paginatedSlices.length, settings.numeralStyle)}
                     </span>
@@ -1415,7 +1441,7 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
                       onClick={() =>
                         setPreviewPageIndex((p) => Math.min(paginatedSlices.length - 1, p + 1))
                       }
-                      className="p-1 rounded hover:bg-[#EDF1F7] dark:hover:bg-[#26364B] disabled:opacity-40 cursor-pointer"
+                      className="p-1 rounded hover:bg-[#EDF1F7] dark:hover:bg-[#151515] disabled:opacity-40 cursor-pointer"
                       title="الصفحة التالية"
                     >
                       <ChevronLeft className="w-3.5 h-3.5" />
@@ -1428,8 +1454,8 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
                   onClick={() => setGradesLoaded((prev) => !prev)}
                   className={`px-3 py-1.5 rounded-[10px] text-xs font-bold flex items-center gap-1.5 cursor-pointer border transition-colors ${
                     gradesLoaded
-                      ? 'bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#475569] dark:text-[#A8B5C7] border-[#DCE3ED] dark:border-[#2D3B4D]'
-                      : 'bg-[#3156C9] hover:bg-[#2749B0] text-white border-[#3156C9]'
+                      ? 'bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#080808] dark:hover:bg-[#151515] text-[#475569] dark:text-[#A3A3A3] border-[#DCE3ED] dark:border-[#242424]'
+                      : 'bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] text-white dark:text-black border-[#3156C9] dark:border-[#00D878]'
                   }`}
                   title={
                     gradesLoaded
@@ -1456,7 +1482,7 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
                     setLiveDesignerConfig(templateConfig);
                     setViewMode('designer');
                   }}
-                  className="px-3 py-1.5 rounded-[10px] bg-[#C5A15A]/15 hover:bg-[#C5A15A]/25 text-[#8C6B2D] dark:text-[#E5C784] border border-[#C5A15A]/40 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
+                  className="px-3 py-1.5 rounded-[10px] bg-[#C5A15A]/15 dark:bg-[#D69B42]/12 hover:bg-[#C5A15A]/25 dark:hover:bg-[#D69B42]/20 text-[#8C6B2D] dark:text-[#D69B42] border border-[#C5A15A]/40 dark:border-[#D69B42]/35 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
                 >
                   <PenTool className="w-3.5 h-3.5" />
                   <span>فتح محرر التخصيص</span>
@@ -1466,7 +1492,7 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
           </div>
 
           {!activeSubject ? (
-            <div className="w-full max-w-4xl bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[14px] py-12 text-center text-sm font-bold text-[#64748B] dark:text-[#A8B5C7]">
+            <div className="w-full max-w-4xl bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-[14px] py-12 text-center text-sm font-bold text-[#64748B] dark:text-[#A3A3A3]">
               يرجى اختيار الصف والمادة الدراسية لعرض سجل درجات المدرسين.
             </div>
           ) : (
@@ -1484,7 +1510,7 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
                 className={activeClass?.name}
                 sectionName={activeSection?.name}
                 subjectName={activeSubject.name}
-                totalStudentCount={allRows.length}
+                totalStudentCount={effectivePrintRows.length}
                 maxScore={maxScore}
                 settings={settings}
                 paperSize={paperSize}
@@ -1495,37 +1521,37 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
           )}
         </div>
       ) : (
-        <div className="no-print bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[14px] shadow-xs p-4 sm:p-5 flex flex-col gap-4">
+        <div className="no-print bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-[14px] shadow-xs p-4 sm:p-5 flex flex-col gap-4">
           {/* Quick Column Visibility Toggle Strip */}
           {renderColumnVisibilityBar()}
 
           {/* Quick Search & Summary Strip */}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#64748B] dark:text-[#A8B5C7]">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#64748B] dark:text-[#A3A3A3]">
               <span>
                 المادة:{' '}
-                <strong className="text-[#1E293B] dark:text-[#E2E8F0]">
+                <strong className="text-[#1E293B] dark:text-[#FFFFFF]">
                   {activeSubject?.name || '—'}
                 </strong>
               </span>
               <span>•</span>
               <span>
                 الدرجة العظمى:{' '}
-                <strong className="text-[#3156C9] dark:text-[#60A5FA] tabular-nums">
+                <strong className="text-[#3156C9] dark:text-[#00D878] tabular-nums">
                   {formatDisplayNumber(maxScore, settings.numeralStyle)}
                 </strong>
               </span>
               <span>•</span>
               <span>
                 عدد الطلبة:{' '}
-                <strong className="text-[#1E293B] dark:text-[#E2E8F0] tabular-nums">
+                <strong className="text-[#1E293B] dark:text-[#FFFFFF] tabular-nums">
                   {formatDisplayNumber(filteredRows.length, settings.numeralStyle)}
                 </strong>
               </span>
               <span>•</span>
               <span>
                 الأعمدة الظاهرة:{' '}
-                <strong className="text-[#0F766E] dark:text-[#34D399] tabular-nums">
+                <strong className="text-[#0F766E] dark:text-[#00D878] tabular-nums">
                   {formatDisplayNumber(visibleColumns.length, settings.numeralStyle)} /{' '}
                   {formatDisplayNumber(TEACHER_GRADE_RECORD_COLUMNS.length, settings.numeralStyle)}
                 </strong>
@@ -1533,19 +1559,19 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
             </div>
 
             <div className="relative w-full sm:w-72">
-              <Search className="w-4 h-4 text-[#64748B] dark:text-[#8493A8] absolute right-3 top-2.5 pointer-events-none" />
+              <Search className="w-4 h-4 text-[#64748B] dark:text-[#A3A3A3] absolute right-3 top-2.5 pointer-events-none" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="بحث باسم الطالب..."
-                className="w-full h-9 pr-9 pl-8 text-xs bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[10px] text-[#1E293B] dark:text-[#E2E8F0] font-semibold focus:outline-hidden focus:border-[#2785F5]"
+                className="w-full h-9 pr-9 pl-8 text-xs bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-[10px] text-[#1E293B] dark:text-[#FFFFFF] font-semibold focus:outline-hidden focus:border-[#2785F5] dark:focus:border-[#00D878]"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="absolute left-2.5 top-2.5 text-[#64748B] hover:text-[#1E293B] dark:hover:text-[#E2E8F0] cursor-pointer"
+                  className="absolute left-2.5 top-2.5 text-[#64748B] dark:text-[#A3A3A3] hover:text-[#1E293B] dark:hover:text-[#FFFFFF] cursor-pointer"
                   aria-label="مسح البحث"
                 >
                   <X className="w-4 h-4" />
@@ -1556,24 +1582,24 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
 
           {/* Interactive Table (Respects Optional Visible Grade Columns) */}
           {!activeSubject ? (
-            <div className="py-12 text-center text-sm font-bold text-[#64748B] dark:text-[#A8B5C7]">
+            <div className="py-12 text-center text-sm font-bold text-[#64748B] dark:text-[#A3A3A3]">
               يرجى إضافة أو اختيار مادة دراسية لهذا الصف لعرض سجل درجات المدرسين.
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939]">
+            <div className="overflow-x-auto rounded-xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D]">
               <table className="w-full border-separate border-spacing-0 text-right select-none">
                 <thead>
-                  <tr className="bg-[#EDF1F7] dark:bg-[#26364B] text-xs font-bold text-[#1E293B] dark:text-[#E2E8F0]">
+                  <tr className="bg-[#EDF1F7] dark:bg-[#151515] text-xs font-bold text-[#1E293B] dark:text-[#FFFFFF]">
                     <th
                       ref={indexHeaderRef}
                       style={{ position: 'sticky', right: 0 }}
-                      className="px-3 py-3 text-center border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#EDF1F7] dark:bg-[#26364B] z-[30] w-12 min-w-[48px] whitespace-nowrap"
+                      className="px-3 py-3 text-center border-b border-l border-[#DCE3ED] dark:border-[#242424] bg-[#EDF1F7] dark:bg-[#151515] z-[30] w-12 min-w-[48px] whitespace-nowrap"
                     >
                       {TEACHER_GRADE_RECORD_COLUMNS[0].label}
                     </th>
                     <th
                       style={{ position: 'sticky', right: `${stickyIndexWidth}px` }}
-                      className="px-3 py-3 text-right border-b border-l-2 border-l-[#DCE3ED] dark:border-l-[#2D3B4D] border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#EDF1F7] dark:bg-[#26364B] z-[30] min-w-[220px] shadow-[-4px_0_10px_-4px_rgba(15,23,42,0.12)] dark:shadow-[-4px_0_10px_-2px_rgba(0,0,0,0.5)] whitespace-nowrap"
+                      className="px-3 py-3 text-right border-b border-l-2 border-l-[#DCE3ED] dark:border-l-[#242424] border-[#DCE3ED] dark:border-[#242424] bg-[#EDF1F7] dark:bg-[#151515] z-[30] min-w-[220px] shadow-[-4px_0_10px_-4px_rgba(15,23,42,0.12)] dark:shadow-[-4px_0_10px_-2px_rgba(0,0,0,0.85)] whitespace-nowrap"
                     >
                       {TEACHER_GRADE_RECORD_COLUMNS[1].label}
                     </th>
@@ -1582,7 +1608,7 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
                       .map((col) => (
                         <th
                           key={col.key}
-                          className="px-3 py-3 text-center border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] min-w-[125px] whitespace-nowrap"
+                          className="px-3 py-3 text-center border-b border-l border-[#DCE3ED] dark:border-[#242424] min-w-[125px] whitespace-nowrap"
                         >
                           {col.label}
                         </th>
@@ -1594,7 +1620,7 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
                     <tr>
                       <td
                         colSpan={Math.max(2, visibleColumns.length)}
-                        className="py-10 text-center text-sm font-bold text-[#64748B] dark:text-[#A8B5C7]"
+                        className="py-10 text-center text-sm font-bold text-[#64748B] dark:text-[#A3A3A3]"
                       >
                         {allRows.length === 0
                           ? 'لا يوجد طلاب مسجلون في هذا الصف والشعبة.'
@@ -1605,24 +1631,24 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
                     filteredRows.map((row, rowIdx) => (
                       <tr
                         key={row.student.id}
-                        className={`group transition-colors hover:bg-[#3156C9]/[0.04] dark:hover:bg-[#2785F5]/[0.08] ${
-                          row.isGeneralExempt ? 'bg-[#10B981]/[0.04]' : ''
+                        className={`group transition-colors hover:bg-[#3156C9]/[0.04] dark:hover:bg-[#151515] ${
+                          row.isGeneralExempt ? 'bg-[#10B981]/[0.04] dark:bg-[#00D878]/[0.04]' : ''
                         }`}
                       >
                         <td
                           style={{ position: 'sticky', right: 0 }}
-                          className="px-3 py-2.5 text-center text-xs font-mono tabular-nums text-[#64748B] dark:text-[#8493A8] border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] group-hover:bg-[#F4F6FA] dark:group-hover:bg-[#26364B] z-[20] whitespace-nowrap"
+                          className="px-3 py-2.5 text-center text-xs font-mono tabular-nums text-[#64748B] dark:text-[#A3A3A3] border-b border-l border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] group-hover:bg-[#F4F6FA] dark:group-hover:bg-[#151515] z-[20] whitespace-nowrap"
                         >
                           {formatDisplayNumber(row.index, settings.numeralStyle)}
                         </td>
 
                         <td
                           style={{ position: 'sticky', right: `${stickyIndexWidth}px` }}
-                          className="px-3 py-2.5 border-b border-l-2 border-l-[#DCE3ED] dark:border-l-[#2D3B4D] border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] group-hover:bg-[#F4F6FA] dark:group-hover:bg-[#26364B] z-[20] shadow-[-4px_0_10px_-4px_rgba(15,23,42,0.12)] dark:shadow-[-4px_0_10px_-2px_rgba(0,0,0,0.5)] whitespace-nowrap"
+                          className="px-3 py-2.5 border-b border-l-2 border-l-[#DCE3ED] dark:border-l-[#242424] border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] group-hover:bg-[#F4F6FA] dark:group-hover:bg-[#151515] z-[20] shadow-[-4px_0_10px_-4px_rgba(15,23,42,0.12)] dark:shadow-[-4px_0_10px_-2px_rgba(0,0,0,0.85)] whitespace-nowrap"
                         >
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-1.5 min-w-0">
-                              <span className="font-bold text-sm text-[#1E293B] dark:text-[#E2E8F0] truncate">
+                              <span className="font-bold text-sm text-[#1E293B] dark:text-[#FFFFFF] truncate">
                                 {row.student.name}
                               </span>
                               <StudentStatusBadge status={row.student.status} />
@@ -1695,7 +1721,7 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
             className={activeClass?.name}
             sectionName={activeSection?.name}
             subjectName={activeSubject.name}
-            totalStudentCount={allRows.length}
+            totalStudentCount={effectivePrintRows.length}
             maxScore={maxScore}
             settings={settings}
             paperSize={paperSize}
@@ -1727,7 +1753,7 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
                   className={activeClass?.name}
                   sectionName={activeSection?.name}
                   subjectName={activeSubject.name}
-                  totalStudentCount={allRows.length}
+                  totalStudentCount={effectivePrintRows.length}
                   maxScore={maxScore}
                   settings={settings}
                   paperSize={paperSize}

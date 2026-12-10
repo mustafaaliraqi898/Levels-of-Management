@@ -605,10 +605,10 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
         <div
           className={`fixed bottom-6 left-6 z-50 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 border text-sm font-bold animate-in fade-in slide-in-from-bottom duration-200 ${
             toastMessage.type === 'success'
-              ? 'bg-[#059669] dark:bg-[#10B981] text-white dark:text-[#0B1420] border-[#10B981]/50'
+              ? 'bg-[#059669] dark:bg-[#00D878] text-white dark:text-black border-[#10B981]/50 dark:border-[#00D878]'
               : toastMessage.type === 'error'
-              ? 'bg-[#C83D4B] dark:bg-[#E35D6A] text-white dark:text-[#0B1420] border-[#E35D6A]/50'
-              : 'bg-[#1C2939] text-[#E2E8F0] border-[#2D3B4D]'
+              ? 'bg-[#C83D4B] dark:bg-[#E35D6A] text-white dark:text-black border-[#E35D6A]/50'
+              : 'bg-[#0D0D0D] dark:bg-[#0D0D0D] text-[#E2E8F0] dark:text-[#FFFFFF] border-[#242424] dark:border-[#242424]'
           }`}
         >
           {toastMessage.type === 'success' ? (
@@ -628,23 +628,23 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
       )}
 
       {/* Header Banner & Main Actions */}
-      <div className="relative isolate overflow-hidden bg-gradient-to-br from-[#FFFFFF] via-[#F4F7FF] to-[#EAF0FF] dark:from-[#1C2939] dark:via-[#1D3048] dark:to-[#17283D] border border-[#DCE3ED] dark:border-[#34465D] p-5 sm:p-6 rounded-[22px] shadow-sm dark:shadow-[0_12px_32px_rgba(0,0,0,0.24)] flex flex-col xl:flex-row xl:items-center justify-between gap-5 before:absolute before:inset-y-0 before:right-0 before:w-1 before:bg-[#3156C9] dark:before:bg-[#60A5FA]">
+      <div className="relative isolate overflow-hidden bg-gradient-to-br from-[#FFFFFF] via-[#F4F7FF] to-[#EAF0FF] dark:from-[#0D0D0D] dark:via-[#0D0D0D] dark:to-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] p-5 sm:p-6 rounded-[22px] shadow-sm dark:shadow-none flex flex-col xl:flex-row xl:items-center justify-between gap-5 before:absolute before:inset-y-0 before:right-0 before:w-1 before:bg-[#3156C9] dark:before:bg-[#00D878]">
         {/* Soft circular background motif — decorative only */}
-        <div aria-hidden="true" className="pointer-events-none absolute -left-20 -top-28 h-80 w-80 rounded-full border border-[#3156C9]/15 dark:border-[#60A5FA]/15" />
-        <div aria-hidden="true" className="pointer-events-none absolute -left-5 -top-12 h-52 w-52 rounded-full border border-[#3156C9]/15 dark:border-[#60A5FA]/15" />
-        <div aria-hidden="true" className="pointer-events-none absolute -left-12 -top-8 h-64 w-64 rounded-full bg-[#60A5FA]/10 dark:bg-[#60A5FA]/[0.08] blur-3xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute -left-20 -top-28 h-80 w-80 rounded-full border border-[#3156C9]/15 dark:border-[#242424]" />
+        <div aria-hidden="true" className="pointer-events-none absolute -left-5 -top-12 h-52 w-52 rounded-full border border-[#3156C9]/15 dark:border-[#242424]" />
+        <div aria-hidden="true" className="pointer-events-none absolute -left-12 -top-8 h-64 w-64 rounded-full bg-[#60A5FA]/10 dark:bg-transparent blur-3xl" />
         <div className="relative z-10 min-w-0">
           <div className="flex flex-wrap items-center gap-2.5 mb-1.5">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#3156C9]/8 dark:bg-[#2785F5]/12 text-[#3156C9] dark:text-[#60A5FA] border border-[#3156C9]/25 dark:border-[#2785F5]/25">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#3156C9]/8 dark:bg-[#080808] text-[#3156C9] dark:text-[#00D878] border border-[#3156C9]/25 dark:border-[#242424]">
               <Sparkles className="w-3.5 h-3.5" />
               سجل قيد وشؤون الطلاب
             </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#ECFDF5] dark:bg-[#064E3B]/30 border border-[#A7F3D0] dark:border-[#047857]/50 text-[#047857] dark:text-[#34D399]">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#ECFDF5] dark:bg-[#080808] border border-[#A7F3D0] dark:border-[#242424] text-[#047857] dark:text-[#00D878]">
               إجمالي الطلاب: <strong className="font-mono tabular-nums">{students.length}</strong>
             </span>
           </div>
-          <h1 className="text-xl sm:text-2xl font-black text-[#1E293B] dark:text-[#E2E8F0] flex items-center gap-2">
-            <Users className="w-6 h-6 text-[#3156C9] dark:text-[#60A5FA]" />
+          <h1 className="text-xl sm:text-2xl font-black text-[#1E293B] dark:text-[#FFFFFF] flex items-center gap-2">
+            <Users className="w-6 h-6 text-[#3156C9] dark:text-[#00D878]" />
             إدارة وسجل الطلاب
           </h1>
 
@@ -657,10 +657,10 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
             <button
               type="button"
               onClick={onNavigateToPromotion}
-              className="px-3.5 py-2.5 rounded-xl bg-[#3156C9]/8 hover:bg-[#3156C9]/15 dark:bg-[#2785F5]/12 dark:hover:bg-[#2785F5]/20 text-[#3156C9] dark:text-[#60A5FA] border border-[#3156C9]/25 dark:border-[#2785F5]/25 font-bold text-xs flex items-center gap-2 cursor-pointer transition-colors shadow-xs"
+              className="px-3.5 py-2.5 rounded-xl bg-[#3156C9]/8 hover:bg-[#3156C9]/15 dark:bg-[#080808] dark:hover:bg-[#151515] text-[#3156C9] dark:text-[#FFFFFF] border border-[#3156C9]/25 dark:border-[#242424] font-bold text-xs flex items-center gap-2 cursor-pointer transition-colors shadow-xs"
               title="ترحيل الطلاب من صف إلى الصف الأعلى للسنة الدراسية الجديدة"
             >
-              <GraduationCap className="w-4 h-4 text-[#3156C9] dark:text-[#60A5FA]" />
+              <GraduationCap className="w-4 h-4 text-[#3156C9] dark:text-[#00D878]" />
               <span>ترحيل الطلاب للعام الجديد</span>
             </button>
           )}
@@ -669,10 +669,10 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
           <button
             type="button"
             onClick={downloadStudentTemplate}
-            className="px-3.5 py-2.5 rounded-xl bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] border border-[#DCE3ED] dark:border-[#2D3B4D] font-bold text-xs flex items-center gap-2 cursor-pointer transition-colors shadow-xs"
+            className="px-3.5 py-2.5 rounded-xl bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#080808] dark:hover:bg-[#151515] text-[#1E293B] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] font-bold text-xs flex items-center gap-2 cursor-pointer transition-colors shadow-xs"
             title="تنزيل قالب Excel جاهز ومفرغ لإدخال بيانات الطلاب"
           >
-            <Download className="w-4 h-4 text-[#059669] dark:text-[#10B981]" />
+            <Download className="w-4 h-4 text-[#059669] dark:text-[#00D878]" />
             <span>تنزيل قالب Excel</span>
           </button>
 
@@ -684,10 +684,10 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
               setParseResult(null);
               setImportedFileName('');
             }}
-            className="px-3.5 py-2.5 rounded-xl bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] border border-[#DCE3ED] dark:border-[#2D3B4D] font-bold text-xs flex items-center gap-2 cursor-pointer transition-colors shadow-xs"
+            className="px-3.5 py-2.5 rounded-xl bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#080808] dark:hover:bg-[#151515] text-[#1E293B] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] font-bold text-xs flex items-center gap-2 cursor-pointer transition-colors shadow-xs"
             title="استيراد قائمة الطلاب من ملف Excel خارجي"
           >
-            <Upload className="w-4 h-4 text-[#3156C9] dark:text-[#60A5FA]" />
+            <Upload className="w-4 h-4 text-[#3156C9] dark:text-[#00D878]" />
             <span>استيراد الطلاب من Excel</span>
           </button>
 
@@ -698,7 +698,7 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
               setIsAddModalOpen(true);
               setAddError(null);
             }}
-            className="px-4 py-2.5 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#3156C9] dark:hover:bg-[#3979E6] text-white font-bold text-xs flex items-center gap-2 shadow-sm cursor-pointer transition-colors"
+            className="px-4 py-2.5 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] text-white dark:text-black font-bold text-xs flex items-center gap-2 shadow-sm cursor-pointer transition-colors"
           >
             <Plus className="w-4 h-4" />
             <span>إضافة طالب جديد</span>
@@ -719,7 +719,7 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
       </div>
 
       {/* Filter & Search Bar */}
-      <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] p-3.5 sm:p-4 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-xs app-card-surface">
+      <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] p-3.5 sm:p-4 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-xs app-card-surface">
         {/* Dropdowns */}
         <div className="flex flex-wrap items-center gap-2.5">
           {/* Academic Year */}
@@ -727,7 +727,7 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
             <select
               value={selectedYearId}
               onChange={(e) => setSelectedYearId(e.target.value)}
-              className="h-10 px-3 pr-3 pl-8 text-xs bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl text-[#1E293B] dark:text-[#E2E8F0] font-bold focus:border-[#2785F5] focus:outline-hidden focus:ring-2 focus:ring-[#2785F5]/10 appearance-none cursor-pointer transition-colors"
+              className="h-10 px-3 pr-3 pl-8 text-xs bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl text-[#1E293B] dark:text-[#FFFFFF] font-bold focus:border-[#2785F5] dark:focus:border-[#00D878] focus:outline-hidden focus:ring-2 focus:ring-[#2785F5]/10 dark:focus:ring-[#00D878]/15 appearance-none cursor-pointer transition-colors"
             >
               {academicYears.map((y) => (
                 <option key={y.id} value={y.id}>
@@ -735,7 +735,7 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
                 </option>
               ))}
             </select>
-            <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#8493A8] absolute left-2.5 top-3 pointer-events-none" />
+            <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#A3A3A3] absolute left-2.5 top-3 pointer-events-none" />
           </div>
 
           {/* Class Filter */}
@@ -746,7 +746,7 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
                 setFilterClassId(e.target.value);
                 setFilterSectionId('all');
               }}
-              className="h-10 px-3 pr-3 pl-8 text-xs bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg text-[#1E293B] dark:text-[#E2E8F0] font-bold focus:border-[#2785F5] focus:outline-hidden appearance-none cursor-pointer"
+              className="h-10 px-3 pr-3 pl-8 text-xs bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-lg text-[#1E293B] dark:text-[#FFFFFF] font-bold focus:border-[#2785F5] dark:focus:border-[#00D878] focus:outline-hidden appearance-none cursor-pointer"
             >
               <option value="all">كل الصفوف الدراسية</option>
               {availableClasses.map((c) => (
@@ -755,7 +755,7 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
                 </option>
               ))}
             </select>
-            <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#8493A8] absolute left-2.5 top-3 pointer-events-none" />
+            <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#A3A3A3] absolute left-2.5 top-3 pointer-events-none" />
           </div>
 
           {/* Section Filter */}
@@ -763,7 +763,7 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
             <select
               value={filterSectionId}
               onChange={(e) => setFilterSectionId(e.target.value)}
-              className="h-10 px-3 pr-3 pl-8 text-xs bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg text-[#1E293B] dark:text-[#E2E8F0] font-bold focus:border-[#2785F5] focus:outline-hidden appearance-none cursor-pointer"
+              className="h-10 px-3 pr-3 pl-8 text-xs bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-lg text-[#1E293B] dark:text-[#FFFFFF] font-bold focus:border-[#2785F5] dark:focus:border-[#00D878] focus:outline-hidden appearance-none cursor-pointer"
             >
               <option value="all">كل الشعب</option>
               {filterClassId !== 'all' && sections.filter((s) => s.classId === filterClassId).length === 0 && (
@@ -781,7 +781,7 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
                 );
               })}
             </select>
-            <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#8493A8] absolute left-2.5 top-3 pointer-events-none" />
+            <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#A3A3A3] absolute left-2.5 top-3 pointer-events-none" />
           </div>
 
           {/* Status Filter */}
@@ -789,13 +789,13 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
             <select
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value as 'all' | 'regular' | 'affiliated')}
-              className="h-10 px-3 pr-3 pl-8 text-xs bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg text-[#1E293B] dark:text-[#E2E8F0] font-bold focus:border-[#2785F5] focus:outline-hidden appearance-none cursor-pointer"
+              className="h-10 px-3 pr-3 pl-8 text-xs bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-lg text-[#1E293B] dark:text-[#FFFFFF] font-bold focus:border-[#2785F5] dark:focus:border-[#00D878] focus:outline-hidden appearance-none cursor-pointer"
             >
               <option value="all">كل الحالات (الكل)</option>
               <option value="regular">منتظم فقط</option>
               <option value="affiliated">انتساب فقط</option>
             </select>
-            <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#8493A8] absolute left-2.5 top-3 pointer-events-none" />
+            <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#A3A3A3] absolute left-2.5 top-3 pointer-events-none" />
           </div>
         </div>
 
@@ -806,14 +806,14 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="بحث بالاسم أو رقم القيد أو هاتف الأب..."
-            className="w-full h-10 pr-9 pl-4 text-xs bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl text-[#1E293B] dark:text-[#E2E8F0] placeholder:text-[#64748B] dark:placeholder:text-[#8493A8] focus:border-[#2785F5] focus:outline-hidden focus:ring-2 focus:ring-[#2785F5]/10 transition-colors"
+            className="w-full h-10 pr-9 pl-4 text-xs bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl text-[#1E293B] dark:text-[#FFFFFF] placeholder:text-[#64748B] dark:placeholder:text-[#A3A3A3] focus:border-[#2785F5] dark:focus:border-[#00D878] focus:outline-hidden focus:ring-2 focus:ring-[#2785F5]/10 dark:focus:ring-[#00D878]/15 transition-colors"
           />
-          <Search className="w-4 h-4 text-[#64748B] dark:text-[#8493A8] absolute right-3 top-3 pointer-events-none" />
+          <Search className="w-4 h-4 text-[#64748B] dark:text-[#A3A3A3] absolute right-3 top-3 pointer-events-none" />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
-              className="text-xs text-[#475569] dark:text-[#A8B5C7] hover:text-[#1E293B] dark:hover:text-[#E2E8F0] absolute left-3 top-3 cursor-pointer"
+              className="text-xs text-[#475569] dark:text-[#A3A3A3] hover:text-[#1E293B] dark:hover:text-[#FFFFFF] absolute left-3 top-3 cursor-pointer"
             >
               إلغاء
             </button>
@@ -822,31 +822,31 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
       </div>
 
       {/* Students Data Table */}
-      <div className="overflow-x-auto rounded-2xl border border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] shadow-sm dark:shadow-xl">
+      <div className="overflow-x-auto rounded-2xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] shadow-sm dark:shadow-none">
         <table className="w-full border-collapse text-right text-xs">
           <thead>
-            <tr className="bg-[#EDF1F7] dark:bg-[#26364B] border-b border-[#DCE3ED] dark:border-[#2D3B4D] text-[#475569] dark:text-[#A8B5C7] font-bold">
-              <th className="p-3 text-center w-12 border-l border-[#DCE3ED] dark:border-[#2D3B4D]">
+            <tr className="bg-[#EDF1F7] dark:bg-[#151515] border-b border-[#DCE3ED] dark:border-[#242424] text-[#475569] dark:text-[#FFFFFF] font-bold">
+              <th className="p-3 text-center w-12 border-l border-[#DCE3ED] dark:border-[#242424]">
                 <input
                   type="checkbox"
                   checked={filteredStudents.length > 0 && selectedStudentIds.length === filteredStudents.length}
                   onChange={handleSelectAll}
-                  className="w-4 h-4 rounded-sm border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#26364B] accent-[#3156C9] dark:accent-[#2785F5] focus:ring-0 cursor-pointer"
+                  className="w-4 h-4 rounded-sm border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#080808] accent-[#3156C9] dark:accent-[#00D878] focus:ring-0 cursor-pointer"
                 />
               </th>
-              <th className="p-3 text-center w-14 border-l border-[#DCE3ED] dark:border-[#2D3B4D]">ت</th>
-              <th className="p-3 min-w-[200px] border-l border-[#DCE3ED] dark:border-[#2D3B4D]">اسم الطالب</th>
-              <th className="p-3 w-36 border-l border-[#DCE3ED] dark:border-[#2D3B4D] font-mono">رقم القيد</th>
-              <th className="p-3 w-40 border-l border-[#DCE3ED] dark:border-[#2D3B4D] font-mono">رقم هاتف الأب</th>
-              <th className="p-3 w-32 border-l border-[#DCE3ED] dark:border-[#2D3B4D]">الصف</th>
-              <th className="p-3 w-28 border-l border-[#DCE3ED] dark:border-[#2D3B4D]">الشعبة</th>
+              <th className="p-3 text-center w-14 border-l border-[#DCE3ED] dark:border-[#242424]">ت</th>
+              <th className="p-3 min-w-[200px] border-l border-[#DCE3ED] dark:border-[#242424]">اسم الطالب</th>
+              <th className="p-3 w-36 border-l border-[#DCE3ED] dark:border-[#242424] font-mono">رقم القيد</th>
+              <th className="p-3 w-40 border-l border-[#DCE3ED] dark:border-[#242424] font-mono">رقم هاتف الأب</th>
+              <th className="p-3 w-32 border-l border-[#DCE3ED] dark:border-[#242424]">الصف</th>
+              <th className="p-3 w-28 border-l border-[#DCE3ED] dark:border-[#242424]">الشعبة</th>
               <th className="p-3 text-center w-36">الإجراءات</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#DCE3ED] dark:divide-[#2D3B4D]">
+          <tbody className="divide-y divide-[#DCE3ED] dark:divide-[#242424]">
             {filteredStudents.length === 0 ? (
               <tr>
-                <td colSpan={8} className="text-center py-12 text-[#64748B] dark:text-[#8493A8] text-sm">
+                <td colSpan={8} className="text-center py-12 text-[#64748B] dark:text-[#A3A3A3] text-sm">
                   {searchQuery
                     ? 'لا توجد نتائج مطابقة لمعايير البحث الحالية.'
                     : 'لا يوجد طلاب مسجلون في هذا الصف أو الشعبة. يمكنك إضافة طلاب أو استيرادهم من Excel.'}
@@ -860,60 +860,60 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
                 const isSelected = selectedStudentIds.includes(stu.id);
 
                 return (
-                  <tr key={stu.id} className={`h-14 hover:bg-[#F4F7FC] dark:hover:bg-[#243449] transition-colors duration-150 group ${isSelected ? 'bg-[#3156C9]/8 dark:bg-[#2785F5]/12' : ''}`}>
+                  <tr key={stu.id} className={`h-14 hover:bg-[#F4F7FC] dark:hover:bg-[#151515] transition-colors duration-150 group ${isSelected ? 'bg-[#3156C9]/8 dark:bg-[#00D878]/10' : ''}`}>
                     {/* Checkbox */}
-                    <td className="p-3 text-center border-l border-[#DCE3ED] dark:border-[#2D3B4D]">
+                    <td className="p-3 text-center border-l border-[#DCE3ED] dark:border-[#242424]">
                       <input
                         type="checkbox"
                         checked={isSelected}
                         onChange={() => handleSelectStudent(stu.id)}
-                        className="w-4 h-4 rounded-sm border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#26364B] accent-[#3156C9] dark:accent-[#2785F5] focus:ring-0 cursor-pointer"
+                        className="w-4 h-4 rounded-sm border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#080808] accent-[#3156C9] dark:accent-[#00D878] focus:ring-0 cursor-pointer"
                       />
                     </td>
 
                     {/* Index */}
-                    <td className="p-3 text-center font-mono tabular-nums text-[#64748B] dark:text-[#8493A8] border-l border-[#DCE3ED] dark:border-[#2D3B4D]">
+                    <td className="p-3 text-center font-mono tabular-nums text-[#64748B] dark:text-[#A3A3A3] border-l border-[#DCE3ED] dark:border-[#242424]">
                       {formatDisplayNumber(idx + 1, getActiveNumeralStyle())}
                     </td>
 
                     {/* Student Name */}
-                    <td className="p-3 font-bold text-[#1E293B] dark:text-[#E2E8F0] text-sm border-l border-[#DCE3ED] dark:border-[#2D3B4D]">
+                    <td className="p-3 font-bold text-[#1E293B] dark:text-[#FFFFFF] text-sm border-l border-[#DCE3ED] dark:border-[#242424]">
                       <div className="flex items-center gap-2">
-                        <span className="group-hover:text-[#3156C9] dark:group-hover:text-[#60A5FA] transition-colors">{stu.name}</span>
+                        <span className="group-hover:text-[#3156C9] dark:group-hover:text-[#00D878] transition-colors">{stu.name}</span>
                         <StudentStatusBadge status={stu.status} />
                       </div>
                     </td>
 
                     {/* Registration Number (رقم القيد) */}
-                    <td className="p-3 font-mono tabular-nums font-bold text-[#B45309] dark:text-[#D69B42] border-l border-[#DCE3ED] dark:border-[#2D3B4D]">
+                    <td className="p-3 font-mono tabular-nums font-bold text-[#B45309] dark:text-[#D69B42] border-l border-[#DCE3ED] dark:border-[#242424]">
                       {stu.registrationNumber ? formatNumeralString(stu.registrationNumber, getActiveNumeralStyle()) : '—'}
                     </td>
 
                     {/* Father Phone (رقم هاتف الأب) */}
-                    <td className="p-3 font-mono tabular-nums text-[#475569] dark:text-[#A8B5C7] border-l border-[#DCE3ED] dark:border-[#2D3B4D]">
+                    <td className="p-3 font-mono tabular-nums text-[#475569] dark:text-[#A3A3A3] border-l border-[#DCE3ED] dark:border-[#242424]">
                       {stu.fatherPhone ? (
                         <div className="flex items-center gap-1.5" dir="ltr">
-                          <Phone className="w-3 h-3 text-[#64748B] dark:text-[#8493A8] shrink-0" />
+                          <Phone className="w-3 h-3 text-[#64748B] dark:text-[#A3A3A3] shrink-0" />
                           <span>{stu.fatherPhone}</span>
                         </div>
                       ) : (
-                        <span className="text-[#64748B] dark:text-[#8493A8]">—</span>
+                        <span className="text-[#64748B] dark:text-[#A3A3A3]">—</span>
                       )}
                     </td>
 
                     {/* Class */}
-                    <td className="p-3 text-[#475569] dark:text-[#A8B5C7] border-l border-[#DCE3ED] dark:border-[#2D3B4D] font-medium">
+                    <td className="p-3 text-[#475569] dark:text-[#A3A3A3] border-l border-[#DCE3ED] dark:border-[#242424] font-medium">
                       {studentClass?.name || '—'}
                     </td>
 
                     {/* Section */}
-                    <td className="p-3 text-[#475569] dark:text-[#A8B5C7] border-l border-[#DCE3ED] dark:border-[#2D3B4D]">
+                    <td className="p-3 text-[#475569] dark:text-[#A3A3A3] border-l border-[#DCE3ED] dark:border-[#242424]">
                       {studentSection?.name ? (
-                        <span className="inline-flex px-2 py-0.5 rounded bg-[#3156C9]/8 dark:bg-[#2785F5]/12 border border-[#3156C9]/25 dark:border-[#2785F5]/25 text-[#3156C9] dark:text-[#60A5FA] font-bold">
+                        <span className="inline-flex px-2 py-0.5 rounded bg-[#3156C9]/8 dark:bg-[#080808] border border-[#3156C9]/25 dark:border-[#242424] text-[#3156C9] dark:text-[#00D878] font-bold">
                           شعبة {studentSection.name}
                         </span>
                       ) : (
-                        <span className="inline-flex px-2 py-0.5 rounded bg-[#EDF1F7] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] text-[#64748B] dark:text-[#8493A8] font-medium text-[11px]">
+                        <span className="inline-flex px-2 py-0.5 rounded bg-[#EDF1F7] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] text-[#64748B] dark:text-[#A3A3A3] font-medium text-[11px]">
                           بدون شعبة
                         </span>
                       )}
@@ -926,10 +926,10 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
                         <button
                           type="button"
                           onClick={() => openEditModal(stu)}
-                          className="px-3 py-1.5 rounded-lg bg-[#EEF3FF] hover:bg-[#E2EAFF] dark:bg-[#263B63] dark:hover:bg-[#304A78] text-[#3156C9] dark:text-[#8DB5FF] border border-[#D3DFFF] dark:border-[#3B4D78] text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
+                          className="px-3 py-1.5 rounded-lg bg-[#EEF3FF] hover:bg-[#E2EAFF] dark:bg-[#080808] dark:hover:bg-[#151515] text-[#3156C9] dark:text-[#FFFFFF] border border-[#D3DFFF] dark:border-[#242424] text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
                           title="تعديل معلومات الطالب"
                         >
-                          <Edit className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#60A5FA]" />
+                          <Edit className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#00D878]" />
                           <span>تعديل</span>
                         </button>
 
@@ -937,7 +937,7 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
                         <button
                           type="button"
                           onClick={() => openTransferModal(stu)}
-                          className="px-3 py-1.5 rounded-lg bg-[#FFF7ED] hover:bg-[#FFEDD5] dark:bg-[#422D1A] dark:hover:bg-[#54391F] text-[#B45309] dark:text-[#F0B45B] border border-[#FED7AA] dark:border-[#76502A] text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
+                          className="px-3 py-1.5 rounded-lg bg-[#FFF7ED] hover:bg-[#FFEDD5] dark:bg-[#080808] dark:hover:bg-[#151515] text-[#B45309] dark:text-[#D69B42] border border-[#FED7AA] dark:border-[#242424] text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
                           title="نقل الطالب إلى شعبة أو صف آخر"
                         >
                           <ArrowRightLeft className="w-3.5 h-3.5 text-[#B45309] dark:text-[#D69B42]" />
@@ -948,7 +948,7 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
                         <button
                           type="button"
                           onClick={() => openDeleteModal(stu)}
-                          className="p-2 rounded-lg hover:bg-[#FEE2E2] dark:hover:bg-[#7F1D1D]/30 text-[#C83D4B] dark:text-[#F87171] transition-colors cursor-pointer"
+                          className="p-2 rounded-lg hover:bg-[#FEE2E2] dark:hover:bg-[#151515] text-[#C83D4B] dark:text-[#E35D6A] transition-colors cursor-pointer"
                           title="حذف الطالب وسجلاته"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -970,23 +970,23 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
       {isAddModalOpen && (
         <MotionModal
           key="add-student-modal"
-          backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 dark:bg-black/75 backdrop-blur-sm p-4"
-          panelClassName="w-full max-w-xl max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[22px] shadow-2xl p-5 sm:p-7 text-[#1E293B] dark:text-[#E2E8F0] flex flex-col gap-5"
+          backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 dark:bg-black/80 backdrop-blur-sm p-4"
+          panelClassName="w-full max-w-xl max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-[22px] shadow-2xl p-5 sm:p-7 text-[#1E293B] dark:text-[#FFFFFF] flex flex-col gap-5"
           onBackdropClick={() => setIsAddModalOpen(false)}
         >
-            <div className="flex items-center justify-between border-b border-[#DCE3ED] dark:border-[#2D3B4D] pb-3">
+            <div className="flex items-center justify-between border-b border-[#DCE3ED] dark:border-[#242424] pb-3">
               <div className="flex items-center gap-2.5">
-                <div className="p-2.5 w-11 h-11 rounded-xl bg-[#E8EFFF] dark:bg-[#263B63] border border-[#D3DFFF] dark:border-[#3B4D78] text-[#3156C9] dark:text-[#8DB5FF] flex items-center justify-center">
+                <div className="p-2.5 w-11 h-11 rounded-xl bg-[#E8EFFF] dark:bg-[#080808] border border-[#D3DFFF] dark:border-[#242424] text-[#3156C9] dark:text-[#00D878] flex items-center justify-center">
                   <Plus className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-black text-[#1E293B] dark:text-[#E2E8F0]">إضافة طالب جديد</h3>
+                  <h3 className="text-lg font-black text-[#1E293B] dark:text-[#FFFFFF]">إضافة طالب جديد</h3>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setIsAddModalOpen(false)}
-                className="p-2 text-[#64748B] dark:text-[#8493A8] hover:text-[#1E293B] dark:hover:text-[#E2E8F0] hover:bg-[#EDF1F7] dark:hover:bg-[#26364B] rounded-lg cursor-pointer"
+                className="p-2 text-[#64748B] dark:text-[#A3A3A3] hover:text-[#1E293B] dark:hover:text-[#FFFFFF] hover:bg-[#EDF1F7] dark:hover:bg-[#151515] rounded-lg cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1002,7 +1002,7 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
             <form onSubmit={handleAddStudentSubmit} className="flex flex-col gap-4">
               {/* 1. Student Name */}
               <div>
-                <label className="block text-xs font-bold text-[#475569] dark:text-[#A8B5C7] mb-1.5">
+                <label className="block text-xs font-bold text-[#475569] dark:text-[#A3A3A3] mb-1.5">
                   1. اسم الطالب الرباعي واللقب <span className="text-[#C83D4B] dark:text-[#E35D6A]">*</span>
                 </label>
                 <input
@@ -1010,7 +1010,7 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
                   value={addName}
                   onChange={(e) => setAddName(e.target.value)}
                   placeholder="مثال: حسين علي عبد الزهرة الخفاجي"
-                  className="w-full h-11 px-3 text-sm bg-[#F6F8FC] dark:bg-[#26364B] border border-[#D5E0F0] dark:border-[#3B4D66] rounded-xl text-[#1E293B] dark:text-[#E2E8F0] placeholder:text-[#64748B] dark:placeholder:text-[#8493A8] focus:border-[#2785F5] focus:outline-hidden"
+                  className="w-full h-11 px-3 text-sm bg-[#F6F8FC] dark:bg-[#080808] border border-[#D5E0F0] dark:border-[#242424] rounded-xl text-[#1E293B] dark:text-[#FFFFFF] placeholder:text-[#64748B] dark:placeholder:text-[#A3A3A3] focus:border-[#2785F5] dark:focus:border-[#00D878] focus:outline-hidden"
                   required
                   autoFocus
                 />
@@ -1019,7 +1019,7 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
               {/* 2. Registration Number & Father Phone */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-[#475569] dark:text-[#A8B5C7] mb-1.5 flex items-center gap-1.5">
+                  <label className="block text-xs font-bold text-[#475569] dark:text-[#A3A3A3] mb-1.5 flex items-center gap-1.5">
                     <FileText className="w-3.5 h-3.5 text-[#B45309] dark:text-[#D69B42]" />
                     <span>2. رقم القيد</span>
                   </label>
@@ -1028,16 +1028,16 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
                     value={addRegNumber}
                     onChange={(e) => setAddRegNumber(e.target.value)}
                     placeholder="مثال: 1045"
-                    className="w-full h-11 px-3 text-sm bg-[#F6F8FC] dark:bg-[#26364B] border border-[#D5E0F0] dark:border-[#3B4D66] rounded-xl text-[#1E293B] dark:text-[#E2E8F0] placeholder:text-[#64748B] dark:placeholder:text-[#8493A8] font-mono focus:border-[#2785F5] focus:outline-hidden"
+                    className="w-full h-11 px-3 text-sm bg-[#F6F8FC] dark:bg-[#080808] border border-[#D5E0F0] dark:border-[#242424] rounded-xl text-[#1E293B] dark:text-[#FFFFFF] placeholder:text-[#64748B] dark:placeholder:text-[#A3A3A3] font-mono focus:border-[#2785F5] dark:focus:border-[#00D878] focus:outline-hidden"
                   />
-                  <span className="text-[10px] text-[#64748B] dark:text-[#8493A8] mt-1 block">
+                  <span className="text-[10px] text-[#64748B] dark:text-[#A3A3A3] mt-1 block">
                     يجب أن يكون رقم القيد فريداً وغير مكرر
                   </span>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#475569] dark:text-[#A8B5C7] mb-1.5 flex items-center gap-1.5">
-                    <Phone className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#60A5FA]" />
+                  <label className="block text-xs font-bold text-[#475569] dark:text-[#A3A3A3] mb-1.5 flex items-center gap-1.5">
+                    <Phone className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#00D878]" />
                     <span>3. رقم هاتف الأب</span>
                   </label>
                   <input
@@ -1045,21 +1045,21 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
                     value={addFatherPhone}
                     onChange={(e) => setAddFatherPhone(e.target.value)}
                     placeholder="07701234567"
-                    className="w-full h-11 px-3 text-sm bg-[#F6F8FC] dark:bg-[#26364B] border border-[#D5E0F0] dark:border-[#3B4D66] rounded-xl text-[#1E293B] dark:text-[#E2E8F0] placeholder:text-[#64748B] dark:placeholder:text-[#8493A8] font-mono focus:border-[#2785F5] focus:outline-hidden"
+                    className="w-full h-11 px-3 text-sm bg-[#F6F8FC] dark:bg-[#080808] border border-[#D5E0F0] dark:border-[#242424] rounded-xl text-[#1E293B] dark:text-[#FFFFFF] placeholder:text-[#64748B] dark:placeholder:text-[#A3A3A3] font-mono focus:border-[#2785F5] dark:focus:border-[#00D878] focus:outline-hidden"
                     dir="ltr"
                   />
                 </div>
               </div>
 
               {/* Academic Organization: Class & Section */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#F6F8FC] dark:bg-[#202E40] p-4 rounded-2xl border border-[#DCE3ED] dark:border-[#33465F]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#F6F8FC] dark:bg-[#080808] p-4 rounded-2xl border border-[#DCE3ED] dark:border-[#242424]">
                 <div>
-                  <label className="block text-xs font-bold text-[#475569] dark:text-[#A8B5C7] mb-1.5">الصف الدراسي</label>
+                  <label className="block text-xs font-bold text-[#475569] dark:text-[#A3A3A3] mb-1.5">الصف الدراسي</label>
                   <div className="relative">
                     <select
                       value={addClassId}
                       onChange={(e) => setAddClassId(e.target.value)}
-                      className="w-full h-9 px-3 pr-3 pl-8 text-xs bg-white dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl text-[#1E293B] dark:text-[#E2E8F0] font-bold appearance-none cursor-pointer focus:border-[#3976DB] focus:ring-2 focus:ring-[#3976DB]/15 focus:outline-none transition"
+                      className="w-full h-9 px-3 pr-3 pl-8 text-xs bg-white dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl text-[#1E293B] dark:text-[#FFFFFF] font-bold appearance-none cursor-pointer focus:border-[#3976DB] dark:focus:border-[#00D878] focus:ring-2 focus:ring-[#3976DB]/15 dark:focus:ring-[#00D878]/15 focus:outline-none transition"
                     >
                       {availableClasses.map((c) => (
                         <option key={c.id} value={c.id}>
@@ -1067,12 +1067,12 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
                         </option>
                       ))}
                     </select>
-                    <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#8493A8] absolute left-2 top-2.5 pointer-events-none" />
+                    <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#A3A3A3] absolute left-2 top-2.5 pointer-events-none" />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#475569] dark:text-[#A8B5C7] mb-1.5">
+                  <label className="block text-xs font-bold text-[#475569] dark:text-[#A3A3A3] mb-1.5">
                     الشعبة {addAvailableSections.length > 0 && <span className="text-[#C83D4B] dark:text-[#E35D6A]">*</span>}
                   </label>
                   <div className="relative">
@@ -1080,8 +1080,8 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
                       value={addSectionId}
                       disabled={addAvailableSections.length === 0}
                       onChange={(e) => setAddSectionId(e.target.value)}
-                      className={`w-full h-9 px-3 pr-3 pl-8 text-xs bg-white dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl text-[#1E293B] dark:text-[#E2E8F0] font-bold appearance-none cursor-pointer focus:border-[#3976DB] focus:ring-2 focus:ring-[#3976DB]/15 focus:outline-none transition ${
-                        addAvailableSections.length === 0 ? 'opacity-60 cursor-not-allowed bg-[#EDF1F7] dark:bg-[#1C2939]' : ''
+                      className={`w-full h-9 px-3 pr-3 pl-8 text-xs bg-white dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl text-[#1E293B] dark:text-[#FFFFFF] font-bold appearance-none cursor-pointer focus:border-[#3976DB] dark:focus:border-[#00D878] focus:ring-2 focus:ring-[#3976DB]/15 dark:focus:ring-[#00D878]/15 focus:outline-none transition ${
+                        addAvailableSections.length === 0 ? 'opacity-60 cursor-not-allowed bg-[#EDF1F7] dark:bg-[#080808]' : ''
                       }`}
                     >
                       {addAvailableSections.length === 0 ? (
@@ -1099,42 +1099,42 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
                         </>
                       )}
                     </select>
-                    <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#8493A8] absolute left-2 top-2.5 pointer-events-none" />
+                    <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#A3A3A3] absolute left-2 top-2.5 pointer-events-none" />
                   </div>
                 </div>
               </div>
 
               {/* حالة الطالب (منتظم / انتساب) */}
               <div>
-                <label className="block text-xs font-bold text-[#475569] dark:text-[#A8B5C7] mb-1.5 flex items-center justify-between">
+                <label className="block text-xs font-bold text-[#475569] dark:text-[#A3A3A3] mb-1.5 flex items-center justify-between">
                   <span>حالة الطالب</span>
-                  <span className="text-[10px] text-[#64748B] dark:text-[#8493A8] font-normal">الافتراضي: منتظم</span>
+                  <span className="text-[10px] text-[#64748B] dark:text-[#A3A3A3] font-normal">الافتراضي: منتظم</span>
                 </label>
                 <div className="relative">
                   <select
                     value={addStatus}
                     onChange={(e) => setAddStatus(e.target.value as StudentStatus)}
-                    className="w-full h-10 px-3 pr-3 pl-8 text-xs bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl text-[#1E293B] dark:text-[#E2E8F0] font-bold appearance-none cursor-pointer focus:border-[#3976DB] focus:ring-2 focus:ring-[#3976DB]/15 focus:outline-none transition"
+                    className="w-full h-10 px-3 pr-3 pl-8 text-xs bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl text-[#1E293B] dark:text-[#FFFFFF] font-bold appearance-none cursor-pointer focus:border-[#3976DB] dark:focus:border-[#00D878] focus:ring-2 focus:ring-[#3976DB]/15 dark:focus:ring-[#00D878]/15 focus:outline-none transition"
                   >
                     <option value="regular">منتظم</option>
                     <option value="affiliated">انتساب</option>
                   </select>
-                  <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#8493A8] absolute left-2 top-3 pointer-events-none" />
+                  <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#A3A3A3] absolute left-2 top-3 pointer-events-none" />
                 </div>
               </div>
 
               {/* Modal Buttons */}
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#DCE3ED] dark:border-[#2D3B4D] mt-1">
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#DCE3ED] dark:border-[#242424] mt-1">
                 <MotionButton
                   type="button"
                   onClick={() => setIsAddModalOpen(false)}
-                  className="px-4 py-2 text-xs font-bold rounded-xl bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] border border-[#DCE3ED] dark:border-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] transition-colors cursor-pointer"
+                  className="px-4 py-2 text-xs font-bold rounded-xl bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#080808] dark:hover:bg-[#151515] border border-[#DCE3ED] dark:border-[#242424] text-[#1E293B] dark:text-[#FFFFFF] transition-colors cursor-pointer"
                 >
                   إلغاء
                 </MotionButton>
                 <MotionButton
                   type="submit"
-                  className="px-5 py-2 text-xs font-bold rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#3156C9] dark:hover:bg-[#3979E6] text-white shadow-sm flex items-center gap-2 transition-colors cursor-pointer"
+                  className="px-5 py-2 text-xs font-bold rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] text-white dark:text-black shadow-sm flex items-center gap-2 transition-colors cursor-pointer"
                 >
                   <Check className="w-4 h-4" />
                   <span>حفظ وإضافة الطالب</span>
@@ -1150,23 +1150,23 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
       {editingStudent && (
         <MotionModal
           key="edit-student-modal"
-          backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 dark:bg-black/75 backdrop-blur-sm p-4"
-          panelClassName="w-full max-w-lg max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] shadow-2xl p-6 text-[#1E293B] dark:text-[#E2E8F0] flex flex-col gap-5"
+          backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 dark:bg-black/80 backdrop-blur-sm p-4"
+          panelClassName="w-full max-w-lg max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-[16px] shadow-2xl p-6 text-[#1E293B] dark:text-[#FFFFFF] flex flex-col gap-5"
           onBackdropClick={() => setEditingStudent(null)}
         >
-            <div className="flex items-center justify-between border-b border-[#DCE3ED] dark:border-[#2D3B4D] pb-3">
+            <div className="flex items-center justify-between border-b border-[#DCE3ED] dark:border-[#242424] pb-3">
               <div className="flex items-center gap-2.5">
-                <div className="p-2.5 w-11 h-11 rounded-xl bg-[#E8EFFF] dark:bg-[#263B63] border border-[#D3DFFF] dark:border-[#3B4D78] text-[#3156C9] dark:text-[#8DB5FF] flex items-center justify-center">
+                <div className="p-2.5 w-11 h-11 rounded-xl bg-[#E8EFFF] dark:bg-[#080808] border border-[#D3DFFF] dark:border-[#242424] text-[#3156C9] dark:text-[#00D878] flex items-center justify-center">
                   <Edit className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-black text-[#1E293B] dark:text-[#E2E8F0]">تعديل معلومات الطالب</h3>
+                  <h3 className="text-lg font-black text-[#1E293B] dark:text-[#FFFFFF]">تعديل معلومات الطالب</h3>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setEditingStudent(null)}
-                className="p-2 text-[#64748B] dark:text-[#8493A8] hover:text-[#1E293B] dark:hover:text-[#E2E8F0] hover:bg-[#EDF1F7] dark:hover:bg-[#26364B] rounded-lg cursor-pointer"
+                className="p-2 text-[#64748B] dark:text-[#A3A3A3] hover:text-[#1E293B] dark:hover:text-[#FFFFFF] hover:bg-[#EDF1F7] dark:hover:bg-[#151515] rounded-lg cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1182,14 +1182,14 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
             <form onSubmit={handleSaveEditSubmit} className="flex flex-col gap-4">
               {/* 1. Student Name */}
               <div>
-                <label className="block text-xs font-bold text-[#475569] dark:text-[#A8B5C7] mb-1.5">
+                <label className="block text-xs font-bold text-[#475569] dark:text-[#A3A3A3] mb-1.5">
                   1. اسم الطالب الرباعي واللقب <span className="text-[#C83D4B] dark:text-[#E35D6A]">*</span>
                 </label>
                 <input
                   type="text"
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
-                  className="w-full h-11 px-3 text-sm bg-[#F6F8FC] dark:bg-[#26364B] border border-[#D5E0F0] dark:border-[#3B4D66] rounded-xl text-[#1E293B] dark:text-[#E2E8F0] focus:border-[#2785F5] focus:outline-hidden"
+                  className="w-full h-11 px-3 text-sm bg-[#F6F8FC] dark:bg-[#080808] border border-[#D5E0F0] dark:border-[#242424] rounded-xl text-[#1E293B] dark:text-[#FFFFFF] focus:border-[#2785F5] dark:focus:border-[#00D878] focus:outline-hidden"
                   required
                 />
               </div>
@@ -1197,7 +1197,7 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
               {/* 2. Registration Number & Father Phone */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-[#475569] dark:text-[#A8B5C7] mb-1.5 flex items-center gap-1.5">
+                  <label className="block text-xs font-bold text-[#475569] dark:text-[#A3A3A3] mb-1.5 flex items-center gap-1.5">
                     <FileText className="w-3.5 h-3.5 text-[#B45309] dark:text-[#D69B42]" />
                     <span>2. رقم القيد</span>
                   </label>
@@ -1205,34 +1205,34 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
                     type="text"
                     value={editRegNumber}
                     onChange={(e) => setEditRegNumber(e.target.value)}
-                    className="w-full h-11 px-3 text-sm bg-[#F6F8FC] dark:bg-[#26364B] border border-[#D5E0F0] dark:border-[#3B4D66] rounded-xl text-[#1E293B] dark:text-[#E2E8F0] font-mono focus:border-[#2785F5] focus:outline-hidden"
+                    className="w-full h-11 px-3 text-sm bg-[#F6F8FC] dark:bg-[#080808] border border-[#D5E0F0] dark:border-[#242424] rounded-xl text-[#1E293B] dark:text-[#FFFFFF] font-mono focus:border-[#2785F5] dark:focus:border-[#00D878] focus:outline-hidden"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#475569] dark:text-[#A8B5C7] mb-1.5 flex items-center gap-1.5">
-                    <Phone className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#60A5FA]" />
+                  <label className="block text-xs font-bold text-[#475569] dark:text-[#A3A3A3] mb-1.5 flex items-center gap-1.5">
+                    <Phone className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#00D878]" />
                     <span>3. رقم هاتف الأب</span>
                   </label>
                   <input
                     type="text"
                     value={editFatherPhone}
                     onChange={(e) => setEditFatherPhone(e.target.value)}
-                    className="w-full h-11 px-3 text-sm bg-[#F6F8FC] dark:bg-[#26364B] border border-[#D5E0F0] dark:border-[#3B4D66] rounded-xl text-[#1E293B] dark:text-[#E2E8F0] font-mono focus:border-[#2785F5] focus:outline-hidden"
+                    className="w-full h-11 px-3 text-sm bg-[#F6F8FC] dark:bg-[#080808] border border-[#D5E0F0] dark:border-[#242424] rounded-xl text-[#1E293B] dark:text-[#FFFFFF] font-mono focus:border-[#2785F5] dark:focus:border-[#00D878] focus:outline-hidden"
                     dir="ltr"
                   />
                 </div>
               </div>
 
               {/* Class & Section */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#F6F8FC] dark:bg-[#202E40] p-4 rounded-2xl border border-[#DCE3ED] dark:border-[#33465F]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#F6F8FC] dark:bg-[#080808] p-4 rounded-2xl border border-[#DCE3ED] dark:border-[#242424]">
                 <div>
-                  <label className="block text-xs font-bold text-[#475569] dark:text-[#A8B5C7] mb-1.5">الصف الدراسي</label>
+                  <label className="block text-xs font-bold text-[#475569] dark:text-[#A3A3A3] mb-1.5">الصف الدراسي</label>
                   <div className="relative">
                     <select
                       value={editClassId}
                       onChange={(e) => setEditClassId(e.target.value)}
-                      className="w-full h-9 px-3 pr-3 pl-8 text-xs bg-white dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl text-[#1E293B] dark:text-[#E2E8F0] font-bold appearance-none cursor-pointer focus:border-[#3976DB] focus:ring-2 focus:ring-[#3976DB]/15 focus:outline-none transition"
+                      className="w-full h-9 px-3 pr-3 pl-8 text-xs bg-white dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl text-[#1E293B] dark:text-[#FFFFFF] font-bold appearance-none cursor-pointer focus:border-[#3976DB] dark:focus:border-[#00D878] focus:ring-2 focus:ring-[#3976DB]/15 dark:focus:ring-[#00D878]/15 focus:outline-none transition"
                     >
                       {classes.map((c) => (
                         <option key={c.id} value={c.id}>
@@ -1240,12 +1240,12 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
                         </option>
                       ))}
                     </select>
-                    <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#8493A8] absolute left-2 top-2.5 pointer-events-none" />
+                    <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#A3A3A3] absolute left-2 top-2.5 pointer-events-none" />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#475569] dark:text-[#A8B5C7] mb-1.5">
+                  <label className="block text-xs font-bold text-[#475569] dark:text-[#A3A3A3] mb-1.5">
                     الشعبة {editAvailableSections.length > 0 && <span className="text-[#C83D4B] dark:text-[#E35D6A]">*</span>}
                   </label>
                   <div className="relative">
@@ -1253,8 +1253,8 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
                       value={editSectionId}
                       disabled={editAvailableSections.length === 0}
                       onChange={(e) => setEditSectionId(e.target.value)}
-                      className={`w-full h-9 px-3 pr-3 pl-8 text-xs bg-white dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl text-[#1E293B] dark:text-[#E2E8F0] font-bold appearance-none cursor-pointer focus:border-[#3976DB] focus:ring-2 focus:ring-[#3976DB]/15 focus:outline-none transition ${
-                        editAvailableSections.length === 0 ? 'opacity-60 cursor-not-allowed bg-[#EDF1F7] dark:bg-[#1C2939]' : ''
+                      className={`w-full h-9 px-3 pr-3 pl-8 text-xs bg-white dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl text-[#1E293B] dark:text-[#FFFFFF] font-bold appearance-none cursor-pointer focus:border-[#3976DB] dark:focus:border-[#00D878] focus:ring-2 focus:ring-[#3976DB]/15 dark:focus:ring-[#00D878]/15 focus:outline-none transition ${
+                        editAvailableSections.length === 0 ? 'opacity-60 cursor-not-allowed bg-[#EDF1F7] dark:bg-[#080808]' : ''
                       }`}
                     >
                       {editAvailableSections.length === 0 ? (
@@ -1272,47 +1272,47 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
                         </>
                       )}
                     </select>
-                    <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#8493A8] absolute left-2 top-2.5 pointer-events-none" />
+                    <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#A3A3A3] absolute left-2 top-2.5 pointer-events-none" />
                   </div>
                 </div>
               </div>
 
               {/* حالة الطالب (منتظم / انتساب) */}
               <div>
-                <label className="block text-xs font-bold text-[#475569] dark:text-[#A8B5C7] mb-1.5 flex items-center justify-between">
+                <label className="block text-xs font-bold text-[#475569] dark:text-[#A3A3A3] mb-1.5 flex items-center justify-between">
                   <span>حالة الطالب</span>
-                  <span className="text-[10px] text-[#64748B] dark:text-[#8493A8] font-normal">الحالة الحالية قابلة للتعديل</span>
+                  <span className="text-[10px] text-[#64748B] dark:text-[#A3A3A3] font-normal">الحالة الحالية قابلة للتعديل</span>
                 </label>
                 <div className="relative">
                   <select
                     value={editStatus}
                     onChange={(e) => setEditStatus(e.target.value as StudentStatus)}
-                    className="w-full h-10 px-3 pr-3 pl-8 text-xs bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl text-[#1E293B] dark:text-[#E2E8F0] font-bold appearance-none cursor-pointer focus:border-[#3976DB] focus:ring-2 focus:ring-[#3976DB]/15 focus:outline-none transition"
+                    className="w-full h-10 px-3 pr-3 pl-8 text-xs bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl text-[#1E293B] dark:text-[#FFFFFF] font-bold appearance-none cursor-pointer focus:border-[#3976DB] dark:focus:border-[#00D878] focus:ring-2 focus:ring-[#3976DB]/15 dark:focus:ring-[#00D878]/15 focus:outline-none transition"
                   >
                     <option value="regular">منتظم</option>
                     <option value="affiliated">انتساب</option>
                   </select>
-                  <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#8493A8] absolute left-2 top-3 pointer-events-none" />
+                  <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#A3A3A3] absolute left-2 top-3 pointer-events-none" />
                 </div>
               </div>
 
-              <div className="text-[11px] text-[#475569] dark:text-[#A8B5C7] bg-[#F8FAFC] dark:bg-[#202E40] p-2.5 rounded-lg border border-[#DCE3ED] dark:border-[#2D3B4D] flex items-center gap-2">
-                <Info className="w-4 h-4 text-[#3156C9] dark:text-[#60A5FA] shrink-0" />
+              <div className="text-[11px] text-[#475569] dark:text-[#A3A3A3] bg-[#F8FAFC] dark:bg-[#080808] p-2.5 rounded-lg border border-[#DCE3ED] dark:border-[#242424] flex items-center gap-2">
+                <Info className="w-4 h-4 text-[#3156C9] dark:text-[#00D878] shrink-0" />
                 <span>سيتم تحديث اسم الطالب ورقم قيده وحالته في جميع الجداول وكشوفات الدرجات تلقائياً.</span>
               </div>
 
               {/* Modal Buttons */}
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#DCE3ED] dark:border-[#2D3B4D] mt-1">
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#DCE3ED] dark:border-[#242424] mt-1">
                 <MotionButton
                   type="button"
                   onClick={() => setEditingStudent(null)}
-                  className="px-4 py-2 text-xs font-bold rounded-xl bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] border border-[#DCE3ED] dark:border-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] transition-colors cursor-pointer"
+                  className="px-4 py-2 text-xs font-bold rounded-xl bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#080808] dark:hover:bg-[#151515] border border-[#DCE3ED] dark:border-[#242424] text-[#1E293B] dark:text-[#FFFFFF] transition-colors cursor-pointer"
                 >
                   إلغاء
                 </MotionButton>
                 <MotionButton
                   type="submit"
-                  className="px-5 py-2 text-xs font-bold rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#3156C9] dark:hover:bg-[#3979E6] text-white shadow-sm flex items-center gap-2 transition-colors cursor-pointer"
+                  className="px-5 py-2 text-xs font-bold rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] text-white dark:text-black shadow-sm flex items-center gap-2 transition-colors cursor-pointer"
                 >
                   <Check className="w-4 h-4" />
                   <span>حفظ التعديلات</span>
@@ -1328,43 +1328,43 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
       {transferringStudent && (
         <MotionModal
           key="transfer-student-modal"
-          backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 dark:bg-black/75 backdrop-blur-sm p-4"
-          panelClassName="w-full max-w-lg max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] shadow-2xl p-6 text-[#1E293B] dark:text-[#E2E8F0] flex flex-col gap-5"
+          backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 dark:bg-black/80 backdrop-blur-sm p-4"
+          panelClassName="w-full max-w-lg max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-[16px] shadow-2xl p-6 text-[#1E293B] dark:text-[#FFFFFF] flex flex-col gap-5"
           onBackdropClick={() => setTransferringStudent(null)}
         >
-            <div className="flex items-center justify-between border-b border-[#DCE3ED] dark:border-[#2D3B4D] pb-3">
+            <div className="flex items-center justify-between border-b border-[#DCE3ED] dark:border-[#242424] pb-3">
               <div className="flex items-center gap-2.5">
-                <div className="p-2.5 w-11 h-11 rounded-xl bg-[#FFF3DF] dark:bg-[#49371F] border border-[#F2D6A7] dark:border-[#76552B] text-[#B7791F] dark:text-[#F0B85A] flex items-center justify-center">
+                <div className="p-2.5 w-11 h-11 rounded-xl bg-[#FFF3DF] dark:bg-[#080808] border border-[#F2D6A7] dark:border-[#242424] text-[#B7791F] dark:text-[#D69B42] flex items-center justify-center">
                   <ArrowRightLeft className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-black text-[#1E293B] dark:text-[#E2E8F0]">نقل الطالب بين الصفوف والشُعب</h3>
+                  <h3 className="text-lg font-black text-[#1E293B] dark:text-[#FFFFFF]">نقل الطالب بين الصفوف والشُعب</h3>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setTransferringStudent(null)}
-                className="p-2 text-[#64748B] dark:text-[#8493A8] hover:text-[#1E293B] dark:hover:text-[#E2E8F0] hover:bg-[#EDF1F7] dark:hover:bg-[#26364B] rounded-lg cursor-pointer"
+                className="p-2 text-[#64748B] dark:text-[#A3A3A3] hover:text-[#1E293B] dark:hover:text-[#FFFFFF] hover:bg-[#EDF1F7] dark:hover:bg-[#151515] rounded-lg cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Current Student Info Card */}
-            <div className="bg-[#F8FAFC] dark:bg-[#202E40] p-4 rounded-xl border border-[#DCE3ED] dark:border-[#2D3B4D] flex flex-col gap-2">
+            <div className="bg-[#F8FAFC] dark:bg-[#080808] p-4 rounded-xl border border-[#DCE3ED] dark:border-[#242424] flex flex-col gap-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs text-[#64748B] dark:text-[#8493A8]">اسم الطالب:</span>
-                <span className="text-sm font-black text-[#1E293B] dark:text-[#E2E8F0]">{transferringStudent.name}</span>
+                <span className="text-xs text-[#64748B] dark:text-[#A3A3A3]">اسم الطالب:</span>
+                <span className="text-sm font-black text-[#1E293B] dark:text-[#FFFFFF]">{transferringStudent.name}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-xs text-[#64748B] dark:text-[#8493A8]">رقم القيد:</span>
+                <span className="text-xs text-[#64748B] dark:text-[#A3A3A3]">رقم القيد:</span>
                 <span className="text-xs font-mono tabular-nums font-bold text-[#B45309] dark:text-[#D69B42]">
                   {transferringStudent.registrationNumber ? formatNumeralString(transferringStudent.registrationNumber, getActiveNumeralStyle()) : 'غير محدد'}
                 </span>
               </div>
-              <div className="flex items-center justify-between border-t border-[#DCE3ED] dark:border-[#2D3B4D] pt-2 mt-1">
-                <span className="text-xs text-[#64748B] dark:text-[#8493A8]">الموقع الحالي:</span>
-                <span className="text-xs font-bold text-[#059669] dark:text-[#10B981]">
+              <div className="flex items-center justify-between border-t border-[#DCE3ED] dark:border-[#242424] pt-2 mt-1">
+                <span className="text-xs text-[#64748B] dark:text-[#A3A3A3]">الموقع الحالي:</span>
+                <span className="text-xs font-bold text-[#059669] dark:text-[#00D878]">
                   {classes.find((c) => c.id === transferringStudent.classId)?.name} — شعبة{' '}
                   {sections.find((s) => s.id === transferringStudent.sectionId)?.name}
                 </span>
@@ -1372,14 +1372,14 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
             </div>
 
             {/* Target Selectors */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#F8FAFC] dark:bg-[#202E40] p-4 rounded-xl border border-[#DCE3ED] dark:border-[#2D3B4D]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#F8FAFC] dark:bg-[#080808] p-4 rounded-xl border border-[#DCE3ED] dark:border-[#242424]">
               <div>
-                <label className="block text-xs font-bold text-[#475569] dark:text-[#A8B5C7] mb-1.5">الصف الجديد</label>
+                <label className="block text-xs font-bold text-[#475569] dark:text-[#A3A3A3] mb-1.5">الصف الجديد</label>
                 <div className="relative">
                   <select
                     value={transferTargetClassId}
                     onChange={(e) => setTransferTargetClassId(e.target.value)}
-                    className="w-full h-9 px-3 pr-3 pl-8 text-xs bg-white dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl text-[#1E293B] dark:text-[#E2E8F0] font-bold appearance-none cursor-pointer focus:border-[#3976DB] focus:ring-2 focus:ring-[#3976DB]/15 focus:outline-none transition"
+                    className="w-full h-9 px-3 pr-3 pl-8 text-xs bg-white dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl text-[#1E293B] dark:text-[#FFFFFF] font-bold appearance-none cursor-pointer focus:border-[#3976DB] dark:focus:border-[#00D878] focus:ring-2 focus:ring-[#3976DB]/15 dark:focus:ring-[#00D878]/15 focus:outline-none transition"
                   >
                     {classes.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -1387,12 +1387,12 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
                       </option>
                     ))}
                   </select>
-                  <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#8493A8] absolute left-2 top-2.5 pointer-events-none" />
+                  <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#A3A3A3] absolute left-2 top-2.5 pointer-events-none" />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#475569] dark:text-[#A8B5C7] mb-1.5">
+                <label className="block text-xs font-bold text-[#475569] dark:text-[#A3A3A3] mb-1.5">
                   الشعبة الجديدة {transferAvailableSections.length > 0 && <span className="text-[#C83D4B] dark:text-[#E35D6A]">*</span>}
                 </label>
                 <div className="relative">
@@ -1400,8 +1400,8 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
                     value={transferTargetSectionId}
                     disabled={transferAvailableSections.length === 0}
                     onChange={(e) => setTransferTargetSectionId(e.target.value)}
-                    className={`w-full h-9 px-3 pr-3 pl-8 text-xs bg-white dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl text-[#1E293B] dark:text-[#E2E8F0] font-bold appearance-none cursor-pointer focus:border-[#3976DB] focus:ring-2 focus:ring-[#3976DB]/15 focus:outline-none transition ${
-                      transferAvailableSections.length === 0 ? 'opacity-60 cursor-not-allowed bg-[#EDF1F7] dark:bg-[#1C2939]' : ''
+                    className={`w-full h-9 px-3 pr-3 pl-8 text-xs bg-white dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl text-[#1E293B] dark:text-[#FFFFFF] font-bold appearance-none cursor-pointer focus:border-[#3976DB] dark:focus:border-[#00D878] focus:ring-2 focus:ring-[#3976DB]/15 dark:focus:ring-[#00D878]/15 focus:outline-none transition ${
+                      transferAvailableSections.length === 0 ? 'opacity-60 cursor-not-allowed bg-[#EDF1F7] dark:bg-[#080808]' : ''
                     }`}
                   >
                     {transferAvailableSections.length === 0 ? (
@@ -1419,10 +1419,10 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
                       </>
                     )}
                   </select>
-                  <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#8493A8] absolute left-2 top-2.5 pointer-events-none" />
+                  <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#A3A3A3] absolute left-2 top-2.5 pointer-events-none" />
                 </div>
                 {transferAvailableSections.length === 0 && (
-                  <span className="text-[10px] text-[#059669] dark:text-[#10B981] mt-1 block">
+                  <span className="text-[10px] text-[#059669] dark:text-[#00D878] mt-1 block">
                     ✓ سيتم نقل الطالب إلى الصف مباشرة دون ربطه بشعبة
                   </span>
                 )}
@@ -1430,40 +1430,40 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
             </div>
 
             {/* Confirmation Alert Box */}
-            <div className="bg-[#D69B42]/10 dark:bg-[#D69B42]/15 border border-[#D69B42]/30 p-3.5 rounded-xl text-xs flex items-start gap-2.5 text-[#B45309] dark:text-[#D69B42]">
+            <div className="bg-[#D69B42]/10 dark:bg-[#080808] border border-[#D69B42]/30 p-3.5 rounded-xl text-xs flex items-start gap-2.5 text-[#B45309] dark:text-[#D69B42]">
               <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
               <div className="leading-relaxed">
                 <strong>تأكيد نقل الطالب:</strong> سيتم نقل الطالب «{transferringStudent.name}» إلى (
                 {classes.find((c) => c.id === transferTargetClassId)?.name} - شعبة{' '}
                 {sections.find((s) => s.id === transferTargetSectionId)?.name}).
-                <span className="block mt-1 text-[#475569] dark:text-[#A8B5C7]">
+                <span className="block mt-1 text-[#475569] dark:text-[#A3A3A3]">
                   سيتم الحفاظ على درجات الطالب السابقة تلقائياً تحت صفه الأصلي لتفادي خلط الدرجات بين الصفوف.
                 </span>
               </div>
             </div>
 
             {/* Correction Checkbox Option */}
-            <div className="bg-[#F8FAFC] dark:bg-[#202E40] p-3 rounded-xl border border-[#DCE3ED] dark:border-[#2D3B4D]">
-              <label className="flex items-center gap-2.5 cursor-pointer text-xs text-[#1E293B] dark:text-[#E2E8F0] font-bold">
+            <div className="bg-[#F8FAFC] dark:bg-[#080808] p-3 rounded-xl border border-[#DCE3ED] dark:border-[#242424]">
+              <label className="flex items-center gap-2.5 cursor-pointer text-xs text-[#1E293B] dark:text-[#FFFFFF] font-bold">
                 <input
                   type="checkbox"
                   checked={isTransferCorrection}
                   onChange={(e) => setIsTransferCorrection(e.target.checked)}
-                  className="w-4 h-4 rounded accent-[#D69B42] bg-white dark:bg-[#26364B] border-[#DCE3ED] dark:border-[#2D3B4D]"
+                  className="w-4 h-4 rounded accent-[#D69B42] bg-white dark:bg-[#080808] border-[#DCE3ED] dark:border-[#242424]"
                 />
                 <span>تصحيح خطأ إدخال (تحويل سجلات الدرجات الحالية للصف الجديد)</span>
               </label>
-              <p className="text-[11px] text-[#64748B] dark:text-[#8493A8] mt-1 pr-6">
+              <p className="text-[11px] text-[#64748B] dark:text-[#A3A3A3] mt-1 pr-6">
                 فعّل هذا الخيار فقط إذا كان الطالب قد سُجِّل بالخطأ في صف غير صفه الحقيقي، وتريد تصحيح درجة السجل الحالية وتغيير صفها للصف المستهدف.
               </p>
             </div>
 
             {/* Modal Buttons */}
-            <div className="flex items-center justify-end gap-3 pt-2 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
+            <div className="flex items-center justify-end gap-3 pt-2 border-t border-[#DCE3ED] dark:border-[#242424]">
               <MotionButton
                 type="button"
                 onClick={() => setTransferringStudent(null)}
-                className="px-4 py-2 text-xs font-bold rounded-xl bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] border border-[#DCE3ED] dark:border-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] transition-colors cursor-pointer"
+                className="px-4 py-2 text-xs font-bold rounded-xl bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#080808] dark:hover:bg-[#151515] border border-[#DCE3ED] dark:border-[#242424] text-[#1E293B] dark:text-[#FFFFFF] transition-colors cursor-pointer"
               >
                 إلغاء
               </MotionButton>
@@ -1474,7 +1474,7 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
                   transferTargetClassId === transferringStudent.classId &&
                   transferTargetSectionId === transferringStudent.sectionId
                 }
-                className="px-5 py-2 text-xs font-bold rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#3156C9] dark:hover:bg-[#3979E6] text-white disabled:opacity-50 disabled:cursor-not-allowed shadow-sm flex items-center gap-2 transition-colors cursor-pointer"
+                className="px-5 py-2 text-xs font-bold rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] text-white dark:text-black disabled:opacity-50 disabled:cursor-not-allowed shadow-sm flex items-center gap-2 transition-colors cursor-pointer"
               >
                 <Check className="w-4 h-4" />
                 <span>تأكيد وتنفيذ النقل</span>
@@ -1489,19 +1489,19 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
       {isImportModalOpen && (
         <MotionModal
           key="import-students-modal"
-          backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 dark:bg-black/75 backdrop-blur-sm p-4"
-          panelClassName="w-full max-w-2xl bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] shadow-2xl p-6 text-[#1E293B] dark:text-[#E2E8F0] flex flex-col gap-5 max-h-[92dvh] overflow-y-auto"
+          backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 dark:bg-black/80 backdrop-blur-sm p-4"
+          panelClassName="w-full max-w-2xl bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-[16px] shadow-2xl p-6 text-[#1E293B] dark:text-[#FFFFFF] flex flex-col gap-5 max-h-[92dvh] overflow-y-auto"
           onBackdropClick={() => setIsImportModalOpen(false)}
         >
             {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-[#DCE3ED] dark:border-[#2D3B4D] pb-3">
+            <div className="flex items-center justify-between border-b border-[#DCE3ED] dark:border-[#242424] pb-3">
               <div className="flex items-center gap-2.5">
-                <div className="p-2.5 w-11 h-11 rounded-xl bg-[#E8EFFF] dark:bg-[#263B63] border border-[#D3DFFF] dark:border-[#3B4D78] text-[#3156C9] dark:text-[#8DB5FF] flex items-center justify-center">
+                <div className="p-2.5 w-11 h-11 rounded-xl bg-[#E8EFFF] dark:bg-[#080808] border border-[#D3DFFF] dark:border-[#242424] text-[#3156C9] dark:text-[#00D878] flex items-center justify-center">
                   <FileSpreadsheet className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-black text-[#1E293B] dark:text-[#E2E8F0]">استيراد الطلاب من ملف Excel</h3>
-                  <p className="text-xs text-[#64748B] dark:text-[#8493A8]">
+                  <h3 className="text-base font-black text-[#1E293B] dark:text-[#FFFFFF]">استيراد الطلاب من ملف Excel</h3>
+                  <p className="text-xs text-[#64748B] dark:text-[#A3A3A3]">
                     قالب موحّد لكل الصفوف والشعب؛ يحدد البرنامج موقع كل طالب تلقائياً من ملف Excel
                   </p>
                 </div>
@@ -1509,38 +1509,38 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
               <button
                 type="button"
                 onClick={() => setIsImportModalOpen(false)}
-                className="p-2 text-[#64748B] dark:text-[#8493A8] hover:text-[#1E293B] dark:hover:text-[#E2E8F0] hover:bg-[#EDF1F7] dark:hover:bg-[#26364B] rounded-lg cursor-pointer"
+                className="p-2 text-[#64748B] dark:text-[#A3A3A3] hover:text-[#1E293B] dark:hover:text-[#FFFFFF] hover:bg-[#EDF1F7] dark:hover:bg-[#151515] rounded-lg cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Step 1: Choose year; classes and sections are assigned from each Excel row. */}
-            <div className="bg-[#F8FAFC] dark:bg-[#202E40] p-4 rounded-xl border border-[#DCE3ED] dark:border-[#2D3B4D] flex flex-col gap-2.5">
-              <span className="text-xs font-bold text-[#475569] dark:text-[#A8B5C7] flex items-center gap-2">
-                <span className="w-5 h-5 rounded-full bg-[#3156C9] text-white font-black flex items-center justify-center text-[10px]">١</span>
+            <div className="bg-[#F8FAFC] dark:bg-[#080808] p-4 rounded-xl border border-[#DCE3ED] dark:border-[#242424] flex flex-col gap-2.5">
+              <span className="text-xs font-bold text-[#475569] dark:text-[#A3A3A3] flex items-center gap-2">
+                <span className="w-5 h-5 rounded-full bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black font-black flex items-center justify-center text-[10px]">١</span>
                 <span>حدد العام الدراسي فقط؛ الصف والشعبة سيُحددان تلقائياً من بيانات كل طالب.</span>
               </span>
               <div className="mt-1 max-w-sm">
-                <label className="block text-[11px] text-[#64748B] dark:text-[#8493A8] mb-1">العام الدراسي</label>
+                <label className="block text-[11px] text-[#64748B] dark:text-[#A3A3A3] mb-1">العام الدراسي</label>
                 <div className="relative">
                   <select
                     value={importYearId}
                     onChange={(e) => setImportYearId(e.target.value)}
-                    className="w-full h-9 px-2.5 pr-2.5 pl-7 text-xs bg-white dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl text-[#1E293B] dark:text-[#E2E8F0] font-bold appearance-none cursor-pointer focus:border-[#3976DB] focus:ring-2 focus:ring-[#3976DB]/15 focus:outline-none transition"
+                    className="w-full h-9 px-2.5 pr-2.5 pl-7 text-xs bg-white dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl text-[#1E293B] dark:text-[#FFFFFF] font-bold appearance-none cursor-pointer focus:border-[#3976DB] dark:focus:border-[#00D878] focus:ring-2 focus:ring-[#3976DB]/15 dark:focus:ring-[#00D878]/15 focus:outline-none transition"
                   >
                     {academicYears.map((y) => <option key={y.id} value={y.id}>{y.name}</option>)}
                   </select>
-                  <ChevronDown className="w-3.5 h-3.5 text-[#64748B] dark:text-[#8493A8] absolute left-2 top-3 pointer-events-none" />
+                  <ChevronDown className="w-3.5 h-3.5 text-[#64748B] dark:text-[#A3A3A3] absolute left-2 top-3 pointer-events-none" />
                 </div>
               </div>
             </div>
 
             {/* Step 2: File Picker */}
             <div className="flex flex-col gap-2">
-              <span className="text-xs font-bold text-[#475569] dark:text-[#A8B5C7] flex items-center justify-between">
+              <span className="text-xs font-bold text-[#475569] dark:text-[#A3A3A3] flex items-center justify-between">
                 <span className="flex items-center gap-2">
-                  <span className="w-5 h-5 rounded-full bg-[#3156C9] text-white font-black flex items-center justify-center text-[10px]">
+                  <span className="w-5 h-5 rounded-full bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black font-black flex items-center justify-center text-[10px]">
                     ٢
                   </span>
                   <span>اختيار ملف Excel (.xlsx أو .xls):</span>
@@ -1548,7 +1548,7 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
                 <button
                   type="button"
                   onClick={downloadStudentTemplate}
-                  className="text-xs text-[#3156C9] dark:text-[#60A5FA] hover:underline font-medium cursor-pointer flex items-center gap-1"
+                  className="text-xs text-[#3156C9] dark:text-[#00D878] hover:underline font-medium cursor-pointer flex items-center gap-1"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>تنزيل القالب الرسمي الفارغ</span>
@@ -1557,7 +1557,7 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
 
               <div
                 onClick={() => fileInputRef.current?.click()}
-                className="border-2 border-dashed border-[#DCE3ED] dark:border-[#2D3B4D] hover:border-[#2785F5] bg-[#F8FAFC] dark:bg-[#202E40] hover:bg-[#3156C9]/5 dark:hover:bg-[#2785F5]/10 p-6 rounded-xl flex flex-col items-center justify-center text-center cursor-pointer transition-colors group"
+                className="border-2 border-dashed border-[#DCE3ED] dark:border-[#242424] hover:border-[#2785F5] dark:hover:border-[#00D878] bg-[#F8FAFC] dark:bg-[#080808] hover:bg-[#3156C9]/5 dark:hover:bg-[#151515] p-6 rounded-xl flex flex-col items-center justify-center text-center cursor-pointer transition-colors group"
               >
                 <input
                   ref={fileInputRef}
@@ -1566,13 +1566,13 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
                   onChange={handleFileChange}
                   className="hidden"
                 />
-                <div className="w-12 h-12 rounded-xl bg-[#EDF1F7] dark:bg-[#26364B] group-hover:bg-[#3156C9]/12 dark:group-hover:bg-[#2785F5]/20 flex items-center justify-center text-[#64748B] dark:text-[#8493A8] group-hover:text-[#3156C9] dark:group-hover:text-[#60A5FA] mb-2 transition-colors">
+                <div className="w-12 h-12 rounded-xl bg-[#EDF1F7] dark:bg-[#0D0D0D] border border-transparent dark:border-[#242424] group-hover:bg-[#3156C9]/12 dark:group-hover:bg-[#00D878]/15 flex items-center justify-center text-[#64748B] dark:text-[#A3A3A3] group-hover:text-[#3156C9] dark:group-hover:text-[#00D878] mb-2 transition-colors">
                   <Upload className="w-6 h-6" />
                 </div>
-                <p className="text-sm font-bold text-[#1E293B] dark:text-[#E2E8F0]">
+                <p className="text-sm font-bold text-[#1E293B] dark:text-[#FFFFFF]">
                   {importedFileName ? importedFileName : 'انقر لاختيار ملف Excel من جهازك'}
                 </p>
-                <p className="text-xs text-[#64748B] dark:text-[#8493A8] mt-1">
+                <p className="text-xs text-[#64748B] dark:text-[#A3A3A3] mt-1">
                   يدعم أعمدة: اسم الطالب، الصف، الشعبة (إن وجدت)، رقم القيد، رقم هاتف الأب
                 </p>
               </div>
@@ -1580,8 +1580,8 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
 
             {/* Loading state */}
             {isParsingExcel && (
-              <div className="text-center py-6 text-sm text-[#475569] dark:text-[#A8B5C7] flex items-center justify-center gap-2">
-                <span className="w-4 h-4 border-2 border-[#3156C9] dark:border-[#60A5FA] border-t-transparent rounded-full animate-spin" />
+              <div className="text-center py-6 text-sm text-[#475569] dark:text-[#A3A3A3] flex items-center justify-center gap-2">
+                <span className="w-4 h-4 border-2 border-[#3156C9] dark:border-[#00D878] border-t-transparent rounded-full animate-spin" />
                 <span>جاري قراءة الملف والتحقق من الأسماء وأرقام القيد...</span>
               </div>
             )}
@@ -1599,21 +1599,21 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
                   <>
                     {/* Summary Cards */}
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                      <div className="bg-[#F8FAFC] dark:bg-[#202E40] p-3 rounded-lg border border-[#DCE3ED] dark:border-[#2D3B4D] text-center">
-                        <span className="text-[11px] text-[#64748B] dark:text-[#8493A8]">إجمالي السجلات</span>
-                        <div className="text-base font-black text-[#1E293B] dark:text-[#E2E8F0] font-mono tabular-nums mt-0.5">
+                      <div className="bg-[#F8FAFC] dark:bg-[#080808] p-3 rounded-lg border border-[#DCE3ED] dark:border-[#242424] text-center">
+                        <span className="text-[11px] text-[#64748B] dark:text-[#A3A3A3]">إجمالي السجلات</span>
+                        <div className="text-base font-black text-[#1E293B] dark:text-[#FFFFFF] font-mono tabular-nums mt-0.5">
                           {parseResult.totalRows}
                         </div>
                       </div>
 
-                      <div className="bg-[#10B981]/12 dark:bg-[#10B981]/15 p-3 rounded-lg border border-[#10B981]/30 text-center">
-                        <span className="text-[11px] text-[#059669] dark:text-[#10B981]">صالحة للاستيراد</span>
-                        <div className="text-base font-black text-[#059669] dark:text-[#10B981] font-mono tabular-nums mt-0.5">
+                      <div className="bg-[#10B981]/12 dark:bg-[#080808] p-3 rounded-lg border border-[#10B981]/30 dark:border-[#00D878]/30 text-center">
+                        <span className="text-[11px] text-[#059669] dark:text-[#00D878]">صالحة للاستيراد</span>
+                        <div className="text-base font-black text-[#059669] dark:text-[#00D878] font-mono tabular-nums mt-0.5">
                           {parseResult.validRows.length}
                         </div>
                       </div>
 
-                      <div className="bg-[#E35D6A]/10 dark:bg-[#E35D6A]/15 p-3 rounded-lg border border-[#E35D6A]/30 text-center">
+                      <div className="bg-[#E35D6A]/10 dark:bg-[#080808] p-3 rounded-lg border border-[#E35D6A]/30 text-center">
                         <span className="text-[11px] text-[#C83D4B] dark:text-[#E35D6A]">مرفوضة لوجود أخطاء</span>
                         <div className="text-base font-black text-[#C83D4B] dark:text-[#E35D6A] font-mono tabular-nums mt-0.5">
                           {parseResult.invalidRows.length}
@@ -1623,7 +1623,7 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
 
                     {/* Rejected Rows Alerts */}
                     {parseResult.invalidRows.length > 0 && (
-                      <div className="bg-[#E35D6A]/10 dark:bg-[#E35D6A]/15 border border-[#E35D6A]/30 p-3.5 rounded-xl text-xs flex flex-col gap-1.5">
+                      <div className="bg-[#E35D6A]/10 dark:bg-[#080808] border border-[#E35D6A]/30 p-3.5 rounded-xl text-xs flex flex-col gap-1.5">
                         <div className="flex items-center gap-1.5 text-[#C83D4B] dark:text-[#E35D6A] font-bold mb-1">
                           <AlertTriangle className="w-4 h-4 shrink-0" />
                           <span>
@@ -1639,7 +1639,7 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
                             </li>
                           ))}
                           {parseResult.invalidRows.length > 5 && (
-                            <li className="text-[#64748B] dark:text-[#8493A8]">
+                            <li className="text-[#64748B] dark:text-[#A3A3A3]">
                               ... بالإضافة إلى {parseResult.invalidRows.length - 5} سجل آخر يحتوي على أخطاء.
                             </li>
                           )}
@@ -1650,12 +1650,12 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
                     {/* Preview Table of Valid Rows */}
                     {parseResult.validRows.length > 0 && (
                       <div className="flex flex-col gap-1.5">
-                        <span className="text-xs font-bold text-[#475569] dark:text-[#A8B5C7]">
+                        <span className="text-xs font-bold text-[#475569] dark:text-[#A3A3A3]">
                           معاينة الطلاب الجاهزين للاستيراد (<span className="font-mono tabular-nums">{formatDisplayNumber(parseResult.validRows.length, getActiveNumeralStyle())}</span> طالب):
                         </span>
-                        <div className="max-h-44 overflow-y-auto border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg">
+                        <div className="max-h-44 overflow-y-auto border border-[#DCE3ED] dark:border-[#242424] rounded-lg">
                           <table className="w-full text-xs text-right border-collapse">
-                            <thead className="bg-[#EDF1F7] dark:bg-[#26364B] sticky top-0 border-b border-[#DCE3ED] dark:border-[#2D3B4D] text-[#475569] dark:text-[#A8B5C7]">
+                            <thead className="bg-[#EDF1F7] dark:bg-[#151515] sticky top-0 border-b border-[#DCE3ED] dark:border-[#242424] text-[#475569] dark:text-[#FFFFFF]">
                               <tr>
                                 <th className="p-2 w-10 text-center">#</th>
                                 <th className="p-2">اسم الطالب</th>
@@ -1665,17 +1665,17 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
                                 <th className="p-2 w-32">هاتف الأب</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-[#DCE3ED] dark:divide-[#2D3B4D] bg-white dark:bg-[#1C2939]">
+                            <tbody className="divide-y divide-[#DCE3ED] dark:divide-[#242424] bg-white dark:bg-[#0D0D0D]">
                               {parseResult.validRows.map((r, i) => (
-                                <tr key={i} className="hover:bg-[#F8FAFC] dark:hover:bg-[#202E40]">
-                                  <td className="p-2 text-center text-[#64748B] dark:text-[#8493A8] font-mono tabular-nums">{formatDisplayNumber(i + 1, getActiveNumeralStyle())}</td>
-                                  <td className="p-2 font-bold text-[#1E293B] dark:text-[#E2E8F0]">{r.name}</td>
-                                  <td className="p-2 text-[#475569] dark:text-[#A8B5C7]">{r.className}</td>
-                                  <td className="p-2 text-[#475569] dark:text-[#A8B5C7]">{r.sectionName || '—'}</td>
+                                <tr key={i} className="hover:bg-[#F8FAFC] dark:hover:bg-[#151515]">
+                                  <td className="p-2 text-center text-[#64748B] dark:text-[#A3A3A3] font-mono tabular-nums">{formatDisplayNumber(i + 1, getActiveNumeralStyle())}</td>
+                                  <td className="p-2 font-bold text-[#1E293B] dark:text-[#FFFFFF]">{r.name}</td>
+                                  <td className="p-2 text-[#475569] dark:text-[#A3A3A3]">{r.className}</td>
+                                  <td className="p-2 text-[#475569] dark:text-[#A3A3A3]">{r.sectionName || '—'}</td>
                                   <td className="p-2 font-mono tabular-nums text-[#B45309] dark:text-[#D69B42]">
                                     {r.registrationNumber ? formatNumeralString(r.registrationNumber, getActiveNumeralStyle()) : '—'}
                                   </td>
-                                  <td className="p-2 font-mono tabular-nums text-[#475569] dark:text-[#A8B5C7]">
+                                  <td className="p-2 font-mono tabular-nums text-[#475569] dark:text-[#A3A3A3]">
                                     {r.fatherPhone || '—'}
                                   </td>
                                 </tr>
@@ -1691,11 +1691,11 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
             )}
 
             {/* Modal Buttons */}
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#DCE3ED] dark:border-[#242424]">
               <MotionButton
                 type="button"
                 onClick={() => setIsImportModalOpen(false)}
-                className="px-4 py-2 text-xs font-bold rounded-xl bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] border border-[#DCE3ED] dark:border-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] transition-colors cursor-pointer"
+                className="px-4 py-2 text-xs font-bold rounded-xl bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#080808] dark:hover:bg-[#151515] border border-[#DCE3ED] dark:border-[#242424] text-[#1E293B] dark:text-[#FFFFFF] transition-colors cursor-pointer"
               >
                 إلغاء
               </MotionButton>
@@ -1703,7 +1703,7 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
                 type="button"
                 onClick={handleConfirmBatchImport}
                 disabled={!parseResult || parseResult.validRows.length === 0}
-                className="px-5 py-2 text-xs font-bold rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#3156C9] dark:hover:bg-[#3979E6] text-white disabled:opacity-50 disabled:cursor-not-allowed shadow-sm flex items-center gap-2 transition-colors cursor-pointer"
+                className="px-5 py-2 text-xs font-bold rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] text-white dark:text-black disabled:opacity-50 disabled:cursor-not-allowed shadow-sm flex items-center gap-2 transition-colors cursor-pointer"
               >
                 <Check className="w-4 h-4" />
                 <span>
@@ -1720,51 +1720,51 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
       {deletingStudent && (
         <MotionModal
           key="delete-student-modal"
-          backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 dark:bg-black/75 backdrop-blur-sm p-4"
-          panelClassName="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] shadow-2xl p-6 text-[#1E293B] dark:text-[#E2E8F0] flex flex-col gap-5"
+          backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 dark:bg-black/80 backdrop-blur-sm p-4"
+          panelClassName="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-[16px] shadow-2xl p-6 text-[#1E293B] dark:text-[#FFFFFF] flex flex-col gap-5"
           onBackdropClick={() => { if (!isDeleting) setDeletingStudent(null); }}
         >
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-[#DCE3ED] dark:border-[#2D3B4D] pb-3">
+            <div className="flex items-center justify-between border-b border-[#DCE3ED] dark:border-[#242424] pb-3">
               <div className="flex items-center gap-2.5">
-                <div className="p-2.5 rounded-xl bg-[#E35D6A]/10 dark:bg-[#E35D6A]/15 border border-[#E35D6A]/30 text-[#C83D4B] dark:text-[#E35D6A]">
+                <div className="p-2.5 rounded-xl bg-[#E35D6A]/10 dark:bg-[#080808] border border-[#E35D6A]/30 text-[#C83D4B] dark:text-[#E35D6A]">
                   <Trash2 className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-black text-[#1E293B] dark:text-[#E2E8F0]">تأكيد حذف الطالب</h3>
-                  <p className="text-xs text-[#64748B] dark:text-[#8493A8]">إجراء نهائي لا يمكن التراجع عنه</p>
+                  <h3 className="text-base font-black text-[#1E293B] dark:text-[#FFFFFF]">تأكيد حذف الطالب</h3>
+                  <p className="text-xs text-[#64748B] dark:text-[#A3A3A3]">إجراء نهائي لا يمكن التراجع عنه</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => !isDeleting && setDeletingStudent(null)}
                 disabled={isDeleting}
-                className="p-2 text-[#64748B] dark:text-[#8493A8] hover:text-[#1E293B] dark:hover:text-[#E2E8F0] hover:bg-[#EDF1F7] dark:hover:bg-[#26364B] rounded-lg cursor-pointer disabled:opacity-50"
+                className="p-2 text-[#64748B] dark:text-[#A3A3A3] hover:text-[#1E293B] dark:hover:text-[#FFFFFF] hover:bg-[#EDF1F7] dark:hover:bg-[#151515] rounded-lg cursor-pointer disabled:opacity-50"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Warning Message */}
-            <div className="bg-[#E35D6A]/10 dark:bg-[#E35D6A]/15 border border-[#E35D6A]/30 p-4 rounded-xl text-xs flex flex-col gap-2.5 text-[#C83D4B] dark:text-[#E35D6A]">
+            <div className="bg-[#E35D6A]/10 dark:bg-[#080808] border border-[#E35D6A]/30 p-4 rounded-xl text-xs flex flex-col gap-2.5 text-[#C83D4B] dark:text-[#E35D6A]">
               <div className="flex items-start gap-2.5">
                 <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
-                <div className="leading-relaxed font-medium text-[#1E293B] dark:text-[#E2E8F0]">
+                <div className="leading-relaxed font-medium text-[#1E293B] dark:text-[#FFFFFF]">
                   هل أنت متأكد من رغبتك في حذف الطالب <strong className="underline font-bold px-1">{deletingStudent.name}</strong>؟
                 </div>
               </div>
-              <div className="text-[11px] text-[#C83D4B] dark:text-[#E35D6A] bg-white/80 dark:bg-[#202E40] p-2.5 rounded-lg border border-[#E35D6A]/30 leading-normal">
+              <div className="text-[11px] text-[#C83D4B] dark:text-[#E35D6A] bg-white/80 dark:bg-[#0D0D0D] p-2.5 rounded-lg border border-[#E35D6A]/30 leading-normal">
                 ⚠️ <strong>تنبيه هام:</strong> سيؤدي تأكيد الحذف إلى مسح سجل الطالب وجميع درجاته المحفوظة في كافة المواد والمراحل، والقرارات الوزارية المرتبطة به نهائياً من قاعدة البيانات.
               </div>
             </div>
 
             {/* Modal Buttons */}
-            <div className="flex items-center justify-end gap-3 pt-2 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
+            <div className="flex items-center justify-end gap-3 pt-2 border-t border-[#DCE3ED] dark:border-[#242424]">
               <MotionButton
                 type="button"
                 onClick={() => setDeletingStudent(null)}
                 disabled={isDeleting}
-                className="px-4 py-2.5 text-xs font-bold rounded-xl bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] border border-[#DCE3ED] dark:border-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] transition-colors cursor-pointer disabled:opacity-50"
+                className="px-4 py-2.5 text-xs font-bold rounded-xl bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#080808] dark:hover:bg-[#151515] border border-[#DCE3ED] dark:border-[#242424] text-[#1E293B] dark:text-[#FFFFFF] transition-colors cursor-pointer disabled:opacity-50"
               >
                 إلغاء
               </MotionButton>
@@ -1795,22 +1795,22 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
       {isBulkDeleteModalOpen && (
         <MotionModal
           key="bulk-delete-students-modal"
-          backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs p-4"
-          panelClassName="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#1C2939] border border-[#E35D6A]/40 rounded-[16px] shadow-2xl p-6 text-[#1E293B] dark:text-[#E2E8F0] flex flex-col gap-4"
+          backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 dark:bg-black/80 backdrop-blur-xs p-4"
+          panelClassName="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#0D0D0D] border border-[#E35D6A]/40 rounded-[16px] shadow-2xl p-6 text-[#1E293B] dark:text-[#FFFFFF] flex flex-col gap-4"
           onBackdropClick={() => { if (!isBulkDeleting) setIsBulkDeleteModalOpen(false); }}
         >
-            <div className="flex items-center gap-3 text-[#C83D4B] dark:text-[#E35D6A] border-b border-[#DCE3ED] dark:border-[#2D3B4D] pb-3">
-              <div className="p-2 rounded-lg bg-[#E35D6A]/10 dark:bg-[#E35D6A]/15 border border-[#E35D6A]/30">
+            <div className="flex items-center gap-3 text-[#C83D4B] dark:text-[#E35D6A] border-b border-[#DCE3ED] dark:border-[#242424] pb-3">
+              <div className="p-2 rounded-lg bg-[#E35D6A]/10 dark:bg-[#080808] border border-[#E35D6A]/30">
                 <AlertTriangle className="w-6 h-6" />
               </div>
-              <h3 className="text-lg font-black text-[#1E293B] dark:text-[#E2E8F0]">تأكيد الحذف الجماعي</h3>
+              <h3 className="text-lg font-black text-[#1E293B] dark:text-[#FFFFFF]">تأكيد الحذف الجماعي</h3>
             </div>
 
             <div className="space-y-3">
-              <p className="text-sm font-bold text-[#1E293B] dark:text-[#E2E8F0]">
+              <p className="text-sm font-bold text-[#1E293B] dark:text-[#FFFFFF]">
                 هل أنت متأكد من رغبتك في حذف <span className="text-[#C83D4B] dark:text-[#E35D6A] underline font-mono tabular-nums">{selectedStudentIds.length}</span> طلاب دفعة واحدة؟
               </p>
-              <div className="p-3 bg-[#E35D6A]/10 dark:bg-[#E35D6A]/15 border border-[#E35D6A]/30 rounded-xl space-y-2">
+              <div className="p-3 bg-[#E35D6A]/10 dark:bg-[#080808] border border-[#E35D6A]/30 rounded-xl space-y-2">
                 <p className="text-xs text-[#C83D4B] dark:text-[#E35D6A] leading-relaxed font-bold">
                   تحذير نهائي: هذا الإجراء سيؤدي إلى مسح الطلاب المحددّين وكافة سجلات درجاتهم وتقاريرهم من قاعدة البيانات بصورة نهائية ولا يمكن التراجع عن ذلك.
                 </p>
@@ -1824,12 +1824,12 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
               )}
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-2 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
+            <div className="flex items-center justify-end gap-3 pt-2 border-t border-[#DCE3ED] dark:border-[#242424]">
               <MotionButton
                 type="button"
                 disabled={isBulkDeleting}
                 onClick={() => setIsBulkDeleteModalOpen(false)}
-                className="px-4 py-2 text-xs font-bold rounded-xl bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] border border-[#DCE3ED] dark:border-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] transition-colors cursor-pointer disabled:opacity-50"
+                className="px-4 py-2 text-xs font-bold rounded-xl bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#080808] dark:hover:bg-[#151515] border border-[#DCE3ED] dark:border-[#242424] text-[#1E293B] dark:text-[#FFFFFF] transition-colors cursor-pointer disabled:opacity-50"
               >
                 إلغاء
               </MotionButton>

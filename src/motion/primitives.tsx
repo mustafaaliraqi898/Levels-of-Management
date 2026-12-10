@@ -23,8 +23,8 @@ interface MotionModalProps {
 
 export const MotionModal: React.FC<MotionModalProps> = ({
   children,
-  backdropClassName = 'fixed inset-0 z-50 flex items-center justify-center bg-[#111C2A]/70 dark:bg-black/75 backdrop-blur-xs p-4',
-  panelClassName = 'w-full max-w-lg max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] shadow-2xl',
+  backdropClassName = 'fixed inset-0 z-50 flex items-center justify-center bg-[#111C2A]/70 dark:bg-black/85 backdrop-blur-xs p-4',
+  panelClassName = 'w-full max-w-lg max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-[16px] shadow-2xl',
   onBackdropClick,
   role = 'dialog',
   ariaModal = true,

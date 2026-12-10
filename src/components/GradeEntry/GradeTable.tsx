@@ -588,8 +588,8 @@ export const GradeTable: React.FC<GradeTableProps> = ({
       <div
         className={`h-full transition-all duration-150 ${
           resizingCol === colKey
-            ? 'w-1 bg-[#3156C9] dark:bg-[#2785F5] shadow-sm shadow-[#2785F5]/40'
-            : 'w-0.5 bg-[#DCE3ED] dark:bg-[#2D3B4D] group-hover/handle:w-1 group-hover/handle:bg-[#3156C9] dark:group-hover/handle:bg-[#2785F5]'
+            ? 'w-1 bg-[#3156C9] dark:bg-[#00D878] shadow-sm shadow-[#2785F5]/40 dark:shadow-[#00D878]/40'
+            : 'w-0.5 bg-[#DCE3ED] dark:bg-[#242424] group-hover/handle:w-1 group-hover/handle:bg-[#3156C9] dark:group-hover/handle:bg-[#00D878]'
         }`}
       />
     </div>
@@ -878,10 +878,10 @@ export const GradeTable: React.FC<GradeTableProps> = ({
           key={field}
           data-col={widthKey}
           style={cellWidthStyle}
-          className={`p-2 text-center font-sans text-xs border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] select-none cursor-not-allowed ${
+          className={`p-2 text-center font-sans text-xs border-b border-l border-[#DCE3ED] dark:border-[#242424] select-none cursor-not-allowed ${
             exStatus.isGeneral
-              ? 'bg-[#10B981]/10 text-[#059669] dark:text-[#10B981]'
-              : 'bg-[#2785F5]/10 text-[#3156C9] dark:text-[#60A5FA]'
+              ? 'bg-[#10B981]/10 dark:bg-[#080808] text-[#059669] dark:text-[#00D878]'
+              : 'bg-[#2785F5]/10 dark:bg-[#080808] text-[#3156C9] dark:text-[#A3A3A3]'
           }`}
           title={
             score !== null && score !== undefined
@@ -890,7 +890,7 @@ export const GradeTable: React.FC<GradeTableProps> = ({
           }
         >
           <div className="flex items-center justify-center gap-1.5 font-bold">
-            <Lock className={`w-3.5 h-3.5 shrink-0 ${exStatus.isGeneral ? 'text-[#059669] dark:text-[#10B981]' : 'text-[#3156C9] dark:text-[#60A5FA]'}`} />
+            <Lock className={`w-3.5 h-3.5 shrink-0 ${exStatus.isGeneral ? 'text-[#059669] dark:text-[#00D878]' : 'text-[#3156C9] dark:text-[#A3A3A3]'}`} />
             <span className="font-black text-xs">
               {labelText}
             </span>
@@ -904,7 +904,7 @@ export const GradeTable: React.FC<GradeTableProps> = ({
         <td
           key={field}
           style={cellWidthStyle}
-          className="p-1 bg-[#2785F5]/10 ring-2 ring-[#2785F5] relative z-[15] border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D]"
+          className="p-1 bg-[#2785F5]/10 dark:bg-[#00D878]/10 ring-2 ring-[#2785F5] dark:ring-[#00D878] relative z-[15] border-b border-l border-[#DCE3ED] dark:border-[#242424]"
         >
           <div className="relative">
             <input
@@ -925,12 +925,12 @@ export const GradeTable: React.FC<GradeTableProps> = ({
                   await handleSave('none');
                 }
               }}
-              className="w-full h-10 px-3 text-center font-mono tabular-nums text-base font-bold bg-white dark:bg-[#111C2A] border border-[#2785F5] rounded-lg text-[#1E293B] dark:text-[#E2E8F0] focus:outline-hidden"
+              className="w-full h-10 px-3 text-center font-mono tabular-nums text-base font-bold bg-white dark:bg-[#080808] border border-[#2785F5] dark:border-[#00D878] rounded-lg text-[#1E293B] dark:text-[#FFFFFF] focus:outline-hidden"
               placeholder={`0 - ${maxScore}`}
               dir="ltr"
             />
             {inputError && (
-              <div className="absolute top-full right-0 mt-1 z-30 bg-[#E35D6A]/15 backdrop-blur-xs text-[#C83D4B] dark:text-[#E35D6A] text-xs px-2.5 py-1.5 rounded-lg border border-[#E35D6A]/40 shadow-xl whitespace-nowrap flex items-center gap-1.5 animate-in fade-in">
+              <div className="absolute top-full right-0 mt-1 z-30 bg-[#E35D6A]/15 dark:bg-[#0D0D0D] backdrop-blur-xs text-[#C83D4B] dark:text-[#E35D6A] text-xs px-2.5 py-1.5 rounded-lg border border-[#E35D6A]/40 shadow-xl whitespace-nowrap flex items-center gap-1.5 animate-in fade-in">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                 <span>{inputError}</span>
               </div>
@@ -949,11 +949,11 @@ export const GradeTable: React.FC<GradeTableProps> = ({
             key={field}
             data-col={widthKey}
             style={cellWidthStyle}
-            className="p-2 text-center font-mono text-xs border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#F8FAFC] dark:bg-[#111C2A]/60 text-[#64748B] dark:text-[#8493A8] select-none cursor-not-allowed"
+            className="p-2 text-center font-mono text-xs border-b border-l border-[#DCE3ED] dark:border-[#242424] bg-[#F8FAFC] dark:bg-[#080808] text-[#64748B] dark:text-[#A3A3A3] select-none cursor-not-allowed"
             title={eligibility.reason}
           >
             <div className="flex items-center justify-center gap-1.5 opacity-80">
-              <Lock className="w-3.5 h-3.5 text-[#64748B] dark:text-[#8493A8] shrink-0" />
+              <Lock className="w-3.5 h-3.5 text-[#64748B] dark:text-[#A3A3A3] shrink-0" />
               <span className="text-[11px] font-sans truncate max-w-[110px]">
                 {eligibility.reason.replace('مغلق: ', '')}
               </span>
@@ -972,14 +972,14 @@ export const GradeTable: React.FC<GradeTableProps> = ({
         data-empty={isEmpty ? "true" : undefined}
         style={cellWidthStyle}
         onClick={() => startEditing(studentIndex, field)}
-        className={`p-2.5 text-center font-mono tabular-nums text-sm transition-all duration-150 cursor-pointer select-none relative group border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] ${
+        className={`p-2.5 text-center font-mono tabular-nums text-sm transition-all duration-150 cursor-pointer select-none relative group border-b border-l border-[#DCE3ED] dark:border-[#242424] ${
           isEmpty
-            ? 'bg-[#E35D6A]/10 text-[#C83D4B] dark:text-[#E35D6A] hover:bg-[#E35D6A]/18 font-semibold'
+            ? 'bg-[#E35D6A]/10 dark:bg-[#0D0D0D] text-[#C83D4B] dark:text-[#E35D6A] hover:bg-[#E35D6A]/18 dark:hover:bg-[#151515] font-semibold'
             : isPrimaryForStage
-            ? 'bg-white dark:bg-[#1C2939] hover:bg-[#3156C9]/[0.06] dark:hover:bg-[#2785F5]/12 text-[#1E293B] dark:text-[#E2E8F0] font-bold'
+            ? 'bg-white dark:bg-[#0D0D0D] hover:bg-[#3156C9]/[0.06] dark:hover:bg-[#151515] text-[#1E293B] dark:text-[#FFFFFF] font-bold'
             : isPrevious
-            ? 'bg-[#F8FAFC] dark:bg-[#202E40]/70 text-[#475569] dark:text-[#A8B5C7] hover:bg-[#EDF1F7] dark:hover:bg-[#26364B] font-bold'
-            : 'bg-white dark:bg-[#1C2939] text-[#1E293B] dark:text-[#E2E8F0] font-bold'
+            ? 'bg-[#F8FAFC] dark:bg-[#080808] text-[#475569] dark:text-[#A3A3A3] hover:bg-[#EDF1F7] dark:hover:bg-[#151515] font-bold'
+            : 'bg-white dark:bg-[#0D0D0D] text-[#1E293B] dark:text-[#FFFFFF] font-bold'
         }`}
         title={
           isEmpty
@@ -991,7 +991,7 @@ export const GradeTable: React.FC<GradeTableProps> = ({
       >
         <div className="flex items-center justify-center gap-1.5">
           {isSaved ? (
-            <span className="flex items-center gap-1 text-[#059669] dark:text-[#10B981] text-xs font-bold">
+            <span className="flex items-center gap-1 text-[#059669] dark:text-[#00D878] text-xs font-bold">
               <Check className="w-4 h-4" />
               <span>{formatScore(score, settings.numeralStyle)}</span>
             </span>
@@ -1004,10 +1004,10 @@ export const GradeTable: React.FC<GradeTableProps> = ({
           )}
 
           {isPrevious && !isEmpty && (
-            <Lock className="w-3 h-3 text-[#64748B] dark:text-[#8493A8] opacity-60 group-hover:opacity-100" />
+            <Lock className="w-3 h-3 text-[#64748B] dark:text-[#A3A3A3] opacity-60 group-hover:opacity-100" />
           )}
           {isPrimaryForStage && (
-            <Edit3 className="w-3 h-3 text-[#3156C9] dark:text-[#60A5FA] opacity-0 group-hover:opacity-100 transition-opacity" />
+            <Edit3 className="w-3 h-3 text-[#3156C9] dark:text-[#00D878] opacity-0 group-hover:opacity-100 transition-opacity" />
           )}
         </div>
       </td>
@@ -1037,10 +1037,10 @@ export const GradeTable: React.FC<GradeTableProps> = ({
           key={keySuffix}
           data-col={widthKey}
           style={cellWidthStyle}
-          className="p-2.5 text-center font-sans text-xs font-black border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#10B981]/10 text-[#059669] dark:text-[#10B981]"
+          className="p-2.5 text-center font-sans text-xs font-black border-b border-l border-[#DCE3ED] dark:border-[#242424] bg-[#10B981]/10 dark:bg-[#080808] text-[#059669] dark:text-[#00D878]"
           title="معفى عام (لا يتطلب امتحاناً نهائياً)"
         >
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-[#10B981]/15 text-[#059669] dark:text-[#10B981] border border-[#10B981]/30">
+          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-[#10B981]/15 text-[#059669] dark:text-[#00D878] border border-[#10B981]/30 dark:border-[#00D878]/30">
             إعفاء عام
           </span>
         </td>
@@ -1053,10 +1053,10 @@ export const GradeTable: React.FC<GradeTableProps> = ({
           key={keySuffix}
           data-col={widthKey}
           style={cellWidthStyle}
-          className="p-2.5 text-center font-sans text-xs font-black border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#2785F5]/10 text-[#3156C9] dark:text-[#60A5FA]"
+          className="p-2.5 text-center font-sans text-xs font-black border-b border-l border-[#DCE3ED] dark:border-[#242424] bg-[#2785F5]/10 dark:bg-[#080808] text-[#3156C9] dark:text-[#A3A3A3]"
           title="معفى فردي في هذه المادة (لا يتطلب امتحاناً نهائياً)"
         >
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-[#2785F5]/15 text-[#3156C9] dark:text-[#60A5FA] border border-[#2785F5]/30">
+          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-[#2785F5]/15 dark:bg-[#151515] text-[#3156C9] dark:text-[#FFFFFF] border border-[#2785F5]/30 dark:border-[#242424]">
             معفى
           </span>
         </td>
@@ -1064,10 +1064,10 @@ export const GradeTable: React.FC<GradeTableProps> = ({
     }
 
     const colorClasses = isMissing
-      ? 'bg-[#D69B42]/10 text-[#B45309] dark:text-[#D69B42]'
+      ? 'bg-[#D69B42]/10 dark:bg-[#080808] text-[#B45309] dark:text-[#D69B42]'
       : (decisionGrantInfo?.isGranted ? decisionGrantInfo.scoreAfterDecision : (score ?? 0)) >= settings.passScoreDefault
-      ? 'bg-[#10B981]/10 text-[#059669] dark:text-[#10B981]'
-      : 'bg-[#E35D6A]/10 text-[#C83D4B] dark:text-[#E35D6A]';
+      ? 'bg-[#10B981]/10 dark:bg-[#080808] text-[#059669] dark:text-[#00D878]'
+      : 'bg-[#E35D6A]/10 dark:bg-[#080808] text-[#C83D4B] dark:text-[#E35D6A]';
 
     const effectiveScore = decisionGrantInfo?.isGranted ? decisionGrantInfo.scoreAfterDecision : score;
     const isMissingEffective = effectiveScore === null || effectiveScore === undefined;
@@ -1078,7 +1078,7 @@ export const GradeTable: React.FC<GradeTableProps> = ({
         data-col={widthKey}
         data-empty={isMissingEffective ? "true" : undefined}
         style={cellWidthStyle}
-        className={`p-2.5 text-center font-mono tabular-nums text-sm font-bold border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] ${colorClasses}`}
+        className={`p-2.5 text-center font-mono tabular-nums text-sm font-bold border-b border-l border-[#DCE3ED] dark:border-[#242424] ${colorClasses}`}
         title={
           isMissingEffective
             ? `في انتظار اكتمال الدرجات لحساب ${label}`
@@ -1093,11 +1093,11 @@ export const GradeTable: React.FC<GradeTableProps> = ({
           </span>
         ) : decisionGrantInfo?.isGranted && decisionGrantInfo.originalScore !== effectiveScore ? (
           <div className="relative w-full h-full flex items-center justify-center min-h-[28px]">
-            <span className="text-base font-black text-[#059669] dark:text-[#10B981] tracking-wide">
+            <span className="text-base font-black text-[#059669] dark:text-[#00D878] tracking-wide">
               {formatDisplayNumber(effectiveScore, settings.numeralStyle)}
             </span>
             <span
-              className="absolute text-[9px] text-[#C83D4B] dark:text-[#E35D6A] font-mono font-bold leading-none select-none bg-white dark:bg-[#1C2939] border border-[#E35D6A]/35 px-1 rounded"
+              className="absolute text-[9px] text-[#C83D4B] dark:text-[#E35D6A] font-mono font-bold leading-none select-none bg-white dark:bg-[#0D0D0D] border border-[#E35D6A]/35 px-1 rounded"
               style={{ right: '5px', bottom: '3px' }}
               title={`الدرجة الأصلية قبل القرار: ${formatDisplayNumber(decisionGrantInfo.originalScore, settings.numeralStyle)}`}
             >
@@ -1116,9 +1116,9 @@ export const GradeTable: React.FC<GradeTableProps> = ({
   return (
     <div className="w-full flex flex-col gap-2">
       {/* Table Helper & Reset Column Widths Bar */}
-      <div className="flex flex-wrap items-center justify-between text-xs text-[#64748B] dark:text-[#8493A8] px-1 py-1">
-        <div className="flex items-center gap-1.5 text-[11px] text-[#64748B] dark:text-[#8493A8]">
-          <MoveHorizontal className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#60A5FA] shrink-0" />
+      <div className="flex flex-wrap items-center justify-between text-xs text-[#64748B] dark:text-[#A3A3A3] px-1 py-1">
+        <div className="flex items-center gap-1.5 text-[11px] text-[#64748B] dark:text-[#A3A3A3]">
+          <MoveHorizontal className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#00D878] shrink-0" />
           <span>
             اسحب حواف أي عمود لتغيير عرضه يدوياً كما في Excel (نقر مزدوج على الحافة للضبط التلقائي).
           </span>
@@ -1127,16 +1127,16 @@ export const GradeTable: React.FC<GradeTableProps> = ({
         <button
           type="button"
           onClick={handleResetAllWidths}
-          className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] border border-[#DCE3ED] dark:border-[#2D3B4D] text-[11px] font-bold transition-colors cursor-pointer"
+          className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#080808] dark:hover:bg-[#151515] text-[#1E293B] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] text-[11px] font-bold transition-colors cursor-pointer"
           title="استعادة عرض جميع الأعمدة إلى المقاسات القياسية"
         >
-          <RotateCcw className="w-3 h-3 text-[#B45309] dark:text-[#D69B42]" />
+          <RotateCcw className="w-3 h-3 text-[#B45309] dark:text-[#00D878]" />
           <span>إعادة ضبط أبعاد الأعمدة</span>
         </button>
       </div>
 
       {/* Excel Table */}
-      <div className="overflow-x-auto rounded-xl border border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] shadow-sm">
+      <div className="overflow-x-auto rounded-xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] shadow-sm dark:shadow-none">
         <table ref={tableRef} className="w-full border-separate border-spacing-0 text-right select-none">
           {/* Explicit colgroup to enforce dynamic widths */}
           <colgroup>
@@ -1168,7 +1168,7 @@ export const GradeTable: React.FC<GradeTableProps> = ({
           </colgroup>
 
           <thead style={studentModeShowHeader ? undefined : { display: 'none' }}>
-            <tr className="bg-[#EDF1F7] dark:bg-[#26364B] border-b border-[#DCE3ED] dark:border-[#2D3B4D] text-xs font-bold text-[#1E293B] dark:text-[#E2E8F0] tracking-wide">
+            <tr className="bg-[#EDF1F7] dark:bg-[#151515] border-b border-[#DCE3ED] dark:border-[#242424] text-xs font-bold text-[#1E293B] dark:text-[#FFFFFF] tracking-wide">
               {/* Sticky Column 1: ت (التسلسل) */}
               <th
                 ref={indexHeaderRef}
@@ -1179,7 +1179,7 @@ export const GradeTable: React.FC<GradeTableProps> = ({
                   minWidth: `${colWidths.index}px`,
                   maxWidth: `${colWidths.index}px`,
                 }}
-                className="relative px-2.5 py-3 text-center border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#EDF1F7] dark:bg-[#26364B] text-[#1E293B] dark:text-[#E2E8F0] font-bold z-[35] whitespace-nowrap"
+                className="relative px-2.5 py-3 text-center border-b border-l border-[#DCE3ED] dark:border-[#242424] bg-[#EDF1F7] dark:bg-[#151515] text-[#1E293B] dark:text-[#FFFFFF] font-bold z-[35] whitespace-nowrap"
               >
                 <span>ت</span>
                 {renderResizeHandle('index')}
@@ -1194,11 +1194,11 @@ export const GradeTable: React.FC<GradeTableProps> = ({
                   minWidth: `${colWidths.studentName}px`,
                   maxWidth: `${colWidths.studentName}px`,
                 }}
-                className="relative px-2.5 py-3 text-right border-b border-l-2 border-l-[#DCE3ED] dark:border-l-[#2D3B4D] border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#EDF1F7] dark:bg-[#26364B] text-[#1E293B] dark:text-[#E2E8F0] font-bold z-[35] shadow-[-4px_0_10px_-4px_rgba(15,23,42,0.12)] dark:shadow-[-4px_0_10px_-2px_rgba(0,0,0,0.5)]"
+                className="relative px-2.5 py-3 text-right border-b border-l-2 border-l-[#DCE3ED] dark:border-l-[#242424] border-[#DCE3ED] dark:border-[#242424] bg-[#EDF1F7] dark:bg-[#151515] text-[#1E293B] dark:text-[#FFFFFF] font-bold z-[35] shadow-[-4px_0_10px_-4px_rgba(15,23,42,0.12)] dark:shadow-[-4px_0_10px_-2px_rgba(0,0,0,0.65)]"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="truncate">{studentModeSubjectLabel ? 'المادة' : 'اسم الطالب'}</span>
-                  <span className="text-[10px] text-[#64748B] dark:text-[#8493A8] font-mono font-normal shrink-0">
+                  <span className="text-[10px] text-[#64748B] dark:text-[#A3A3A3] font-mono font-normal shrink-0">
                     {colWidths.studentName}px
                   </span>
                 </div>
@@ -1212,14 +1212,14 @@ export const GradeTable: React.FC<GradeTableProps> = ({
                   minWidth: `${colWidths.term1}px`,
                   maxWidth: `${colWidths.term1}px`,
                 }}
-                className={`relative p-3 text-center border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] ${
+                className={`relative p-3 text-center border-b border-l border-[#DCE3ED] dark:border-[#242424] ${
                   currentStage === 'term1'
-                    ? 'bg-[#3156C9]/10 dark:bg-[#2785F5]/20 text-[#3156C9] dark:text-[#60A5FA] border-b-2 border-b-[#3156C9] dark:border-b-[#2785F5]'
-                    : 'bg-[#EDF1F7] dark:bg-[#26364B] text-[#475569] dark:text-[#A8B5C7]'
+                    ? 'bg-[#3156C9]/10 dark:bg-[#151515] text-[#3156C9] dark:text-[#00D878] border-b-2 border-b-[#3156C9] dark:border-b-[#00D878]'
+                    : 'bg-[#EDF1F7] dark:bg-[#151515] text-[#475569] dark:text-[#A3A3A3]'
                 }`}
               >
                 <span>درجة الفصل الأول</span>
-                {currentStage === 'term1' && <span className="block text-[10px] text-[#3156C9] dark:text-[#60A5FA] font-normal">قيد الإدخال</span>}
+                {currentStage === 'term1' && <span className="block text-[10px] text-[#3156C9] dark:text-[#00D878] font-normal">قيد الإدخال</span>}
                 {renderResizeHandle('term1')}
               </th>
 
@@ -1231,14 +1231,14 @@ export const GradeTable: React.FC<GradeTableProps> = ({
                     minWidth: `${colWidths.midterm}px`,
                     maxWidth: `${colWidths.midterm}px`,
                   }}
-                  className={`relative p-3 text-center border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] ${
+                  className={`relative p-3 text-center border-b border-l border-[#DCE3ED] dark:border-[#242424] ${
                     currentStage === 'midterm'
-                      ? 'bg-[#3156C9]/10 dark:bg-[#2785F5]/20 text-[#3156C9] dark:text-[#60A5FA] border-b-2 border-b-[#3156C9] dark:border-b-[#2785F5]'
-                      : 'bg-[#EDF1F7] dark:bg-[#26364B] text-[#475569] dark:text-[#A8B5C7]'
+                      ? 'bg-[#3156C9]/10 dark:bg-[#151515] text-[#3156C9] dark:text-[#00D878] border-b-2 border-b-[#3156C9] dark:border-b-[#00D878]'
+                      : 'bg-[#EDF1F7] dark:bg-[#151515] text-[#475569] dark:text-[#A3A3A3]'
                   }`}
                 >
                   <span>درجة نصف السنة</span>
-                  {currentStage === 'midterm' && <span className="block text-[10px] text-[#3156C9] dark:text-[#60A5FA] font-normal">قيد الإدخال</span>}
+                  {currentStage === 'midterm' && <span className="block text-[10px] text-[#3156C9] dark:text-[#00D878] font-normal">قيد الإدخال</span>}
                   {renderResizeHandle('midterm')}
                 </th>
               )}
@@ -1251,14 +1251,14 @@ export const GradeTable: React.FC<GradeTableProps> = ({
                     minWidth: `${colWidths.term2}px`,
                     maxWidth: `${colWidths.term2}px`,
                   }}
-                  className={`relative p-3 text-center border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] ${
+                  className={`relative p-3 text-center border-b border-l border-[#DCE3ED] dark:border-[#242424] ${
                     currentStage === 'term2'
-                      ? 'bg-[#3156C9]/10 dark:bg-[#2785F5]/20 text-[#3156C9] dark:text-[#60A5FA] border-b-2 border-b-[#3156C9] dark:border-b-[#2785F5]'
-                      : 'bg-[#EDF1F7] dark:bg-[#26364B] text-[#475569] dark:text-[#A8B5C7]'
+                      ? 'bg-[#3156C9]/10 dark:bg-[#151515] text-[#3156C9] dark:text-[#00D878] border-b-2 border-b-[#3156C9] dark:border-b-[#00D878]'
+                      : 'bg-[#EDF1F7] dark:bg-[#151515] text-[#475569] dark:text-[#A3A3A3]'
                   }`}
                 >
                   <span>درجة الفصل الثاني</span>
-                  {currentStage === 'term2' && <span className="block text-[10px] text-[#3156C9] dark:text-[#60A5FA] font-normal">قيد الإدخال</span>}
+                  {currentStage === 'term2' && <span className="block text-[10px] text-[#3156C9] dark:text-[#00D878] font-normal">قيد الإدخال</span>}
                   {renderResizeHandle('term2')}
                 </th>
               )}
@@ -1271,11 +1271,11 @@ export const GradeTable: React.FC<GradeTableProps> = ({
                     minWidth: `${colWidths.termYearly}px`,
                     maxWidth: `${colWidths.termYearly}px`,
                   }}
-                  className="relative p-3 text-center border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#3156C9]/[0.06] dark:bg-[#202E40] text-[#3156C9] dark:text-[#60A5FA]"
+                  className="relative p-3 text-center border-b border-l border-[#DCE3ED] dark:border-[#242424] bg-[#3156C9]/[0.06] dark:bg-[#151515] text-[#3156C9] dark:text-[#FFFFFF]"
                 >
                   <div className="flex flex-col items-center">
                     <span>درجة السعي السنوي</span>
-                    <span className="text-[10px] text-[#475569] dark:text-[#A8B5C7] font-normal">(محسوبة تلقائياً ÷3)</span>
+                    <span className="text-[10px] text-[#475569] dark:text-[#A3A3A3] font-normal">(محسوبة تلقائياً ÷3)</span>
                   </div>
                   {renderResizeHandle('termYearly')}
                 </th>
@@ -1289,14 +1289,14 @@ export const GradeTable: React.FC<GradeTableProps> = ({
                     minWidth: `${colWidths.finalExam}px`,
                     maxWidth: `${colWidths.finalExam}px`,
                   }}
-                  className={`relative p-3 text-center border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] ${
+                  className={`relative p-3 text-center border-b border-l border-[#DCE3ED] dark:border-[#242424] ${
                     currentStage === 'final'
-                      ? 'bg-[#3156C9]/10 dark:bg-[#2785F5]/20 text-[#3156C9] dark:text-[#60A5FA] border-b-2 border-b-[#3156C9] dark:border-b-[#2785F5]'
-                      : 'bg-[#EDF1F7] dark:bg-[#26364B] text-[#475569] dark:text-[#A8B5C7]'
+                      ? 'bg-[#3156C9]/10 dark:bg-[#151515] text-[#3156C9] dark:text-[#00D878] border-b-2 border-b-[#3156C9] dark:border-b-[#00D878]'
+                      : 'bg-[#EDF1F7] dark:bg-[#151515] text-[#475569] dark:text-[#A3A3A3]'
                   }`}
                 >
                   <span>{isFinalClass ? 'درجة الامتحان الوزاري' : 'درجة الامتحان النهائي'}</span>
-                  {currentStage === 'final' && <span className="block text-[10px] text-[#3156C9] dark:text-[#60A5FA] font-normal">{isFinalClass ? 'وزاري' : 'قيد الإدخال'}</span>}
+                  {currentStage === 'final' && <span className="block text-[10px] text-[#3156C9] dark:text-[#00D878] font-normal">{isFinalClass ? 'وزاري' : 'قيد الإدخال'}</span>}
                   {renderResizeHandle('finalExam')}
                 </th>
               )}
@@ -1309,11 +1309,11 @@ export const GradeTable: React.FC<GradeTableProps> = ({
                     minWidth: `${colWidths.finalScore}px`,
                     maxWidth: `${colWidths.finalScore}px`,
                   }}
-                  className="relative p-3 text-center border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#3156C9]/[0.06] dark:bg-[#202E40] text-[#3156C9] dark:text-[#60A5FA] font-black"
+                  className="relative p-3 text-center border-b border-l border-[#DCE3ED] dark:border-[#242424] bg-[#3156C9]/[0.06] dark:bg-[#151515] text-[#3156C9] dark:text-[#00D878] font-black"
                 >
                   <div className="flex flex-col items-center">
                     <span>الدرجة النهائية</span>
-                    <span className="text-[10px] text-[#475569] dark:text-[#A8B5C7] font-normal">
+                    <span className="text-[10px] text-[#475569] dark:text-[#A3A3A3] font-normal">
                       {isFinalClass ? '(تساوي الامتحان الوزاري)' : '(محسوبة تلقائياً ÷2)'}
                     </span>
                   </div>
@@ -1329,10 +1329,10 @@ export const GradeTable: React.FC<GradeTableProps> = ({
                     minWidth: `${colWidths.secondRound}px`,
                     maxWidth: `${colWidths.secondRound}px`,
                   }}
-                  className="relative p-3 text-center border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#3156C9]/10 dark:bg-[#2785F5]/20 text-[#3156C9] dark:text-[#60A5FA] border-b-2 border-b-[#3156C9] dark:border-b-[#2785F5]"
+                  className="relative p-3 text-center border-b border-l border-[#DCE3ED] dark:border-[#242424] bg-[#3156C9]/10 dark:bg-[#151515] text-[#3156C9] dark:text-[#00D878] border-b-2 border-b-[#3156C9] dark:border-b-[#00D878]"
                 >
                   <span>درجة الإكمال</span>
-                  <span className="block text-[10px] text-[#3156C9] dark:text-[#60A5FA] font-normal">الدور الثاني</span>
+                  <span className="block text-[10px] text-[#3156C9] dark:text-[#00D878] font-normal">الدور الثاني</span>
                   {renderResizeHandle('secondRound')}
                 </th>
               )}
@@ -1345,11 +1345,11 @@ export const GradeTable: React.FC<GradeTableProps> = ({
                     minWidth: `${colWidths.secondRoundFinal}px`,
                     maxWidth: `${colWidths.secondRoundFinal}px`,
                   }}
-                  className="relative p-3 text-center border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#3156C9]/[0.06] dark:bg-[#202E40] text-[#3156C9] dark:text-[#60A5FA] font-black"
+                  className="relative p-3 text-center border-b border-l border-[#DCE3ED] dark:border-[#242424] bg-[#3156C9]/[0.06] dark:bg-[#151515] text-[#3156C9] dark:text-[#00D878] font-black"
                 >
                   <div className="flex flex-col items-center">
                     <span>النهائية بعد الإكمال</span>
-                    <span className="text-[10px] text-[#475569] dark:text-[#A8B5C7] font-normal">(السعي + الإكمال ÷2)</span>
+                    <span className="text-[10px] text-[#475569] dark:text-[#A3A3A3] font-normal">(السعي + الإكمال ÷2)</span>
                   </div>
                   {renderResizeHandle('secondRoundFinal')}
                 </th>
@@ -1360,7 +1360,7 @@ export const GradeTable: React.FC<GradeTableProps> = ({
                 style={{
                   minWidth: `${colWidths.notes}px`,
                 }}
-                className="relative p-3 text-center border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#EDF1F7] dark:bg-[#26364B] text-[#1E293B] dark:text-[#E2E8F0] font-bold"
+                className="relative p-3 text-center border-b border-l border-[#DCE3ED] dark:border-[#242424] bg-[#EDF1F7] dark:bg-[#151515] text-[#1E293B] dark:text-[#FFFFFF] font-bold"
               >
                 <span>الملاحظات</span>
                 {renderResizeHandle('notes')}
@@ -1371,7 +1371,7 @@ export const GradeTable: React.FC<GradeTableProps> = ({
           <tbody>
             {filteredStudents.length === 0 ? (
               <tr>
-                <td colSpan={12} className="text-center py-12 text-[#64748B] dark:text-[#8493A8] text-sm border-b border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939]">
+                <td colSpan={12} className="text-center py-12 text-[#64748B] dark:text-[#A3A3A3] text-sm border-b border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D]">
                   {searchQuery ? 'لا توجد نتائج مطابقة لاسم الطالب المبحوث عنه.' : 'لا يوجد طلاب مسجلون في هذه الشعبة.'}
                 </td>
               </tr>
@@ -1442,8 +1442,8 @@ export const GradeTable: React.FC<GradeTableProps> = ({
                 return (
                   <tr
                     key={student.id}
-                    className={`hover:bg-[#3156C9]/[0.04] dark:hover:bg-[#2785F5]/[0.08] transition-colors group ${
-                      isGeneralExempt ? 'bg-[#10B981]/[0.04] hover:bg-[#10B981]/[0.08]' : ''
+                    className={`hover:bg-[#3156C9]/[0.04] dark:hover:bg-[#151515] transition-colors group ${
+                      isGeneralExempt ? 'bg-[#10B981]/[0.04] hover:bg-[#10B981]/[0.08] dark:bg-[#0D0D0D] dark:hover:bg-[#151515]' : ''
                     }`}
                   >
                     {/* Sticky Column 1: Index */}
@@ -1455,7 +1455,7 @@ export const GradeTable: React.FC<GradeTableProps> = ({
                         minWidth: `${colWidths.index}px`,
                         maxWidth: `${colWidths.index}px`,
                       }}
-                      className="px-2.5 py-2.5 text-center text-xs text-[#64748B] dark:text-[#8493A8] font-mono tabular-nums border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] group-hover:bg-[#F4F6FA] dark:group-hover:bg-[#26364B] z-[25] transition-colors whitespace-nowrap"
+                      className="px-2.5 py-2.5 text-center text-xs text-[#64748B] dark:text-[#A3A3A3] font-mono tabular-nums border-b border-l border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] group-hover:bg-[#F4F6FA] dark:group-hover:bg-[#151515] z-[25] transition-colors whitespace-nowrap"
                     >
                       {formatDisplayNumber(sIdx + 1, settings.numeralStyle)}
                     </td>
@@ -1469,25 +1469,25 @@ export const GradeTable: React.FC<GradeTableProps> = ({
                         minWidth: `${colWidths.studentName}px`,
                         maxWidth: `${colWidths.studentName}px`,
                       }}
-                      className="px-2.5 py-2.5 border-b border-l-2 border-l-[#DCE3ED] dark:border-l-[#2D3B4D] border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] group-hover:bg-[#F4F6FA] dark:group-hover:bg-[#26364B] z-[25] shadow-[-4px_0_10px_-4px_rgba(15,23,42,0.12)] dark:shadow-[-4px_0_10px_-2px_rgba(0,0,0,0.5)] transition-colors overflow-hidden"
+                      className="px-2.5 py-2.5 border-b border-l-2 border-l-[#DCE3ED] dark:border-l-[#242424] border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] group-hover:bg-[#F4F6FA] dark:group-hover:bg-[#151515] z-[25] shadow-[-4px_0_10px_-4px_rgba(15,23,42,0.12)] dark:shadow-[-4px_0_10px_-2px_rgba(0,0,0,0.65)] transition-colors overflow-hidden"
                     >
                       <div className="flex items-center justify-between gap-2 min-w-0 overflow-hidden">
                         <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
                           <span
-                            className="font-bold text-[#1E293B] dark:text-[#E2E8F0] text-sm group-hover:text-[#3156C9] dark:group-hover:text-[#60A5FA] transition-colors truncate min-w-0"
+                            className="font-bold text-[#1E293B] dark:text-[#FFFFFF] text-sm group-hover:text-[#3156C9] dark:group-hover:text-[#00D878] transition-colors truncate min-w-0"
                             title={studentModeSubjectLabel || student.name}
                           >
                             {studentModeSubjectLabel || student.name}
                           </span>
                           <StudentStatusBadge status={student.status} />
                           {isGeneralExempt && (
-                            <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-[#10B981]/10 text-[#059669] dark:text-[#10B981] border border-[#10B981]/30 shrink-0">
+                            <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-[#10B981]/10 text-[#059669] dark:text-[#00D878] border border-[#10B981]/30 dark:border-[#00D878]/30 shrink-0">
                               إعفاء عام
                             </span>
                           )}
                         </div>
                         <span
-                          className="text-[11px] text-[#64748B] dark:text-[#8493A8] font-mono shrink-0"
+                          className="text-[11px] text-[#64748B] dark:text-[#A3A3A3] font-mono shrink-0"
                           title={`رقم القيد: ${formatNumeralString(String(student.registrationNumber || student.seatNumber), settings.numeralStyle)}`}
                         >
                           {student.registrationNumber ? `قيد: ${formatNumeralString(student.registrationNumber, settings.numeralStyle)}` : `#${formatDisplayNumber(student.seatNumber, settings.numeralStyle)}`}
@@ -1584,18 +1584,18 @@ export const GradeTable: React.FC<GradeTableProps> = ({
                           style={{
                             minWidth: `${colWidths.notes}px`,
                           }}
-                          className="p-2.5 text-center text-xs border-b border-l border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#F8FAFC] dark:bg-[#202E40]/60 overflow-hidden"
+                          className="p-2.5 text-center text-xs border-b border-l border-[#DCE3ED] dark:border-[#242424] bg-[#F8FAFC] dark:bg-[#080808] overflow-hidden"
                         >
                           {notesInfo.isExempt ? (
-                            <span className="font-bold text-[#059669] dark:text-[#10B981] text-xs px-2 py-1 rounded bg-[#10B981]/10 border border-[#10B981]/30 inline-block truncate max-w-full" title={notesInfo.text}>
+                            <span className="font-bold text-[#059669] dark:text-[#00D878] text-xs px-2 py-1 rounded bg-[#10B981]/10 border border-[#10B981]/30 dark:border-[#00D878]/30 inline-block truncate max-w-full" title={notesInfo.text}>
                               {notesInfo.text}
                             </span>
                           ) : notesInfo.text ? (
-                            <span className="text-[#475569] dark:text-[#A8B5C7] text-xs font-sans truncate block" title={notesInfo.text}>
+                            <span className="text-[#475569] dark:text-[#A3A3A3] text-xs font-sans truncate block" title={notesInfo.text}>
                               {notesInfo.text}
                             </span>
                           ) : (
-                            <span className="text-[#64748B] dark:text-[#8493A8] font-mono">—</span>
+                            <span className="text-[#64748B] dark:text-[#A3A3A3] font-mono">—</span>
                           )}
                         </td>
                       );

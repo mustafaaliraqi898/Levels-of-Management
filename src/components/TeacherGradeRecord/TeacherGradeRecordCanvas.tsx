@@ -24,6 +24,7 @@ import {
   ResolvedTeacherGradeRecordTableMetrics,
   resolveTeacherGradeRecordTableMetrics,
   resolveTeacherGradeRecordZoneHeights,
+  TeacherGradeRecordEffectiveRow,
   TeacherGradeRecordPageSlice,
   TeacherGradeRecordRowData,
 } from '../../utils/teacherGradeRecordUtils';
@@ -438,14 +439,24 @@ export const TeacherGradeRecordCanvas: React.FC<TeacherGradeRecordCanvasProps> =
   const tableAlignMarginLeft = tableMetrics.tableHorizontalAlign === 'left' ? 0 : 'auto';
 
   const renderCellValue = (
-    row: TeacherGradeRecordRowData,
+    row: TeacherGradeRecordRowData | TeacherGradeRecordEffectiveRow,
     key: TeacherGradeRecordColumnKey
   ): React.ReactNode => {
+    const ext = row as TeacherGradeRecordEffectiveRow;
     if (key === 'index') {
+      if (ext._customIndex !== undefined && ext._customIndex.trim().length > 0) {
+        return formatNumeralString(ext._customIndex, numeralStyle);
+      }
       return formatDisplayNumber(row.index, numeralStyle);
     }
     if (key === 'studentName') {
-      return row.student.name;
+      return ext._displayName !== undefined ? ext._displayName : row.student.name;
+    }
+    if (ext._isCustomRow) {
+      return formatNumeralString(ext._customCells?.[key] ?? '', numeralStyle);
+    }
+    if (ext._customCells && ext._customCells[key] !== undefined && ext._customCells[key] !== '') {
+      return formatNumeralString(ext._customCells[key]!, numeralStyle);
     }
     if (!gradesLoaded) {
       return '';
@@ -875,8 +886,11 @@ export const TeacherGradeRecordCanvas: React.FC<TeacherGradeRecordCanvasProps> =
 
                     const cellBoxMaxMm = Math.max(3, Math.round((rowMm - 0.35) * 10) / 10);
 
+                    const extRow = row as TeacherGradeRecordEffectiveRow;
+                    const rowKey = extRow._rowId || row.student.id;
+
                     return (
-                      <tr key={row.student.id} style={{ height: rowHeightStyle }}>
+                      <tr key={rowKey} style={{ height: rowHeightStyle }}>
                         {tableMetrics.visibleColumns.map((col) => {
                           const isIdx = col.key === 'index';
                           const isName = col.key === 'studentName';
@@ -887,13 +901,13 @@ export const TeacherGradeRecordCanvas: React.FC<TeacherGradeRecordCanvasProps> =
                             : effectiveGradePt;
                           const cellAlign = col.align || (isName ? 'right' : 'center');
 
-                          let cellBg = col.bgColor || '#FFFFFF';
-                          let cellTextCol = col.textColor || '#0F172A';
+                          let cellBg = extRow._bgColor || col.bgColor || '#FFFFFF';
+                          let cellTextCol = extRow._textColor || col.textColor || '#0F172A';
 
-                          if (!col.bgColor && (col.key === 'yearly' || col.key === 'final')) {
+                          if (!extRow._bgColor && !col.bgColor && (col.key === 'yearly' || col.key === 'final')) {
                             cellBg = '#F8FAFC';
                           }
-                          if (tc.showStatusTones && !isIdx && !isName && gradesLoaded) {
+                          if (tc.showStatusTones && !extRow._isCustomRow && !isIdx && !isName && gradesLoaded) {
                             const numericVal =
                               col.key === 'term1'
                                 ? row.term1Score

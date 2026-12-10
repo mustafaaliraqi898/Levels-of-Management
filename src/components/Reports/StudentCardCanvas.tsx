@@ -14,6 +14,7 @@ import {
   Subject,
   StudentCardColumnDataSource,
   StudentCardDynamicColumn,
+  StudentCardDynamicRow,
 } from '../../types';
 import { buildElementFontFamilyCss } from '../../services/fontService';
 import { buildGradeKey, db, DEFAULT_STUDENT_CARD_COLUMNS } from '../../services/storage';
@@ -110,11 +111,194 @@ export interface ResolvedStudentCardTableMetrics {
   totalTableHeightMm: number;
 }
 
+export interface StudentCardResolvedTableRow {
+  id: string;
+  rowType: 'subject' | 'custom';
+  label: string;
+  subject?: Subject;
+  subjectId?: string;
+  heightMm?: number | null;
+  bgColor?: string;
+  textColor?: string;
+  customCells?: Record<string, string>;
+}
+
+export type StudentCardTableRowMetricInput =
+  | string
+  | { id: string; subjectId?: string; heightMm?: number | null };
+
+export function extractDefaultStudentCardRows(rawSubjects: Subject[]): StudentCardDynamicRow[] {
+  return rawSubjects
+    .slice()
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+    .map((sub) => ({
+      id: sub.id,
+      rowType: 'subject' as const,
+      subjectId: sub.id,
+      subjectName: sub.name,
+      label: sub.name,
+    }));
+}
+
+export function sanitizeStudentCardRows(rawRows: unknown): StudentCardDynamicRow[] | undefined {
+  if (!Array.isArray(rawRows)) return undefined;
+  const result: StudentCardDynamicRow[] = [];
+  for (let i = 0; i < rawRows.length; i++) {
+    const r = rawRows[i];
+    if (!r || typeof r !== 'object') continue;
+    const rec = r as Record<string, unknown>;
+    const rowType: 'subject' | 'custom' = rec.rowType === 'custom' ? 'custom' : 'subject';
+    const id =
+      typeof rec.id === 'string' && rec.id.trim().length > 0
+        ? rec.id.trim()
+        : `card-row-${i + 1}`;
+    const subjectId =
+      rowType === 'subject' && typeof rec.subjectId === 'string' && rec.subjectId.trim()
+        ? rec.subjectId.trim()
+        : undefined;
+    const subjectName =
+      typeof rec.subjectName === 'string' ? rec.subjectName : undefined;
+    const label = typeof rec.label === 'string' ? rec.label : subjectName || '';
+    const heightMm =
+      typeof rec.heightMm === 'number' && Number.isFinite(rec.heightMm)
+        ? Math.max(3.5, Math.min(35, Math.round(rec.heightMm * 10) / 10))
+        : null;
+    const bgColor =
+      typeof rec.bgColor === 'string' && rec.bgColor.trim() ? rec.bgColor.trim() : undefined;
+    const textColor =
+      typeof rec.textColor === 'string' && rec.textColor.trim()
+        ? rec.textColor.trim()
+        : undefined;
+    let customCells: Record<string, string> | undefined;
+    if (rec.customCells && typeof rec.customCells === 'object') {
+      const cleanCells: Record<string, string> = {};
+      for (const [k, v] of Object.entries(rec.customCells as Record<string, unknown>)) {
+        if (typeof v === 'string') {
+          cleanCells[k] = v;
+        }
+      }
+      if (Object.keys(cleanCells).length > 0) {
+        customCells = cleanCells;
+      }
+    }
+
+    result.push({
+      id,
+      rowType,
+      ...(subjectId ? { subjectId } : {}),
+      ...(subjectName !== undefined ? { subjectName } : {}),
+      label,
+      ...(heightMm !== null ? { heightMm } : {}),
+      ...(bgColor ? { bgColor } : {}),
+      ...(textColor ? { textColor } : {}),
+      ...(customCells ? { customCells } : {}),
+    });
+  }
+  return result;
+}
+
+export function resolveStudentCardTableRows(
+  config: Partial<StudentCardTemplateConfig> | null | undefined,
+  rawSubjects: Subject[] = [],
+  currentClassId?: string
+): StudentCardResolvedTableRow[] {
+  const sortedSubjects = rawSubjects
+    .slice()
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  const tc = config?.tableConfig;
+  const customRows = tc?.rows;
+
+  if (!Array.isArray(customRows)) {
+    return sortedSubjects.map((sub) => ({
+      id: sub.id,
+      rowType: 'subject',
+      label: sub.name,
+      subject: sub,
+      subjectId: sub.id,
+    }));
+  }
+
+  const subjectById = new Map<string, Subject>();
+  const subjectByName = new Map<string, Subject>();
+  sortedSubjects.forEach((sub) => {
+    subjectById.set(sub.id, sub);
+    const trimmed = sub.name?.trim();
+    if (trimmed && !subjectByName.has(trimmed)) {
+      subjectByName.set(trimmed, sub);
+    }
+  });
+
+  const scopeMatches =
+    !tc?.rowsScopeClassId ||
+    !currentClassId ||
+    tc.rowsScopeClassId === currentClassId ||
+    customRows.some(
+      (r) => r.rowType === 'subject' && r.subjectId && subjectById.has(r.subjectId)
+    );
+
+  if (!scopeMatches) {
+    const baseSubjectRows: StudentCardResolvedTableRow[] = sortedSubjects.map((sub) => ({
+      id: sub.id,
+      rowType: 'subject',
+      label: sub.name,
+      subject: sub,
+      subjectId: sub.id,
+    }));
+    const extraCustomRows: StudentCardResolvedTableRow[] = customRows
+      .filter((r) => r.rowType === 'custom')
+      .map((r) => ({
+        id: r.id,
+        rowType: 'custom',
+        label: r.label ?? '',
+        heightMm: r.heightMm ?? null,
+        bgColor: r.bgColor,
+        textColor: r.textColor,
+        customCells: r.customCells,
+      }));
+    return [...baseSubjectRows, ...extraCustomRows];
+  }
+
+  return customRows.map((r) => {
+    if (r.rowType === 'custom') {
+      return {
+        id: r.id,
+        rowType: 'custom',
+        label: r.label ?? '',
+        heightMm: r.heightMm ?? null,
+        bgColor: r.bgColor,
+        textColor: r.textColor,
+        customCells: r.customCells,
+      };
+    }
+
+    const matchedSubject =
+      (r.subjectId && subjectById.get(r.subjectId)) ||
+      (r.subjectName && subjectByName.get(r.subjectName.trim())) ||
+      undefined;
+    const resolvedLabel =
+      typeof r.label === 'string' && r.label.length > 0
+        ? r.label
+        : matchedSubject?.name || r.subjectName || '';
+
+    return {
+      id: r.id,
+      rowType: 'subject',
+      label: resolvedLabel,
+      subject: matchedSubject,
+      subjectId: matchedSubject?.id ?? r.subjectId,
+      heightMm: r.heightMm ?? null,
+      bgColor: r.bgColor,
+      textColor: r.textColor,
+      customCells: r.customCells,
+    };
+  });
+}
+
 export function resolveStudentCardTableMetrics(
   config: Partial<StudentCardTemplateConfig> | null | undefined,
   paperSize: PaperSize = 'A5',
   orientation: 'portrait' | 'landscape' = 'portrait',
-  subjectIds: string[] = []
+  rowsOrIds: StudentCardTableRowMetricInput[] = []
 ): ResolvedStudentCardTableMetrics {
   const dims = getPaperDimensionsMm(paperSize, orientation === 'landscape');
   const designMargins = resolveStudentCardDesignMargins(config);
@@ -174,7 +358,7 @@ export function resolveStudentCardTableMetrics(
   const isHeaderOverflowScaled = desiredHeaderMm > maxHeaderMm + 0.2;
 
   const availableBodyMm = Math.max(6, middleZoneHeightMm - effectiveHeaderMm);
-  const rowCount = Math.max(1, subjectIds.length);
+  const rowCount = Math.max(1, rowsOrIds.length);
   const bodyMode: 'auto' | 'uniform' = tc?.bodyRowHeightMode === 'uniform' ? 'uniform' : 'auto';
   const uniformMm =
     typeof tc?.uniformRowHeightMm === 'number' && Number.isFinite(tc.uniformRowHeightMm)
@@ -182,15 +366,35 @@ export function resolveStudentCardTableMetrics(
       : Math.round((availableBodyMm / rowCount) * 10) / 10;
   const customMap = tc?.customRowHeightsMm || {};
 
+  const getCustomHeight = (item: StudentCardTableRowMetricInput): number | null => {
+    if (typeof item === 'string') {
+      const val = customMap[item];
+      return typeof val === 'number' && Number.isFinite(val)
+        ? Math.max(3.5, Math.min(35, val))
+        : null;
+    }
+    if (typeof item.heightMm === 'number' && Number.isFinite(item.heightMm)) {
+      return Math.max(3.5, Math.min(35, item.heightMm));
+    }
+    const direct = customMap[item.id];
+    if (typeof direct === 'number' && Number.isFinite(direct)) {
+      return Math.max(3.5, Math.min(35, direct));
+    }
+    if (item.subjectId) {
+      const bySubj = customMap[item.subjectId];
+      if (typeof bySubj === 'number' && Number.isFinite(bySubj)) {
+        return Math.max(3.5, Math.min(35, bySubj));
+      }
+    }
+    return null;
+  };
+
   let rowHeightsMm: number[] = [];
   let fillsFullMiddleZone = true;
   let isRowHeightOverflowScaled = false;
 
   if (bodyMode === 'auto') {
-    const customHeights = subjectIds.map((id) => {
-      const val = customMap[id];
-      return typeof val === 'number' && Number.isFinite(val) ? Math.max(3.5, Math.min(35, val)) : null;
-    });
+    const customHeights = rowsOrIds.map(getCustomHeight);
     const customSum = customHeights.reduce<number>((sum, h) => sum + (h ?? 0), 0);
     const autoCount = customHeights.filter((h) => h === null).length;
 
@@ -208,12 +412,9 @@ export function resolveStudentCardTableMetrics(
     }
     fillsFullMiddleZone = true;
   } else {
-    const desiredRows = (subjectIds.length > 0 ? subjectIds : ['__empty__']).map((id) => {
-      const custom = customMap[id];
-      return typeof custom === 'number' && Number.isFinite(custom)
-        ? Math.max(3.5, Math.min(35, custom))
-        : uniformMm;
-    });
+    const desiredRows = (rowsOrIds.length > 0 ? rowsOrIds : ['__empty__']).map(
+      (item) => getCustomHeight(item) ?? uniformMm
+    );
     const totalDesiredBodyMm = desiredRows.reduce((sum, h) => sum + h, 0);
     if (totalDesiredBodyMm > availableBodyMm + 0.2) {
       const scale = availableBodyMm / totalDesiredBodyMm;
@@ -270,7 +471,7 @@ export function detectCardDesignOverflow(
   config: Partial<StudentCardTemplateConfig> | null | undefined,
   paperSize: PaperSize = 'A5',
   orientation: 'portrait' | 'landscape' = 'portrait',
-  subjectIds: string[] = []
+  rowsOrIds: StudentCardTableRowMetricInput[] = []
 ): CardDesignOverflowReport {
   const visibleElements = (config?.elements || []).filter((el) => el.visible !== false);
   const overflowingElementIds = visibleElements
@@ -287,7 +488,7 @@ export function detectCardDesignOverflow(
     config,
     paperSize,
     orientation,
-    subjectIds
+    rowsOrIds
   );
 
   const tableWidthOverflow = tableMetrics.isWidthOverflowScaled;
@@ -655,6 +856,7 @@ interface StudentCardCanvasProps {
   config: StudentCardTemplateConfig;
   student?: Student | null;
   academicYearName?: string;
+  classId?: string;
   className?: string;
   sectionName?: string;
   settings: AppSettings;
@@ -698,6 +900,7 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
   config,
   student,
   academicYearName,
+  classId,
   className,
   sectionName,
   settings,
@@ -973,22 +1176,25 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
 
         {/* Fixed Middle Zone - Reference-Matching Grades Table (Always rendered in Designer, Preview, and Print/PDF) */}
         {(() => {
+          const effectiveClassId = classId ?? student?.classId;
           const rawSubjects =
             subjects !== undefined
               ? subjects
-              : student?.classId
-              ? (db.getState()?.subjects || []).filter((s) => s.classId === student.classId)
+              : effectiveClassId
+              ? (db.getState()?.subjects || []).filter((s) => s.classId === effectiveClassId)
               : [];
 
-          const effectiveSubjects = rawSubjects
-            .slice()
-            .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+          const effectiveRows = resolveStudentCardTableRows(
+            config,
+            rawSubjects,
+            effectiveClassId
+          );
 
           const tableMetrics = resolveStudentCardTableMetrics(
             config,
             paperSize,
             orientation,
-            effectiveSubjects.map((s) => s.id)
+            effectiveRows
           );
 
           const headerBgColor = config.tableHeaderBgColor || DEFAULT_TABLE_HEADER_BG_COLOR;
@@ -1182,7 +1388,7 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
                     </tr>
                   </thead>
                   <tbody>
-                    {effectiveSubjects.length === 0 ? (
+                    {effectiveRows.length === 0 ? (
                       <tr
                         style={{
                           height: tableMetrics.fillsFullMiddleZone
@@ -1202,13 +1408,14 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
                             color: '#64748B',
                           }}
                         >
-                          لا توجد مواد دراسية مسجلة لهذا الصف في قسم إدارة المواد الدراسية
+                          لا توجد صفوف أو مواد دراسية معروضة حالياً في هذا الجدول
                         </td>
                       </tr>
                     ) : (
-                      effectiveSubjects.map((sub, idx) => {
+                      effectiveRows.map((row, idx) => {
+                        const sub = row.subject;
                         const gradeKey =
-                          gradesLoaded && student
+                          gradesLoaded && student && sub
                             ? buildGradeKey(
                                 student.academicYearId || '',
                                 student.classId || '',
@@ -1218,12 +1425,11 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
                               )
                             : '';
                         const gradeRec =
-                          gradesLoaded && student
+                          gradesLoaded && student && sub
                             ? grades
                               ? grades[gradeKey]
                               : db.getState()?.grades?.[gradeKey]
                             : undefined;
-                        const subEval = gradesLoaded ? evaluation?.subjects?.[sub.id] : undefined;
 
                         const rowMm = tableMetrics.rowHeightsMm[idx] ?? 7;
                         const defaultBodyPt = rowMm < 5 ? 6.8 : rowMm < 6.2 ? 7.5 : 8.2;
@@ -1261,29 +1467,20 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
                         };
 
                         return (
-                          <tr key={sub.id} style={{ height: rowHeightStyle }}>
+                          <tr key={row.id} style={{ height: rowHeightStyle }}>
                             {tableMetrics.columns.map((col) => {
                               const isSubj = col.dataSource === 'subject';
                               const cellFont = isSubj ? effectiveSubjectPt : effectiveGradePt;
                               const cellAlign = col.align || 'center';
-                              const cellBg = col.bgColor || '#FFFFFF';
-                              const cellTextCol = col.textColor || '#0F172A';
-
-                              const cellVal = resolveColumnCellValue(
-                                col.dataSource,
-                                sub,
-                                gradeRec,
-                                mergedNotesText,
-                                gradesLoaded,
-                                settings?.numeralStyle
-                              );
+                              const cellBg = row.bgColor || col.bgColor || '#FFFFFF';
+                              const cellTextCol = row.textColor || col.textColor || '#0F172A';
                               const isNotesCol = col.dataSource === 'notes';
 
                               if (isNotesCol && idx === 0) {
                                 return (
                                   <td
                                     key={col.id}
-                                    rowSpan={effectiveSubjects.length}
+                                    rowSpan={effectiveRows.length}
                                     style={{
                                       border: '1px solid #0F172A',
                                       padding: '3px',
@@ -1293,8 +1490,8 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
                                       fontFamily: tableFontCss,
                                       fontSize: `${effectiveNotesPt}pt`,
                                       lineHeight: 1.3,
-                                      color: cellTextCol,
-                                      backgroundColor: cellBg,
+                                      color: col.textColor || '#0F172A',
+                                      backgroundColor: col.bgColor || '#FFFFFF',
                                       overflow: 'hidden',
                                     }}
                                   >
@@ -1308,13 +1505,42 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
                                         wordBreak: 'break-word',
                                       }}
                                     >
-                                      {cellVal}
+                                      {mergedNotesText}
                                     </div>
                                   </td>
                                 );
                               }
                               if (isNotesCol && idx > 0) {
                                 return null;
+                              }
+
+                              let cellVal = '';
+                              const customVal =
+                                row.customCells?.[col.id] ?? row.customCells?.[col.dataSource];
+                              if (isSubj) {
+                                cellVal = row.label;
+                              } else if (row.rowType === 'custom') {
+                                cellVal = formatNumeralString(
+                                  customVal ?? '',
+                                  settings?.numeralStyle
+                                );
+                              } else if (
+                                customVal !== undefined &&
+                                customVal !== ''
+                              ) {
+                                cellVal = formatNumeralString(
+                                  customVal,
+                                  settings?.numeralStyle
+                                );
+                              } else if (sub) {
+                                cellVal = resolveColumnCellValue(
+                                  col.dataSource,
+                                  sub,
+                                  gradeRec,
+                                  mergedNotesText,
+                                  gradesLoaded,
+                                  settings?.numeralStyle
+                                );
                               }
 
                               return (

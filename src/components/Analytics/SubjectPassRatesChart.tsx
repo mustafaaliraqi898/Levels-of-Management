@@ -22,24 +22,24 @@ const TIER_BAR_STYLES: Record<
   { bar: string; track: string; text: string }
 > = {
   high: {
-    bar: 'bg-[#10B981] dark:bg-[#34D399]',
-    track: 'bg-[#E6F6EE] dark:bg-[#12251F]',
-    text: 'text-[#0D6A4B] dark:text-[#6EE7B7]',
+    bar: 'bg-[#10B981] dark:bg-[#00D878]',
+    track: 'bg-[#E6F6EE] dark:bg-[#151515]',
+    text: 'text-[#0D6A4B] dark:text-[#00D878]',
   },
   medium: {
     bar: 'bg-[#D69B42] dark:bg-[#FBBF24]',
-    track: 'bg-[#FAF4E4] dark:bg-[#231E14]',
-    text: 'text-[#875B0B] dark:text-[#FCD34D]',
+    track: 'bg-[#FAF4E4] dark:bg-[#151515]',
+    text: 'text-[#875B0B] dark:text-[#FBBF24]',
   },
   low: {
-    bar: 'bg-[#E35D6A] dark:bg-[#FB7185]',
-    track: 'bg-[#FCECF1] dark:bg-[#291A22]',
-    text: 'text-[#992A4F] dark:text-[#FDA4AF]',
+    bar: 'bg-[#E35D6A] dark:bg-[#F87171]',
+    track: 'bg-[#FCECF1] dark:bg-[#151515]',
+    text: 'text-[#992A4F] dark:text-[#F87171]',
   },
   no_data: {
-    bar: 'bg-slate-300 dark:bg-slate-600',
-    track: 'bg-slate-100 dark:bg-slate-800/60',
-    text: 'text-slate-500 dark:text-slate-400',
+    bar: 'bg-slate-300 dark:bg-[#333333]',
+    track: 'bg-slate-100 dark:bg-[#151515]',
+    text: 'text-slate-500 dark:text-[#A3A3A3]',
   },
 };
 
@@ -58,27 +58,27 @@ export const SubjectPassRatesChart: React.FC<SubjectPassRatesChartProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
         <span
           className={`font-bold ${
-            forPrint ? 'text-slate-800' : 'text-[#475569] dark:text-[#CBD5E1]'
+            forPrint ? 'text-slate-800' : 'text-[#475569] dark:text-[#A3A3A3]'
           }`}
         >
           {formatNumeralString('توزيع نسب النجاح حسب المواد الدراسية (حد النجاح المرجعي: 50%)', effectiveNumeralStyle)}
         </span>
         <div className="flex flex-wrap items-center gap-3 text-[11px]">
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-xs bg-[#10B981] inline-block" />
-            <span className={forPrint ? 'text-slate-700' : 'text-[#64748B] dark:text-[#A8B5C7]'}>
+            <span className="w-2.5 h-2.5 rounded-xs bg-[#10B981] dark:bg-[#00D878] inline-block" />
+            <span className={forPrint ? 'text-slate-700' : 'text-[#64748B] dark:text-[#A3A3A3]'}>
               {formatNumeralString('مرتفعة (75%+)', effectiveNumeralStyle)}
             </span>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-xs bg-[#D69B42] inline-block" />
-            <span className={forPrint ? 'text-slate-700' : 'text-[#64748B] dark:text-[#A8B5C7]'}>
+            <span className={forPrint ? 'text-slate-700' : 'text-[#64748B] dark:text-[#A3A3A3]'}>
               {formatNumeralString('متوسطة (50% – 74.9%)', effectiveNumeralStyle)}
             </span>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-xs bg-[#E35D6A] inline-block" />
-            <span className={forPrint ? 'text-slate-700' : 'text-[#64748B] dark:text-[#A8B5C7]'}>
+            <span className={forPrint ? 'text-slate-700' : 'text-[#64748B] dark:text-[#A3A3A3]'}>
               {formatNumeralString('منخفضة (أقل من 50%)', effectiveNumeralStyle)}
             </span>
           </span>
@@ -97,15 +97,15 @@ export const SubjectPassRatesChart: React.FC<SubjectPassRatesChartProps> = ({
                 forPrint
                   ? 'border-slate-300 bg-white'
                   : row.tier === 'low'
-                  ? 'border-[#F1CCD9] dark:border-[#472B38] bg-[#FFF8FA] dark:bg-[#23151C]/60'
-                  : 'border-[#DCE3ED]/80 dark:border-[#2D3B4D] bg-[#F8FAFC] dark:bg-[#172230]'
+                  ? 'border-[#F1CCD9] dark:border-rose-500/35 bg-[#FFF8FA] dark:bg-[#080808]'
+                  : 'border-[#DCE3ED]/80 dark:border-[#242424] bg-[#F8FAFC] dark:bg-[#080808]'
               }`}
             >
               {/* Subject Name */}
               <div className="col-span-4 sm:col-span-3 min-w-0">
                 <div
                   className={`text-xs font-bold truncate ${
-                    forPrint ? 'text-slate-900' : 'text-[#1E293B] dark:text-[#E2E8F0]'
+                    forPrint ? 'text-slate-900' : 'text-[#1E293B] dark:text-[#FFFFFF]'
                   }`}
                   title={row.subject.name}
                 >
@@ -113,7 +113,7 @@ export const SubjectPassRatesChart: React.FC<SubjectPassRatesChartProps> = ({
                 </div>
                 <div
                   className={`text-[10px] font-mono tabular-nums ${
-                    forPrint ? 'text-slate-600' : 'text-[#64748B] dark:text-[#94A3B8]'
+                    forPrint ? 'text-slate-600' : 'text-[#64748B] dark:text-[#A3A3A3]'
                   }`}
                 >
                   مكتمل: {formatDisplayNumber(row.completedCount, effectiveNumeralStyle)} / {formatDisplayNumber(row.totalStudents, effectiveNumeralStyle)}

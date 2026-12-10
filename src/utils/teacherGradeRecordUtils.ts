@@ -14,6 +14,7 @@ import {
   TeacherGradeRecordColumnConfig,
   TeacherGradeRecordColumnKey,
   TeacherGradeRecordGradeColumnKey,
+  TeacherGradeRecordRowConfig,
   TeacherGradeRecordTableConfig,
   TeacherGradeRecordTemplateConfig,
 } from '../types';
@@ -442,9 +443,17 @@ export function normalizeTeacherGradeRecordTemplate(
     }
   );
 
+  const normalizedRows = sanitizeTeacherGradeRecordRows(rawTable?.rows);
+  const rowsScopeKey =
+    typeof rawTable?.rowsScopeKey === 'string' && rawTable.rowsScopeKey.trim()
+      ? rawTable.rowsScopeKey.trim()
+      : undefined;
+
   const normalizedTable: TeacherGradeRecordTableConfig = {
     columns: normalizedColumns,
     visibleGradeColumns,
+    ...(normalizedRows !== undefined ? { rows: normalizedRows } : {}),
+    ...(rowsScopeKey ? { rowsScopeKey } : {}),
     tableWidthPercent:
       typeof rawTable?.tableWidthPercent === 'number' && Number.isFinite(rawTable.tableWidthPercent)
         ? Math.max(40, Math.min(100, Math.round(rawTable.tableWidthPercent * 10) / 10))
@@ -781,6 +790,14 @@ export function paginateTeacherGradeRecordRows<
   }
 
   const getCustomHeight = (row: T): number | null => {
+    const ext = row as T & { _rowId?: string; _heightMm?: number | null };
+    if (typeof ext._heightMm === 'number' && Number.isFinite(ext._heightMm)) {
+      return Math.max(4, Math.min(35, ext._heightMm));
+    }
+    const direct = ext._rowId ? customMap[ext._rowId] : undefined;
+    if (typeof direct === 'number' && Number.isFinite(direct)) {
+      return Math.max(4, Math.min(35, direct));
+    }
     const val = customMap[row.student.id];
     return typeof val === 'number' && Number.isFinite(val)
       ? Math.max(4, Math.min(35, val))
@@ -954,6 +971,220 @@ export interface TeacherGradeRecordRowData {
   isGeneralExempt: boolean;
   isIndividualExempt: boolean;
   isDecisionGranted: boolean;
+}
+
+export interface TeacherGradeRecordEffectiveRow extends TeacherGradeRecordRowData {
+  _rowId: string;
+  _isCustomRow?: boolean;
+  _displayName?: string;
+  _customIndex?: string;
+  _heightMm?: number | null;
+  _bgColor?: string;
+  _textColor?: string;
+  _customCells?: Partial<Record<TeacherGradeRecordColumnKey, string>>;
+}
+
+const VALID_TGR_COL_KEYS = new Set<TeacherGradeRecordColumnKey>([
+  'index',
+  'studentName',
+  'term1',
+  'midterm',
+  'term2',
+  'yearly',
+  'finalExam',
+  'final',
+]);
+
+export function sanitizeTeacherGradeRecordRows(
+  rawRows: unknown
+): TeacherGradeRecordRowConfig[] | undefined {
+  if (!Array.isArray(rawRows)) return undefined;
+  const result: TeacherGradeRecordRowConfig[] = [];
+  for (let i = 0; i < rawRows.length; i++) {
+    const item = rawRows[i];
+    if (!item || typeof item !== 'object') continue;
+    const rec = item as Record<string, unknown>;
+    const rowType: 'student' | 'custom' = rec.rowType === 'custom' ? 'custom' : 'student';
+    const id =
+      typeof rec.id === 'string' && rec.id.trim().length > 0
+        ? rec.id.trim()
+        : `tgr-row-${i + 1}`;
+    const studentId =
+      rowType === 'student' && typeof rec.studentId === 'string' && rec.studentId.trim()
+        ? rec.studentId.trim()
+        : undefined;
+    const studentName = typeof rec.studentName === 'string' ? rec.studentName : undefined;
+    const label = typeof rec.label === 'string' ? rec.label : studentName;
+    const customIndex = typeof rec.customIndex === 'string' ? rec.customIndex : undefined;
+    const heightMm =
+      typeof rec.heightMm === 'number' && Number.isFinite(rec.heightMm)
+        ? Math.max(4, Math.min(35, Math.round(rec.heightMm * 10) / 10))
+        : null;
+    const bgColor =
+      typeof rec.bgColor === 'string' && rec.bgColor.trim() ? rec.bgColor.trim() : undefined;
+    const textColor =
+      typeof rec.textColor === 'string' && rec.textColor.trim()
+        ? rec.textColor.trim()
+        : undefined;
+
+    let customCells: Partial<Record<TeacherGradeRecordColumnKey, string>> | undefined;
+    if (rec.customCells && typeof rec.customCells === 'object') {
+      const cleanCells: Partial<Record<TeacherGradeRecordColumnKey, string>> = {};
+      for (const [k, v] of Object.entries(rec.customCells as Record<string, unknown>)) {
+        if (VALID_TGR_COL_KEYS.has(k as TeacherGradeRecordColumnKey) && typeof v === 'string') {
+          cleanCells[k as TeacherGradeRecordColumnKey] = v;
+        }
+      }
+      if (Object.keys(cleanCells).length > 0) {
+        customCells = cleanCells;
+      }
+    }
+
+    result.push({
+      id,
+      rowType,
+      ...(studentId ? { studentId } : {}),
+      ...(studentName !== undefined ? { studentName } : {}),
+      ...(label !== undefined ? { label } : {}),
+      ...(customIndex !== undefined ? { customIndex } : {}),
+      ...(heightMm !== null ? { heightMm } : {}),
+      ...(bgColor ? { bgColor } : {}),
+      ...(textColor ? { textColor } : {}),
+      ...(customCells ? { customCells } : {}),
+    });
+  }
+  return result;
+}
+
+export function extractDefaultTeacherGradeRecordRows(
+  baseRows: TeacherGradeRecordRowData[]
+): TeacherGradeRecordRowConfig[] {
+  return baseRows.map((row) => ({
+    id: row.student.id,
+    rowType: 'student' as const,
+    studentId: row.student.id,
+    studentName: row.student.name,
+    label: row.student.name,
+  }));
+}
+
+export function resolveTeacherGradeRecordEffectiveRows(
+  baseRows: TeacherGradeRecordRowData[],
+  config?: Partial<TeacherGradeRecordTemplateConfig> | null,
+  currentScopeKey?: string
+): TeacherGradeRecordEffectiveRow[] {
+  const tc = config?.tableConfig;
+  const customRows = tc?.rows;
+
+  if (!Array.isArray(customRows)) {
+    return baseRows.map((r, i) => ({
+      ...r,
+      index: i + 1,
+      _rowId: r.student.id,
+      _displayName: r.student.name,
+    }));
+  }
+
+  const baseById = new Map<string, TeacherGradeRecordRowData>();
+  baseRows.forEach((r) => baseById.set(r.student.id, r));
+
+  const scopeMatches =
+    !tc?.rowsScopeKey ||
+    !currentScopeKey ||
+    tc.rowsScopeKey === currentScopeKey ||
+    customRows.some((rc) => rc.rowType === 'student' && rc.studentId && baseById.has(rc.studentId));
+
+  if (!scopeMatches) {
+    const normalRows: TeacherGradeRecordEffectiveRow[] = baseRows.map((r, i) => ({
+      ...r,
+      index: i + 1,
+      _rowId: r.student.id,
+      _displayName: r.student.name,
+    }));
+    const appendedCustomRows: TeacherGradeRecordEffectiveRow[] = customRows
+      .filter((rc) => rc.rowType === 'custom')
+      .map((rc, idx) => ({
+        student: {
+          id: rc.id,
+          name: rc.label || '',
+          seatNumber: normalRows.length + idx + 1,
+          academicYearId: '',
+          classId: '',
+          sectionId: '',
+          status: 'regular',
+        },
+        index: normalRows.length + idx + 1,
+        term1Score: null,
+        midtermScore: null,
+        term2Score: null,
+        termYearlyScore: null,
+        finalExamScore: null,
+        finalScore: null,
+        rawFinalScore: null,
+        isGeneralExempt: false,
+        isIndividualExempt: false,
+        isDecisionGranted: false,
+        _rowId: rc.id,
+        _isCustomRow: true,
+        _displayName: rc.label ?? '',
+        _customIndex: rc.customIndex,
+        _heightMm: rc.heightMm ?? null,
+        _bgColor: rc.bgColor,
+        _textColor: rc.textColor,
+        _customCells: rc.customCells,
+      }));
+    return [...normalRows, ...appendedCustomRows];
+  }
+
+  return customRows.map((rc, idx) => {
+    const matched = rc.rowType === 'student' && rc.studentId ? baseById.get(rc.studentId) : undefined;
+    if (matched) {
+      return {
+        ...matched,
+        index: idx + 1,
+        _rowId: rc.id,
+        _isCustomRow: false,
+        _displayName: rc.label !== undefined ? rc.label : matched.student.name,
+        _customIndex: rc.customIndex,
+        _heightMm: rc.heightMm ?? null,
+        _bgColor: rc.bgColor,
+        _textColor: rc.textColor,
+        _customCells: rc.customCells,
+      };
+    }
+
+    const fallbackName = rc.label !== undefined ? rc.label : rc.studentName || '';
+    return {
+      student: {
+        id: rc.id,
+        name: fallbackName,
+        seatNumber: idx + 1,
+        academicYearId: '',
+        classId: '',
+        sectionId: '',
+        status: 'regular',
+      },
+      index: idx + 1,
+      term1Score: null,
+      midtermScore: null,
+      term2Score: null,
+      termYearlyScore: null,
+      finalExamScore: null,
+      finalScore: null,
+      rawFinalScore: null,
+      isGeneralExempt: false,
+      isIndividualExempt: false,
+      isDecisionGranted: false,
+      _rowId: rc.id,
+      _isCustomRow: true,
+      _displayName: fallbackName,
+      _customIndex: rc.customIndex,
+      _heightMm: rc.heightMm ?? null,
+      _bgColor: rc.bgColor,
+      _textColor: rc.textColor,
+      _customCells: rc.customCells,
+    };
+  });
 }
 
 export function buildTeacherGradeRecordEvaluationMap(params: {

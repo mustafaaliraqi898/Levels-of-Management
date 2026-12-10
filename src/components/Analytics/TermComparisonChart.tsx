@@ -36,56 +36,56 @@ const PERIOD_BAR_STYLES: Record<
   { bar: string; printBar: string; dot: string; printDot: string }
 > = {
   term1Score: {
-    bar: 'bg-[#3B82F6] dark:bg-[#60A5FA]',
+    bar: 'bg-[#3B82F6] dark:bg-[#00D878]',
     printBar: 'bg-[#3B82F6]',
-    dot: 'bg-[#3B82F6] dark:bg-[#60A5FA]',
+    dot: 'bg-[#3B82F6] dark:bg-[#00D878]',
     printDot: 'bg-[#3B82F6]',
   },
   midtermScore: {
-    bar: 'bg-[#F59E0B] dark:bg-[#FBBF24]',
+    bar: 'bg-[#F59E0B] dark:bg-[#34D399]',
     printBar: 'bg-[#F59E0B]',
-    dot: 'bg-[#F59E0B] dark:bg-[#FBBF24]',
+    dot: 'bg-[#F59E0B] dark:bg-[#34D399]',
     printDot: 'bg-[#F59E0B]',
   },
   term2Score: {
-    bar: 'bg-[#10B981] dark:bg-[#34D399]',
+    bar: 'bg-[#10B981] dark:bg-[#A3A3A3]',
     printBar: 'bg-[#10B981]',
-    dot: 'bg-[#10B981] dark:bg-[#34D399]',
+    dot: 'bg-[#10B981] dark:bg-[#A3A3A3]',
     printDot: 'bg-[#10B981]',
   },
   termYearlyScore: {
-    bar: 'bg-[#8B5CF6] dark:bg-[#A78BFA]',
+    bar: 'bg-[#8B5CF6] dark:bg-[#6EE7B7]',
     printBar: 'bg-[#8B5CF6]',
-    dot: 'bg-[#8B5CF6] dark:bg-[#A78BFA]',
+    dot: 'bg-[#8B5CF6] dark:bg-[#6EE7B7]',
     printDot: 'bg-[#8B5CF6]',
   },
   finalExamScore: {
-    bar: 'bg-[#EC4899] dark:bg-[#F472B6]',
+    bar: 'bg-[#EC4899] dark:bg-[#D4D4D4]',
     printBar: 'bg-[#EC4899]',
-    dot: 'bg-[#EC4899] dark:bg-[#F472B6]',
+    dot: 'bg-[#EC4899] dark:bg-[#D4D4D4]',
     printDot: 'bg-[#EC4899]',
   },
   finalScore: {
-    bar: 'bg-[#0D9488] dark:bg-[#2DD4BF]',
+    bar: 'bg-[#0D9488] dark:bg-[#00D878]',
     printBar: 'bg-[#0D9488]',
-    dot: 'bg-[#0D9488] dark:bg-[#2DD4BF]',
+    dot: 'bg-[#0D9488] dark:bg-[#00D878]',
     printDot: 'bg-[#0D9488]',
   },
   secondRoundFinalScore: {
-    bar: 'bg-[#6366F1] dark:bg-[#818CF8]',
+    bar: 'bg-[#6366F1] dark:bg-[#525252]',
     printBar: 'bg-[#6366F1]',
-    dot: 'bg-[#6366F1] dark:bg-[#818CF8]',
+    dot: 'bg-[#6366F1] dark:bg-[#525252]',
     printDot: 'bg-[#6366F1]',
   },
 };
 
 const SUBJECT_PASTEL_BADGES = [
-  'bg-blue-50 text-blue-600 border-blue-100/80 dark:bg-blue-950/35 dark:text-blue-300 dark:border-blue-500/20',
-  'bg-emerald-50 text-emerald-600 border-emerald-100/80 dark:bg-emerald-950/35 dark:text-emerald-300 dark:border-emerald-500/20',
-  'bg-purple-50 text-purple-600 border-purple-100/80 dark:bg-purple-950/35 dark:text-purple-300 dark:border-purple-500/20',
-  'bg-amber-50 text-amber-600 border-amber-100/80 dark:bg-amber-950/35 dark:text-amber-300 dark:border-amber-500/20',
-  'bg-rose-50 text-rose-600 border-rose-100/80 dark:bg-rose-950/35 dark:text-rose-300 dark:border-rose-500/20',
-  'bg-sky-50 text-sky-600 border-sky-100/80 dark:bg-sky-950/35 dark:text-sky-300 dark:border-sky-500/20',
+  'bg-blue-50 text-blue-600 border-blue-100/80 dark:bg-[#151515] dark:text-[#00D878] dark:border-[#242424]',
+  'bg-emerald-50 text-emerald-600 border-emerald-100/80 dark:bg-[#151515] dark:text-[#00D878] dark:border-[#242424]',
+  'bg-purple-50 text-purple-600 border-purple-100/80 dark:bg-[#151515] dark:text-[#00D878] dark:border-[#242424]',
+  'bg-amber-50 text-amber-600 border-amber-100/80 dark:bg-[#151515] dark:text-[#00D878] dark:border-[#242424]',
+  'bg-rose-50 text-rose-600 border-rose-100/80 dark:bg-[#151515] dark:text-[#00D878] dark:border-[#242424]',
+  'bg-sky-50 text-sky-600 border-sky-100/80 dark:bg-[#151515] dark:text-[#00D878] dark:border-[#242424]',
 ];
 
 function getSubjectIcon(subjectName: string): React.ComponentType<{ className?: string }> {
@@ -272,7 +272,7 @@ export const TermComparisonChart: React.FC<TermComparisonChartProps> = ({
         className={`@container w-full min-w-0 rounded-xl border ${
           forPrint
             ? 'border-slate-300 bg-white px-3 py-1'
-            : 'border-[var(--app-border)]/75 bg-[var(--app-card-sub)]/65 px-2.5 sm:px-3.5 py-1'
+            : 'border-[var(--app-border)]/75 bg-[var(--app-card-sub)]/65 dark:border-[#242424] dark:bg-[#080808] px-2.5 sm:px-3.5 py-1'
         }`}
       >
         <div
@@ -432,10 +432,10 @@ export const TermComparisonChart: React.FC<TermComparisonChartProps> = ({
                               rate === null
                                 ? forPrint
                                   ? 'border border-dashed border-slate-300 bg-slate-50'
-                                  : 'border border-dashed border-slate-300/85 bg-slate-100/60 dark:border-slate-600/60 dark:bg-slate-800/35'
+                                  : 'border border-dashed border-slate-300/85 bg-slate-100/60 dark:border-[#242424] dark:bg-[#0D0D0D]'
                                 : forPrint
                                   ? 'bg-slate-200/80'
-                                  : 'bg-[#E9EEF5] dark:bg-[#233245]'
+                                  : 'bg-[#E9EEF5] dark:bg-[#151515]'
                             }`}
                             aria-label={barTooltip}
                           >

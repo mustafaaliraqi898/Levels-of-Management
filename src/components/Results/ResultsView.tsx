@@ -59,7 +59,7 @@ export const GRADE_TYPE_CONFIG: Record<
     label: 'درجة الفصل الأول',
     shortLabel: 'الفصل الأول',
     description: 'درجات تقييم الفصل الدراسي الأول',
-    badgeColor: 'text-[#3156C9] dark:text-[#60A5FA] bg-[#3156C9]/10 dark:bg-[#2785F5]/15 border-[#3156C9]/25 dark:border-[#2785F5]/30',
+    badgeColor: 'text-[#3156C9] dark:text-[#00D878] bg-[#3156C9]/10 dark:bg-[#00D878]/12 border-[#3156C9]/25 dark:border-[#00D878]/30',
   },
   midtermScore: {
     label: 'درجة نصف السنة',
@@ -71,31 +71,31 @@ export const GRADE_TYPE_CONFIG: Record<
     label: 'درجة الفصل الثاني',
     shortLabel: 'الفصل الثاني',
     description: 'درجات تقييم الفصل الدراسي الثاني',
-    badgeColor: 'text-[#3156C9] dark:text-[#60A5FA] bg-[#3156C9]/10 dark:bg-[#2785F5]/15 border-[#3156C9]/25 dark:border-[#2785F5]/30',
+    badgeColor: 'text-[#3156C9] dark:text-[#00D878] bg-[#3156C9]/10 dark:bg-[#00D878]/12 border-[#3156C9]/25 dark:border-[#00D878]/30',
   },
   termYearlyScore: {
     label: 'درجة السعي السنوي',
     shortLabel: 'السعي السنوي',
     description: 'معدل درجات السعي السنوي المحسوبة وفق القواعد المعتمدة',
-    badgeColor: 'text-[#7C3AED] dark:text-[#A78BFA] bg-[#A78BFA]/12 border-[#A78BFA]/30',
+    badgeColor: 'text-[#7C3AED] dark:text-[#00D878] bg-[#A78BFA]/12 dark:bg-[#00D878]/12 border-[#A78BFA]/30 dark:border-[#00D878]/30',
   },
   finalExamScore: {
     label: 'درجة الامتحان النهائي',
     shortLabel: 'الامتحان النهائي',
     description: 'درجات الدور الأول للامتحان النهائي',
-    badgeColor: 'text-[#3156C9] dark:text-[#60A5FA] bg-[#3156C9]/10 dark:bg-[#2785F5]/15 border-[#3156C9]/25 dark:border-[#2785F5]/30',
+    badgeColor: 'text-[#3156C9] dark:text-[#00D878] bg-[#3156C9]/10 dark:bg-[#00D878]/12 border-[#3156C9]/25 dark:border-[#00D878]/30',
   },
   finalScore: {
     label: 'الدرجة النهائية',
     shortLabel: 'الدرجة النهائية',
     description: 'النتيجة العامة والدرجة النهائية المحسوبة آلياً',
-    badgeColor: 'text-[#059669] dark:text-[#10B981] bg-[#10B981]/10 border-[#10B981]/30',
+    badgeColor: 'text-[#059669] dark:text-[#00D878] bg-[#10B981]/10 dark:bg-[#00D878]/12 border-[#10B981]/30 dark:border-[#00D878]/30',
   },
   secondRoundFinalScore: {
     label: 'الدرجة النهائية بعد الإكمال',
     shortLabel: 'بعد الإكمال',
     description: 'الدرجة النهائية بعد احتساب امتحان الدور الثاني للمكمّلين',
-    badgeColor: 'text-[#7C3AED] dark:text-[#A78BFA] bg-[#A78BFA]/12 border-[#A78BFA]/30',
+    badgeColor: 'text-[#7C3AED] dark:text-[#00D878] bg-[#A78BFA]/12 dark:bg-[#00D878]/12 border-[#A78BFA]/30 dark:border-[#00D878]/30',
   },
 };
 
@@ -743,11 +743,11 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
   return (
     <div className="flex flex-col gap-6 pb-16" dir="rtl">
       {/* Main Header & Filter Control Bar */}
-      <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] p-5 rounded-[14px] shadow-xs flex flex-col gap-4 no-print app-card-surface">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
+      <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] p-5 rounded-[14px] shadow-xs flex flex-col gap-4 no-print app-card-surface">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[#DCE3ED] dark:border-[#242424]">
           <div>
-            <h1 className="text-2xl font-black text-[#1E293B] dark:text-[#E2E8F0] flex items-center gap-2.5">
-              <Trophy className="w-6 h-6 text-[#3156C9] dark:text-[#60A5FA]" />
+            <h1 className="text-2xl font-black text-[#1E293B] dark:text-[#FFFFFF] flex items-center gap-2.5">
+              <Trophy className="w-6 h-6 text-[#3156C9] dark:text-[#00D878]" />
               <span>عرض وتدقيق نتائج وتقييم الطلاب</span>
             </h1>
           </div>
@@ -757,20 +757,20 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
             <button
               type="button"
               onClick={handleExportExcel}
-              className="h-10 px-3.5 text-xs font-bold rounded-[10px] bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] border border-[#DCE3ED] dark:border-[#2D3B4D] hover:border-[#2785F5]/60 flex items-center gap-2 cursor-pointer transition-colors"
+              className="h-10 px-3.5 text-xs font-bold rounded-[10px] bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#080808] dark:hover:bg-[#151515] text-[#1E293B] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] hover:border-[#2785F5]/60 dark:hover:border-[#00D878]/50 flex items-center gap-2 cursor-pointer transition-colors"
               title={`تصدير كشف ${activeGradeConfig.label} إلى ملف Excel`}
             >
-              <FileSpreadsheet className="w-4 h-4 text-[#059669] dark:text-[#10B981]" />
+              <FileSpreadsheet className="w-4 h-4 text-[#059669] dark:text-[#00D878]" />
               <span>تصدير Excel</span>
             </button>
 
             <button
               type="button"
               onClick={() => setShowPrintPreview(true)}
-              className="h-10 px-3.5 text-xs font-bold rounded-[10px] bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] border border-[#DCE3ED] dark:border-[#2D3B4D] hover:border-[#2785F5]/60 flex items-center gap-2 cursor-pointer transition-colors"
+              className="h-10 px-3.5 text-xs font-bold rounded-[10px] bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#080808] dark:hover:bg-[#151515] text-[#1E293B] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] hover:border-[#2785F5]/60 dark:hover:border-[#00D878]/50 flex items-center gap-2 cursor-pointer transition-colors"
               title="معاينة شكل ورقة الطباعة A4 على الشاشة قبل الطباعة"
             >
-              <Eye className="w-4 h-4 text-[#3156C9] dark:text-[#60A5FA]" />
+              <Eye className="w-4 h-4 text-[#3156C9] dark:text-[#00D878]" />
               <span>معاينة الطباعة</span>
             </button>
 
@@ -778,7 +778,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
               type="button"
               disabled={isPrinting}
               onClick={handlePrint}
-              className="h-10 px-4 text-xs font-bold rounded-[10px] bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#3156C9] dark:hover:bg-[#3979E6] text-white flex items-center gap-2 cursor-pointer shadow-xs transition-colors disabled:opacity-50"
+              className="h-10 px-4 text-xs font-bold rounded-[10px] bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] text-white dark:text-black flex items-center gap-2 cursor-pointer shadow-xs transition-colors disabled:opacity-50"
               title="طباعة النتائج المعروضة حالياً على ورق A4"
             >
               {isPrinting ? (
@@ -795,12 +795,12 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
           {/* Filter 1: Academic Year */}
           <div>
-            <label className="block text-xs font-bold text-[#475569] dark:text-[#A8B5C7] mb-1.5">1. العام الدراسي</label>
+            <label className="block text-xs font-bold text-[#475569] dark:text-[#A3A3A3] mb-1.5">1. العام الدراسي</label>
             <div className="relative">
               <select
                 value={selectedYearId}
                 onChange={(e) => setSelectedYearId(e.target.value)}
-                className="w-full h-10 px-3 pr-3 pl-8 text-xs bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[10px] text-[#1E293B] dark:text-[#E2E8F0] font-bold focus:border-[#2785F5] focus:outline-hidden appearance-none cursor-pointer"
+                className="w-full h-10 px-3 pr-3 pl-8 text-xs bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-[10px] text-[#1E293B] dark:text-[#FFFFFF] font-bold focus:border-[#2785F5] dark:focus:border-[#00D878] focus:outline-hidden appearance-none cursor-pointer"
               >
                 {academicYears.map((y) => (
                   <option key={y.id} value={y.id}>
@@ -808,18 +808,18 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
                   </option>
                 ))}
               </select>
-              <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#8493A8] absolute left-2.5 top-3 pointer-events-none" />
+              <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#A3A3A3] absolute left-2.5 top-3 pointer-events-none" />
             </div>
           </div>
 
           {/* Filter 2: School Class */}
           <div>
-            <label className="block text-xs font-bold text-[#475569] dark:text-[#A8B5C7] mb-1.5">2. الصف الدراسي</label>
+            <label className="block text-xs font-bold text-[#475569] dark:text-[#A3A3A3] mb-1.5">2. الصف الدراسي</label>
             <div className="relative">
               <select
                 value={selectedClassId}
                 onChange={(e) => setSelectedClassId(e.target.value)}
-                className="w-full h-10 px-3 pr-3 pl-8 text-xs bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[10px] text-[#1E293B] dark:text-[#E2E8F0] font-bold focus:border-[#2785F5] focus:outline-hidden appearance-none cursor-pointer"
+                className="w-full h-10 px-3 pr-3 pl-8 text-xs bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-[10px] text-[#1E293B] dark:text-[#FFFFFF] font-bold focus:border-[#2785F5] dark:focus:border-[#00D878] focus:outline-hidden appearance-none cursor-pointer"
               >
                 {availableClasses.length === 0 ? (
                   <option value="">(لا توجد صفوف مسجلة لهذا العام)</option>
@@ -831,19 +831,19 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
                   ))
                 )}
               </select>
-              <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#8493A8] absolute left-2.5 top-3 pointer-events-none" />
+              <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#A3A3A3] absolute left-2.5 top-3 pointer-events-none" />
             </div>
           </div>
 
           {/* Filter 3: Section */}
           <div>
-            <label className="block text-xs font-bold text-[#475569] dark:text-[#A8B5C7] mb-1.5">3. الشعبة</label>
+            <label className="block text-xs font-bold text-[#475569] dark:text-[#A3A3A3] mb-1.5">3. الشعبة</label>
             <div className="relative">
               <select
                 value={selectedSectionId}
                 disabled={availableSections.length === 0}
                 onChange={(e) => setSelectedSectionId(e.target.value)}
-                className={`w-full h-10 px-3 pr-3 pl-8 text-xs bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[10px] text-[#1E293B] dark:text-[#E2E8F0] font-bold focus:border-[#2785F5] focus:outline-hidden appearance-none cursor-pointer ${
+                className={`w-full h-10 px-3 pr-3 pl-8 text-xs bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-[10px] text-[#1E293B] dark:text-[#FFFFFF] font-bold focus:border-[#2785F5] dark:focus:border-[#00D878] focus:outline-hidden appearance-none cursor-pointer ${
                   availableSections.length === 0 ? 'opacity-60 cursor-not-allowed' : ''
                 }`}
               >
@@ -857,13 +857,13 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
                   ))
                 )}
               </select>
-              <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#8493A8] absolute left-2.5 top-3 pointer-events-none" />
+              <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#A3A3A3] absolute left-2.5 top-3 pointer-events-none" />
             </div>
           </div>
 
           {/* Filter 4: Grade Type */}
           <div>
-            <label className="block text-xs font-bold text-[#3156C9] dark:text-[#60A5FA] mb-1.5 flex items-center gap-1.5">
+            <label className="block text-xs font-bold text-[#3156C9] dark:text-[#00D878] mb-1.5 flex items-center gap-1.5">
               <Filter className="w-3.5 h-3.5" />
               <span>4. نوع الدرجة المعروضة</span>
             </label>
@@ -871,7 +871,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
               <select
                 value={selectedGradeType}
                 onChange={(e) => setSelectedGradeType(e.target.value as ResultGradeType)}
-                className="w-full h-10 px-3 pr-3 pl-8 text-xs bg-[#3156C9]/8 dark:bg-[#2785F5]/15 border border-[#3156C9]/35 dark:border-[#2785F5]/40 rounded-[10px] text-[#3156C9] dark:text-[#60A5FA] font-bold focus:border-[#2785F5] focus:outline-hidden appearance-none cursor-pointer shadow-xs"
+                className="w-full h-10 px-3 pr-3 pl-8 text-xs bg-[#3156C9]/8 dark:bg-[#080808] border border-[#3156C9]/35 dark:border-[#00D878]/40 rounded-[10px] text-[#3156C9] dark:text-[#00D878] font-bold focus:border-[#2785F5] dark:focus:border-[#00D878] focus:outline-hidden appearance-none cursor-pointer shadow-xs"
               >
                 <option value="term1Score">درجة الفصل الأول</option>
                 <option value="midtermScore">درجة نصف السنة</option>
@@ -880,7 +880,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
                 <option value="finalExamScore">درجة الامتحان النهائي</option>
                 <option value="finalScore">الدرجة النهائية</option>
               </select>
-              <ChevronDown className="w-4 h-4 text-[#3156C9] dark:text-[#60A5FA] absolute left-2.5 top-3 pointer-events-none" />
+              <ChevronDown className="w-4 h-4 text-[#3156C9] dark:text-[#00D878] absolute left-2.5 top-3 pointer-events-none" />
             </div>
           </div>
         </div>
@@ -888,54 +888,54 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
 
       {/* Summary KPI Cards for the chosen Grade Type */}
       <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3 no-print">
-        <div className="min-h-[88px] rounded-2xl border border-blue-200 dark:border-blue-900/70 bg-gradient-to-br from-blue-50 to-blue-100/70 dark:from-blue-950/45 dark:to-blue-900/20 p-3.5 flex flex-col justify-between shadow-sm app-card-surface">
+        <div className="min-h-[88px] rounded-2xl border border-blue-200 dark:border-[#242424] bg-gradient-to-br from-blue-50 to-blue-100/70 dark:from-[#0D0D0D] dark:to-[#0D0D0D] p-3.5 flex flex-col justify-between shadow-sm app-card-surface">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-blue-800 dark:text-blue-300">إجمالي طلاب الشعبة</span>
-            <Users className="w-7 h-7 text-blue-600 dark:text-blue-400 shrink-0" />
+            <span className="text-xs font-bold text-blue-800 dark:text-[#A3A3A3]">إجمالي طلاب الشعبة</span>
+            <Users className="w-7 h-7 text-blue-600 dark:text-[#A3A3A3] shrink-0" />
           </div>
-          <span className="text-2xl font-black font-mono tabular-nums text-blue-700 dark:text-blue-300">{formatDisplayNumber(classStats.total, settings.numeralStyle)}</span>
+          <span className="text-2xl font-black font-mono tabular-nums text-blue-700 dark:text-[#FFFFFF]">{formatDisplayNumber(classStats.total, settings.numeralStyle)}</span>
         </div>
 
-        <div className="min-h-[88px] rounded-2xl border border-emerald-200 dark:border-emerald-900/70 bg-gradient-to-br from-emerald-50 to-emerald-100/70 dark:from-emerald-950/45 dark:to-emerald-900/20 p-3.5 flex flex-col justify-between shadow-sm app-card-surface">
+        <div className="min-h-[88px] rounded-2xl border border-emerald-200 dark:border-[#242424] bg-gradient-to-br from-emerald-50 to-emerald-100/70 dark:from-[#0D0D0D] dark:to-[#0D0D0D] p-3.5 flex flex-col justify-between shadow-sm app-card-surface">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300">الدرجات المكتملة</span>
-            <CheckCircle2 className="w-7 h-7 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <span className="text-xs font-bold text-emerald-800 dark:text-[#A3A3A3]">الدرجات المكتملة</span>
+            <CheckCircle2 className="w-7 h-7 text-emerald-600 dark:text-[#00D878] shrink-0" />
           </div>
-          <span className="text-2xl font-black font-mono tabular-nums text-emerald-700 dark:text-emerald-300">
-            {formatDisplayNumber(classStats.completed, settings.numeralStyle)} <span className="text-sm font-bold">من {formatDisplayNumber(classStats.total, settings.numeralStyle)}</span>
+          <span className="text-2xl font-black font-mono tabular-nums text-emerald-700 dark:text-[#00D878]">
+            {formatDisplayNumber(classStats.completed, settings.numeralStyle)} <span className="text-sm font-bold dark:text-[#A3A3A3]">من {formatDisplayNumber(classStats.total, settings.numeralStyle)}</span>
           </span>
         </div>
 
-        <div className="min-h-[88px] rounded-2xl border border-rose-200 dark:border-rose-900/70 bg-gradient-to-br from-rose-50 to-rose-100/70 dark:from-rose-950/45 dark:to-rose-900/20 p-3.5 flex flex-col justify-between shadow-sm app-card-surface">
+        <div className="min-h-[88px] rounded-2xl border border-rose-200 dark:border-[#242424] bg-gradient-to-br from-rose-50 to-rose-100/70 dark:from-[#0D0D0D] dark:to-[#0D0D0D] p-3.5 flex flex-col justify-between shadow-sm app-card-surface">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-rose-800 dark:text-rose-300">عدد الراسبين</span>
-            <XCircle className="w-7 h-7 text-rose-600 dark:text-rose-400 shrink-0" />
+            <span className="text-xs font-bold text-rose-800 dark:text-[#A3A3A3]">عدد الراسبين</span>
+            <XCircle className="w-7 h-7 text-rose-600 dark:text-[#E35D6A] shrink-0" />
           </div>
-          <span className="text-2xl font-black font-mono tabular-nums text-rose-700 dark:text-rose-300">{formatDisplayNumber(classStats.failed, settings.numeralStyle)}</span>
+          <span className="text-2xl font-black font-mono tabular-nums text-rose-700 dark:text-[#E35D6A]">{formatDisplayNumber(classStats.failed, settings.numeralStyle)}</span>
         </div>
 
-        <div className="min-h-[88px] rounded-2xl border border-amber-200 dark:border-amber-900/70 bg-gradient-to-br from-amber-50 to-amber-100/70 dark:from-amber-950/45 dark:to-amber-900/20 p-3.5 flex flex-col justify-between shadow-sm app-card-surface">
+        <div className="min-h-[88px] rounded-2xl border border-amber-200 dark:border-[#242424] bg-gradient-to-br from-amber-50 to-amber-100/70 dark:from-[#0D0D0D] dark:to-[#0D0D0D] p-3.5 flex flex-col justify-between shadow-sm app-card-surface">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-amber-800 dark:text-amber-300">المكملون (1-2 مادة)</span>
-            <BookOpen className="w-7 h-7 text-amber-600 dark:text-amber-400 shrink-0" />
+            <span className="text-xs font-bold text-amber-800 dark:text-[#A3A3A3]">المكملون (1-2 مادة)</span>
+            <BookOpen className="w-7 h-7 text-amber-600 dark:text-[#D69B42] shrink-0" />
           </div>
-          <span className="text-2xl font-black font-mono tabular-nums text-amber-700 dark:text-amber-300">{formatDisplayNumber(classStats.supplementary, settings.numeralStyle)}</span>
+          <span className="text-2xl font-black font-mono tabular-nums text-amber-700 dark:text-[#D69B42]">{formatDisplayNumber(classStats.supplementary, settings.numeralStyle)}</span>
         </div>
 
-        <div className="min-h-[88px] rounded-2xl border border-violet-200 dark:border-violet-900/70 bg-gradient-to-br from-violet-50 to-violet-100/70 dark:from-violet-950/45 dark:to-violet-900/20 p-3.5 flex flex-col justify-between shadow-sm app-card-surface">
+        <div className="min-h-[88px] rounded-2xl border border-violet-200 dark:border-[#242424] bg-gradient-to-br from-violet-50 to-violet-100/70 dark:from-[#0D0D0D] dark:to-[#0D0D0D] p-3.5 flex flex-col justify-between shadow-sm app-card-surface">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-violet-800 dark:text-violet-300">عدد الناجحين</span>
-            <Award className="w-7 h-7 text-violet-600 dark:text-violet-400 shrink-0" />
+            <span className="text-xs font-bold text-violet-800 dark:text-[#A3A3A3]">عدد الناجحين</span>
+            <Award className="w-7 h-7 text-violet-600 dark:text-[#00D878] shrink-0" />
           </div>
-          <span className="text-2xl font-black font-mono tabular-nums text-violet-700 dark:text-violet-300">{formatDisplayNumber(classStats.passed, settings.numeralStyle)}</span>
+          <span className="text-2xl font-black font-mono tabular-nums text-violet-700 dark:text-[#FFFFFF]">{formatDisplayNumber(classStats.passed, settings.numeralStyle)}</span>
         </div>
 
-        <div className="min-h-[88px] rounded-2xl border border-green-200 dark:border-green-900/70 bg-gradient-to-br from-green-50 to-green-100/70 dark:from-green-950/45 dark:to-green-900/20 p-3.5 flex flex-col justify-between shadow-sm app-card-surface">
+        <div className="min-h-[88px] rounded-2xl border border-green-200 dark:border-[#242424] bg-gradient-to-br from-green-50 to-green-100/70 dark:from-[#0D0D0D] dark:to-[#0D0D0D] p-3.5 flex flex-col justify-between shadow-sm app-card-surface">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-green-800 dark:text-green-300">نسبة النجاح للمكتملين</span>
-            <Trophy className="w-7 h-7 text-green-600 dark:text-green-400 shrink-0" />
+            <span className="text-xs font-bold text-green-800 dark:text-[#A3A3A3]">نسبة النجاح للمكتملين</span>
+            <Trophy className="w-7 h-7 text-green-600 dark:text-[#00D878] shrink-0" />
           </div>
-          <span className="text-2xl font-black font-mono tabular-nums text-green-700 dark:text-green-300">
+          <span className="text-2xl font-black font-mono tabular-nums text-green-700 dark:text-[#00D878]">
             {classStats.completed > 0 ? `${formatDisplayNumber(classStats.passRate, settings.numeralStyle)}%` : '—'}
           </span>
         </div>
@@ -943,15 +943,15 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
 
       {/* Top 5 Honors Cards for this Selected Grade Type */}
       {topStudents.length > 0 && (
-        <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[14px] p-5 shadow-xs no-print app-card-surface">
+        <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-[14px] p-5 shadow-xs no-print app-card-surface">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div className="flex items-center gap-2">
-              <Award className="w-5 h-5 text-[#3156C9] dark:text-[#60A5FA]" />
-              <h3 className="font-bold text-base text-[#1E293B] dark:text-[#E2E8F0]">
+              <Award className="w-5 h-5 text-[#3156C9] dark:text-[#00D878]" />
+              <h3 className="font-bold text-base text-[#1E293B] dark:text-[#FFFFFF]">
                 لوحة الشرف — المتفوقون في {activeGradeConfig.label} ({activeClass?.name} - شعبة {activeSection?.name})
               </h3>
             </div>
-            <span className="text-xs text-[#3156C9] dark:text-[#60A5FA] font-bold font-mono tabular-nums bg-[#3156C9]/10 dark:bg-[#2785F5]/15 px-2.5 py-1 rounded-lg border border-[#3156C9]/25 dark:border-[#2785F5]/30">
+            <span className="text-xs text-[#3156C9] dark:text-[#00D878] font-bold font-mono tabular-nums bg-[#3156C9]/10 dark:bg-[#00D878]/12 px-2.5 py-1 rounded-lg border border-[#3156C9]/25 dark:border-[#00D878]/30">
               أعلى معدل: {classStats.highestAvg !== null ? `${formatDisplayNumber(classStats.highestAvg, settings.numeralStyle)}%` : '—'}
             </span>
           </div>
@@ -960,20 +960,20 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
             {topStudents.slice(0, 5).map((rankItem, idx) => (
               <div
                 key={rankItem.student.id}
-                className="bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] p-3.5 rounded-[12px] flex flex-col justify-between hover:border-[#2785F5] transition-colors"
+                className="bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] p-3.5 rounded-[12px] flex flex-col justify-between hover:border-[#2785F5] dark:hover:border-[#00D878]/50 transition-colors"
               >
                 <div className="flex items-center justify-between">
-                  <span className="w-6 h-6 rounded-full bg-[#3156C9] dark:bg-[#2785F5] text-white font-black text-xs flex items-center justify-center font-mono tabular-nums">
+                  <span className="w-6 h-6 rounded-full bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black font-black text-xs flex items-center justify-center font-mono tabular-nums">
                     {formatDisplayNumber(idx + 1, settings.numeralStyle)}
                   </span>
-                  <span className="text-xs font-mono tabular-nums font-bold text-[#3156C9] dark:text-[#60A5FA]">
+                  <span className="text-xs font-mono tabular-nums font-bold text-[#3156C9] dark:text-[#00D878]">
                     معدل: {formatDisplayNumber(rankItem.average, settings.numeralStyle)}%
                   </span>
                 </div>
-                <h4 className="font-bold text-sm text-[#1E293B] dark:text-[#E2E8F0] mt-2 line-clamp-1">
+                <h4 className="font-bold text-sm text-[#1E293B] dark:text-[#FFFFFF] mt-2 line-clamp-1">
                   {rankItem.student.name}
                 </h4>
-                <span className="text-[11px] text-[#64748B] dark:text-[#A8B5C7] font-mono tabular-nums mt-1">
+                <span className="text-[11px] text-[#64748B] dark:text-[#A3A3A3] font-mono tabular-nums mt-1">
                   المجموع: {formatDisplayNumber(rankItem.totalScore, settings.numeralStyle)}
                 </span>
               </div>
@@ -990,56 +990,56 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="بحث باسم الطالب أو رقم القيد..."
-            className="w-full h-10 pr-9 pl-3 text-xs bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[10px] text-[#1E293B] dark:text-[#E2E8F0] placeholder-[#64748B] dark:placeholder-[#8493A8] focus:border-[#2785F5] focus:outline-hidden shadow-2xs"
+            className="w-full h-10 pr-9 pl-3 text-xs bg-white dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-[10px] text-[#1E293B] dark:text-[#FFFFFF] placeholder-[#64748B] dark:placeholder-[#A3A3A3] focus:border-[#2785F5] dark:focus:border-[#00D878] focus:outline-hidden shadow-2xs"
           />
-          <Search className="w-4 h-4 text-[#64748B] dark:text-[#8493A8] absolute right-3 top-3 pointer-events-none" />
+          <Search className="w-4 h-4 text-[#64748B] dark:text-[#A3A3A3] absolute right-3 top-3 pointer-events-none" />
         </div>
 
-        <div className="flex items-center gap-2 text-xs text-[#64748B] dark:text-[#A8B5C7]">
+        <div className="flex items-center gap-2 text-xs text-[#64748B] dark:text-[#A3A3A3]">
           <span>عرض</span>
-          <strong className="text-[#1E293B] dark:text-[#E2E8F0] font-mono tabular-nums">{formatDisplayNumber(filteredResults.length, settings.numeralStyle)}</strong>
+          <strong className="text-[#1E293B] dark:text-[#FFFFFF] font-mono tabular-nums">{formatDisplayNumber(filteredResults.length, settings.numeralStyle)}</strong>
           <span>من إجمالي</span>
-          <strong className="text-[#1E293B] dark:text-[#E2E8F0] font-mono tabular-nums">{formatDisplayNumber(studentResults.length, settings.numeralStyle)}</strong>
+          <strong className="text-[#1E293B] dark:text-[#FFFFFF] font-mono tabular-nums">{formatDisplayNumber(studentResults.length, settings.numeralStyle)}</strong>
           <span>طالباً في الشعبة</span>
         </div>
       </div>
 
       {/* Complete Student Ledger Table */}
-      <div className="no-print overflow-x-auto rounded-[14px] border border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939] shadow-xs">
+      <div className="no-print overflow-x-auto rounded-[14px] border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] shadow-xs">
         <table className="w-full border-collapse text-right select-none">
           <thead>
-            <tr className="bg-[#EDF1F7] dark:bg-[#26364B] border-b border-[#DCE3ED] dark:border-[#2D3B4D] text-xs font-bold text-[#475569] dark:text-[#A8B5C7]">
-              <th className="p-3 text-center w-12 border-l border-[#DCE3ED] dark:border-[#2D3B4D]">ت</th>
-              <th className="p-3 min-w-[220px] border-l border-[#DCE3ED] dark:border-[#2D3B4D]">اسم الطالب</th>
+            <tr className="bg-[#EDF1F7] dark:bg-[#151515] border-b border-[#DCE3ED] dark:border-[#242424] text-xs font-bold text-[#475569] dark:text-[#A3A3A3]">
+              <th className="p-3 text-center w-12 border-l border-[#DCE3ED] dark:border-[#242424]">ت</th>
+              <th className="p-3 min-w-[220px] border-l border-[#DCE3ED] dark:border-[#242424]">اسم الطالب</th>
               {classSubjects.map((sub) => (
-                <th key={sub.id} className="p-2.5 text-center min-w-[95px] border-l border-[#DCE3ED] dark:border-[#2D3B4D] text-[11px]">
+                <th key={sub.id} className="p-2.5 text-center min-w-[95px] border-l border-[#DCE3ED] dark:border-[#242424] text-[11px]">
                   <div>{sub.name}</div>
-                  <div className="text-[10px] text-[#64748B] dark:text-[#8493A8] font-mono tabular-nums font-normal">
+                  <div className="text-[10px] text-[#64748B] dark:text-[#A3A3A3] font-mono tabular-nums font-normal">
                     (ع: {formatDisplayNumber(sub.maxScore, settings.numeralStyle)} | ن: {formatDisplayNumber(sub.passScore, settings.numeralStyle)})
                   </div>
                 </th>
               ))}
-              <th className="p-3 text-center min-w-[90px] border-l border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#EDF1F7] dark:bg-[#26364B] text-[#1E293B] dark:text-[#E2E8F0] font-mono">
+              <th className="p-3 text-center min-w-[90px] border-l border-[#DCE3ED] dark:border-[#242424] bg-[#EDF1F7] dark:bg-[#151515] text-[#1E293B] dark:text-[#FFFFFF] font-mono">
                 المجموع
               </th>
-              <th className="p-3 text-center min-w-[90px] border-l border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#EDF1F7] dark:bg-[#26364B] text-[#3156C9] dark:text-[#60A5FA] font-mono">
+              <th className="p-3 text-center min-w-[90px] border-l border-[#DCE3ED] dark:border-[#242424] bg-[#EDF1F7] dark:bg-[#151515] text-[#3156C9] dark:text-[#00D878] font-mono">
                 المعدل
               </th>
-              <th className="p-3 text-center min-w-[100px] bg-[#EDF1F7] dark:bg-[#26364B] text-[#1E293B] dark:text-[#E2E8F0] border-l border-[#DCE3ED] dark:border-[#2D3B4D]">
+              <th className="p-3 text-center min-w-[100px] bg-[#EDF1F7] dark:bg-[#151515] text-[#1E293B] dark:text-[#FFFFFF] border-l border-[#DCE3ED] dark:border-[#242424]">
                 النتيجة
               </th>
-              <th className="p-3 text-center min-w-[140px] bg-[#EDF1F7] dark:bg-[#26364B] text-[#1E293B] dark:text-[#E2E8F0]">
+              <th className="p-3 text-center min-w-[140px] bg-[#EDF1F7] dark:bg-[#151515] text-[#1E293B] dark:text-[#FFFFFF]">
                 الملاحظات
               </th>
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-[#DCE3ED] dark:divide-[#2D3B4D]">
+          <tbody className="divide-y divide-[#DCE3ED] dark:divide-[#242424]">
             {filteredResults.length === 0 ? (
               <tr>
-                <td colSpan={classSubjects.length + 6} className="py-12 text-center text-[#64748B] dark:text-[#A8B5C7]">
-                  <p className="text-sm font-bold text-[#1E293B] dark:text-[#E2E8F0]">لا توجد نتائج مطابقة للشروط أو البحث الحالي</p>
-                  <p className="text-xs text-[#64748B] dark:text-[#A8B5C7] mt-1">
+                <td colSpan={classSubjects.length + 6} className="py-12 text-center text-[#64748B] dark:text-[#A3A3A3]">
+                  <p className="text-sm font-bold text-[#1E293B] dark:text-[#FFFFFF]">لا توجد نتائج مطابقة للشروط أو البحث الحالي</p>
+                  <p className="text-xs text-[#64748B] dark:text-[#A3A3A3] mt-1">
                     تأكد من اختيار العام الدراسي والصف والشعبة الصحيحة، أو تحقق من عبارة البحث.
                   </p>
                 </td>
@@ -1051,24 +1051,24 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
                 return (
                   <tr
                     key={r.student.id}
-                    className={`hover:bg-[#F8FAFC] dark:hover:bg-[#202E40] transition-colors ${
-                      isGeneralExempt ? 'bg-[#10B981]/8 dark:bg-[#10B981]/10 hover:bg-[#10B981]/12' : ''
+                    className={`hover:bg-[#F8FAFC] dark:hover:bg-[#151515] transition-colors ${
+                      isGeneralExempt ? 'bg-[#10B981]/8 dark:bg-[#00D878]/8 hover:bg-[#10B981]/12 dark:hover:bg-[#00D878]/12' : ''
                     }`}
                   >
-                    <td className="p-2.5 text-center text-xs text-[#64748B] dark:text-[#8493A8] font-mono tabular-nums border-l border-[#DCE3ED] dark:border-[#2D3B4D]">
+                    <td className="p-2.5 text-center text-xs text-[#64748B] dark:text-[#A3A3A3] font-mono tabular-nums border-l border-[#DCE3ED] dark:border-[#242424]">
                       {formatDisplayNumber(idx + 1, settings.numeralStyle)}
                     </td>
-                    <td className="p-2.5 border-l border-[#DCE3ED] dark:border-[#2D3B4D]">
+                    <td className="p-2.5 border-l border-[#DCE3ED] dark:border-[#242424]">
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-sm text-[#1E293B] dark:text-[#E2E8F0]">{r.student.name}</span>
+                        <span className="font-bold text-sm text-[#1E293B] dark:text-[#FFFFFF]">{r.student.name}</span>
                         {isGeneralExempt && (
-                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#10B981]/12 text-[#059669] dark:text-[#10B981] border border-[#10B981]/30">
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#10B981]/12 dark:bg-[#00D878]/12 text-[#059669] dark:text-[#00D878] border border-[#10B981]/30 dark:border-[#00D878]/30">
                             إعفاء عام
                           </span>
                         )}
                       </div>
                       {r.student.registrationNumber && (
-                        <div className="text-[11px] text-[#64748B] dark:text-[#8493A8] font-mono tabular-nums">
+                        <div className="text-[11px] text-[#64748B] dark:text-[#A3A3A3] font-mono tabular-nums">
                           قيد: {formatNumeralString(r.student.registrationNumber, settings.numeralStyle)}
                         </div>
                       )}
@@ -1102,15 +1102,15 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
                           key={sub.id}
                           title={tooltip}
                           style={{ position: 'relative' }}
-                          className={`relative p-2.5 text-center font-mono tabular-nums text-sm border-l border-[#DCE3ED] dark:border-[#2D3B4D] ${
+                          className={`relative p-2.5 text-center font-mono tabular-nums text-sm border-l border-[#DCE3ED] dark:border-[#242424] ${
                             isExemptInFinal
-                              ? 'bg-[#10B981]/10 text-[#059669] dark:text-[#10B981] font-bold'
+                              ? 'bg-[#10B981]/10 dark:bg-[#00D878]/10 text-[#059669] dark:text-[#00D878] font-bold'
                               : isIndivExempt
-                              ? 'bg-[#2785F5]/10 text-[#3156C9] dark:text-[#60A5FA] font-bold'
+                              ? 'bg-[#2785F5]/10 dark:bg-[#00D878]/10 text-[#3156C9] dark:text-[#00D878] font-bold'
                               : isNull
-                              ? 'text-[#64748B] dark:text-[#8493A8] bg-[#F8FAFC] dark:bg-[#202E40]/60'
+                              ? 'text-[#64748B] dark:text-[#A3A3A3] bg-[#F8FAFC] dark:bg-[#080808]'
                               : isPass
-                              ? 'text-[#1E293B] dark:text-[#E2E8F0] font-medium'
+                              ? 'text-[#1E293B] dark:text-[#FFFFFF] font-medium'
                               : 'text-[#C83D4B] dark:text-[#E35D6A] font-bold bg-[#E35D6A]/10'
                           }`}
                         >
@@ -1119,14 +1119,14 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
                             style={{ position: 'relative' }}
                           >
                             {isExemptInFinal ? (
-                              <span className="px-2 py-0.5 rounded text-xs font-bold bg-[#10B981]/15 text-[#059669] dark:text-[#10B981] border border-[#10B981]/30">
+                              <span className="px-2 py-0.5 rounded text-xs font-bold bg-[#10B981]/15 dark:bg-[#00D878]/15 text-[#059669] dark:text-[#00D878] border border-[#10B981]/30 dark:border-[#00D878]/30">
                                 {exemptLabel}
                               </span>
                             ) : assistance > 0 && rawScore !== null && rawScore !== score ? (
                               <>
-                                <span className="font-extrabold text-[#059669] dark:text-[#10B981]">{formatDisplayNumber(score, settings.numeralStyle)}</span>
+                                <span className="font-extrabold text-[#059669] dark:text-[#00D878]">{formatDisplayNumber(score, settings.numeralStyle)}</span>
                                 <span
-                                  className="absolute text-[9px] text-[#C83D4B] dark:text-[#E35D6A] font-mono font-bold leading-none select-none bg-white dark:bg-[#1C2939] border border-[#E35D6A]/35 px-0.5 rounded"
+                                  className="absolute text-[9px] text-[#C83D4B] dark:text-[#E35D6A] font-mono font-bold leading-none select-none bg-white dark:bg-[#0D0D0D] border border-[#E35D6A]/35 px-0.5 rounded"
                                   style={{ position: 'absolute', right: '5px', bottom: '3px' }}
                                   title={`الدرجة الأصلية قبل القرار: ${formatDisplayNumber(rawScore, settings.numeralStyle)}`}
                                 >
@@ -1142,42 +1142,42 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
                     })}
 
                     {/* Total Score */}
-                    <td className="p-2.5 text-center font-mono tabular-nums font-bold text-[#1E293B] dark:text-[#E2E8F0] border-l border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#F8FAFC] dark:bg-[#202E40]">
+                    <td className="p-2.5 text-center font-mono tabular-nums font-bold text-[#1E293B] dark:text-[#FFFFFF] border-l border-[#DCE3ED] dark:border-[#242424] bg-[#F8FAFC] dark:bg-[#080808]">
                       {isGeneralExempt && selectedGradeType === 'finalScore' ? (
-                        <span className="text-[#059669] dark:text-[#10B981] font-bold text-xs">إعفاء عام</span>
+                        <span className="text-[#059669] dark:text-[#00D878] font-bold text-xs">إعفاء عام</span>
                       ) : r.isComplete ? (
                         formatDisplayNumber(r.totalScore, settings.numeralStyle)
                       ) : r.countedSubjects > 0 ? (
-                        <span className="text-[#64748B] dark:text-[#A8B5C7] text-xs" title="مجموع جزئي - توجد درجات غير مكتملة">
+                        <span className="text-[#64748B] dark:text-[#A3A3A3] text-xs" title="مجموع جزئي - توجد درجات غير مكتملة">
                           {formatDisplayNumber(r.totalScore, settings.numeralStyle)}*
                         </span>
                       ) : (
-                        <span className="text-[#64748B] dark:text-[#8493A8]">—</span>
+                        <span className="text-[#64748B] dark:text-[#A3A3A3]">—</span>
                       )}
                     </td>
 
                     {/* Average */}
-                    <td className="p-2.5 text-center font-mono tabular-nums font-bold text-[#3156C9] dark:text-[#60A5FA] border-l border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#F8FAFC] dark:bg-[#202E40]">
+                    <td className="p-2.5 text-center font-mono tabular-nums font-bold text-[#3156C9] dark:text-[#00D878] border-l border-[#DCE3ED] dark:border-[#242424] bg-[#F8FAFC] dark:bg-[#080808]">
                       {isGeneralExempt && selectedGradeType === 'finalScore' ? (
-                        <span className="text-[#059669] dark:text-[#10B981] font-bold text-xs">إعفاء عام</span>
+                        <span className="text-[#059669] dark:text-[#00D878] font-bold text-xs">إعفاء عام</span>
                       ) : r.average !== null ? (
                         `${formatDisplayNumber(r.average, settings.numeralStyle)}%`
                       ) : (
-                        <span className="text-[#64748B] dark:text-[#8493A8] font-normal">—</span>
+                        <span className="text-[#64748B] dark:text-[#A3A3A3] font-normal">—</span>
                       )}
                     </td>
 
                     {/* Status Badge */}
-                    <td className="p-2.5 text-center border-l border-[#DCE3ED] dark:border-[#2D3B4D]">
+                    <td className="p-2.5 text-center border-l border-[#DCE3ED] dark:border-[#242424]">
                       <span
                         className={`inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-bold border ${
                           r.status === 'ناجح' || r.status === 'ناجح — إعفاء عام' || r.status === 'معفى عام'
-                            ? 'bg-[#10B981]/12 text-[#059669] dark:text-[#10B981] border-[#10B981]/30'
+                            ? 'bg-[#10B981]/12 dark:bg-[#00D878]/12 text-[#059669] dark:text-[#00D878] border-[#10B981]/30 dark:border-[#00D878]/30'
                             : r.status === 'مكمّل' || (r.status as string) === 'مكمل'
                             ? 'bg-[#D69B42]/12 text-[#B45309] dark:text-[#D69B42] border-[#D69B42]/30'
                             : r.status === 'راسب'
                             ? 'bg-[#E35D6A]/12 text-[#C83D4B] dark:text-[#E35D6A] border-[#E35D6A]/30'
-                            : 'bg-[#EDF1F7] dark:bg-[#26364B] text-[#475569] dark:text-[#A8B5C7] border-[#DCE3ED] dark:border-[#2D3B4D]'
+                            : 'bg-[#EDF1F7] dark:bg-[#080808] text-[#475569] dark:text-[#A3A3A3] border-[#DCE3ED] dark:border-[#242424]'
                         }`}
                       >
                         {r.status}
@@ -1190,14 +1190,14 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
                         <span
                           className={`inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-bold border ${
                             r.notes === 'ناجح — إعفاء عام'
-                              ? 'bg-[#10B981]/15 text-[#047857] dark:text-[#10B981] border-[#10B981]/30 shadow-2xs'
+                              ? 'bg-[#10B981]/15 dark:bg-[#00D878]/15 text-[#047857] dark:text-[#00D878] border-[#10B981]/30 dark:border-[#00D878]/30 shadow-2xs'
                               : r.notes === 'ناجح'
-                              ? 'bg-[#10B981]/12 text-[#059669] dark:text-[#10B981] border-[#10B981]/30'
+                              ? 'bg-[#10B981]/12 dark:bg-[#00D878]/12 text-[#059669] dark:text-[#00D878] border-[#10B981]/30 dark:border-[#00D878]/30'
                               : r.notes === 'مكمّل'
                               ? 'bg-[#D69B42]/12 text-[#B45309] dark:text-[#D69B42] border-[#D69B42]/30'
                               : r.notes === 'راسب'
                               ? 'bg-[#E35D6A]/12 text-[#C83D4B] dark:text-[#E35D6A] border-[#E35D6A]/30'
-                              : 'bg-[#EDF1F7] dark:bg-[#26364B] text-[#475569] dark:text-[#A8B5C7] border-[#DCE3ED] dark:border-[#2D3B4D]'
+                              : 'bg-[#EDF1F7] dark:bg-[#080808] text-[#475569] dark:text-[#A3A3A3] border-[#DCE3ED] dark:border-[#242424]'
                           }`}
                         >
                           {r.notes}

@@ -142,21 +142,21 @@ export const ExportAllTeacherRecordsModal: React.FC<ExportAllTeacherRecordsModal
     <AnimatePresence>
       {isOpen && (
         <MotionModal
-          backdropClassName="fixed inset-0 z-[9998] flex items-center justify-center bg-[#0F172A]/70 backdrop-blur-xs p-3 sm:p-5"
-          panelClassName="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl shadow-2xl w-full max-w-3xl max-h-[92dvh] flex flex-col overflow-hidden"
+          backdropClassName="fixed inset-0 z-[9998] flex items-center justify-center bg-[#0F172A]/70 dark:bg-black/80 backdrop-blur-xs p-3 sm:p-5"
+          panelClassName="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-2xl shadow-2xl w-full max-w-3xl max-h-[92dvh] flex flex-col overflow-hidden"
           onBackdropClick={onClose}
         >
           {/* Header */}
-          <div className="px-5 py-4 border-b border-[#DCE3ED] dark:border-[#2D3B4D] flex items-center justify-between gap-3 bg-[#F8FAFC] dark:bg-[#162130]">
+          <div className="px-5 py-4 border-b border-[#DCE3ED] dark:border-[#242424] flex items-center justify-between gap-3 bg-[#F8FAFC] dark:bg-[#151515]">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#3156C9]/12 dark:bg-[#60A5FA]/15 border border-[#3156C9]/25 text-[#3156C9] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-[#3156C9]/12 dark:bg-[#080808] border border-[#3156C9]/25 dark:border-[#242424] text-[#3156C9] dark:text-[#00D878] flex items-center justify-center shrink-0">
                 <BookOpen className="w-5 h-5" />
               </div>
               <div>
-                <h2 className="text-base font-black text-[#1E293B] dark:text-[#E2E8F0]">
+                <h2 className="text-base font-black text-[#1E293B] dark:text-[#FFFFFF]">
                   تصدير وطباعة سجلات المدرسين المتعددة
                 </h2>
-                <p className="text-xs text-[#64748B] dark:text-[#A8B5C7] mt-0.5">
+                <p className="text-xs text-[#64748B] dark:text-[#A3A3A3] mt-0.5">
                   الصف: {classNameStr || '—'} • الشعبة: {currentSectionObj?.sectionName || '—'} •
                   المادة الحالية: {currentSubjectObj?.subject.name || '—'} • العام:{' '}
                   {formatNumeralString(academicYearName || '—', numeralStyle)}
@@ -167,7 +167,7 @@ export const ExportAllTeacherRecordsModal: React.FC<ExportAllTeacherRecordsModal
             <button
               type="button"
               onClick={onClose}
-              className="p-2 rounded-xl bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#64748B] dark:text-[#A8B5C7] cursor-pointer transition-colors"
+              className="p-2 rounded-xl bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#080808] dark:hover:bg-[#151515] border border-transparent dark:border-[#242424] text-[#64748B] dark:text-[#A3A3A3] cursor-pointer transition-colors"
               title="إغلاق"
             >
               <X className="w-4 h-4" />
@@ -177,8 +177,8 @@ export const ExportAllTeacherRecordsModal: React.FC<ExportAllTeacherRecordsModal
           {/* Body */}
           <div className="p-5 overflow-y-auto flex-1 flex flex-col gap-4">
             {/* Scope Selection */}
-            <div className="bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl p-3">
-              <label className="block text-[11px] font-black text-[#475569] dark:text-[#A8B5C7] mb-2">
+            <div className="bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl p-3">
+              <label className="block text-[11px] font-black text-[#475569] dark:text-[#A3A3A3] mb-2">
                 نطاق السجلات المطلوب تصديرها
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -206,8 +206,8 @@ export const ExportAllTeacherRecordsModal: React.FC<ExportAllTeacherRecordsModal
                     onClick={() => setScope(opt.id)}
                     className={`py-2 px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer text-right ${
                       scope === opt.id
-                        ? 'bg-[#3156C9] text-white shadow-xs'
-                        : 'bg-white dark:bg-[#1C2939] text-[#475569] dark:text-[#A8B5C7] border border-[#DCE3ED] dark:border-[#2D3B4D] hover:border-[#2785F5]'
+                        ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black shadow-xs'
+                        : 'bg-white dark:bg-[#0D0D0D] text-[#475569] dark:text-[#A3A3A3] border border-[#DCE3ED] dark:border-[#242424] hover:border-[#2785F5] dark:hover:border-[#00D878]'
                     }`}
                   >
                     {opt.label}
@@ -218,8 +218,8 @@ export const ExportAllTeacherRecordsModal: React.FC<ExportAllTeacherRecordsModal
 
             {/* Paper Size & Orientation */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl p-3 flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-[#475569] dark:text-[#A8B5C7]">
+              <div className="bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl p-3 flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-[#475569] dark:text-[#A3A3A3]">
                   حجم الورق:
                 </span>
                 <div className="flex items-center gap-1.5">
@@ -230,8 +230,8 @@ export const ExportAllTeacherRecordsModal: React.FC<ExportAllTeacherRecordsModal
                       onClick={() => onPaperSizeChange(size)}
                       className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
                         paperSize === size
-                          ? 'bg-[#3156C9] text-white'
-                          : 'bg-white dark:bg-[#1C2939] text-[#475569] dark:text-[#A8B5C7] border border-[#DCE3ED] dark:border-[#2D3B4D]'
+                          ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black'
+                          : 'bg-white dark:bg-[#0D0D0D] text-[#475569] dark:text-[#A3A3A3] border border-[#DCE3ED] dark:border-[#242424]'
                       }`}
                       title={PAPER_SIZE_SPECS[size].label}
                     >
@@ -241,8 +241,8 @@ export const ExportAllTeacherRecordsModal: React.FC<ExportAllTeacherRecordsModal
                 </div>
               </div>
 
-              <div className="bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl p-3 flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-[#475569] dark:text-[#A8B5C7]">
+              <div className="bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl p-3 flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-[#475569] dark:text-[#A3A3A3]">
                   اتجاه الورقة:
                 </span>
                 <div className="flex items-center gap-1.5">
@@ -251,8 +251,8 @@ export const ExportAllTeacherRecordsModal: React.FC<ExportAllTeacherRecordsModal
                     onClick={() => onOrientationChange('landscape')}
                     className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
                       orientation === 'landscape'
-                        ? 'bg-[#3156C9] text-white'
-                        : 'bg-white dark:bg-[#1C2939] text-[#475569] dark:text-[#A8B5C7] border border-[#DCE3ED] dark:border-[#2D3B4D]'
+                        ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black'
+                        : 'bg-white dark:bg-[#0D0D0D] text-[#475569] dark:text-[#A3A3A3] border border-[#DCE3ED] dark:border-[#242424]'
                     }`}
                   >
                     أفقي
@@ -262,8 +262,8 @@ export const ExportAllTeacherRecordsModal: React.FC<ExportAllTeacherRecordsModal
                     onClick={() => onOrientationChange('portrait')}
                     className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
                       orientation === 'portrait'
-                        ? 'bg-[#3156C9] text-white'
-                        : 'bg-white dark:bg-[#1C2939] text-[#475569] dark:text-[#A8B5C7] border border-[#DCE3ED] dark:border-[#2D3B4D]'
+                        ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black'
+                        : 'bg-white dark:bg-[#0D0D0D] text-[#475569] dark:text-[#A3A3A3] border border-[#DCE3ED] dark:border-[#242424]'
                     }`}
                   >
                     عمودي
@@ -276,8 +276,8 @@ export const ExportAllTeacherRecordsModal: React.FC<ExportAllTeacherRecordsModal
             <div
               className={`rounded-xl border-2 p-3.5 transition-colors ${
                 includeGrades
-                  ? 'bg-[#0F766E]/8 dark:bg-[#0F766E]/15 border-[#0F766E]/45'
-                  : 'bg-[#F8FAFC] dark:bg-[#202E40] border-[#DCE3ED] dark:border-[#2D3B4D]'
+                  ? 'bg-[#0F766E]/8 dark:bg-[#00D878]/10 border-[#0F766E]/45 dark:border-[#00D878]/40'
+                  : 'bg-[#F8FAFC] dark:bg-[#080808] border-[#DCE3ED] dark:border-[#242424]'
               }`}
             >
               <label className="flex items-start gap-3 cursor-pointer select-none">
@@ -285,24 +285,24 @@ export const ExportAllTeacherRecordsModal: React.FC<ExportAllTeacherRecordsModal
                   type="checkbox"
                   checked={includeGrades}
                   onChange={(e) => setIncludeGrades(e.target.checked)}
-                  className="mt-1 w-4 h-4 rounded accent-[#0F766E] cursor-pointer shrink-0"
+                  className="mt-1 w-4 h-4 rounded accent-[#0F766E] dark:accent-[#00D878] cursor-pointer shrink-0"
                 />
                 <div className="flex-1">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-sm font-black text-[#1E293B] dark:text-[#E2E8F0]">
+                    <span className="text-sm font-black text-[#1E293B] dark:text-[#FFFFFF]">
                       تضمين الدرجات المرصودة في السجلات المصدّرة
                     </span>
                     <span
                       className={`text-[11px] font-bold px-2 py-0.5 rounded-md border ${
                         includeGrades
-                          ? 'bg-[#0F766E]/12 border-[#0F766E]/35 text-[#0F766E] dark:text-[#34D399]'
-                          : 'bg-white dark:bg-[#1C2939] border-[#DCE3ED] dark:border-[#2D3B4D] text-[#64748B] dark:text-[#A8B5C7]'
+                          ? 'bg-[#0F766E]/12 dark:bg-[#00D878]/10 border-[#0F766E]/35 dark:border-[#00D878]/35 text-[#0F766E] dark:text-[#00D878]'
+                          : 'bg-white dark:bg-[#0D0D0D] border-[#DCE3ED] dark:border-[#242424] text-[#64748B] dark:text-[#A3A3A3]'
                       }`}
                     >
                       {includeGrades ? 'طباعة بالدرجات' : 'نموذج ورقي فارغ'}
                     </span>
                   </div>
-                  <p className="text-xs text-[#475569] dark:text-[#CBD5E1] mt-1 leading-relaxed">
+                  <p className="text-xs text-[#475569] dark:text-[#A3A3A3] mt-1 leading-relaxed">
                     {includeGrades
                       ? 'سيتم عرض الدرجات المرصودة حالياً داخل الأعمدة الظاهرة دون المساس بالبيانات المحفوظة.'
                       : 'سيتم تفريغ خانات الدرجات مؤقتاً للطباعة كسجل يدوي للمدرس مع الإبقاء على أسماء الطلبة والأعمدة المختارة.'}
@@ -312,11 +312,11 @@ export const ExportAllTeacherRecordsModal: React.FC<ExportAllTeacherRecordsModal
             </div>
 
             {/* Candidates Checklist */}
-            <div className="border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl overflow-hidden flex flex-col">
-              <div className="px-3.5 py-2.5 bg-[#F8FAFC] dark:bg-[#202E40] border-b border-[#DCE3ED] dark:border-[#2D3B4D] flex items-center justify-between gap-2">
+            <div className="border border-[#DCE3ED] dark:border-[#242424] rounded-xl overflow-hidden flex flex-col">
+              <div className="px-3.5 py-2.5 bg-[#F8FAFC] dark:bg-[#151515] border-b border-[#DCE3ED] dark:border-[#242424] flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <Layers className="w-4 h-4 text-[#3156C9] dark:text-[#60A5FA]" />
-                  <span className="text-xs font-black text-[#1E293B] dark:text-[#E2E8F0]">
+                  <Layers className="w-4 h-4 text-[#3156C9] dark:text-[#00D878]" />
+                  <span className="text-xs font-black text-[#1E293B] dark:text-[#FFFFFF]">
                     السجلات المحددة ({formatDisplayNumber(selectedItems.length, numeralStyle)} /{' '}
                     {formatDisplayNumber(scopedCandidates.length, numeralStyle)})
                   </span>
@@ -326,18 +326,18 @@ export const ExportAllTeacherRecordsModal: React.FC<ExportAllTeacherRecordsModal
                   type="button"
                   onClick={toggleSelectAll}
                   disabled={scopedCandidates.length === 0}
-                  className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] text-[11px] font-bold text-[#3156C9] dark:text-[#60A5FA] hover:bg-[#EDF1F7] dark:hover:bg-[#26364B] cursor-pointer disabled:opacity-45"
+                  className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] text-[11px] font-bold text-[#3156C9] dark:text-[#00D878] hover:bg-[#EDF1F7] dark:hover:bg-[#151515] cursor-pointer disabled:opacity-45"
                 >
                   {allSelected ? 'إلغاء تحديد الكل' : 'تحديد الكل'}
                 </button>
               </div>
 
               {scopedCandidates.length === 0 ? (
-                <div className="p-8 text-center text-xs font-bold text-[#64748B] dark:text-[#A8B5C7]">
+                <div className="p-8 text-center text-xs font-bold text-[#64748B] dark:text-[#A3A3A3]">
                   لا توجد مواد أو شُعب مطابقة للنطاق المحدد.
                 </div>
               ) : (
-                <div className="max-h-60 overflow-y-auto divide-y divide-[#DCE3ED]/70 dark:divide-[#2D3B4D]">
+                <div className="max-h-60 overflow-y-auto divide-y divide-[#DCE3ED]/70 dark:divide-[#242424]">
                   {scopedCandidates.map((item) => {
                     const checked = selectedIds.includes(item.id);
                     return (
@@ -345,16 +345,16 @@ export const ExportAllTeacherRecordsModal: React.FC<ExportAllTeacherRecordsModal
                         key={item.id}
                         className={`px-3.5 py-2.5 flex items-center justify-between gap-3 cursor-pointer transition-colors ${
                           checked
-                            ? 'bg-[#3156C9]/4 dark:bg-[#2785F5]/8'
-                            : 'hover:bg-[#F8FAFC] dark:hover:bg-[#202E40]/60'
+                            ? 'bg-[#3156C9]/4 dark:bg-[#00D878]/8'
+                            : 'hover:bg-[#F8FAFC] dark:hover:bg-[#151515]'
                         }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <span
                             className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors ${
                               checked
-                                ? 'bg-[#3156C9] border-[#3156C9] text-white'
-                                : 'bg-white dark:bg-[#1C2939] border-[#CBD5E1] dark:border-[#475569]'
+                                ? 'bg-[#3156C9] dark:bg-[#00D878] border-[#3156C9] dark:border-[#00D878] text-white dark:text-black'
+                                : 'bg-white dark:bg-[#080808] border-[#CBD5E1] dark:border-[#242424]'
                             }`}
                           >
                             {checked && <Check className="w-3 h-3" />}
@@ -365,27 +365,27 @@ export const ExportAllTeacherRecordsModal: React.FC<ExportAllTeacherRecordsModal
                             onChange={() => toggleCandidate(item.id)}
                             className="sr-only"
                           />
-                          <span className="text-xs font-bold text-[#1E293B] dark:text-[#E2E8F0] truncate">
+                          <span className="text-xs font-bold text-[#1E293B] dark:text-[#FFFFFF] truncate">
                             {item.subject.name}
                           </span>
-                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#EDF1F7] dark:bg-[#26364B] text-[#475569] dark:text-[#A8B5C7] shrink-0">
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#EDF1F7] dark:bg-[#080808] border border-transparent dark:border-[#242424] text-[#475569] dark:text-[#A3A3A3] shrink-0">
                             الشعبة {item.sectionName || '—'}
                           </span>
                         </div>
 
                         <div className="flex items-center gap-2 shrink-0">
-                          <span className="text-[11px] font-bold text-[#64748B] dark:text-[#94A3B8] tabular-nums">
+                          <span className="text-[11px] font-bold text-[#64748B] dark:text-[#A3A3A3] tabular-nums">
                             {formatDisplayNumber(item.studentCount, numeralStyle)} طالب
                           </span>
                           {item.enteredCount > 0 ? (
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#10B981]/10 text-[#047857] dark:text-[#34D399] border border-[#10B981]/30 inline-flex items-center gap-1 tabular-nums">
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#10B981]/10 dark:bg-[#00D878]/10 text-[#047857] dark:text-[#00D878] border border-[#10B981]/30 dark:border-[#00D878]/30 inline-flex items-center gap-1 tabular-nums">
                               <ClipboardCheck className="w-3 h-3" />
                               <span>
                                 مرصود: {formatDisplayNumber(item.enteredCount, numeralStyle)}
                               </span>
                             </span>
                           ) : (
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 dark:bg-[#26364B] text-[#64748B] dark:text-[#94A3B8] border border-[#DCE3ED] dark:border-[#2D3B4D]">
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 dark:bg-[#080808] text-[#64748B] dark:text-[#A3A3A3] border border-[#DCE3ED] dark:border-[#242424]">
                               بدون رصد
                             </span>
                           )}
@@ -399,8 +399,8 @@ export const ExportAllTeacherRecordsModal: React.FC<ExportAllTeacherRecordsModal
           </div>
 
           {/* Footer */}
-          <div className="px-5 py-3.5 border-t border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#F8FAFC] dark:bg-[#162130] flex flex-wrap items-center justify-between gap-3">
-            <span className="text-[11px] font-bold text-[#64748B] dark:text-[#A8B5C7]">
+          <div className="px-5 py-3.5 border-t border-[#DCE3ED] dark:border-[#242424] bg-[#F8FAFC] dark:bg-[#151515] flex flex-wrap items-center justify-between gap-3">
+            <span className="text-[11px] font-bold text-[#64748B] dark:text-[#A3A3A3]">
               التنسيق: قالب سجل درجات المدرسين المخصص ({PAPER_SIZE_SPECS[paperSize].shortLabel} —{' '}
               {orientation === 'landscape' ? 'أفقي' : 'عمودي'})
             </span>
@@ -409,7 +409,7 @@ export const ExportAllTeacherRecordsModal: React.FC<ExportAllTeacherRecordsModal
               <MotionButton
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 rounded-xl bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#475569] dark:text-[#E2E8F0] text-xs font-bold cursor-pointer transition-colors"
+                className="px-4 py-2 rounded-xl bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#080808] dark:hover:bg-[#151515] border border-transparent dark:border-[#242424] text-[#475569] dark:text-[#FFFFFF] text-xs font-bold cursor-pointer transition-colors"
               >
                 إلغاء
               </MotionButton>
@@ -417,7 +417,7 @@ export const ExportAllTeacherRecordsModal: React.FC<ExportAllTeacherRecordsModal
                 type="button"
                 disabled={selectedItems.length === 0}
                 onClick={handleConfirm}
-                className="px-4 py-2 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] disabled:opacity-45 text-white text-xs font-bold flex items-center gap-2 cursor-pointer shadow-xs transition-colors"
+                className="px-4 py-2 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] disabled:opacity-45 text-white dark:text-black text-xs font-bold flex items-center gap-2 cursor-pointer shadow-xs transition-colors"
               >
                 <FileDown className="w-4 h-4" />
                 <span>

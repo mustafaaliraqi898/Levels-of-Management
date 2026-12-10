@@ -88,8 +88,8 @@ export const UpdateNotificationModal: React.FC<UpdateNotificationModalProps> = (
 
   return (
     <MotionModal
-      backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/65 dark:bg-black/75 backdrop-blur-xs"
-      panelClassName="w-full max-w-lg max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl p-6 shadow-2xl text-[#1E293B] dark:text-[#E2E8F0] text-right"
+      backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/65 dark:bg-black/85 backdrop-blur-xs"
+      panelClassName="w-full max-w-lg max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-2xl p-6 shadow-2xl text-[#1E293B] dark:text-[#FFFFFF] text-right"
       onBackdropClick={() => {
         if (!isDownloading) {
           onCloseModalOnly();
@@ -98,15 +98,15 @@ export const UpdateNotificationModal: React.FC<UpdateNotificationModalProps> = (
     >
       <div dir="rtl" className="flex flex-col gap-4">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 pb-3 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
+        <div className="flex items-start justify-between gap-3 pb-3 border-b border-[#DCE3ED] dark:border-[#242424]">
           <div className="flex items-center gap-3">
             <div
               className={`p-3 rounded-xl border shrink-0 ${
                 state.policy === 'critical'
-                  ? 'bg-[#E35D6A]/10 border-[#E35D6A]/30 text-[#C83D4B] dark:text-[#E35D6A]'
+                  ? 'bg-[#E35D6A]/10 border-[#E35D6A]/30 text-[#C83D4B] dark:text-rose-400'
                   : state.policy === 'security'
-                  ? 'bg-[#D69B42]/10 border-[#D69B42]/30 text-[#B45309] dark:text-[#D69B42]'
-                  : 'bg-[#3156C9]/10 dark:bg-[#2785F5]/15 border-[#3156C9]/25 text-[#3156C9] dark:text-[#60A5FA]'
+                  ? 'bg-[#D69B42]/10 border-[#D69B42]/30 text-[#B45309] dark:text-amber-400'
+                  : 'bg-[#3156C9]/10 dark:bg-[#080808] border-[#3156C9]/25 dark:border-[#242424] text-[#3156C9] dark:text-[#00D878]'
               }`}
             >
               {state.policy === 'critical' || state.policy === 'security' ? (
@@ -116,7 +116,7 @@ export const UpdateNotificationModal: React.FC<UpdateNotificationModalProps> = (
               )}
             </div>
             <div>
-              <h3 className="text-base font-black text-[#1E293B] dark:text-[#E2E8F0]">
+              <h3 className="text-base font-black text-[#1E293B] dark:text-[#FFFFFF]">
                 يتوفر تحديث جديد للبرنامج
               </h3>
               <div className="flex flex-wrap items-center gap-2 mt-1">
@@ -142,7 +142,7 @@ export const UpdateNotificationModal: React.FC<UpdateNotificationModalProps> = (
             <button
               type="button"
               onClick={onCloseModalOnly}
-              className="p-1.5 rounded-lg text-[#64748B] hover:text-[#1E293B] dark:text-[#8493A8] dark:hover:text-[#E2E8F0] cursor-pointer"
+              className="p-1.5 rounded-lg text-[#64748B] hover:text-[#1E293B] dark:text-[#A3A3A3] dark:hover:text-[#FFFFFF] cursor-pointer"
               aria-label="إغلاق النافذة"
             >
               <X className="w-4 h-4" />
@@ -152,27 +152,27 @@ export const UpdateNotificationModal: React.FC<UpdateNotificationModalProps> = (
 
         {/* Version & Release Metadata Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]">
-            <span className="block text-[11px] text-[#64748B] dark:text-[#8493A8]">الإصدار الحالي</span>
-            <span dir="ltr" className="font-mono font-bold text-xs text-[#1E293B] dark:text-[#E2E8F0]">
+          <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424]">
+            <span className="block text-[11px] text-[#64748B] dark:text-[#A3A3A3]">الإصدار الحالي</span>
+            <span dir="ltr" className="font-mono font-bold text-xs text-[#1E293B] dark:text-[#FFFFFF]">
               v{state.currentVersion}
             </span>
           </div>
-          <div className="p-3 rounded-xl bg-[#3156C9]/6 dark:bg-[#2785F5]/10 border border-[#3156C9]/25 dark:border-[#2785F5]/30">
-            <span className="block text-[11px] text-[#3156C9] dark:text-[#60A5FA] font-bold">الإصدار الجديد</span>
-            <span dir="ltr" className="font-mono font-black text-xs text-[#3156C9] dark:text-[#60A5FA]">
+          <div className="p-3 rounded-xl bg-[#3156C9]/6 dark:bg-[#080808] border border-[#3156C9]/25 dark:border-[#00D878]/35">
+            <span className="block text-[11px] text-[#3156C9] dark:text-[#00D878] font-bold">الإصدار الجديد</span>
+            <span dir="ltr" className="font-mono font-black text-xs text-[#3156C9] dark:text-[#00D878]">
               v{state.latestVersion}
             </span>
           </div>
-          <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]">
-            <span className="block text-[11px] text-[#64748B] dark:text-[#8493A8]">تاريخ الإصدار</span>
-            <span className="font-bold text-[11px] text-[#1E293B] dark:text-[#E2E8F0]">
+          <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424]">
+            <span className="block text-[11px] text-[#64748B] dark:text-[#A3A3A3]">تاريخ الإصدار</span>
+            <span className="font-bold text-[11px] text-[#1E293B] dark:text-[#FFFFFF]">
               {formatDateArabic(state.releaseDate)}
             </span>
           </div>
-          <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]">
-            <span className="block text-[11px] text-[#64748B] dark:text-[#8493A8]">الحجم التقريبي</span>
-            <span className="font-bold text-xs text-[#1E293B] dark:text-[#E2E8F0]">
+          <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424]">
+            <span className="block text-[11px] text-[#64748B] dark:text-[#A3A3A3]">الحجم التقريبي</span>
+            <span className="font-bold text-xs text-[#1E293B] dark:text-[#FFFFFF]">
               {formatBytesArabic(state.releaseSizeBytes)}
             </span>
           </div>
@@ -209,8 +209,8 @@ export const UpdateNotificationModal: React.FC<UpdateNotificationModalProps> = (
 
         {/* Active Grade Entry Protection Notice */}
         {isInsideGradeEntry && (
-          <div className="p-3 rounded-xl bg-[#3156C9]/8 dark:bg-[#2785F5]/12 border border-[#3156C9]/25 text-xs text-[#1E3A8A] dark:text-[#93C5FD] flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 shrink-0" />
+          <div className="p-3 rounded-xl bg-[#3156C9]/8 dark:bg-[#080808] border border-[#3156C9]/25 dark:border-[#242424] text-xs text-[#1E3A8A] dark:text-[#A3A3A3] flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0 dark:text-[#00D878]" />
             <span>
               أنت حالياً في شاشة إدخال الدرجات — لن يتم إغلاق البرنامج قسراً، ويمكنك حفظ الدرجات قبل إعادة التشغيل.
             </span>
@@ -218,26 +218,26 @@ export const UpdateNotificationModal: React.FC<UpdateNotificationModalProps> = (
         )}
 
         {/* Release Notes */}
-        <div className="p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]">
-          <p className="text-xs font-black text-[#475569] dark:text-[#A8B5C7] mb-1.5">ملاحظات الإصدار:</p>
-          <div className="text-xs text-[#1E293B] dark:text-[#E2E8F0] whitespace-pre-line leading-6 max-h-40 overflow-y-auto">
+        <div className="p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424]">
+          <p className="text-xs font-black text-[#475569] dark:text-[#A3A3A3] mb-1.5">ملاحظات الإصدار:</p>
+          <div className="text-xs text-[#1E293B] dark:text-[#FFFFFF] whitespace-pre-line leading-6 max-h-40 overflow-y-auto">
             {state.releaseNotes || 'تحسينات في الأداء واستقرار النظام وحماية قاعدة البيانات.'}
           </div>
         </div>
 
         {/* Download Progress */}
         {isDownloading && (
-          <div className="p-3.5 rounded-xl bg-[#3156C9]/8 dark:bg-[#2785F5]/12 border border-[#3156C9]/25 space-y-2">
+          <div className="p-3.5 rounded-xl bg-[#3156C9]/8 dark:bg-[#080808] border border-[#3156C9]/25 dark:border-[#242424] space-y-2">
             <div className="flex items-center justify-between text-xs font-bold">
-              <span className="text-[#3156C9] dark:text-[#60A5FA]">جارٍ تحميل التحديث...</span>
-              <span dir="ltr" className="font-mono text-[#1E293B] dark:text-[#E2E8F0]">
+              <span className="text-[#3156C9] dark:text-[#00D878]">جارٍ تحميل التحديث...</span>
+              <span dir="ltr" className="font-mono text-[#1E293B] dark:text-[#FFFFFF]">
                 {Math.round(state.downloadProgress)}% ({formatBytesArabic(state.bytesTransferred)} /{' '}
                 {formatBytesArabic(state.bytesTotal || state.releaseSizeBytes)})
               </span>
             </div>
-            <div className="w-full h-2.5 rounded-full bg-[#DCE3ED] dark:bg-[#2D3B4D] overflow-hidden">
+            <div className="w-full h-2.5 rounded-full bg-[#DCE3ED] dark:bg-[#151515] overflow-hidden">
               <div
-                className="h-full bg-[#3156C9] dark:bg-[#3979E6] transition-all duration-200 rounded-full"
+                className="h-full bg-[#3156C9] dark:bg-[#00D878] transition-all duration-200 rounded-full"
                 style={{ width: `${Math.min(100, Math.max(2, state.downloadProgress))}%` }}
               />
             </div>
@@ -246,7 +246,7 @@ export const UpdateNotificationModal: React.FC<UpdateNotificationModalProps> = (
 
         {/* Ready to Install Confirmation */}
         {isReadyToInstall && state.sha512Verified && (
-          <div className="p-3 rounded-xl bg-[#10B981]/12 border border-[#10B981]/30 text-[#059669] dark:text-[#10B981] text-xs font-bold flex items-center gap-2">
+          <div className="p-3 rounded-xl bg-[#10B981]/12 dark:bg-[#00D878]/10 border border-[#10B981]/30 dark:border-[#00D878]/30 text-[#059669] dark:text-[#00D878] text-xs font-bold flex items-center gap-2">
             <FileCheck2 className="w-4 h-4 shrink-0" />
             <span>تم تحميل الملف والتحقق من بصمته التشفيرية SHA-512. سيتم أخذ نسخة احتياطية آمنة لقاعدة البيانات قبل التثبيت.</span>
           </div>
@@ -254,18 +254,18 @@ export const UpdateNotificationModal: React.FC<UpdateNotificationModalProps> = (
 
         {/* Error Messages */}
         {(localError || hasDownloadError || hasIntegrityError || state.errorMessage) && (
-          <div className="p-3 rounded-xl bg-[#E35D6A]/10 border border-[#E35D6A]/35 text-[#C83D4B] dark:text-[#E35D6A] text-xs font-bold flex items-start gap-2">
+          <div className="p-3 rounded-xl bg-[#E35D6A]/10 border border-[#E35D6A]/35 text-[#C83D4B] dark:text-rose-400 text-xs font-bold flex items-start gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
             <span>{localError || state.errorMessage}</span>
           </div>
         )}
 
         {/* Actions */}
-        <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
+        <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-[#DCE3ED] dark:border-[#242424]">
           <MotionButton
             type="button"
             onClick={handleDeferClick}
-            className="px-4 py-2.5 rounded-xl bg-[#EDF1F7] dark:bg-[#26364B] hover:bg-[#E2E8F0] dark:hover:bg-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] text-xs font-bold cursor-pointer"
+            className="px-4 py-2.5 rounded-xl bg-[#EDF1F7] dark:bg-[#080808] dark:border dark:border-[#242424] hover:bg-[#E2E8F0] dark:hover:bg-[#151515] text-[#1E293B] dark:text-[#FFFFFF] text-xs font-bold cursor-pointer"
           >
             {isDownloading
               ? 'إلغاء وتأجيل (لاحقاً)'
@@ -279,7 +279,7 @@ export const UpdateNotificationModal: React.FC<UpdateNotificationModalProps> = (
               type="button"
               disabled={isDownloading || actionBusy}
               onClick={handleStartDownload}
-              className="px-5 py-2.5 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:hover:bg-[#3979E6] text-white text-xs font-black flex items-center gap-2 shadow-sm cursor-pointer disabled:opacity-55"
+              className="px-5 py-2.5 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] text-white dark:text-black text-xs font-black flex items-center gap-2 shadow-sm cursor-pointer disabled:opacity-55"
             >
               {isDownloading ? (
                 <>
@@ -308,7 +308,7 @@ export const UpdateNotificationModal: React.FC<UpdateNotificationModalProps> = (
               type="button"
               disabled={actionBusy}
               onClick={() => void handleInstallClick(false)}
-              className="px-5 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-white text-xs font-black flex items-center gap-2 shadow-sm cursor-pointer disabled:opacity-55"
+              className="px-5 py-2.5 rounded-xl bg-[#10B981] hover:bg-[#059669] dark:bg-[#00D878] dark:hover:bg-[#00C06B] text-white dark:text-black text-xs font-black flex items-center gap-2 shadow-sm cursor-pointer disabled:opacity-55"
             >
               <CheckCircle2 className="w-4 h-4" />
               <span>إعادة التشغيل والتحديث</span>

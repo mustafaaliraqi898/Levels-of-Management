@@ -289,19 +289,19 @@ export const AdminSequenceOrderSettings: React.FC<AdminSequenceOrderSettingsProp
   ) => {
     const isBlue = accent === 'blue';
     const badgeClasses = isBlue
-      ? 'bg-[#3156C9]/10 text-[#3156C9] dark:bg-[#60A5FA]/15 dark:text-[#60A5FA] border-[#3156C9]/25 dark:border-[#60A5FA]/30'
-      : 'bg-[#0F766E]/10 text-[#0F766E] dark:bg-[#34D399]/15 dark:text-[#34D399] border-[#0F766E]/25 dark:border-[#34D399]/30';
+      ? 'bg-[#3156C9]/10 text-[#3156C9] dark:bg-[#00D878]/10 dark:text-[#00D878] border-[#3156C9]/25 dark:border-[#00D878]/30'
+      : 'bg-[#0F766E]/10 text-[#0F766E] dark:bg-[#00D878]/10 dark:text-[#00D878] border-[#0F766E]/25 dark:border-[#00D878]/30';
     const indexClasses = isBlue
-      ? 'bg-[#3156C9] text-white'
-      : 'bg-[#0F766E] text-white';
+      ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black'
+      : 'bg-[#0F766E] dark:bg-[#00D878] text-white dark:text-black';
 
     return (
       <section
-        className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[14px] shadow-xs flex flex-col overflow-hidden"
+        className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-[14px] shadow-xs flex flex-col overflow-hidden"
         aria-label={title}
       >
         {/* Group Header */}
-        <div className="px-4 py-3.5 bg-[#F8FAFC] dark:bg-[#162130] border-b border-[#DCE3ED] dark:border-[#2D3B4D] flex flex-wrap items-center justify-between gap-2.5">
+        <div className="px-4 py-3.5 bg-[#F8FAFC] dark:bg-[#151515] border-b border-[#DCE3ED] dark:border-[#242424] flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5 min-w-0">
             <div
               className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${badgeClasses}`}
@@ -309,10 +309,10 @@ export const AdminSequenceOrderSettings: React.FC<AdminSequenceOrderSettingsProp
               <Layers className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-sm font-black text-[#1E293B] dark:text-[#E2E8F0] truncate">
+              <h3 className="text-sm font-black text-[#1E293B] dark:text-[#FFFFFF] truncate">
                 {title}
               </h3>
-              <p className="text-[11px] text-[#64748B] dark:text-[#A8B5C7] mt-0.5">
+              <p className="text-[11px] text-[#64748B] dark:text-[#A3A3A3] mt-0.5">
                 {subtitle}
               </p>
             </div>
@@ -324,8 +324,8 @@ export const AdminSequenceOrderSettings: React.FC<AdminSequenceOrderSettingsProp
             >
               يبدأ الترقيم من 1
             </span>
-            <span className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] flex items-center gap-1">
-              <Users className="w-3.5 h-3.5 text-[#64748B] dark:text-[#94A3B8]" />
+            <span className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] text-[#1E293B] dark:text-[#FFFFFF] flex items-center gap-1">
+              <Users className="w-3.5 h-3.5 text-[#64748B] dark:text-[#A3A3A3]" />
               <span>
                 {totalStudents > 0 ? `1 إلى ${totalStudents}` : '0 طالب'}
               </span>
@@ -336,8 +336,8 @@ export const AdminSequenceOrderSettings: React.FC<AdminSequenceOrderSettingsProp
         {/* Section List */}
         <div className="p-3.5 flex flex-col gap-2 flex-1">
           {summaries.length === 0 ? (
-            <div className="py-10 px-4 text-center rounded-xl border border-dashed border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#F8FAFC]/60 dark:bg-[#202E40]/40">
-              <p className="text-xs font-bold text-[#64748B] dark:text-[#A8B5C7]">
+            <div className="py-10 px-4 text-center rounded-xl border border-dashed border-[#DCE3ED] dark:border-[#242424] bg-[#F8FAFC]/60 dark:bg-[#080808]">
+              <p className="text-xs font-bold text-[#64748B] dark:text-[#A3A3A3]">
                 لا توجد صفوف أو شُعب مصنفة ضمن هذه المجموعة في العام الدراسي المحدد.
               </p>
             </div>
@@ -365,22 +365,22 @@ export const AdminSequenceOrderSettings: React.FC<AdminSequenceOrderSettingsProp
                   onDragEnd={handleDragEnd}
                   className={`group relative rounded-xl border px-3 py-2.5 flex items-center justify-between gap-2.5 transition-all select-none cursor-grab active:cursor-grabbing ${
                     isDragged
-                      ? 'opacity-45 bg-[#EDF1F7] dark:bg-[#26364B] border-[#3156C9]/40'
-                      : 'bg-[#F8FAFC] hover:bg-white dark:bg-[#202E40] dark:hover:bg-[#26364B] border-[#DCE3ED] dark:border-[#2D3B4D] hover:border-[#3156C9]/45 dark:hover:border-[#60A5FA]/45'
+                      ? 'opacity-45 bg-[#EDF1F7] dark:bg-[#151515] border-[#3156C9]/40 dark:border-[#00D878]/40'
+                      : 'bg-[#F8FAFC] hover:bg-white dark:bg-[#080808] dark:hover:bg-[#151515] border-[#DCE3ED] dark:border-[#242424] hover:border-[#3156C9]/45 dark:hover:border-[#00D878]/45'
                   } ${
                     isOverBefore
-                      ? 'border-t-2 border-t-[#3156C9] dark:border-t-[#60A5FA]'
+                      ? 'border-t-2 border-t-[#3156C9] dark:border-t-[#00D878]'
                       : ''
                   } ${
                     isOverAfter
-                      ? 'border-b-2 border-b-[#3156C9] dark:border-b-[#60A5FA]'
+                      ? 'border-b-2 border-b-[#3156C9] dark:border-b-[#00D878]'
                       : ''
                   }`}
                 >
                   {/* Right side: Drag handle + order + class/section name */}
                   <div className="flex items-center gap-2.5 min-w-0">
                     <span
-                      className="text-[#94A3B8] dark:text-[#64748B] group-hover:text-[#3156C9] dark:group-hover:text-[#60A5FA] transition-colors shrink-0"
+                      className="text-[#94A3B8] dark:text-[#A3A3A3] group-hover:text-[#3156C9] dark:group-hover:text-[#00D878] transition-colors shrink-0"
                       title="اسحب لإعادة الترتيب"
                     >
                       <GripVertical className="w-4 h-4" />
@@ -393,10 +393,10 @@ export const AdminSequenceOrderSettings: React.FC<AdminSequenceOrderSettingsProp
                     </span>
 
                     <div className="min-w-0">
-                      <div className="text-xs font-black text-[#1E293B] dark:text-[#E2E8F0] truncate">
+                      <div className="text-xs font-black text-[#1E293B] dark:text-[#FFFFFF] truncate">
                         {item.className} – {item.sectionName}
                       </div>
-                      <div className="text-[10px] font-bold text-[#64748B] dark:text-[#94A3B8] mt-0.5 flex items-center gap-2">
+                      <div className="text-[10px] font-bold text-[#64748B] dark:text-[#A3A3A3] mt-0.5 flex items-center gap-2">
                         <span>عدد الطلاب: {item.studentCount}</span>
                       </div>
                     </div>
@@ -412,12 +412,12 @@ export const AdminSequenceOrderSettings: React.FC<AdminSequenceOrderSettingsProp
                         من {item.rangeStart} إلى {item.rangeEnd}
                       </span>
                     ) : (
-                      <span className="text-[10px] font-bold px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1C2939] text-[#64748B] dark:text-[#94A3B8] border border-[#DCE3ED] dark:border-[#2D3B4D]">
+                      <span className="text-[10px] font-bold px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#0D0D0D] text-[#64748B] dark:text-[#A3A3A3] border border-[#DCE3ED] dark:border-[#242424]">
                         لا يوجد طلاب
                       </span>
                     )}
 
-                    <div className="flex items-center gap-0.5 bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg p-0.5">
+                    <div className="flex items-center gap-0.5 bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-lg p-0.5">
                       <button
                         type="button"
                         disabled={idx === 0}
@@ -426,7 +426,7 @@ export const AdminSequenceOrderSettings: React.FC<AdminSequenceOrderSettingsProp
                           handleMoveByStep(group, idx, 'up');
                         }}
                         title="نقل للأعلى"
-                        className="p-1 rounded-md text-[#64748B] dark:text-[#A8B5C7] hover:bg-[#EDF1F7] dark:hover:bg-[#26364B] hover:text-[#3156C9] dark:hover:text-[#60A5FA] disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed transition-colors"
+                        className="p-1 rounded-md text-[#64748B] dark:text-[#A3A3A3] hover:bg-[#EDF1F7] dark:hover:bg-[#151515] hover:text-[#3156C9] dark:hover:text-[#00D878] disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed transition-colors"
                       >
                         <ChevronUp className="w-3.5 h-3.5" />
                       </button>
@@ -438,7 +438,7 @@ export const AdminSequenceOrderSettings: React.FC<AdminSequenceOrderSettingsProp
                           handleMoveByStep(group, idx, 'down');
                         }}
                         title="نقل للأسفل"
-                        className="p-1 rounded-md text-[#64748B] dark:text-[#A8B5C7] hover:bg-[#EDF1F7] dark:hover:bg-[#26364B] hover:text-[#3156C9] dark:hover:text-[#60A5FA] disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed transition-colors"
+                        className="p-1 rounded-md text-[#64748B] dark:text-[#A3A3A3] hover:bg-[#EDF1F7] dark:hover:bg-[#151515] hover:text-[#3156C9] dark:hover:text-[#00D878] disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed transition-colors"
                       >
                         <ChevronDown className="w-3.5 h-3.5" />
                       </button>
@@ -456,22 +456,22 @@ export const AdminSequenceOrderSettings: React.FC<AdminSequenceOrderSettingsProp
   return (
     <div className="flex flex-col gap-4 w-full" dir="rtl">
       {/* Top Action & Info Header */}
-      <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[14px] p-4 sm:p-5 shadow-xs flex flex-col gap-3.5">
+      <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-[14px] p-4 sm:p-5 shadow-xs flex flex-col gap-3.5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#3156C9]/12 dark:bg-[#60A5FA]/15 border border-[#3156C9]/25 text-[#3156C9] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[#3156C9]/12 dark:bg-[#080808] border border-[#3156C9]/25 dark:border-[#242424] text-[#3156C9] dark:text-[#00D878] flex items-center justify-center shrink-0">
               <ListOrdered className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base sm:text-lg font-black text-[#1E293B] dark:text-[#E2E8F0] flex flex-wrap items-center gap-2">
+              <h2 className="text-base sm:text-lg font-black text-[#1E293B] dark:text-[#FFFFFF] flex flex-wrap items-center gap-2">
                 <span>إعداد ترتيب التسلسل لبطاقة درجات الإدارة</span>
                 {academicYear?.name && (
-                  <span className="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-[#EDF1F7] dark:bg-[#26364B] text-[#3156C9] dark:text-[#60A5FA] border border-[#DCE3ED] dark:border-[#2D3B4D]">
+                  <span className="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-[#EDF1F7] dark:bg-[#080808] text-[#3156C9] dark:text-[#00D878] border border-[#DCE3ED] dark:border-[#242424]">
                     العام الدراسي: {academicYear.name}
                   </span>
                 )}
               </h2>
-              <p className="text-xs text-[#64748B] dark:text-[#A8B5C7] mt-1 leading-relaxed">
+              <p className="text-xs text-[#64748B] dark:text-[#A3A3A3] mt-1 leading-relaxed">
                 حدّد ترتيب الصفوف والشعب داخل كل مجموعة بالسحب والإفلات أو باستخدام الأسهم. يبدأ الترقيم من 1 لكل مجموعة بشكل مستقل، ويُعتمد هذا الترتيب في المعاينة والطباعة والتصدير المنفصل أو الجماعي دون تعديل أرقام القيود أو الدرجات.
               </p>
             </div>
@@ -482,7 +482,7 @@ export const AdminSequenceOrderSettings: React.FC<AdminSequenceOrderSettingsProp
               type="button"
               onClick={handleResetToDefaultOrder}
               disabled={isSaving}
-              className="px-3.5 py-2 rounded-[10px] bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#475569] dark:text-[#E2E8F0] border border-[#DCE3ED] dark:border-[#2D3B4D] text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50"
+              className="px-3.5 py-2 rounded-[10px] bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#080808] dark:hover:bg-[#151515] text-[#475569] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50"
               title="إعادة ترتيب الصفوف والشعب إلى الترتيب الافتراضي"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -493,10 +493,10 @@ export const AdminSequenceOrderSettings: React.FC<AdminSequenceOrderSettingsProp
               type="button"
               onClick={handleSaveOrder}
               disabled={isSaving || !academicYearId}
-              className={`px-4 py-2 rounded-[10px] text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer disabled:opacity-50 ${
+              className={`px-4 py-2 rounded-[10px] text-white dark:text-black text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer disabled:opacity-50 ${
                 hasUnsavedChanges
-                  ? 'bg-[#3156C9] hover:bg-[#2749B0] ring-2 ring-[#3156C9]/25'
-                  : 'bg-[#0F766E] hover:bg-[#0D655E]'
+                  ? 'bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] ring-2 ring-[#3156C9]/25 dark:ring-[#00D878]/30'
+                  : 'bg-[#0F766E] hover:bg-[#0D655E] dark:bg-[#00D878] dark:hover:bg-[#00C06B]'
               }`}
             >
               <Save className="w-3.5 h-3.5" />
@@ -506,7 +506,7 @@ export const AdminSequenceOrderSettings: React.FC<AdminSequenceOrderSettingsProp
             <button
               type="button"
               onClick={onExitSettings}
-              className="px-3.5 py-2 rounded-[10px] bg-white hover:bg-[#F8FAFC] dark:bg-[#202E40] dark:hover:bg-[#26364B] text-[#1E293B] dark:text-[#E2E8F0] border border-[#DCE3ED] dark:border-[#2D3B4D] text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
+              className="px-3.5 py-2 rounded-[10px] bg-white hover:bg-[#F8FAFC] dark:bg-[#080808] dark:hover:bg-[#151515] text-[#1E293B] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
             >
               <ArrowRight className="w-3.5 h-3.5" />
               <span>العودة للمعاينة</span>
@@ -516,7 +516,7 @@ export const AdminSequenceOrderSettings: React.FC<AdminSequenceOrderSettingsProp
 
         {/* Unsaved / Feedback Alert */}
         {hasUnsavedChanges && feedback?.type !== 'success' && (
-          <div className="px-3.5 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs font-bold flex items-center gap-2">
+          <div className="px-3.5 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-[#D69B42] text-xs font-bold flex items-center gap-2">
             <Info className="w-4 h-4 shrink-0" />
             <span>
               لديك تغييرات غير محفوظة على الترتيب — راجع نطاق الأرقام المعاين ثم اضغط «حفظ الترتيب» لتطبيقه على البطاقات والتصدير.
@@ -528,10 +528,10 @@ export const AdminSequenceOrderSettings: React.FC<AdminSequenceOrderSettingsProp
           <div
             className={`px-3.5 py-2.5 rounded-xl border text-xs font-bold flex items-center gap-2 ${
               feedback.type === 'success'
-                ? 'bg-[#10B981]/10 border-[#10B981]/35 text-[#047857] dark:text-[#34D399]'
+                ? 'bg-[#10B981]/10 dark:bg-[#00D878]/10 border-[#10B981]/35 dark:border-[#00D878]/35 text-[#047857] dark:text-[#00D878]'
                 : feedback.type === 'error'
-                ? 'bg-red-500/10 border-red-500/35 text-red-700 dark:text-red-300'
-                : 'bg-[#3156C9]/10 border-[#3156C9]/30 text-[#3156C9] dark:text-[#60A5FA]'
+                ? 'bg-red-500/10 border-red-500/35 text-red-700 dark:text-[#E35D6A]'
+                : 'bg-[#3156C9]/10 dark:bg-[#00D878]/10 border-[#3156C9]/30 dark:border-[#00D878]/30 text-[#3156C9] dark:text-[#00D878]'
             }`}
           >
             {feedback.type === 'success' ? (

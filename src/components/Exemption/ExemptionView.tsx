@@ -462,16 +462,16 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
   return (
     <div className="space-y-4 pb-8" dir="rtl">
       {/* 1. Header Bar */}
-      <div className="no-print bg-white dark:bg-[#172235] border border-[#DCE5F2] dark:border-[#2B3B52] rounded-2xl px-4 py-3.5 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-3 app-card-surface">
+      <div className="no-print bg-white dark:bg-[#0D0D0D] border border-[#DCE5F2] dark:border-[#242424] rounded-2xl px-4 py-3.5 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-3 app-card-surface">
         <div>
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-[#3156C9]/10 dark:bg-[#2785F5]/15 border border-[#3156C9]/25 dark:border-[#2785F5]/30 flex items-center justify-center text-[#3156C9] dark:text-[#60A5FA] shadow-xs">
+            <div className="w-12 h-12 rounded-xl bg-[#3156C9]/10 dark:bg-[#080808] border border-[#3156C9]/25 dark:border-[#242424] flex items-center justify-center text-[#3156C9] dark:text-[#00D878] shadow-xs">
               <Award className="w-6 h-6 font-bold" />
             </div>
             <div>
-              <h1 className="text-xl sm:text-2xl font-black text-[#1E293B] dark:text-[#E2E8F0] flex items-center gap-2 flex-wrap">
+              <h1 className="text-xl sm:text-2xl font-black text-[#1E293B] dark:text-[#FFFFFF] flex items-center gap-2 flex-wrap">
                 الإعفاء العام والفردي
-                <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#3156C9]/10 dark:bg-[#2785F5]/15 text-[#3156C9] dark:text-[#60A5FA] border border-[#3156C9]/25 dark:border-[#2785F5]/30 font-bold">
+                <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#3156C9]/10 dark:bg-[#080808] text-[#3156C9] dark:text-[#00D878] border border-[#3156C9]/25 dark:border-[#242424] font-bold">
                   ضوابط واستحقاق الطلبة
                 </span>
               </h1>
@@ -483,21 +483,21 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
           <button
             type="button"
             onClick={() => setIsSettingsModalOpen(true)}
-            className="px-4 py-2.5 rounded-xl bg-[#EDF3FF] hover:bg-[#DFE9FF] dark:bg-[#203657] dark:hover:bg-[#29466F] text-[#3156C9] dark:text-[#A9C3FF] border border-[#C9D8FF] dark:border-[#365681] font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
+            className="px-4 py-2.5 rounded-xl bg-[#EDF3FF] hover:bg-[#DFE9FF] dark:bg-[#080808] dark:hover:bg-[#151515] text-[#3156C9] dark:text-[#FFFFFF] border border-[#C9D8FF] dark:border-[#242424] font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
             title="فتح إعدادات شروط الإعفاء للعام الدراسي المحدد"
           >
-            <Sliders className="w-4 h-4" />
+            <Sliders className="w-4 h-4 dark:text-[#00D878]" />
             <span>إعدادات شروط الإعفاء</span>
           </button>
           {!savedSettings.isConfigured && (
-            <span className="px-2.5 py-2 rounded-lg bg-[#FFF5E5] dark:bg-[#3A3021] border border-[#F0D7A5] dark:border-[#76572D] text-[#A66A12] dark:text-[#F2CA7A] text-[10px] font-bold">
+            <span className="px-2.5 py-2 rounded-lg bg-[#FFF5E5] dark:bg-[#080808] border border-[#F0D7A5] dark:border-[#D69B42]/40 text-[#A66A12] dark:text-[#D69B42] text-[10px] font-bold">
               الشروط غير معتمدة
             </span>
           )}
           <button
             type="button"
             onClick={handlePrint}
-            className="px-4 py-2.5 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#3156C9] dark:hover:bg-[#3979E6] text-white font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm"
+            className="px-4 py-2.5 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] text-white dark:text-black font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-sm"
             title="معاينة وطباعة كشف نتائج الإعفاء الحالي"
           >
             <Printer className="w-4 h-4" />
@@ -506,10 +506,10 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
 
           <button
             onClick={handleCompleteSeedData}
-            className="flex-1 md:flex-initial px-3.5 py-2.5 rounded-xl bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] border border-[#DCE3ED] dark:border-[#2D3B4D] font-semibold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
+            className="flex-1 md:flex-initial px-3.5 py-2.5 rounded-xl bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#080808] dark:hover:bg-[#151515] text-[#1E293B] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] font-semibold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
             title="التحقق من اكتمال درجات جميع الطلاب والمواد وتحديثها بأمان"
           >
-            <Database className="w-4 h-4 text-[#3156C9] dark:text-[#60A5FA]" />
+            <Database className="w-4 h-4 text-[#3156C9] dark:text-[#00D878]" />
             استكمال بيانات الاختبار
           </button>
         </div>
@@ -518,19 +518,19 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
       <AnimatePresence>
       {isSettingsModalOpen && (
         <MotionModal
-          backdropClassName="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/55 backdrop-blur-xs p-3 sm:p-6"
+          backdropClassName="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/55 dark:bg-black/80 backdrop-blur-xs p-3 sm:p-6"
           panelClassName="w-full max-w-5xl max-h-[92dvh] overflow-y-auto rounded-2xl shadow-2xl"
           onBackdropClick={() => setIsSettingsModalOpen(false)}
           ariaLabelledBy="exemption-settings-title"
         >
 
-      <div className="bg-white dark:bg-[#172235] border border-[#DCE5F2] dark:border-[#2B3B52] rounded-2xl overflow-hidden shadow-sm app-card-surface">
-        <div className="px-4 py-3 bg-[#F5F8FD] dark:bg-[#1B2A40] border-b border-[#DCE5F2] dark:border-[#2B3B52] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE5F2] dark:border-[#242424] rounded-2xl overflow-hidden shadow-sm app-card-surface">
+        <div className="px-4 py-3 bg-[#F5F8FD] dark:bg-[#151515] border-b border-[#DCE5F2] dark:border-[#242424] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <Sliders className="w-5 h-5 text-[#3156C9] dark:text-[#60A5FA]" />
-            <h2 className="font-bold text-base sm:text-lg text-[#1E293B] dark:text-[#E2E8F0]">
+            <Sliders className="w-5 h-5 text-[#3156C9] dark:text-[#00D878]" />
+            <h2 className="font-bold text-base sm:text-lg text-[#1E293B] dark:text-[#FFFFFF]">
               <span id="exemption-settings-title">إعدادات شروط الإعفاء للعام الدراسي:</span>
-              <span className="text-[#3156C9] dark:text-[#60A5FA] font-extrabold mr-2">
+              <span className="text-[#3156C9] dark:text-[#00D878] font-extrabold mr-2">
                 {activeYearObj?.name || selectedYearId}
               </span>
             </h2>
@@ -546,7 +546,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
 
             <MotionButton
               onClick={handleResetToDefaults}
-              className="px-3 py-1.5 rounded-lg bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] text-xs font-medium border border-[#DCE3ED] dark:border-[#2D3B4D] transition-colors flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#080808] dark:hover:bg-[#151515] text-[#1E293B] dark:text-[#FFFFFF] text-xs font-medium border border-[#DCE3ED] dark:border-[#242424] transition-colors flex items-center gap-1.5 cursor-pointer"
               title="استعادة القيم الافتراضية المقترحة"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -555,7 +555,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
 
             <MotionButton
               onClick={handleSaveSettings}
-              className="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-colors cursor-pointer shadow-sm bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#3156C9] dark:hover:bg-[#3979E6] text-white"
+              className="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-colors cursor-pointer shadow-sm bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] text-white dark:text-black"
             >
               <Save className="w-4 h-4" />
               حفظ الشروط
@@ -563,7 +563,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
             <MotionButton
               type="button"
               onClick={() => setIsSettingsModalOpen(false)}
-              className="px-3 py-2 rounded-xl bg-white dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#3B4D66] text-[#475569] dark:text-[#C5D1E2] text-xs font-bold hover:bg-[#F1F5F9] dark:hover:bg-[#31435C] transition-colors cursor-pointer"
+              className="px-3 py-2 rounded-xl bg-white dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] text-[#475569] dark:text-[#A3A3A3] text-xs font-bold hover:bg-[#F1F5F9] dark:hover:bg-[#151515] dark:hover:text-[#FFFFFF] transition-colors cursor-pointer"
             >
               إغلاق
             </MotionButton>
@@ -581,23 +581,22 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
         <div className="p-3 sm:p-4 space-y-3">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
             {/* أ. شروط الإعفاء العام */}
-            <div className="bg-gradient-to-br from-[#F0FAF6] to-[#F8FCFA] dark:from-[#18352F] dark:to-[#1B2A38] border border-[#BFE8D7] dark:border-[#326B58] rounded-xl p-4 space-y-3 shadow-md">
-              <div className="-mx-4 -mt-4 mb-1 px-4 py-3 rounded-t-xl bg-[#DDF5EA] dark:bg-[#174A3A] border-b border-[#B7E4D0] dark:border-[#326B58] flex items-center justify-between">
+            <div className="bg-gradient-to-br from-[#F0FAF6] to-[#F8FCFA] dark:from-[#080808] dark:to-[#080808] border border-[#BFE8D7] dark:border-[#242424] rounded-xl p-4 space-y-3 shadow-md">
+              <div className="-mx-4 -mt-4 mb-1 px-4 py-3 rounded-t-xl bg-[#DDF5EA] dark:bg-[#151515] border-b border-[#B7E4D0] dark:border-[#242424] flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <div className="w-2.5 h-2.5 rounded-full bg-[#15966B]" />
-                  <h3 className="font-bold text-sm sm:text-base text-[#1E293B] dark:text-[#E2E8F0]">
+                  <div className="w-2.5 h-2.5 rounded-full bg-[#15966B] dark:bg-[#00D878]" />
+                  <h3 className="font-bold text-sm sm:text-base text-[#1E293B] dark:text-[#FFFFFF]">
                     أ. شروط الإعفاء العام
                   </h3>
                 </div>
-                <span className="text-xs text-[#475569] dark:text-[#A8B5C7] bg-white dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] px-2 py-0.5 rounded">
+                <span className="text-xs text-[#475569] dark:text-[#A3A3A3] bg-white dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] px-2 py-0.5 rounded">
                   معدل جميع المواد
                 </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {/* 1. المعدل العام المطلوب */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-[#475569] dark:text-[#A8B5C7] flex items-center justify-between">
+                  <label className="text-xs font-medium text-[#475569] dark:text-[#A3A3A3] flex items-center justify-between">
                     <span>المعدل العام المطلوب للإعفاء العام</span>
                     <span className="text-[11px] text-[#B45309] dark:text-[#D69B42] font-bold">(افتراضي: 85)</span>
                   </label>
@@ -614,15 +613,14 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                           generalMinAverage: Number(e.target.value) || 0,
                         })
                       }
-                      className="w-full bg-white dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl px-3 py-2 text-[#1E293B] dark:text-[#E2E8F0] font-bold font-mono tabular-nums text-sm focus:outline-none focus:border-[#2785F5] text-center"
+                      className="w-full bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-xl px-3 py-2 text-[#1E293B] dark:text-[#FFFFFF] font-bold font-mono tabular-nums text-sm focus:outline-none focus:border-[#2785F5] dark:focus:border-[#00D878] text-center"
                     />
-                    <span className="absolute left-3 top-2.5 text-xs text-[#64748B] dark:text-[#8493A8]">%</span>
+                    <span className="absolute left-3 top-2.5 text-xs text-[#64748B] dark:text-[#A3A3A3]">%</span>
                   </div>
                 </div>
 
-                {/* 2. أقل درجة مسموحة في أي مادة */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-[#475569] dark:text-[#A8B5C7] flex items-center justify-between">
+                  <label className="text-xs font-medium text-[#475569] dark:text-[#A3A3A3] flex items-center justify-between">
                     <span>أقل درجة مسموحة في أي مادة</span>
                     <span className="text-[11px] text-[#B45309] dark:text-[#D69B42] font-bold">(افتراضي: 75)</span>
                   </label>
@@ -639,29 +637,28 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                           generalMinSubjectScore: Number(e.target.value) || 0,
                         })
                       }
-                      className="w-full bg-white dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl px-3 py-2 text-[#1E293B] dark:text-[#E2E8F0] font-bold font-mono tabular-nums text-sm focus:outline-none focus:border-[#2785F5] text-center"
+                      className="w-full bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-xl px-3 py-2 text-[#1E293B] dark:text-[#FFFFFF] font-bold font-mono tabular-nums text-sm focus:outline-none focus:border-[#2785F5] dark:focus:border-[#00D878] text-center"
                     />
-                    <span className="absolute left-3 top-2.5 text-xs text-[#64748B] dark:text-[#8493A8]">درجة</span>
+                    <span className="absolute left-3 top-2.5 text-xs text-[#64748B] dark:text-[#A3A3A3]">درجة</span>
                   </div>
                 </div>
               </div>
 
-              {/* 3. مربع اختيار: تفعيل جبر كسر المعدل العام */}
-              <div className="mt-2 rounded-xl border border-[#D5C7F3] dark:border-[#554477] bg-[#F6F2FF] dark:bg-[#2A2540] p-3 space-y-3 shadow-[inset_3px_0_0_0_#8056C7]">
+              <div className="mt-2 rounded-xl border border-[#D5C7F3] dark:border-[#242424] bg-[#F6F2FF] dark:bg-[#0D0D0D] p-3 space-y-3 shadow-[inset_3px_0_0_0_#8056C7] dark:shadow-[inset_3px_0_0_0_#00D878]">
                 <label className="flex items-start gap-3 cursor-pointer group select-none">
                   <div className="pt-0.5">
                     <input
                       type="checkbox"
                       checked={draftSettings.isGeneralExemptionEnabled}
                       onChange={(e) => handleToggleGeneralExemption(e.target.checked)}
-                      className="w-5 h-5 rounded-md text-[#3156C9] bg-white dark:bg-[#26364B] border-[#DCE3ED] dark:border-[#2D3B4D] focus:ring-[#2785F5] cursor-pointer accent-[#3156C9] dark:accent-[#2785F5]"
+                      className="w-5 h-5 rounded-md text-[#3156C9] bg-white dark:bg-[#080808] border-[#DCE3ED] dark:border-[#242424] focus:ring-[#2785F5] dark:focus:ring-[#00D878] cursor-pointer accent-[#3156C9] dark:accent-[#00D878]"
                     />
                   </div>
                   <div className="flex-1">
-                     <span className="text-xs sm:text-sm font-bold text-[#1E293B] dark:text-[#E2E8F0] group-hover:text-[#3156C9] dark:group-hover:text-[#60A5FA] transition-colors">
+                     <span className="text-xs sm:text-sm font-bold text-[#1E293B] dark:text-[#FFFFFF] group-hover:text-[#3156C9] dark:group-hover:text-[#00D878] transition-colors">
                         تفعيل نظام الإعفاء العام لهذا العام
                      </span>
-                     <p className="text-[11px] text-[#64748B] dark:text-[#8493A8] mt-0.5">عند تعطيله، لن يُعتبر أي طالب معفى عاماً، حتى لو استوفى الشروط.</p>
+                     <p className="text-[11px] text-[#64748B] dark:text-[#A3A3A3] mt-0.5">عند تعطيله، لن يُعتبر أي طالب معفى عاماً، حتى لو استوفى الشروط.</p>
                   </div>
                 </label>
 
@@ -676,19 +673,19 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                           enableGeneralJabr: e.target.checked,
                         })
                       }
-                      className="w-5 h-5 rounded-md text-[#3156C9] bg-white dark:bg-[#26364B] border-[#DCE3ED] dark:border-[#2D3B4D] focus:ring-[#2785F5] cursor-pointer accent-[#3156C9] dark:accent-[#2785F5]"
+                      className="w-5 h-5 rounded-md text-[#3156C9] bg-white dark:bg-[#080808] border-[#DCE3ED] dark:border-[#242424] focus:ring-[#2785F5] dark:focus:ring-[#00D878] cursor-pointer accent-[#3156C9] dark:accent-[#00D878]"
                     />
                   </div>
                   <div className="flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-xs sm:text-sm font-bold text-[#1E293B] dark:text-[#E2E8F0] group-hover:text-[#3156C9] dark:group-hover:text-[#60A5FA] transition-colors">
+                      <span className="text-xs sm:text-sm font-bold text-[#1E293B] dark:text-[#FFFFFF] group-hover:text-[#3156C9] dark:group-hover:text-[#00D878] transition-colors">
                         تفعيل جبر كسر المعدل العام
                       </span>
                       <span
                         className={`text-[10px] px-2 py-0.5 rounded-full font-bold border ${
                           draftSettings.enableGeneralJabr
-                            ? 'bg-[#10B981]/10 text-[#059669] dark:text-[#10B981] border-[#10B981]/30'
-                            : 'bg-[#EDF1F7] dark:bg-[#26364B] text-[#64748B] dark:text-[#8493A8] border-[#DCE3ED] dark:border-[#2D3B4D]'
+                            ? 'bg-[#10B981]/10 text-[#059669] dark:text-[#00D878] border-[#10B981]/30 dark:border-[#00D878]/30'
+                            : 'bg-[#EDF1F7] dark:bg-[#080808] text-[#64748B] dark:text-[#A3A3A3] border-[#DCE3ED] dark:border-[#242424]'
                         }`}
                       >
                         {draftSettings.enableGeneralJabr ? 'مفعّل' : 'معطّل (استخدام المعدل الدقيق)'}
@@ -700,25 +697,24 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
               </div>
             </div>
 
-            {/* ب. شروط الإعفاء الفردي وملاحظات النظام */}
-            <div className="bg-gradient-to-br from-[#F1F6FF] to-[#FAFBFF] dark:from-[#1B2D49] dark:to-[#1B293B] border border-[#C9D9FA] dark:border-[#365681] rounded-xl p-4 space-y-3 flex flex-col justify-between shadow-sm">
+            <div className="bg-gradient-to-br from-[#F1F6FF] to-[#FAFBFF] dark:from-[#080808] dark:to-[#080808] border border-[#C9D9FA] dark:border-[#242424] rounded-xl p-4 space-y-3 flex flex-col justify-between shadow-sm">
               <div>
-                <div className="-mx-4 -mt-4 mb-1 px-4 py-3 rounded-t-xl bg-[#E2ECFF] dark:bg-[#203D67] border-b border-[#C4D6FA] dark:border-[#365681] flex items-center justify-between">
+                <div className="-mx-4 -mt-4 mb-1 px-4 py-3 rounded-t-xl bg-[#E2ECFF] dark:bg-[#151515] border-b border-[#C4D6FA] dark:border-[#242424] flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <div className="w-2.5 h-2.5 rounded-full bg-[#2785F5]" />
-                    <h3 className="font-bold text-sm sm:text-base text-[#1E293B] dark:text-[#E2E8F0]">
+                    <div className="w-2.5 h-2.5 rounded-full bg-[#2785F5] dark:bg-[#00D878]" />
+                    <h3 className="font-bold text-sm sm:text-base text-[#1E293B] dark:text-[#FFFFFF]">
                       ب. شروط الإعفاء الفردي
                     </h3>
                   </div>
-                  <span className="text-xs text-[#475569] dark:text-[#A8B5C7] bg-white dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] px-2 py-0.5 rounded">
+                  <span className="text-xs text-[#475569] dark:text-[#A3A3A3] bg-white dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] px-2 py-0.5 rounded">
                     لكل مادة مستقلة
                   </span>
                 </div>
 
                 <div className="mt-4 space-y-1.5">
-                  <label className="text-xs font-medium text-[#475569] dark:text-[#A8B5C7] flex items-center justify-between">
+                  <label className="text-xs font-medium text-[#475569] dark:text-[#A3A3A3] flex items-center justify-between">
                     <span>درجة السعي السنوي المطلوبة للإعفاء الفردي</span>
-                    <span className="text-[11px] text-[#3156C9] dark:text-[#60A5FA] font-bold">(افتراضي: 90)</span>
+                    <span className="text-[11px] text-[#3156C9] dark:text-[#00D878] font-bold">(افتراضي: 90)</span>
                   </label>
                   <div className="relative">
                     <input
@@ -733,25 +729,25 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                           individualMinScore: Number(e.target.value) || 0,
                         })
                       }
-                      className="w-full bg-white dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl px-3 py-2 text-[#1E293B] dark:text-[#E2E8F0] font-bold font-mono tabular-nums text-sm focus:outline-none focus:border-[#2785F5] text-center"
+                      className="w-full bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-xl px-3 py-2 text-[#1E293B] dark:text-[#FFFFFF] font-bold font-mono tabular-nums text-sm focus:outline-none focus:border-[#2785F5] dark:focus:border-[#00D878] text-center"
                     />
-                    <span className="absolute left-3 top-2.5 text-xs text-[#64748B] dark:text-[#8493A8]">درجة</span>
+                    <span className="absolute left-3 top-2.5 text-xs text-[#64748B] dark:text-[#A3A3A3]">درجة</span>
                   </div>
 
-                  <label className="flex items-start gap-3 cursor-pointer group select-none pt-4 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
+                  <label className="flex items-start gap-3 cursor-pointer group select-none pt-4 border-t border-[#DCE3ED] dark:border-[#242424]">
                     <div className="pt-0.5">
                       <input
                         type="checkbox"
                         checked={draftSettings.isIndividualExemptionEnabled}
                         onChange={(e) => handleToggleIndividualExemption(e.target.checked)}
-                        className="w-5 h-5 rounded-md text-[#3156C9] bg-white dark:bg-[#26364B] border-[#DCE3ED] dark:border-[#2D3B4D] focus:ring-[#2785F5] cursor-pointer accent-[#3156C9] dark:accent-[#2785F5]"
+                        className="w-5 h-5 rounded-md text-[#3156C9] bg-white dark:bg-[#080808] border-[#DCE3ED] dark:border-[#242424] focus:ring-[#2785F5] dark:focus:ring-[#00D878] cursor-pointer accent-[#3156C9] dark:accent-[#00D878]"
                       />
                     </div>
                     <div className="flex-1">
-                       <span className="text-xs sm:text-sm font-bold text-[#1E293B] dark:text-[#E2E8F0] group-hover:text-[#3156C9] dark:group-hover:text-[#60A5FA] transition-colors">
+                       <span className="text-xs sm:text-sm font-bold text-[#1E293B] dark:text-[#FFFFFF] group-hover:text-[#3156C9] dark:group-hover:text-[#00D878] transition-colors">
                           تفعيل نظام الإعفاء الفردي لهذا العام
                        </span>
-                       <p className="text-[11px] text-[#64748B] dark:text-[#8493A8] mt-0.5">عند تعطيله، لن يُعتبر أي طالب معفى فردياً، حتى لو استوفى الشروط.</p>
+                       <p className="text-[11px] text-[#64748B] dark:text-[#A3A3A3] mt-0.5">عند تعطيله، لن يُعتبر أي طالب معفى فردياً، حتى لو استوفى الشروط.</p>
                     </div>
                   </label>
                 </div>
@@ -766,18 +762,18 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
       )}
       </AnimatePresence>
       {/* 4. Filter Toolbar: Year, Class, Section, and Quick Search */}
-      <div className="bg-white dark:bg-[#172235] border border-[#DCE5F2] dark:border-[#2B3B52] rounded-2xl p-3 sm:p-4 shadow-sm space-y-3 app-card-surface">
+      <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE5F2] dark:border-[#242424] rounded-2xl p-3 sm:p-4 shadow-sm space-y-3 app-card-surface">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {/* Year Filter */}
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-[#475569] dark:text-[#A8B5C7] flex items-center gap-1.5">
-              <Calendar className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#60A5FA]" />
+            <label className="text-xs font-semibold text-[#475569] dark:text-[#A3A3A3] flex items-center gap-1.5">
+              <Calendar className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#00D878]" />
               العام الدراسي
             </label>
             <select
               value={selectedYearId}
               onChange={(e) => setSelectedYearId(e.target.value)}
-              className="w-full bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl px-3 py-2 text-xs sm:text-sm text-[#1E293B] dark:text-[#E2E8F0] font-medium focus:outline-none focus:border-[#2785F5] cursor-pointer"
+              className="w-full bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl px-3 py-2 text-xs sm:text-sm text-[#1E293B] dark:text-[#FFFFFF] font-medium focus:outline-none focus:border-[#2785F5] dark:focus:border-[#00D878] cursor-pointer"
             >
               {academicYears.map((y) => (
                 <option key={y.id} value={y.id}>
@@ -789,14 +785,14 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
 
           {/* Class Filter */}
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-[#475569] dark:text-[#A8B5C7] flex items-center gap-1.5">
-              <Layers className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#60A5FA]" />
+            <label className="text-xs font-semibold text-[#475569] dark:text-[#A3A3A3] flex items-center gap-1.5">
+              <Layers className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#00D878]" />
               الصف الدراسي
             </label>
             <select
               value={selectedClassId}
               onChange={(e) => setSelectedClassId(e.target.value)}
-              className="w-full bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl px-3 py-2 text-xs sm:text-sm text-[#1E293B] dark:text-[#E2E8F0] font-medium focus:outline-none focus:border-[#2785F5] cursor-pointer"
+              className="w-full bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl px-3 py-2 text-xs sm:text-sm text-[#1E293B] dark:text-[#FFFFFF] font-medium focus:outline-none focus:border-[#2785F5] dark:focus:border-[#00D878] cursor-pointer"
             >
               {availableClasses.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -808,15 +804,15 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
 
           {/* Section Filter */}
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-[#475569] dark:text-[#A8B5C7] flex items-center gap-1.5">
-              <Users className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#60A5FA]" />
+            <label className="text-xs font-semibold text-[#475569] dark:text-[#A3A3A3] flex items-center gap-1.5">
+              <Users className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#00D878]" />
               الشعبة
             </label>
             <select
               value={selectedSectionId}
               disabled={availableSections.length === 0}
               onChange={(e) => setSelectedSectionId(e.target.value)}
-              className={`w-full bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl px-3 py-2 text-xs sm:text-sm text-[#1E293B] dark:text-[#E2E8F0] font-medium focus:outline-none focus:border-[#2785F5] cursor-pointer ${
+              className={`w-full bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl px-3 py-2 text-xs sm:text-sm text-[#1E293B] dark:text-[#FFFFFF] font-medium focus:outline-none focus:border-[#2785F5] dark:focus:border-[#00D878] cursor-pointer ${
                 availableSections.length === 0 ? 'opacity-60 cursor-not-allowed' : ''
               }`}
             >
@@ -834,8 +830,8 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
 
           {/* Search Query */}
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-[#475569] dark:text-[#A8B5C7] flex items-center gap-1.5">
-              <Search className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#60A5FA]" />
+            <label className="text-xs font-semibold text-[#475569] dark:text-[#A3A3A3] flex items-center gap-1.5">
+              <Search className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#00D878]" />
               بحث سريع عن طالب
             </label>
             <div className="relative">
@@ -844,12 +840,12 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                 placeholder="ابحث بالاسم أو رقم القيد..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl pl-8 pr-3 py-2 text-xs sm:text-sm text-[#1E293B] dark:text-[#E2E8F0] placeholder:text-[#64748B] dark:placeholder:text-[#8493A8] focus:outline-none focus:border-[#2785F5]"
+                className="w-full bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl pl-8 pr-3 py-2 text-xs sm:text-sm text-[#1E293B] dark:text-[#FFFFFF] placeholder:text-[#64748B] dark:placeholder:text-[#666666] focus:outline-none focus:border-[#2785F5] dark:focus:border-[#00D878]"
               />
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery('')}
-                  className="absolute left-2.5 top-2.5 text-[#64748B] hover:text-[#1E293B] dark:text-[#8493A8] dark:hover:text-[#E2E8F0] cursor-pointer text-xs"
+                  className="absolute left-2.5 top-2.5 text-[#64748B] hover:text-[#1E293B] dark:text-[#A3A3A3] dark:hover:text-[#FFFFFF] cursor-pointer text-xs"
                 >
                   ✕
                 </button>
@@ -859,20 +855,20 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
         </div>
 
         {/* 5. Quick Stats Cards */}
-        <div className="flex items-center gap-2 pt-2 border-t border-[#DCE5F2] dark:border-[#2B3B52]">
-          <Award className="w-4 h-4 text-[#3156C9] dark:text-[#83A5FF]" />
-          <h3 className="text-xs font-black text-[#29466F] dark:text-[#D9E6FA]">ملخص نتائج الشعبة</h3>
+        <div className="flex items-center gap-2 pt-2 border-t border-[#DCE5F2] dark:border-[#242424]">
+          <Award className="w-4 h-4 text-[#3156C9] dark:text-[#00D878]" />
+          <h3 className="text-xs font-black text-[#29466F] dark:text-[#FFFFFF]">ملخص نتائج الشعبة</h3>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl p-3 flex items-center justify-between">
+          <div className="bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl p-3 flex items-center justify-between">
             <div>
-              <p className="text-[11px] text-[#64748B] dark:text-[#8493A8]">إجمالي طلاب الشعبة</p>
-              <p className="text-lg font-black font-mono tabular-nums text-[#1E293B] dark:text-[#E2E8F0]">{formatDisplayNumber(stats.totalStudents, settings.numeralStyle)}</p>
+              <p className="text-[11px] text-[#64748B] dark:text-[#A3A3A3]">إجمالي طلاب الشعبة</p>
+              <p className="text-lg font-black font-mono tabular-nums text-[#1E293B] dark:text-[#FFFFFF]">{formatDisplayNumber(stats.totalStudents, settings.numeralStyle)}</p>
             </div>
-            <Users className="w-6 h-6 text-[#64748B] dark:text-[#8493A8]" />
+            <Users className="w-6 h-6 text-[#64748B] dark:text-[#A3A3A3]" />
           </div>
 
-          <div className="bg-[#FFF5E5] dark:bg-[#3A3021] border border-[#F0D7A5] dark:border-[#76572D] rounded-xl p-3 flex items-center justify-between shadow-sm">
+          <div className="bg-[#FFF5E5] dark:bg-[#080808] border border-[#F0D7A5] dark:border-[#242424] rounded-xl p-3 flex items-center justify-between shadow-sm">
             <div>
               <p className="text-[11px] text-[#B45309] dark:text-[#D69B42] font-semibold">المعفون عاماً</p>
               <div className="flex items-baseline gap-1.5">
@@ -885,37 +881,37 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
             <Award className="w-6 h-6 text-[#B45309] dark:text-[#D69B42]" />
           </div>
 
-          <div className="bg-[#EDF4FF] dark:bg-[#1D3150] border border-[#C9D8FF] dark:border-[#35558B] rounded-xl p-3 flex items-center justify-between shadow-sm">
+          <div className="bg-[#EDF4FF] dark:bg-[#080808] border border-[#C9D8FF] dark:border-[#242424] rounded-xl p-3 flex items-center justify-between shadow-sm">
             <div>
-              <p className="text-[11px] text-[#3156C9] dark:text-[#60A5FA] font-semibold">مستحقون لإعفاء فردي</p>
+              <p className="text-[11px] text-[#3156C9] dark:text-[#00D878] font-semibold">مستحقون لإعفاء فردي</p>
               <div className="flex items-baseline gap-1.5">
-                <p className="text-lg font-black font-mono tabular-nums text-[#3156C9] dark:text-[#60A5FA]">{formatDisplayNumber(stats.individualExemptCount, settings.numeralStyle)}</p>
-                <span className="text-[10px] text-[#3156C9]/80 dark:text-[#60A5FA]/80">
+                <p className="text-lg font-black font-mono tabular-nums text-[#3156C9] dark:text-[#00D878]">{formatDisplayNumber(stats.individualExemptCount, settings.numeralStyle)}</p>
+                <span className="text-[10px] text-[#3156C9]/80 dark:text-[#A3A3A3]">
                   {savedSettings.isIndividualExemptionEnabled ? 'طالب مستحق' : '(معطّل)'}
                 </span>
               </div>
             </div>
-            <CheckCircle2 className="w-6 h-6 text-[#3156C9] dark:text-[#60A5FA]" />
+            <CheckCircle2 className="w-6 h-6 text-[#3156C9] dark:text-[#00D878]" />
           </div>
 
-          <div className="bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl p-3 flex items-center justify-between">
+          <div className="bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl p-3 flex items-center justify-between">
             <div>
-              <p className="text-[11px] text-[#64748B] dark:text-[#8493A8]">غير المشمولين</p>
-              <p className="text-lg font-black font-mono tabular-nums text-[#475569] dark:text-[#A8B5C7]">{formatDisplayNumber(stats.generalNotEligible, settings.numeralStyle)}</p>
+              <p className="text-[11px] text-[#64748B] dark:text-[#A3A3A3]">غير المشمولين</p>
+              <p className="text-lg font-black font-mono tabular-nums text-[#475569] dark:text-[#A3A3A3]">{formatDisplayNumber(stats.generalNotEligible, settings.numeralStyle)}</p>
             </div>
-            <XCircle className="w-6 h-6 text-[#64748B] dark:text-[#8493A8]" />
+            <XCircle className="w-6 h-6 text-[#64748B] dark:text-[#A3A3A3]" />
           </div>
         </div>
       </div>
 
       {/* 6. Tabs to Switch Between General Exemption & Individual Exemption */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-[#DCE5F2] dark:border-[#2B3B52] pb-2">
+      <div className="flex flex-wrap items-center gap-2 border-b border-[#DCE5F2] dark:border-[#242424] pb-2">
         <button
           onClick={() => setActiveTab('general')}
           className={`px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all cursor-pointer ${
             activeTab === 'general'
-              ? 'bg-[#3156C9] text-white shadow-sm'
-              : 'text-[#475569] dark:text-[#A8B5C7] hover:text-[#1E293B] dark:hover:text-[#E2E8F0] hover:bg-[#EDF1F7] dark:hover:bg-[#26364B]'
+              ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black shadow-sm'
+              : 'text-[#475569] dark:text-[#A3A3A3] hover:text-[#1E293B] dark:hover:text-[#FFFFFF] hover:bg-[#EDF1F7] dark:hover:bg-[#151515]'
           }`}
         >
           <Award className="w-4 h-4" />
@@ -923,8 +919,8 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
           <span
             className={`px-2 py-0.5 rounded-full text-xs font-bold font-mono tabular-nums ${
               activeTab === 'general'
-                ? 'bg-white/20 text-white'
-                : 'bg-[#EDF1F7] dark:bg-[#26364B] text-[#475569] dark:text-[#A8B5C7]'
+                ? 'bg-white/20 dark:bg-black/15 text-white dark:text-black'
+                : 'bg-[#EDF1F7] dark:bg-[#080808] text-[#475569] dark:text-[#A3A3A3]'
             }`}
           >
             {showNearEligible && stats.nearEligibleCount > 0
@@ -937,8 +933,8 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
           onClick={() => setActiveTab('individual')}
           className={`px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all cursor-pointer ${
             activeTab === 'individual'
-              ? 'bg-[#3156C9] text-white shadow-sm'
-              : 'text-[#475569] dark:text-[#A8B5C7] hover:text-[#1E293B] dark:hover:text-[#E2E8F0] hover:bg-[#EDF1F7] dark:hover:bg-[#26364B]'
+              ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black shadow-sm'
+              : 'text-[#475569] dark:text-[#A3A3A3] hover:text-[#1E293B] dark:hover:text-[#FFFFFF] hover:bg-[#EDF1F7] dark:hover:bg-[#151515]'
           }`}
         >
           <CheckCircle2 className="w-4 h-4" />
@@ -946,8 +942,8 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
           <span
             className={`px-2 py-0.5 rounded-full text-xs font-bold font-mono tabular-nums ${
               activeTab === 'individual'
-                ? 'bg-white/20 text-white'
-                : 'bg-[#EDF1F7] dark:bg-[#26364B] text-[#475569] dark:text-[#A8B5C7]'
+                ? 'bg-white/20 dark:bg-black/15 text-white dark:text-black'
+                : 'bg-[#EDF1F7] dark:bg-[#080808] text-[#475569] dark:text-[#A3A3A3]'
             }`}
           >
             {formatDisplayNumber(stats.individualExemptCount, settings.numeralStyle)}
@@ -957,50 +953,47 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
 
       {/* 7. SECTION A: RESULTS OF GENERAL EXEMPTION (نتائج الإعفاء العام) */}
       {activeTab === 'general' && (
-        <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl overflow-hidden shadow-sm app-card-surface">
-          <div className="px-4 py-3.5 bg-[#F5F8FD] dark:bg-[#1B2A40] border-b border-[#DCE5F2] dark:border-[#2B3B52] flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+        <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-2xl overflow-hidden shadow-sm app-card-surface">
+          <div className="px-4 py-3.5 bg-[#F5F8FD] dark:bg-[#151515] border-b border-[#DCE5F2] dark:border-[#242424] flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
             <div>
-              <h3 className="font-bold text-[#1E293B] dark:text-[#E2E8F0] text-base sm:text-lg flex items-center gap-2">
-                <Award className="w-5 h-5 text-[#15966B] dark:text-[#54D6A6]" />
+              <h3 className="font-bold text-[#1E293B] dark:text-[#FFFFFF] text-base sm:text-lg flex items-center gap-2">
+                <Award className="w-5 h-5 text-[#15966B] dark:text-[#00D878]" />
                 قائمة المستحقين للإعفاء العام
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#E8F7F0] dark:bg-[#174A3A] text-[#087E59] dark:text-[#54D6A6] border border-[#BFE8D7] dark:border-[#326B58]">{formatDisplayNumber(stats.generalExempt, settings.numeralStyle)} طالب</span>
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#E8F7F0] dark:bg-[#080808] text-[#087E59] dark:text-[#00D878] border border-[#BFE8D7] dark:border-[#242424]">{formatDisplayNumber(stats.generalExempt, settings.numeralStyle)} طالب</span>
               </h3>
             </div>
 
-            {/* Actions: Export PDF & Toggle Near-Eligible */}
             <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto justify-end">
-              {/* Export PDF Button */}
               <button
                 type="button"
                 onClick={handleOpenExportCertificates}
-                className="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all cursor-pointer bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#3156C9] dark:hover:bg-[#3979E6] text-white shadow-sm active:scale-95"
+                className="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all cursor-pointer bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] text-white dark:text-black shadow-sm active:scale-95"
                 title="تصدير شهادات شكر وتقدير للإعفاء العام بصيغة PDF للطلبة المحددين"
               >
                 <FileText className="w-4 h-4 stroke-[2.5]" />
                 <span>تصدير الشهادات PDF</span>
                 {strictlyGeneralExemptStudents.length > 0 && (
-                  <span className="px-2 py-0.5 rounded-full text-[11px] font-black font-mono tabular-nums bg-white/20 text-white">
+                  <span className="px-2 py-0.5 rounded-full text-[11px] font-black font-mono tabular-nums bg-white/20 dark:bg-black/15 text-white dark:text-black">
                     {formatDisplayNumber(selectedForCertificateIds.length, settings.numeralStyle)} / {formatDisplayNumber(strictlyGeneralExemptStudents.length, settings.numeralStyle)}
                   </span>
                 )}
               </button>
 
-              {/* Toggle Button for Near-Eligible Students */}
               <button
                 type="button"
                 onClick={() => setShowNearEligible(!showNearEligible)}
                 className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-all cursor-pointer border ${
                   showNearEligible
-                    ? 'bg-[#3156C9]/10 dark:bg-[#2785F5]/15 text-[#3156C9] dark:text-[#60A5FA] border-[#3156C9]/30 dark:border-[#2785F5]/40'
-                    : 'bg-[#EDF1F7] dark:bg-[#26364B] text-[#1E293B] dark:text-[#E2E8F0] border-[#DCE3ED] dark:border-[#2D3B4D] hover:bg-[#DCE3ED] dark:hover:bg-[#2D3B4D]'
+                    ? 'bg-[#3156C9]/10 dark:bg-[#080808] text-[#3156C9] dark:text-[#00D878] border-[#3156C9]/30 dark:border-[#00D878]/40'
+                    : 'bg-[#EDF1F7] dark:bg-[#080808] text-[#1E293B] dark:text-[#FFFFFF] border-[#DCE3ED] dark:border-[#242424] hover:bg-[#DCE3ED] dark:hover:bg-[#151515]'
                 }`}
                 title="إظهار الطلبة الذين يحققون شرط المعدل ولديهم مادة أو مادتان دون الحد الأدنى"
               >
                 <div
                   className={`w-4 h-4 rounded flex items-center justify-center border transition-colors ${
                     showNearEligible
-                      ? 'bg-[#3156C9] dark:bg-[#2785F5] border-[#3156C9] dark:border-[#2785F5] text-white font-bold'
-                      : 'border-[#DCE3ED] dark:border-[#2D3B4D] bg-white dark:bg-[#1C2939]'
+                      ? 'bg-[#3156C9] dark:bg-[#00D878] border-[#3156C9] dark:border-[#00D878] text-white dark:text-black font-bold'
+                      : 'border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D]'
                   }`}
                 >
                   {showNearEligible && <Check className="w-3 h-3 stroke-[3]" />}
@@ -1015,9 +1008,8 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
             </div>
           </div>
 
-          {/* Active Near-Eligible Filter Notification */}
           {showNearEligible && (
-            <div className="bg-[#D69B42]/10 border-b border-[#D69B42]/25 px-5 py-2.5 text-xs text-[#B45309] dark:text-[#D69B42] flex items-center justify-between gap-3">
+            <div className="bg-[#D69B42]/10 dark:bg-[#080808] border-b border-[#D69B42]/25 dark:border-[#242424] px-5 py-2.5 text-xs text-[#B45309] dark:text-[#D69B42] flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <Info className="w-4 h-4 shrink-0" />
                 <span>
@@ -1031,9 +1023,8 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
             </div>
           )}
 
-          {/* Notification when trying to export with 0 students selected */}
           {noStudentSelectedNotice && (
-            <div className="bg-[#E35D6A]/10 border-b border-[#E35D6A]/30 px-5 py-3 text-xs sm:text-sm text-[#C83D4B] dark:text-[#E35D6A] flex items-center justify-between">
+            <div className="bg-[#E35D6A]/10 dark:bg-[#080808] border-b border-[#E35D6A]/30 dark:border-[#E35D6A]/40 px-5 py-3 text-xs sm:text-sm text-[#C83D4B] dark:text-[#E35D6A] flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span className="font-semibold">{noStudentSelectedNotice}</span>
@@ -1052,7 +1043,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-right text-xs sm:text-sm border-collapse min-w-[760px]">
               <thead>
-                <tr className="bg-[#EDF1F7] dark:bg-[#26364B] border-b border-[#DCE3ED] dark:border-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] font-semibold">
+                <tr className="bg-[#EDF1F7] dark:bg-[#151515] border-b border-[#DCE3ED] dark:border-[#242424] text-[#1E293B] dark:text-[#FFFFFF] font-semibold">
                   <th className="py-3 px-3 text-center w-12">
                     {strictlyGeneralExemptStudents.length > 0 && (
                       <div className="flex items-center justify-center">
@@ -1064,7 +1055,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                           }
                           onChange={toggleSelectAllForCertificates}
                           title="تحديد أو إلغاء تحديد جميع الطلبة المعفين عاماً لتصدير شهاداتهم"
-                          className="w-4 h-4 rounded text-[#3156C9] focus:ring-[#2785F5]/30 bg-white dark:bg-[#1C2939] border-[#DCE3ED] dark:border-[#2D3B4D] cursor-pointer accent-[#3156C9] dark:accent-[#2785F5]"
+                          className="w-4 h-4 rounded text-[#3156C9] focus:ring-[#2785F5]/30 bg-white dark:bg-[#080808] border-[#DCE3ED] dark:border-[#242424] cursor-pointer accent-[#3156C9] dark:accent-[#00D878]"
                         />
                       </div>
                     )}
@@ -1077,10 +1068,10 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                   <th className="py-3 px-4">الملاحظات وتفاصيل الاستحقاق</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#DCE3ED] dark:divide-[#2D3B4D]">
+              <tbody className="divide-y divide-[#DCE3ED] dark:divide-[#242424]">
                 {filteredGeneralResults.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-12 text-center text-[#64748B] dark:text-[#8493A8]">
+                    <td colSpan={7} className="py-12 text-center text-[#64748B] dark:text-[#A3A3A3]">
                       {searchQuery
                         ? 'لا توجد نتائج مطابقة لبحثك'
                         : 'لا يوجد طلبة مستحقون للإعفاء العام في هذا الصف والشعبة حالياً'}
@@ -1098,14 +1089,13 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                         className={`transition-colors ${
                           isExempt
                             ? isSelected
-                              ? 'bg-[#10B981]/10 hover:bg-[#10B981]/15'
-                              : 'bg-[#10B981]/[0.05] hover:bg-[#10B981]/10'
+                              ? 'bg-[#10B981]/10 dark:bg-[#00D878]/10 hover:bg-[#10B981]/15 dark:hover:bg-[#00D878]/15'
+                              : 'bg-[#10B981]/[0.05] dark:bg-[#00D878]/[0.04] hover:bg-[#10B981]/10 dark:hover:bg-[#00D878]/10'
                             : isNear
                             ? 'bg-[#D69B42]/10 hover:bg-[#D69B42]/15'
-                            : 'hover:bg-[#F8FAFC] dark:hover:bg-[#26364B]/60'
+                            : 'hover:bg-[#F8FAFC] dark:hover:bg-[#151515]'
                         }`}
                       >
-                        {/* 0. تحديد لإصدار الشهادة */}
                         <td className="py-3 px-3 text-center">
                           {isExempt ? (
                             <div className="flex items-center justify-center">
@@ -1114,31 +1104,27 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                                 checked={isSelected}
                                 onChange={() => toggleStudentForCertificate(row.student.id)}
                                 title={`تحديد ${row.student.name} لإصدار شهادة الإعفاء`}
-                                className="w-4 h-4 rounded text-[#3156C9] focus:ring-[#2785F5]/30 bg-white dark:bg-[#1C2939] border-[#DCE3ED] dark:border-[#2D3B4D] cursor-pointer accent-[#3156C9] dark:accent-[#2785F5]"
+                                className="w-4 h-4 rounded text-[#3156C9] focus:ring-[#2785F5]/30 bg-white dark:bg-[#080808] border-[#DCE3ED] dark:border-[#242424] cursor-pointer accent-[#3156C9] dark:accent-[#00D878]"
                               />
                             </div>
                           ) : (
-                            <span className="text-[#64748B] dark:text-[#8493A8] text-xs">—</span>
+                            <span className="text-[#64748B] dark:text-[#A3A3A3] text-xs">—</span>
                           )}
                         </td>
-
-                        {/* 1. التسلسل */}
-                        <td className="py-3 px-3 text-center font-mono tabular-nums text-[#64748B] dark:text-[#8493A8]">
+                        <td className="py-3 px-3 text-center font-mono tabular-nums text-[#64748B] dark:text-[#A3A3A3]">
                           {formatDisplayNumber(idx + 1, settings.numeralStyle)}
                         </td>
-
-                        {/* 2. اسم الطالب */}
                         <td className="py-3 px-4">
-                          <div className="font-bold text-[#1E293B] dark:text-[#E2E8F0] flex items-center gap-2">
+                          <div className="font-bold text-[#1E293B] dark:text-[#FFFFFF] flex items-center gap-2">
                             <span>{row.student.name}</span>
                             <StudentStatusBadge status={row.student.status} />
                             {isExempt && (
                               <span title="معفى عام">
-                                <Award className="w-4 h-4 text-[#059669] dark:text-[#10B981] shrink-0" />
+                                <Award className="w-4 h-4 text-[#059669] dark:text-[#00D878] shrink-0" />
                               </span>
                             )}
                           </div>
-                          <div className="text-[11px] text-[#64748B] dark:text-[#8493A8] flex items-center gap-2 mt-0.5">
+                          <div className="text-[11px] text-[#64748B] dark:text-[#A3A3A3] flex items-center gap-2 mt-0.5">
                             {row.student.registrationNumber && (
                               <span>رقم القيد: {formatNumeralString(row.student.registrationNumber, settings.numeralStyle)}</span>
                             )}
@@ -1147,39 +1133,35 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                             )}
                           </div>
                         </td>
-
-                        {/* 3. المعدل العام */}
                         <td className="py-3 px-3 text-center">
                           {row.rawAverage !== null ? (
                             <div className="inline-flex flex-col items-center">
                               <span
                                 className={`font-mono tabular-nums font-black text-sm ${
                                   isExempt
-                                    ? 'text-[#059669] dark:text-[#10B981]'
+                                    ? 'text-[#059669] dark:text-[#00D878]'
                                     : isNear
                                     ? 'text-[#B45309] dark:text-[#D69B42]'
-                                    : 'text-[#1E293B] dark:text-[#E2E8F0]'
+                                    : 'text-[#1E293B] dark:text-[#FFFFFF]'
                                 }`}
                               >
                                 {formatNumeralString(row.rawAverage.toFixed(2), settings.numeralStyle)}%
                               </span>
                               {row.appliedJabr && row.evaluatedAverage !== null && row.evaluatedAverage !== row.rawAverage && (
-                                <span className="text-[10px] text-[#059669] dark:text-[#10B981] font-bold bg-[#10B981]/10 px-1.5 py-0.5 rounded border border-[#10B981]/30 mt-0.5">
+                                <span className="text-[10px] text-[#059669] dark:text-[#00D878] font-bold bg-[#10B981]/10 dark:bg-[#00D878]/10 px-1.5 py-0.5 rounded border border-[#10B981]/30 dark:border-[#00D878]/30 mt-0.5">
                                   المعتمد بالجبر: {formatDisplayNumber(row.evaluatedAverage, settings.numeralStyle)}%
                                 </span>
                               )}
                               {row.appliedJabr && row.evaluatedAverage !== null && row.evaluatedAverage === row.rawAverage && (
-                                <span className="text-[10px] text-[#64748B] dark:text-[#8493A8] mt-0.5">
+                                <span className="text-[10px] text-[#64748B] dark:text-[#A3A3A3] mt-0.5">
                                   (معتمد بالجبر)
                                 </span>
                               )}
                             </div>
                           ) : (
-                            <span className="text-[#64748B] dark:text-[#8493A8] font-mono">—</span>
+                            <span className="text-[#64748B] dark:text-[#A3A3A3] font-mono">—</span>
                           )}
                         </td>
-
-                        {/* 4. أقل درجة في المواد */}
                         <td className="py-3 px-3 text-center">
                           {row.minSubjectScore !== null ? (
                             <div className="inline-flex flex-col items-center">
@@ -1187,26 +1169,24 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                                 className={`font-mono tabular-nums font-bold ${
                                   row.minSubjectScore < savedSettings.generalMinSubjectScore
                                     ? 'text-[#C83D4B] dark:text-[#E35D6A]'
-                                    : 'text-[#1E293B] dark:text-[#E2E8F0]'
+                                    : 'text-[#1E293B] dark:text-[#FFFFFF]'
                                 }`}
                               >
                                 {formatDisplayNumber(row.minSubjectScore, settings.numeralStyle)}
                               </span>
                               {row.lowestSubjectName && (
-                                <span className="text-[10px] text-[#64748B] dark:text-[#8493A8] truncate max-w-[100px]">
+                                <span className="text-[10px] text-[#64748B] dark:text-[#A3A3A3] truncate max-w-[100px]">
                                   ({row.lowestSubjectName})
                                 </span>
                               )}
                             </div>
                           ) : (
-                            <span className="text-[#64748B] dark:text-[#8493A8] font-mono">—</span>
+                            <span className="text-[#64748B] dark:text-[#A3A3A3] font-mono">—</span>
                           )}
                         </td>
-
-                        {/* 5. حالة الاستحقاق */}
                         <td className="py-3 px-4 text-center">
                           {isExempt && (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-[#10B981]/10 text-[#059669] dark:text-[#10B981] border border-[#10B981]/30">
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-[#10B981]/10 dark:bg-[#00D878]/10 text-[#059669] dark:text-[#00D878] border border-[#10B981]/30 dark:border-[#00D878]/30">
                               <Award className="w-3.5 h-3.5" />
                               معفى عام
                             </span>
@@ -1218,16 +1198,14 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                             </span>
                           )}
                         </td>
-
-                        {/* 6. سبب عدم الاستحقاق / الملاحظات */}
                         <td className="py-3 px-4 text-xs">
                           {isExempt ? (
-                            <span className="text-[#059669] dark:text-[#10B981] flex items-center gap-1 font-medium">
+                            <span className="text-[#059669] dark:text-[#00D878] flex items-center gap-1 font-medium">
                               <Check className="w-3.5 h-3.5" />
                               مستوفٍ لكافة الشروط المقررة
                             </span>
                           ) : isNear ? (
-                            <div className="text-[#475569] dark:text-[#A8B5C7] leading-relaxed">
+                            <div className="text-[#475569] dark:text-[#A3A3A3] leading-relaxed">
                               <span className="font-semibold text-[#B45309] dark:text-[#D69B42]">المعدل مستوفٍ ({formatDisplayNumber(row.evaluatedAverage, settings.numeralStyle)}%)</span>
                               <span className="mr-1.5">
                                 • لديه {row.subjectsBelowMin?.length === 1 ? 'مادة واحدة' : 'مادتان'} دون الحد الأدنى ({formatDisplayNumber(savedSettings.generalMinSubjectScore, settings.numeralStyle)}):{' '}
@@ -1237,7 +1215,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                               </span>
                             </div>
                           ) : (
-                            <span className="text-[#64748B] dark:text-[#8493A8]">{formatNumeralString(row.reason || '', settings.numeralStyle)}</span>
+                            <span className="text-[#64748B] dark:text-[#A3A3A3]">{formatNumeralString(row.reason || '', settings.numeralStyle)}</span>
                           )}
                         </td>
                       </tr>
@@ -1252,25 +1230,23 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
 
       {/* 8. SECTION B: RESULTS OF INDIVIDUAL EXEMPTION (نتائج الإعفاء الفردي) */}
       {activeTab === 'individual' && (
-        <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl overflow-hidden shadow-sm space-y-0 app-card-surface">
-          <div className="px-4 py-3.5 bg-[#F5F8FD] dark:bg-[#1B2A40] border-b border-[#DCE5F2] dark:border-[#2B3B52] flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+        <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-2xl overflow-hidden shadow-sm space-y-0 app-card-surface">
+          <div className="px-4 py-3.5 bg-[#F5F8FD] dark:bg-[#151515] border-b border-[#DCE5F2] dark:border-[#242424] flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
             <div>
-              <h3 className="font-bold text-[#1E293B] dark:text-[#E2E8F0] text-base sm:text-lg flex items-center gap-2">
-                <CheckCircle2 className="w-5 h-5 text-[#3156C9] dark:text-[#83A5FF]" />
+              <h3 className="font-bold text-[#1E293B] dark:text-[#FFFFFF] text-base sm:text-lg flex items-center gap-2">
+                <CheckCircle2 className="w-5 h-5 text-[#3156C9] dark:text-[#00D878]" />
                 قائمة المستحقين للإعفاء الفردي في المواد
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#EAF0FF] dark:bg-[#203D67] text-[#3156B8] dark:text-[#A9C3FF] border border-[#C9D9FA] dark:border-[#365681]">{formatDisplayNumber(stats.individualExemptCount, settings.numeralStyle)} طالب</span>
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#EAF0FF] dark:bg-[#080808] text-[#3156B8] dark:text-[#00D878] border border-[#C9D9FA] dark:border-[#242424]">{formatDisplayNumber(stats.individualExemptCount, settings.numeralStyle)} طالب</span>
               </h3>
             </div>
 
-            {/* Diagnostic Actions & Filters */}
             <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto justify-end">
-              {/* Filter by Subject */}
               <div className="flex items-center gap-1.5">
-                <span className="text-xs text-[#64748B] dark:text-[#8493A8] whitespace-nowrap">تصفية بمادة:</span>
+                <span className="text-xs text-[#64748B] dark:text-[#A3A3A3] whitespace-nowrap">تصفية بمادة:</span>
                 <select
                   value={individualSubjectFilter}
                   onChange={(e) => setIndividualSubjectFilter(e.target.value)}
-                  className="bg-white dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-lg px-2.5 py-1.5 text-xs text-[#1E293B] dark:text-[#E2E8F0] focus:outline-none focus:border-[#2785F5] cursor-pointer"
+                  className="bg-white dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-lg px-2.5 py-1.5 text-xs text-[#1E293B] dark:text-[#FFFFFF] focus:outline-none focus:border-[#2785F5] dark:focus:border-[#00D878] cursor-pointer"
                 >
                   <option value="all">جميع المواد المعتمدة</option>
                   {classSubjects.map((sub) => (
@@ -1281,28 +1257,26 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                 </select>
               </div>
 
-              {/* Toggle All Student Diagnostics */}
               {filteredIndividualStudents.length > 0 && (
                 <button
                   type="button"
                   onClick={toggleExpandAllDiagnostics}
-                  className="px-3 py-1.5 rounded-lg bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] text-xs font-semibold flex items-center gap-1.5 border border-[#DCE3ED] dark:border-[#2D3B4D] transition-colors cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#080808] dark:hover:bg-[#151515] text-[#1E293B] dark:text-[#FFFFFF] text-xs font-semibold flex items-center gap-1.5 border border-[#DCE3ED] dark:border-[#242424] transition-colors cursor-pointer"
                   title="عرض أو طي جدول تشخيص الدرجات لجميع الطلبة المعروضين"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#60A5FA]" />
+                  <Sparkles className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#00D878]" />
                   <span>{expandedStudentDiagnosticIds.length > 0 ? 'طي التشخيص' : 'عرض تشخيص المواد'}</span>
                   {expandedStudentDiagnosticIds.length > 0 ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
                 </button>
               )}
 
-              {/* Diagnostics for All Section Students (even non-qualifying) */}
               <button
                 type="button"
                 onClick={() => setShowAllSectionDiagnostic(!showAllSectionDiagnostic)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 border transition-colors cursor-pointer ${
                   showAllSectionDiagnostic
                     ? 'bg-[#D69B42]/15 text-[#B45309] dark:text-[#D69B42] border-[#D69B42]/40'
-                    : 'bg-[#EDF1F7] dark:bg-[#26364B] text-[#1E293B] dark:text-[#E2E8F0] border-[#DCE3ED] dark:border-[#2D3B4D] hover:bg-[#DCE3ED] dark:hover:bg-[#2D3B4D]'
+                    : 'bg-[#EDF1F7] dark:bg-[#080808] text-[#1E293B] dark:text-[#FFFFFF] border-[#DCE3ED] dark:border-[#242424] hover:bg-[#DCE3ED] dark:hover:bg-[#151515]'
                 }`}
                 title="فحص درجات جميع طلاب الشعبة ومعرفة أسباب عدم استحقاق المواد"
               >
@@ -1312,9 +1286,8 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
             </div>
           </div>
 
-          {/* Full Section Diagnostics Banner when active */}
           {showAllSectionDiagnostic && (
-            <div className="bg-[#D69B42]/10 border-b border-[#D69B42]/25 px-5 py-3 text-xs text-[#475569] dark:text-[#A8B5C7] flex items-center justify-between gap-3">
+            <div className="bg-[#D69B42]/10 dark:bg-[#080808] border-b border-[#D69B42]/25 dark:border-[#242424] px-5 py-3 text-xs text-[#475569] dark:text-[#A3A3A3] flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <Info className="w-4 h-4 text-[#B45309] dark:text-[#D69B42] shrink-0" />
                 <span>
@@ -1334,7 +1307,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-right text-xs sm:text-sm border-collapse min-w-[760px]">
               <thead>
-                <tr className="bg-[#EDF1F7] dark:bg-[#26364B] border-b border-[#DCE3ED] dark:border-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] font-semibold">
+                <tr className="bg-[#EDF1F7] dark:bg-[#151515] border-b border-[#DCE3ED] dark:border-[#242424] text-[#1E293B] dark:text-[#FFFFFF] font-semibold">
                   <th className="py-3 px-3 text-center w-14">التسلسل</th>
                   <th className="py-3 px-4">اسم الطالب</th>
                   <th className="py-3 px-4 text-center">عدد المواد المستحقة</th>
@@ -1343,7 +1316,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                   <th className="py-3 px-4 text-center">حالة الاستحقاق والإجراءات</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#DCE3ED] dark:divide-[#2D3B4D]">
+              <tbody className="divide-y divide-[#DCE3ED] dark:divide-[#242424]">
                 {/* 1. All Students Diagnostics View Mode */}
                 {showAllSectionDiagnostic ? (
                   evaluatedResults.map((row, idx) => {
@@ -1352,10 +1325,10 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
 
                     return (
                       <React.Fragment key={row.student.id}>
-                        <tr className="hover:bg-[#F8FAFC] dark:hover:bg-[#26364B]/60 transition-colors">
-                          <td className="py-3 px-3 text-center font-mono tabular-nums text-[#64748B] dark:text-[#8493A8]">{formatDisplayNumber(idx + 1, settings.numeralStyle)}</td>
+                        <tr className="hover:bg-[#F8FAFC] dark:hover:bg-[#333333]/60 transition-colors">
+                          <td className="py-3 px-3 text-center font-mono tabular-nums text-[#64748B] dark:text-[#888888]">{formatDisplayNumber(idx + 1, settings.numeralStyle)}</td>
                           <td className="py-3 px-4">
-                            <div className="font-bold text-[#1E293B] dark:text-[#E2E8F0] flex items-center gap-2">
+                            <div className="font-bold text-[#1E293B] dark:text-[#FFFFFF] flex items-center gap-2">
                               <span>{row.student.name}</span>
                               <StudentStatusBadge status={row.student.status} />
                               {row.status === 'معفى عام' && (
@@ -1365,15 +1338,15 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                                 </span>
                               )}
                             </div>
-                            <div className="text-[11px] text-[#64748B] dark:text-[#8493A8] mt-0.5">
+                            <div className="text-[11px] text-[#64748B] dark:text-[#A3A3A3] mt-0.5">
                               رقم القيد: {row.student.registrationNumber ? formatNumeralString(row.student.registrationNumber, settings.numeralStyle) : '—'}
                             </div>
                           </td>
                           <td className="py-3 px-4 text-center">
                             <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold font-mono tabular-nums border ${
                               eligibleSubs.length > 0
-                                ? 'bg-[#2785F5]/10 text-[#3156C9] dark:text-[#60A5FA] border-[#2785F5]/30 font-black'
-                                : 'bg-[#EDF1F7] dark:bg-[#26364B] text-[#64748B] dark:text-[#8493A8] border-[#DCE3ED] dark:border-[#2D3B4D]'
+                                ? 'bg-[#2785F5]/10 dark:bg-[#00D878]/10 text-[#3156C9] dark:text-[#00D878] border-[#2785F5]/30 dark:border-[#00D878]/30 font-black'
+                                : 'bg-[#EDF1F7] dark:bg-[#080808] text-[#64748B] dark:text-[#A3A3A3] border-[#DCE3ED] dark:border-[#242424]'
                             }`}>
                               {formatDisplayNumber(eligibleSubs.length, settings.numeralStyle)} مواد
                             </span>
@@ -1382,48 +1355,47 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                             {eligibleSubs.length > 0 ? (
                               <div className="flex flex-wrap gap-1.5">
                                 {eligibleSubs.map((sub) => (
-                                  <span key={sub.subjectId} className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#2785F5]/10 border border-[#2785F5]/30 text-xs text-[#3156C9] dark:text-[#60A5FA]">
+                                  <span key={sub.subjectId} className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#2785F5]/10 dark:bg-[#080808] border border-[#2785F5]/30 dark:border-[#242424] text-xs text-[#3156C9] dark:text-[#00D878]">
                                     <span>{sub.subjectName}</span>
                                     <strong className="font-mono tabular-nums">({formatDisplayNumber(sub.yearlyScore, settings.numeralStyle)})</strong>
                                   </span>
                                 ))}
                               </div>
                             ) : (
-                              <span className="text-[#64748B] dark:text-[#8493A8] text-xs">لا توجد مواد مستوفية للحد ({formatDisplayNumber(savedSettings.individualMinScore, settings.numeralStyle)})</span>
+                              <span className="text-[#64748B] dark:text-[#A3A3A3] text-xs">لا توجد مواد مستوفية للحد ({formatDisplayNumber(savedSettings.individualMinScore, settings.numeralStyle)})</span>
                             )}
                           </td>
-                          <td className="py-3 px-4 text-center font-mono tabular-nums text-[#64748B] dark:text-[#8493A8]">{formatDisplayNumber(savedSettings.individualMinScore, settings.numeralStyle)}</td>
+                          <td className="py-3 px-4 text-center font-mono tabular-nums text-[#64748B] dark:text-[#A3A3A3]">{formatDisplayNumber(savedSettings.individualMinScore, settings.numeralStyle)}</td>
                           <td className="py-3 px-4 text-center">
                             <button
                               type="button"
                               onClick={() => toggleStudentDiagnostic(row.student.id)}
-                              className="px-2.5 py-1 rounded-lg bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] text-xs font-medium border border-[#DCE3ED] dark:border-[#2D3B4D] inline-flex items-center gap-1 transition-colors cursor-pointer"
+                              className="px-2.5 py-1 rounded-lg bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#080808] dark:hover:bg-[#151515] text-[#1E293B] dark:text-[#FFFFFF] text-xs font-medium border border-[#DCE3ED] dark:border-[#242424] inline-flex items-center gap-1 transition-colors cursor-pointer"
                             >
-                              <Sparkles className="w-3 h-3 text-[#3156C9] dark:text-[#60A5FA]" />
+                              <Sparkles className="w-3 h-3 text-[#3156C9] dark:text-[#00D878]" />
                               <span>{isExpanded ? 'إخفاء الفحص' : 'فحص المواد'}</span>
                               {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
                             </button>
                           </td>
                         </tr>
 
-                        {/* Expandable Diagnostic Panel for this student */}
                         {isExpanded && (
-                          <tr className="bg-[#F8FAFC] dark:bg-[#111C2A]/60 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
+                          <tr className="bg-[#F8FAFC] dark:bg-[#080808] border-b border-[#DCE3ED] dark:border-[#242424]">
                             <td colSpan={6} className="p-4">
-                              <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl p-3.5 space-y-2.5 shadow-xs">
-                                <div className="flex items-center justify-between border-b border-[#DCE3ED] dark:border-[#2D3B4D] pb-2">
-                                  <span className="text-xs font-bold text-[#1E293B] dark:text-[#E2E8F0] flex items-center gap-2">
-                                    <Info className="w-4 h-4 text-[#3156C9] dark:text-[#60A5FA]" />
-                                    تقرير تشخيص وفحص درجات المواد للطالب: <strong className="text-[#3156C9] dark:text-[#60A5FA]">{row.student.name}</strong>
+                              <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-xl p-3.5 space-y-2.5 shadow-xs">
+                                <div className="flex items-center justify-between border-b border-[#DCE3ED] dark:border-[#242424] pb-2">
+                                  <span className="text-xs font-bold text-[#1E293B] dark:text-[#FFFFFF] flex items-center gap-2">
+                                    <Info className="w-4 h-4 text-[#3156C9] dark:text-[#00D878]" />
+                                    تقرير تشخيص وفحص درجات المواد للطالب: <strong className="text-[#3156C9] dark:text-[#00D878]">{row.student.name}</strong>
                                   </span>
-                                  <span className="text-[11px] text-[#64748B] dark:text-[#8493A8]">
+                                  <span className="text-[11px] text-[#64748B] dark:text-[#A3A3A3]">
                                     الحد المطلوب: {formatDisplayNumber(savedSettings.individualMinScore, settings.numeralStyle)} درجة في السعي السنوي
                                   </span>
                                 </div>
                                 <div className="overflow-x-auto">
                                   <table className="w-full text-right text-xs">
                                     <thead>
-                                      <tr className="text-[#475569] dark:text-[#A8B5C7] border-b border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#EDF1F7] dark:bg-[#26364B]">
+                                      <tr className="text-[#475569] dark:text-[#A3A3A3] border-b border-[#DCE3ED] dark:border-[#242424] bg-[#EDF1F7] dark:bg-[#151515]">
                                         <th className="py-2 px-3">المادة الدراسية</th>
                                         <th className="py-2 px-3 text-center">درجة السعي المقروءة</th>
                                         <th className="py-2 px-3 text-center">الشرط المطلوب</th>
@@ -1432,25 +1404,25 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                                         <th className="py-2 px-3">النتيجة والتشخيص النهائي</th>
                                       </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-[#DCE3ED] dark:divide-[#2D3B4D]">
+                                    <tbody className="divide-y divide-[#DCE3ED] dark:divide-[#242424]">
                                       {row.individualResults.map((subRes) => (
-                                        <tr key={subRes.subjectId} className="hover:bg-[#F8FAFC] dark:hover:bg-[#26364B]/50">
-                                          <td className="py-2 px-3 font-semibold text-[#1E293B] dark:text-[#E2E8F0]">{subRes.subjectName}</td>
+                                        <tr key={subRes.subjectId} className="hover:bg-[#F8FAFC] dark:hover:bg-[#151515]">
+                                          <td className="py-2 px-3 font-semibold text-[#1E293B] dark:text-[#FFFFFF]">{subRes.subjectName}</td>
                                           <td className="py-2 px-3 text-center font-mono tabular-nums font-bold">
                                             {subRes.yearlyScore !== null ? (
-                                              <span className={subRes.meetsScoreCondition ? 'text-[#3156C9] dark:text-[#60A5FA] font-black' : 'text-[#475569] dark:text-[#A8B5C7]'}>
+                                              <span className={subRes.meetsScoreCondition ? 'text-[#3156C9] dark:text-[#00D878] font-black' : 'text-[#475569] dark:text-[#A3A3A3]'}>
                                                 {formatDisplayNumber(subRes.yearlyScore, settings.numeralStyle)}
                                               </span>
                                             ) : (
                                               <span className="text-[#C83D4B] dark:text-[#E35D6A] font-medium">سعي غير مكتمل</span>
                                             )}
                                           </td>
-                                          <td className="py-2 px-3 text-center text-[#64748B] dark:text-[#8493A8] font-mono tabular-nums">
+                                          <td className="py-2 px-3 text-center text-[#64748B] dark:text-[#A3A3A3] font-mono tabular-nums">
                                             &gt;= {formatDisplayNumber(subRes.requiredScore, settings.numeralStyle)}
                                           </td>
                                           <td className="py-2 px-3 text-center">
                                             {subRes.meetsScoreCondition ? (
-                                              <span className="text-[10px] bg-[#10B981]/10 text-[#059669] dark:text-[#10B981] border border-[#10B981]/30 px-2 py-0.5 rounded-full font-bold">
+                                              <span className="text-[10px] bg-[#10B981]/10 dark:bg-[#00D878]/10 text-[#059669] dark:text-[#00D878] border border-[#10B981]/30 dark:border-[#00D878]/30 px-2 py-0.5 rounded-full font-bold">
                                                 مستوفٍ للدرجة
                                               </span>
                                             ) : subRes.yearlyScore === null ? (
@@ -1458,14 +1430,14 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                                                 نقص رصد
                                               </span>
                                             ) : (
-                                              <span className="text-[10px] bg-[#EDF1F7] dark:bg-[#26364B] text-[#64748B] dark:text-[#8493A8] px-2 py-0.5 rounded-full">
+                                              <span className="text-[10px] bg-[#EDF1F7] dark:bg-[#080808] text-[#64748B] dark:text-[#A3A3A3] px-2 py-0.5 rounded-full">
                                                 دون الحد
                                               </span>
                                             )}
                                           </td>
                                           <td className="py-2 px-3 text-center">
                                             {subRes.isExemptionEnabled ? (
-                                              <span className="text-[10px] bg-[#2785F5]/10 text-[#3156C9] dark:text-[#60A5FA] px-2 py-0.5 rounded-full font-bold">
+                                              <span className="text-[10px] bg-[#2785F5]/10 dark:bg-[#00D878]/10 text-[#3156C9] dark:text-[#00D878] px-2 py-0.5 rounded-full font-bold">
                                                 مفعّل
                                               </span>
                                             ) : (
@@ -1476,12 +1448,12 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                                           </td>
                                           <td className="py-2 px-3 text-xs">
                                             {subRes.status === 'مستحق للإعفاء الفردي' ? (
-                                              <span className="text-[#3156C9] dark:text-[#60A5FA] font-bold flex items-center gap-1">
+                                              <span className="text-[#3156C9] dark:text-[#00D878] font-bold flex items-center gap-1">
                                                 <Check className="w-3.5 h-3.5" />
                                                 {formatNumeralString(subRes.diagnosticReason || '', settings.numeralStyle)}
                                               </span>
                                             ) : (
-                                              <span className="text-[#64748B] dark:text-[#8493A8]">
+                                              <span className="text-[#64748B] dark:text-[#A3A3A3]">
                                                 {formatNumeralString(subRes.diagnosticReason || '', settings.numeralStyle)}
                                               </span>
                                             )}
@@ -1501,19 +1473,19 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                 ) : filteredIndividualStudents.length === 0 ? (
                   /* 2. Normal View: Empty State */
                   <tr>
-                    <td colSpan={6} className="py-12 text-center text-[#64748B] dark:text-[#8493A8]">
+                    <td colSpan={6} className="py-12 text-center text-[#64748B] dark:text-[#A3A3A3]">
                       {!savedSettings.isIndividualExemptionEnabled ? (
                         <div className="space-y-3 max-w-md mx-auto">
                           <p className="text-[#C83D4B] dark:text-[#E35D6A] font-semibold text-sm">
                             نظام الإعفاء الفردي معطّل حالياً لهذا العام الدراسي بقرار الإدارة.
                           </p>
-                          <p className="text-xs text-[#64748B] dark:text-[#8493A8] leading-relaxed">
+                          <p className="text-xs text-[#64748B] dark:text-[#A3A3A3] leading-relaxed">
                             لتطبيق الإعفاء الفردي وعرض الطلبة المستحقين، اضغط على زر التفعيل أعلاه أو قم بتفعيله من إعدادات شروط الإعفاء.
                           </p>
                           <button
                             type="button"
                             onClick={() => handleToggleIndividualExemption(true)}
-                            className="px-4 py-2 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#3156C9] dark:hover:bg-[#3979E6] text-white font-bold text-xs inline-flex items-center gap-2 cursor-pointer shadow-sm transition-all"
+                            className="px-4 py-2 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] text-white dark:text-black font-bold text-xs inline-flex items-center gap-2 cursor-pointer shadow-sm transition-all"
                           >
                             <CheckCircle2 className="w-4 h-4" />
                             تفعيل نظام الإعفاء الفردي فوراً
@@ -1523,13 +1495,13 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                         'لا توجد نتائج مطابقة لبحثك أو للمادة المختارة'
                       ) : (
                         <div className="space-y-2 max-w-md mx-auto">
-                          <p className="text-[#64748B] dark:text-[#8493A8] text-sm">
+                          <p className="text-[#64748B] dark:text-[#A3A3A3] text-sm">
                             لا يوجد طلبة استوفوا شرط الإعفاء الفردي (سعي سنوي {formatDisplayNumber(savedSettings.individualMinScore, settings.numeralStyle)} فأعلى) في هذا الصف والشعبة حالياً.
                           </p>
                           <button
                             type="button"
                             onClick={() => setShowAllSectionDiagnostic(true)}
-                            className="text-xs text-[#3156C9] dark:text-[#60A5FA] underline hover:opacity-80 font-semibold cursor-pointer"
+                            className="text-xs text-[#3156C9] dark:text-[#00D878] underline hover:opacity-80 font-semibold cursor-pointer"
                           >
                             اضغط هنا لفحص درجات جميع طلاب الشعبة ومعرفة أسباب عدم الاستحقاق
                           </button>
@@ -1538,21 +1510,17 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                     </td>
                   </tr>
                 ) : (
-                  /* 3. Normal View: Qualifying Students List */
                   filteredIndividualStudents.map((row, idx) => {
                     const isExpanded = expandedStudentDiagnosticIds.includes(row.student.id);
 
                     return (
                       <React.Fragment key={row.student.id}>
-                        <tr className="bg-[#2785F5]/[0.04] hover:bg-[#2785F5]/[0.09] transition-colors">
-                          {/* 1. التسلسل */}
-                          <td className="py-3.5 px-3 text-center font-mono tabular-nums text-[#64748B] dark:text-[#8493A8] font-bold">
+                        <tr className="bg-[#2785F5]/[0.04] dark:bg-[#0D0D0D] hover:bg-[#2785F5]/[0.09] dark:hover:bg-[#151515] transition-colors">
+                          <td className="py-3.5 px-3 text-center font-mono tabular-nums text-[#64748B] dark:text-[#A3A3A3] font-bold">
                             {formatDisplayNumber(idx + 1, settings.numeralStyle)}
                           </td>
-
-                          {/* 2. اسم الطالب */}
                           <td className="py-3.5 px-4">
-                            <div className="font-bold text-[#1E293B] dark:text-[#E2E8F0] flex items-center gap-2 flex-wrap">
+                            <div className="font-bold text-[#1E293B] dark:text-[#FFFFFF] flex items-center gap-2 flex-wrap">
                               <span>{row.student.name}</span>
                               <StudentStatusBadge status={row.student.status} />
                               {row.isGeneralExempt && (
@@ -1562,7 +1530,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                                 </span>
                               )}
                             </div>
-                            <div className="text-[11px] text-[#64748B] dark:text-[#8493A8] flex items-center gap-2 mt-0.5">
+                            <div className="text-[11px] text-[#64748B] dark:text-[#A3A3A3] flex items-center gap-2 mt-0.5">
                               {row.student.registrationNumber && (
                                 <span>رقم القيد: {formatNumeralString(row.student.registrationNumber, settings.numeralStyle)}</span>
                               )}
@@ -1571,10 +1539,8 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                               )}
                             </div>
                           </td>
-
-                          {/* 3. عدد المواد المعفى فيها */}
                           <td className="py-3.5 px-4 text-center">
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-black bg-[#2785F5]/10 text-[#3156C9] dark:text-[#60A5FA] border border-[#2785F5]/30">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-black bg-[#2785F5]/10 dark:bg-[#00D878]/10 text-[#3156C9] dark:text-[#00D878] border border-[#2785F5]/30 dark:border-[#00D878]/30">
                               {row.eligibleCount === 1
                                 ? 'مادة واحدة'
                                 : row.eligibleCount === 2
@@ -1582,46 +1548,40 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                                 : `${formatDisplayNumber(row.eligibleCount, settings.numeralStyle)} مواد`}
                             </span>
                           </td>
-
-                          {/* 4. المواد المشمولة بالإعفاء ودرجة السعي */}
                           <td className="py-3.5 px-4">
                             <div className="flex flex-wrap gap-2">
                               {row.eligibleSubjects.map((sub) => (
                                 <div
                                   key={sub.subjectId}
-                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-[#26364B] border border-[#2785F5]/30 shadow-xs"
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-[#080808] border border-[#2785F5]/30 dark:border-[#242424] shadow-xs"
                                   title={sub.diagnosticReason || 'مستحق للإعفاء الفردي'}
                                 >
-                                  <span className="text-xs font-medium text-[#1E293B] dark:text-[#E2E8F0]">
+                                  <span className="text-xs font-medium text-[#1E293B] dark:text-[#FFFFFF]">
                                     {sub.subjectName}
                                   </span>
-                                  <span className="font-mono tabular-nums font-black text-xs text-[#3156C9] dark:text-[#60A5FA] bg-[#2785F5]/10 px-1.5 py-0.5 rounded border border-[#2785F5]/30">
+                                  <span className="font-mono tabular-nums font-black text-xs text-[#3156C9] dark:text-[#00D878] bg-[#2785F5]/10 dark:bg-[#00D878]/10 px-1.5 py-0.5 rounded border border-[#2785F5]/30 dark:border-[#00D878]/30">
                                     {formatDisplayNumber(sub.yearlyScore, settings.numeralStyle)}
                                   </span>
                                 </div>
                               ))}
                             </div>
                           </td>
-
-                          {/* 5. درجة الإعفاء المطلوبة */}
-                          <td className="py-3.5 px-4 text-center font-mono tabular-nums font-bold text-[#64748B] dark:text-[#8493A8]">
+                          <td className="py-3.5 px-4 text-center font-mono tabular-nums font-bold text-[#64748B] dark:text-[#A3A3A3]">
                             {formatDisplayNumber(row.requiredScore, settings.numeralStyle)}
                           </td>
-
-                          {/* 6. حالة الاستحقاق والإجراءات */}
                           <td className="py-3.5 px-4 text-center">
                             <div className="flex flex-col items-center gap-1.5">
-                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-black bg-[#2785F5]/10 text-[#3156C9] dark:text-[#60A5FA] border border-[#2785F5]/30">
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-black bg-[#2785F5]/10 dark:bg-[#00D878]/10 text-[#3156C9] dark:text-[#00D878] border border-[#2785F5]/30 dark:border-[#00D878]/30">
                                 <CheckCircle2 className="w-3.5 h-3.5" />
                                 مستحق للإعفاء الفردي
                               </span>
                               <button
                                 type="button"
                                 onClick={() => toggleStudentDiagnostic(row.student.id)}
-                                className="text-[11px] px-2 py-0.5 rounded text-[#64748B] dark:text-[#8493A8] hover:text-[#3156C9] dark:hover:text-[#60A5FA] inline-flex items-center gap-1 transition-colors cursor-pointer"
+                                className="text-[11px] px-2 py-0.5 rounded text-[#64748B] dark:text-[#A3A3A3] hover:text-[#3156C9] dark:hover:text-[#00D878] inline-flex items-center gap-1 transition-colors cursor-pointer"
                                 title="عرض فحص وتشخيص درجات جميع المواد لهذا الطالب"
                               >
-                                <Sparkles className="w-3 h-3 text-[#3156C9] dark:text-[#60A5FA]" />
+                                <Sparkles className="w-3 h-3 text-[#3156C9] dark:text-[#00D878]" />
                                 <span>{isExpanded ? 'إخفاء التشخيص' : 'تشخيص جميع المواد'}</span>
                                 {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
                               </button>
@@ -1629,24 +1589,23 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                           </td>
                         </tr>
 
-                        {/* Expandable Diagnostic Table for this Qualifying Student */}
                         {isExpanded && (
-                          <tr className="bg-[#F8FAFC] dark:bg-[#111C2A]/60 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
+                          <tr className="bg-[#F8FAFC] dark:bg-[#080808] border-b border-[#DCE3ED] dark:border-[#242424]">
                             <td colSpan={6} className="p-4">
-                              <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl p-3.5 space-y-2.5 shadow-xs">
-                                <div className="flex items-center justify-between border-b border-[#DCE3ED] dark:border-[#2D3B4D] pb-2">
-                                  <span className="text-xs font-bold text-[#1E293B] dark:text-[#E2E8F0] flex items-center gap-2">
-                                    <Info className="w-4 h-4 text-[#3156C9] dark:text-[#60A5FA]" />
-                                    تقرير تشخيص وفحص المواد للطالب: <strong className="text-[#3156C9] dark:text-[#60A5FA]">{row.student.name}</strong>
+                              <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-xl p-3.5 space-y-2.5 shadow-xs">
+                                <div className="flex items-center justify-between border-b border-[#DCE3ED] dark:border-[#242424] pb-2">
+                                  <span className="text-xs font-bold text-[#1E293B] dark:text-[#FFFFFF] flex items-center gap-2">
+                                    <Info className="w-4 h-4 text-[#3156C9] dark:text-[#00D878]" />
+                                    تقرير تشخيص وفحص المواد للطالب: <strong className="text-[#3156C9] dark:text-[#00D878]">{row.student.name}</strong>
                                   </span>
-                                  <span className="text-[11px] text-[#64748B] dark:text-[#8493A8]">
+                                  <span className="text-[11px] text-[#64748B] dark:text-[#A3A3A3]">
                                     الحد المطلوب: {formatDisplayNumber(row.requiredScore, settings.numeralStyle)} درجة في السعي السنوي
                                   </span>
                                 </div>
                                 <div className="overflow-x-auto">
                                   <table className="w-full text-right text-xs">
                                     <thead>
-                                      <tr className="text-[#475569] dark:text-[#A8B5C7] border-b border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#EDF1F7] dark:bg-[#26364B]">
+                                      <tr className="text-[#475569] dark:text-[#A3A3A3] border-b border-[#DCE3ED] dark:border-[#242424] bg-[#EDF1F7] dark:bg-[#151515]">
                                         <th className="py-2 px-3">المادة الدراسية</th>
                                         <th className="py-2 px-3 text-center">درجة السعي المقروءة</th>
                                         <th className="py-2 px-3 text-center">الشرط المطلوب</th>
@@ -1655,25 +1614,25 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                                         <th className="py-2 px-3">النتيجة والتشخيص النهائي</th>
                                       </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-[#DCE3ED] dark:divide-[#2D3B4D]">
+                                    <tbody className="divide-y divide-[#DCE3ED] dark:divide-[#242424]">
                                       {row.allSubjectsResults.map((subRes) => (
-                                        <tr key={subRes.subjectId} className="hover:bg-[#F8FAFC] dark:hover:bg-[#26364B]/50">
-                                          <td className="py-2 px-3 font-semibold text-[#1E293B] dark:text-[#E2E8F0]">{subRes.subjectName}</td>
+                                        <tr key={subRes.subjectId} className="hover:bg-[#F8FAFC] dark:hover:bg-[#151515]">
+                                          <td className="py-2 px-3 font-semibold text-[#1E293B] dark:text-[#FFFFFF]">{subRes.subjectName}</td>
                                           <td className="py-2 px-3 text-center font-mono tabular-nums font-bold">
                                             {subRes.yearlyScore !== null ? (
-                                              <span className={subRes.meetsScoreCondition ? 'text-[#3156C9] dark:text-[#60A5FA] font-black' : 'text-[#475569] dark:text-[#A8B5C7]'}>
+                                              <span className={subRes.meetsScoreCondition ? 'text-[#3156C9] dark:text-[#00D878] font-black' : 'text-[#475569] dark:text-[#A3A3A3]'}>
                                                 {formatDisplayNumber(subRes.yearlyScore, settings.numeralStyle)}
                                               </span>
                                             ) : (
                                               <span className="text-[#C83D4B] dark:text-[#E35D6A] font-medium">سعي غير مكتمل</span>
                                             )}
                                           </td>
-                                          <td className="py-2 px-3 text-center text-[#64748B] dark:text-[#8493A8] font-mono tabular-nums">
+                                          <td className="py-2 px-3 text-center text-[#64748B] dark:text-[#A3A3A3] font-mono tabular-nums">
                                             &gt;= {formatDisplayNumber(subRes.requiredScore, settings.numeralStyle)}
                                           </td>
                                           <td className="py-2 px-3 text-center">
                                             {subRes.meetsScoreCondition ? (
-                                              <span className="text-[10px] bg-[#10B981]/10 text-[#059669] dark:text-[#10B981] border border-[#10B981]/30 px-2 py-0.5 rounded-full font-bold">
+                                              <span className="text-[10px] bg-[#10B981]/10 dark:bg-[#00D878]/10 text-[#059669] dark:text-[#00D878] border border-[#10B981]/30 dark:border-[#00D878]/30 px-2 py-0.5 rounded-full font-bold">
                                                 مستوفٍ للدرجة
                                               </span>
                                             ) : subRes.yearlyScore === null ? (
@@ -1681,14 +1640,14 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                                                 نقص رصد
                                               </span>
                                             ) : (
-                                              <span className="text-[10px] bg-[#EDF1F7] dark:bg-[#26364B] text-[#64748B] dark:text-[#8493A8] px-2 py-0.5 rounded-full">
+                                              <span className="text-[10px] bg-[#EDF1F7] dark:bg-[#080808] text-[#64748B] dark:text-[#A3A3A3] px-2 py-0.5 rounded-full">
                                                 دون الحد
                                               </span>
                                             )}
                                           </td>
                                           <td className="py-2 px-3 text-center">
                                             {subRes.isExemptionEnabled ? (
-                                              <span className="text-[10px] bg-[#2785F5]/10 text-[#3156C9] dark:text-[#60A5FA] px-2 py-0.5 rounded-full font-bold">
+                                              <span className="text-[10px] bg-[#2785F5]/10 dark:bg-[#00D878]/10 text-[#3156C9] dark:text-[#00D878] px-2 py-0.5 rounded-full font-bold">
                                                 مفعّل
                                               </span>
                                             ) : (
@@ -1699,12 +1658,12 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
                                           </td>
                                           <td className="py-2 px-3 text-xs">
                                             {subRes.status === 'مستحق للإعفاء الفردي' ? (
-                                              <span className="text-[#3156C9] dark:text-[#60A5FA] font-bold flex items-center gap-1">
+                                              <span className="text-[#3156C9] dark:text-[#00D878] font-bold flex items-center gap-1">
                                                 <Check className="w-3.5 h-3.5" />
                                                 {formatNumeralString(subRes.diagnosticReason || '', settings.numeralStyle)}
                                               </span>
                                             ) : (
-                                              <span className="text-[#64748B] dark:text-[#8493A8]">
+                                              <span className="text-[#64748B] dark:text-[#A3A3A3]">
                                                 {formatNumeralString(subRes.diagnosticReason || '', settings.numeralStyle)}
                                               </span>
                                             )}

@@ -268,14 +268,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   return (
     <div className="flex flex-col gap-6 pb-16">
-      <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] p-5 rounded-2xl shadow-sm dark:shadow-xl flex flex-wrap items-center justify-between gap-3 app-card-surface">
-        <h1 className="text-xl sm:text-2xl font-black text-[#1E293B] dark:text-[#E2E8F0] flex items-center gap-2">
-          <Settings className="w-6 h-6 text-[#3156C9] dark:text-[#60A5FA] shrink-0" />
+      <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] p-5 rounded-2xl shadow-sm dark:shadow-xl flex flex-wrap items-center justify-between gap-3 app-card-surface">
+        <h1 className="text-xl sm:text-2xl font-black text-[#1E293B] dark:text-[#FFFFFF] flex items-center gap-2">
+          <Settings className="w-6 h-6 text-[#3156C9] dark:text-[#00D878] shrink-0" />
           <span>{activeSection === 'home' ? 'إعدادات النظام' : ({ school: 'بيانات المدرسة والهوية', grades: 'إعدادات الدرجات والتقريب', ministerial: 'الضوابط الوزارية والإكمال', users: 'إدارة المستخدمين والصلاحيات', security: 'الأمان ورمز الدخول', email: 'البريد الإلكتروني والاستعادة', license: 'إدارة الترخيص', updates: 'التحديثات' } as const)[activeSection]}</span>
         </h1>
         {activeSection !== 'home' && (
-          <button type="button" onClick={() => setActiveSection('home')} className="px-4 py-2 rounded-xl bg-[#EDF1F7] dark:bg-[#26364B] hover:bg-[#E2E8F0] dark:hover:bg-[#2D3B4D] border border-[#DCE3ED] dark:border-[#2D3B4D] text-[#3156C9] dark:text-[#60A5FA] text-xs font-bold flex items-center gap-2 shrink-0 cursor-pointer">
-            <ArrowRight className="w-4 h-4" /> العودة إلى الإعدادات
+          <button type="button" onClick={() => setActiveSection('home')} className="px-4 py-2 rounded-xl bg-[#EDF1F7] dark:bg-[#080808] hover:bg-[#E2E8F0] dark:hover:bg-[#151515] border border-[#DCE3ED] dark:border-[#242424] text-[#3156C9] dark:text-[#FFFFFF] text-xs font-bold flex items-center gap-2 shrink-0 cursor-pointer">
+            <ArrowRight className="w-4 h-4 dark:text-[#00D878]" /> العودة إلى الإعدادات
           </button>
         )}
       </div>
@@ -288,14 +288,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"
         >
           {[
-            { id: 'school' as const, title: 'بيانات المدرسة والهوية', description: 'اسم المدرسة والشعارات والترويسة الرسمية', Icon: School, tone: 'text-[#3156C9] dark:text-[#60A5FA]', bg: 'bg-[#3156C9]/10 dark:bg-[#2785F5]/15' },
-            { id: 'grades' as const, title: 'إعدادات الدرجات', description: 'قواعد التقريب وطريقة عرض الأرقام وحماية الدرجات السابقة', Icon: Calculator, tone: 'text-[#059669] dark:text-[#10B981]', bg: 'bg-[#10B981]/10 dark:bg-[#10B981]/15' },
-            { id: 'ministerial' as const, title: 'الضوابط الوزارية والإكمال', description: 'درجات المساعدة وحدود الرسوب لكل عام', Icon: Award, tone: 'text-[#8B5CF6] dark:text-[#A78BFA]', bg: 'bg-[#8B5CF6]/10 dark:bg-[#8B5CF6]/15' },
-            { id: 'users' as const, title: 'المستخدمون والصلاحيات', description: 'إدارة الحسابات والأدوار وحالة المستخدم', Icon: Users, tone: 'text-[#D69B42] dark:text-[#D69B42]', bg: 'bg-[#D69B42]/10 dark:bg-[#D69B42]/15', adminOnly: true },
-            { id: 'security' as const, title: 'الأمان ورمز الدخول', description: 'تحديث رمز الدخول وحماية النظام', Icon: Lock, tone: 'text-[#0D9488] dark:text-[#2DD4BF]', bg: 'bg-[#0D9488]/10 dark:bg-[#0D9488]/15', adminOnly: true },
-            { id: 'email' as const, title: 'البريد الإلكتروني والاستعادة', description: 'إعداد Gmail لإرسال رموز استعادة كلمة المرور', Icon: Mail, tone: 'text-[#DB2777] dark:text-[#F472B6]', bg: 'bg-[#DB2777]/10 dark:bg-[#DB2777]/15', adminOnly: true },
-            { id: 'license' as const, title: 'إدارة الترخيص', description: 'حالة التفعيل ورمز الجهاز ومعلومات النسخة المرخّصة', Icon: KeyRound, tone: 'text-[#7C3AED] dark:text-[#A78BFA]', bg: 'bg-[#7C3AED]/10 dark:bg-[#7C3AED]/15', adminOnly: true },
-            { id: 'updates' as const, title: 'التحديثات', description: 'الإصدار الحالي، التحقق من التحديثات وسجل النسخ الاحتياطية', Icon: CloudDownload, tone: 'text-[#0284C7] dark:text-[#38BDF8]', bg: 'bg-[#0284C7]/10 dark:bg-[#38BDF8]/15', adminOnly: true },
+            { id: 'school' as const, title: 'بيانات المدرسة والهوية', description: 'اسم المدرسة والشعارات والترويسة الرسمية', Icon: School, tone: 'text-[#3156C9] dark:text-[#00D878]', bg: 'bg-[#3156C9]/10 dark:bg-[#080808] dark:border dark:border-[#242424]' },
+            { id: 'grades' as const, title: 'إعدادات الدرجات', description: 'قواعد التقريب وطريقة عرض الأرقام وحماية الدرجات السابقة', Icon: Calculator, tone: 'text-[#059669] dark:text-[#00D878]', bg: 'bg-[#10B981]/10 dark:bg-[#080808] dark:border dark:border-[#242424]' },
+            { id: 'ministerial' as const, title: 'الضوابط الوزارية والإكمال', description: 'درجات المساعدة وحدود الرسوب لكل عام', Icon: Award, tone: 'text-[#8B5CF6] dark:text-[#00D878]', bg: 'bg-[#8B5CF6]/10 dark:bg-[#080808] dark:border dark:border-[#242424]' },
+            { id: 'users' as const, title: 'المستخدمون والصلاحيات', description: 'إدارة الحسابات والأدوار وحالة المستخدم', Icon: Users, tone: 'text-[#D69B42] dark:text-[#D69B42]', bg: 'bg-[#D69B42]/10 dark:bg-[#080808] dark:border dark:border-[#242424]', adminOnly: true },
+            { id: 'security' as const, title: 'الأمان ورمز الدخول', description: 'تحديث رمز الدخول وحماية النظام', Icon: Lock, tone: 'text-[#0D9488] dark:text-[#00D878]', bg: 'bg-[#0D9488]/10 dark:bg-[#080808] dark:border dark:border-[#242424]', adminOnly: true },
+            { id: 'email' as const, title: 'البريد الإلكتروني والاستعادة', description: 'إعداد Gmail لإرسال رموز استعادة كلمة المرور', Icon: Mail, tone: 'text-[#DB2777] dark:text-[#00D878]', bg: 'bg-[#DB2777]/10 dark:bg-[#080808] dark:border dark:border-[#242424]', adminOnly: true },
+            { id: 'license' as const, title: 'إدارة الترخيص', description: 'حالة التفعيل ورمز الجهاز ومعلومات النسخة المرخّصة', Icon: KeyRound, tone: 'text-[#7C3AED] dark:text-[#00D878]', bg: 'bg-[#7C3AED]/10 dark:bg-[#080808] dark:border dark:border-[#242424]', adminOnly: true },
+            { id: 'updates' as const, title: 'التحديثات', description: 'الإصدار الحالي، التحقق من التحديثات وسجل النسخ الاحتياطية', Icon: CloudDownload, tone: 'text-[#0284C7] dark:text-[#00D878]', bg: 'bg-[#0284C7]/10 dark:bg-[#080808] dark:border dark:border-[#242424]', adminOnly: true },
           ].filter((item) => !item.adminOnly || userRole === 'admin').map(({ id, title, description, Icon, tone, bg }) => (
             <motion.button
               key={id}
@@ -305,15 +305,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               whileTap={{ scale: 0.985 }}
               transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
               onClick={() => setActiveSection(id)}
-              className="group text-right bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl p-5 shadow-sm hover:shadow-md hover:border-[#3156C9]/50 dark:hover:border-[#60A5FA]/50 transition-colors cursor-pointer app-card-surface"
+              className="group text-right bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-2xl p-5 shadow-sm hover:shadow-md hover:border-[#3156C9]/50 dark:hover:border-[#00D878] transition-colors cursor-pointer app-card-surface"
             >
               <div className="flex items-center gap-3">
                 <span className={`w-12 h-12 rounded-xl ${bg} ${tone} flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-105`}><Icon className="w-6 h-6" /></span>
                 <span className="flex-1 min-w-0">
-                  <span className="block text-sm font-black text-[#1E293B] dark:text-[#E2E8F0]">{title}</span>
-                  <span className="block text-xs text-[#64748B] dark:text-[#8493A8] mt-1 leading-relaxed">{description}</span>
+                  <span className="block text-sm font-black text-[#1E293B] dark:text-[#FFFFFF]">{title}</span>
+                  <span className="block text-xs text-[#64748B] dark:text-[#A3A3A3] mt-1 leading-relaxed">{description}</span>
                 </span>
-                <ArrowRight className="w-4 h-4 text-[#94A3B8] group-hover:text-[#3156C9] dark:group-hover:text-[#60A5FA] transition-colors" />
+                <ArrowRight className="w-4 h-4 text-[#94A3B8] dark:text-[#A3A3A3] group-hover:text-[#3156C9] dark:group-hover:text-[#00D878] transition-colors" />
               </div>
             </motion.button>
           ))}
@@ -321,8 +321,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       )}
 
       {savedSuccess && (
-        <div className="p-4 rounded-xl bg-[#10B981]/12 dark:bg-[#10B981]/15 border border-[#10B981]/30 text-[#059669] dark:text-[#10B981] text-sm font-bold flex items-center gap-2 animate-in fade-in">
-          <CheckCircle2 className="w-5 h-5 text-[#059669] dark:text-[#10B981]" />
+        <div className="p-4 rounded-xl bg-[#10B981]/12 dark:bg-[#00D878]/10 border border-[#10B981]/30 dark:border-[#00D878]/30 text-[#059669] dark:text-[#00D878] text-sm font-bold flex items-center gap-2 animate-in fade-in">
+          <CheckCircle2 className="w-5 h-5 text-[#059669] dark:text-[#00D878]" />
           <span>تم حفظ الإعدادات وإعادة احتساب درجات السعي والدرجات النهائية تلقائياً لجميع الطلاب!</span>
         </div>
       )}
@@ -331,42 +331,42 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       <form onSubmit={handleSubmit} className="flex flex-col gap-6">
         {activeSection === 'school' && <>
         {/* 1. School Official Information */}
-        <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl p-6 shadow-sm dark:shadow-lg app-card-surface">
-          <h3 className="text-base font-bold text-[#1E293B] dark:text-[#E2E8F0] mb-4 flex items-center gap-2">
-            <School className="w-5 h-5 text-[#3156C9] dark:text-[#60A5FA]" />
+        <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-2xl p-6 shadow-sm dark:shadow-lg app-card-surface">
+          <h3 className="text-base font-bold text-[#1E293B] dark:text-[#FFFFFF] mb-4 flex items-center gap-2">
+            <School className="w-5 h-5 text-[#3156C9] dark:text-[#00D878]" />
             بيانات المدرسة والترويسة الرسمية للتقارير
           </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-bold text-[#475569] dark:text-[#A8B5C7] mb-1.5">اسم المدرسة الرسمي</label>
+              <label className="block text-xs font-bold text-[#475569] dark:text-[#A3A3A3] mb-1.5">اسم المدرسة الرسمي</label>
               <input
                 type="text"
                 value={formData.schoolName}
                 onChange={(e) => setFormData((prev) => ({ ...prev, schoolName: e.target.value }))}
-                className="w-full h-10 px-3 text-sm bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl text-[#1E293B] dark:text-[#E2E8F0] focus:border-[#2785F5] focus:outline-hidden font-bold"
+                className="w-full h-10 px-3 text-sm bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl text-[#1E293B] dark:text-[#FFFFFF] focus:border-[#2785F5] dark:focus:border-[#00D878] focus:outline-hidden font-bold"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#475569] dark:text-[#A8B5C7] mb-1.5">المدينة والمديرية العامة</label>
+              <label className="block text-xs font-bold text-[#475569] dark:text-[#A3A3A3] mb-1.5">المدينة والمديرية العامة</label>
               <input
                 type="text"
                 value={formData.city}
                 onChange={(e) => setFormData((prev) => ({ ...prev, city: e.target.value }))}
-                className="w-full h-10 px-3 text-sm bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl text-[#1E293B] dark:text-[#E2E8F0] focus:border-[#2785F5] focus:outline-hidden"
+                className="w-full h-10 px-3 text-sm bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl text-[#1E293B] dark:text-[#FFFFFF] focus:border-[#2785F5] dark:focus:border-[#00D878] focus:outline-hidden"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#475569] dark:text-[#A8B5C7] mb-1.5">اسم مدير المدرسة</label>
+              <label className="block text-xs font-bold text-[#475569] dark:text-[#A3A3A3] mb-1.5">اسم مدير المدرسة</label>
               <input
                 type="text"
                 value={formData.directorName}
                 onChange={(e) => setFormData((prev) => ({ ...prev, directorName: e.target.value }))}
-                className="w-full h-10 px-3 text-sm bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl text-[#1E293B] dark:text-[#E2E8F0] focus:border-[#2785F5] focus:outline-hidden"
+                className="w-full h-10 px-3 text-sm bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl text-[#1E293B] dark:text-[#FFFFFF] focus:border-[#2785F5] dark:focus:border-[#00D878] focus:outline-hidden"
                 required
               />
             </div>
@@ -374,13 +374,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
 
         {/* 2. School Logo Section */}
-        <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl p-6 shadow-sm dark:shadow-lg app-card-surface">
+        <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-2xl p-6 shadow-sm dark:shadow-lg app-card-surface">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
             <div className="flex items-center gap-2">
-              <ImageIcon className="w-5 h-5 text-[#3156C9] dark:text-[#60A5FA]" />
-              <h3 className="text-base font-bold text-[#1E293B] dark:text-[#E2E8F0]">شعار المدرسة</h3>
+              <ImageIcon className="w-5 h-5 text-[#3156C9] dark:text-[#00D878]" />
+              <h3 className="text-base font-bold text-[#1E293B] dark:text-[#FFFFFF]">شعار المدرسة</h3>
             </div>
-            <span className="text-xs text-[#64748B] dark:text-[#8493A8]">
+            <span className="text-xs text-[#64748B] dark:text-[#A3A3A3]">
               يُعتمد الشعار تلقائياً في جميع التقارير، كشوف الدرجات، والشهادات الرسمية القابلة للطباعة
             </span>
           </div>
@@ -394,23 +394,23 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           />
 
           {logoSuccess && (
-            <div className="mb-4 p-3 rounded-xl bg-[#10B981]/12 dark:bg-[#10B981]/15 border border-[#10B981]/30 text-[#059669] dark:text-[#10B981] text-xs font-bold flex items-center gap-2 animate-in fade-in">
+            <div className="mb-4 p-3 rounded-xl bg-[#10B981]/12 dark:bg-[#00D878]/10 border border-[#10B981]/30 dark:border-[#00D878]/30 text-[#059669] dark:text-[#00D878] text-xs font-bold flex items-center gap-2 animate-in fade-in">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{logoSuccess}</span>
             </div>
           )}
 
           {logoError && (
-            <div className="mb-4 p-3 rounded-xl bg-[#E35D6A]/10 dark:bg-[#E35D6A]/15 border border-[#E35D6A]/30 text-[#C83D4B] dark:text-[#E35D6A] text-xs font-bold flex items-center gap-2 animate-in fade-in">
+            <div className="mb-4 p-3 rounded-xl bg-[#E35D6A]/10 dark:bg-[#E35D6A]/10 border border-[#E35D6A]/30 text-[#C83D4B] dark:text-[#E35D6A] text-xs font-bold flex items-center gap-2 animate-in fade-in">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{logoError}</span>
             </div>
           )}
 
           {formData.schoolLogo ? (
-            <div className="flex flex-col md:flex-row items-center gap-6 p-5 rounded-xl bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]">
+            <div className="flex flex-col md:flex-row items-center gap-6 p-5 rounded-xl bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424]">
               <div className="relative group shrink-0">
-                <div className="w-32 h-32 rounded-2xl p-2.5 bg-white border-2 border-[#DCE3ED] dark:border-[#2D3B4D] shadow-sm flex items-center justify-center overflow-hidden">
+                <div className="w-32 h-32 rounded-2xl p-2.5 bg-white border-2 border-[#DCE3ED] dark:border-[#242424] shadow-sm flex items-center justify-center overflow-hidden">
                   <SchoolLogo
                     logoUrl={formData.schoolLogo}
                     schoolName={formData.schoolName}
@@ -418,17 +418,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     className="w-full h-full object-contain"
                   />
                 </div>
-                <div className="absolute -bottom-2 -left-2 px-2 py-0.5 rounded-md bg-[#059669] dark:bg-[#10B981] text-white dark:text-[#0B1420] text-[10px] font-black shadow-xs">
+                <div className="absolute -bottom-2 -left-2 px-2 py-0.5 rounded-md bg-[#059669] dark:bg-[#00D878] text-white dark:text-black text-[10px] font-black shadow-xs">
                   معتمد
                 </div>
               </div>
 
               <div className="flex-1 flex flex-col gap-2 text-center md:text-right">
                 <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
-                  <span className="font-bold text-sm text-[#1E293B] dark:text-[#E2E8F0]">
+                  <span className="font-bold text-sm text-[#1E293B] dark:text-[#FFFFFF]">
                     تم ضبط وتثبيت شعار المدرسة بنجاح
                   </span>
-                  <span className="text-[11px] px-2 py-0.5 rounded bg-[#10B981]/12 dark:bg-[#10B981]/15 text-[#059669] dark:text-[#10B981] border border-[#10B981]/30">
+                  <span className="text-[11px] px-2 py-0.5 rounded bg-[#10B981]/12 dark:bg-[#00D878]/10 text-[#059669] dark:text-[#00D878] border border-[#10B981]/30 dark:border-[#00D878]/30">
                     دقة طباعة عالية A4
                   </span>
                 </div>
@@ -438,12 +438,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     type="button"
                     disabled={logoProcessing}
                     onClick={() => fileInputRef.current?.click()}
-                    className="px-4 py-2 rounded-xl bg-white dark:bg-[#26364B] hover:bg-[#EDF1F7] dark:hover:bg-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] text-xs font-bold flex items-center gap-2 cursor-pointer transition-colors border border-[#DCE3ED] dark:border-[#2D3B4D] disabled:opacity-50"
+                    className="px-4 py-2 rounded-xl bg-white dark:bg-[#0D0D0D] hover:bg-[#EDF1F7] dark:hover:bg-[#151515] text-[#1E293B] dark:text-[#FFFFFF] text-xs font-bold flex items-center gap-2 cursor-pointer transition-colors border border-[#DCE3ED] dark:border-[#242424] disabled:opacity-50"
                   >
                     {logoProcessing ? (
-                      <div className="w-3.5 h-3.5 border-2 border-[#3156C9] dark:border-[#60A5FA] border-t-transparent rounded-full animate-spin" />
+                      <div className="w-3.5 h-3.5 border-2 border-[#3156C9] dark:border-[#00D878] border-t-transparent rounded-full animate-spin" />
                     ) : (
-                      <RefreshCw className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#60A5FA]" />
+                      <RefreshCw className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#00D878]" />
                     )}
                     <span>تغيير الشعار</span>
                   </button>
@@ -452,7 +452,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     type="button"
                     disabled={logoProcessing}
                     onClick={handleRemoveLogo}
-                    className="px-4 py-2 rounded-xl bg-[#E35D6A]/10 dark:bg-[#E35D6A]/15 hover:bg-[#E35D6A]/20 text-[#C83D4B] dark:text-[#E35D6A] text-xs font-bold flex items-center gap-2 cursor-pointer transition-colors border border-[#E35D6A]/30 disabled:opacity-50"
+                    className="px-4 py-2 rounded-xl bg-[#E35D6A]/10 dark:bg-[#E35D6A]/10 hover:bg-[#E35D6A]/20 text-[#C83D4B] dark:text-[#E35D6A] text-xs font-bold flex items-center gap-2 cursor-pointer transition-colors border border-[#E35D6A]/30 disabled:opacity-50"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>حذف الشعار</span>
@@ -461,16 +461,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </div>
             </div>
           ) : (
-            <div className="border-2 border-dashed border-[#CBD5E1] dark:border-[#2D3B4D] hover:border-[#3156C9] dark:hover:border-[#2785F5] rounded-2xl p-6 sm:p-8 flex flex-col items-center justify-center text-center transition-colors bg-[#F8FAFC] dark:bg-[#202E40]">
-              <div className="w-14 h-14 rounded-2xl bg-[#3156C9]/10 dark:bg-[#2785F5]/15 border border-[#3156C9]/25 dark:border-[#2785F5]/30 text-[#3156C9] dark:text-[#60A5FA] flex items-center justify-center mb-3 shadow-xs">
+            <div className="border-2 border-dashed border-[#CBD5E1] dark:border-[#242424] hover:border-[#3156C9] dark:hover:border-[#00D878] rounded-2xl p-6 sm:p-8 flex flex-col items-center justify-center text-center transition-colors bg-[#F8FAFC] dark:bg-[#080808]">
+              <div className="w-14 h-14 rounded-2xl bg-[#3156C9]/10 dark:bg-[#0D0D0D] border border-[#3156C9]/25 dark:border-[#242424] text-[#3156C9] dark:text-[#00D878] flex items-center justify-center mb-3 shadow-xs">
                 {logoProcessing ? (
-                  <div className="w-6 h-6 border-2 border-[#3156C9] dark:border-[#60A5FA] border-t-transparent rounded-full animate-spin" />
+                  <div className="w-6 h-6 border-2 border-[#3156C9] dark:border-[#00D878] border-t-transparent rounded-full animate-spin" />
                 ) : (
                   <Upload className="w-6 h-6" />
                 )}
               </div>
 
-              <h4 className="font-bold text-sm text-[#1E293B] dark:text-[#E2E8F0] mb-1">
+              <h4 className="font-bold text-sm text-[#1E293B] dark:text-[#FFFFFF] mb-1">
                 رفع شعار المدرسة للمطبوعات والتقارير الرسمية
               </h4>
               
@@ -479,7 +479,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 type="button"
                 disabled={logoProcessing}
                 onClick={() => fileInputRef.current?.click()}
-                className="px-5 py-2.5 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#3156C9] dark:hover:bg-[#3979E6] text-white text-xs font-bold flex items-center gap-2 cursor-pointer transition-all shadow-sm disabled:opacity-50"
+                className="px-5 py-2.5 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] text-white dark:text-black text-xs font-bold flex items-center gap-2 cursor-pointer transition-all shadow-sm disabled:opacity-50"
               >
                 {logoProcessing ? (
                   <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
@@ -495,11 +495,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
 
         {/* 3. Kufic Geometric School Logo Section */}
-        <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl p-6 shadow-sm dark:shadow-lg app-card-surface">
+        <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-2xl p-6 shadow-sm dark:shadow-lg app-card-surface">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
             <div className="flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-[#3156C9] dark:text-[#60A5FA]" />
-              <h3 className="text-base font-bold text-[#1E293B] dark:text-[#E2E8F0]">شعار المدرسة بالخط الكوفي</h3>
+              <Sparkles className="w-5 h-5 text-[#3156C9] dark:text-[#00D878]" />
+              <h3 className="text-base font-bold text-[#1E293B] dark:text-[#FFFFFF]">شعار المدرسة بالخط الكوفي</h3>
             </div>
             
           </div>
@@ -513,40 +513,40 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           />
 
           {kuficSuccess && (
-            <div className="mb-4 p-3 rounded-xl bg-[#10B981]/12 dark:bg-[#10B981]/15 border border-[#10B981]/30 text-[#059669] dark:text-[#10B981] text-xs font-bold flex items-center gap-2 animate-in fade-in">
+            <div className="mb-4 p-3 rounded-xl bg-[#10B981]/12 dark:bg-[#00D878]/10 border border-[#10B981]/30 dark:border-[#00D878]/30 text-[#059669] dark:text-[#00D878] text-xs font-bold flex items-center gap-2 animate-in fade-in">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{kuficSuccess}</span>
             </div>
           )}
 
           {kuficError && (
-            <div className="mb-4 p-3 rounded-xl bg-[#E35D6A]/10 dark:bg-[#E35D6A]/15 border border-[#E35D6A]/30 text-[#C83D4B] dark:text-[#E35D6A] text-xs font-bold flex items-center gap-2 animate-in fade-in">
+            <div className="mb-4 p-3 rounded-xl bg-[#E35D6A]/10 dark:bg-[#E35D6A]/10 border border-[#E35D6A]/30 text-[#C83D4B] dark:text-[#E35D6A] text-xs font-bold flex items-center gap-2 animate-in fade-in">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{kuficError}</span>
             </div>
           )}
 
           {formData.kuficLogo ? (
-            <div className="flex flex-col md:flex-row items-center gap-6 p-5 rounded-xl bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]">
+            <div className="flex flex-col md:flex-row items-center gap-6 p-5 rounded-xl bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424]">
               <div className="relative group shrink-0">
-                <div className="w-32 h-32 rounded-2xl p-2.5 bg-white border-2 border-[#DCE3ED] dark:border-[#2D3B4D] shadow-sm flex items-center justify-center overflow-hidden">
+                <div className="w-32 h-32 rounded-2xl p-2.5 bg-white border-2 border-[#DCE3ED] dark:border-[#242424] shadow-sm flex items-center justify-center overflow-hidden">
                   <img
                     src={formData.kuficLogo}
                     alt="شعار المدرسة بالخط الكوفي"
                     className="w-full h-full object-contain pointer-events-none select-none"
                   />
                 </div>
-                <div className="absolute -bottom-2 -left-2 px-2 py-0.5 rounded-md bg-[#059669] dark:bg-[#10B981] text-white dark:text-[#0B1420] text-[10px] font-black shadow-xs">
+                <div className="absolute -bottom-2 -left-2 px-2 py-0.5 rounded-md bg-[#059669] dark:bg-[#00D878] text-white dark:text-black text-[10px] font-black shadow-xs">
                   كوفي معتمد
                 </div>
               </div>
 
               <div className="flex-1 flex flex-col gap-2 text-center md:text-right">
                 <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
-                  <span className="font-bold text-sm text-[#1E293B] dark:text-[#E2E8F0]">
+                  <span className="font-bold text-sm text-[#1E293B] dark:text-[#FFFFFF]">
                     تم ضبط وتثبيت شعار المدرسة بالخط الكوفي بنجاح
                   </span>
-                  <span className="text-[11px] px-2 py-0.5 rounded bg-[#3156C9]/8 dark:bg-[#2785F5]/12 text-[#3156C9] dark:text-[#60A5FA] border border-[#3156C9]/25 dark:border-[#2785F5]/25 font-medium">
+                  <span className="text-[11px] px-2 py-0.5 rounded bg-[#3156C9]/8 dark:bg-[#080808] text-[#3156C9] dark:text-[#A3A3A3] border border-[#3156C9]/25 dark:border-[#242424] font-medium">
                     مستقل عن الشعار الرسمي العام
                   </span>
                 </div>
@@ -557,12 +557,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     type="button"
                     disabled={kuficProcessing}
                     onClick={() => kuficFileInputRef.current?.click()}
-                    className="px-4 py-2 rounded-xl bg-white dark:bg-[#26364B] hover:bg-[#EDF1F7] dark:hover:bg-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] text-xs font-bold flex items-center gap-2 cursor-pointer transition-colors border border-[#DCE3ED] dark:border-[#2D3B4D] disabled:opacity-50"
+                    className="px-4 py-2 rounded-xl bg-white dark:bg-[#0D0D0D] hover:bg-[#EDF1F7] dark:hover:bg-[#151515] text-[#1E293B] dark:text-[#FFFFFF] text-xs font-bold flex items-center gap-2 cursor-pointer transition-colors border border-[#DCE3ED] dark:border-[#242424] disabled:opacity-50"
                   >
                     {kuficProcessing ? (
-                      <div className="w-3.5 h-3.5 border-2 border-[#3156C9] dark:border-[#60A5FA] border-t-transparent rounded-full animate-spin" />
+                      <div className="w-3.5 h-3.5 border-2 border-[#3156C9] dark:border-[#00D878] border-t-transparent rounded-full animate-spin" />
                     ) : (
-                      <RefreshCw className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#60A5FA]" />
+                      <RefreshCw className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#00D878]" />
                     )}
                     <span>تغيير الشعار الكوفي</span>
                   </button>
@@ -571,7 +571,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     type="button"
                     disabled={kuficProcessing}
                     onClick={handleRemoveKuficLogo}
-                    className="px-4 py-2 rounded-xl bg-[#E35D6A]/10 dark:bg-[#E35D6A]/15 hover:bg-[#E35D6A]/20 text-[#C83D4B] dark:text-[#E35D6A] text-xs font-bold flex items-center gap-2 cursor-pointer transition-colors border border-[#E35D6A]/30 disabled:opacity-50"
+                    className="px-4 py-2 rounded-xl bg-[#E35D6A]/10 dark:bg-[#E35D6A]/10 hover:bg-[#E35D6A]/20 text-[#C83D4B] dark:text-[#E35D6A] text-xs font-bold flex items-center gap-2 cursor-pointer transition-colors border border-[#E35D6A]/30 disabled:opacity-50"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>حذف الشعار الكوفي</span>
@@ -580,16 +580,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </div>
             </div>
           ) : (
-            <div className="border-2 border-dashed border-[#CBD5E1] dark:border-[#2D3B4D] hover:border-[#3156C9] dark:hover:border-[#2785F5] rounded-2xl p-6 sm:p-8 flex flex-col items-center justify-center text-center transition-colors bg-[#F8FAFC] dark:bg-[#202E40]">
-              <div className="w-14 h-14 rounded-2xl bg-[#3156C9]/10 dark:bg-[#2785F5]/15 border border-[#3156C9]/25 dark:border-[#2785F5]/30 text-[#3156C9] dark:text-[#60A5FA] flex items-center justify-center mb-3 shadow-xs">
+            <div className="border-2 border-dashed border-[#CBD5E1] dark:border-[#242424] hover:border-[#3156C9] dark:hover:border-[#00D878] rounded-2xl p-6 sm:p-8 flex flex-col items-center justify-center text-center transition-colors bg-[#F8FAFC] dark:bg-[#080808]">
+              <div className="w-14 h-14 rounded-2xl bg-[#3156C9]/10 dark:bg-[#0D0D0D] border border-[#3156C9]/25 dark:border-[#242424] text-[#3156C9] dark:text-[#00D878] flex items-center justify-center mb-3 shadow-xs">
                 {kuficProcessing ? (
-                  <div className="w-6 h-6 border-2 border-[#3156C9] dark:border-[#60A5FA] border-t-transparent rounded-full animate-spin" />
+                  <div className="w-6 h-6 border-2 border-[#3156C9] dark:border-[#00D878] border-t-transparent rounded-full animate-spin" />
                 ) : (
                   <Upload className="w-6 h-6" />
                 )}
               </div>
 
-              <h4 className="font-bold text-sm text-[#1E293B] dark:text-[#E2E8F0] mb-1">
+              <h4 className="font-bold text-sm text-[#1E293B] dark:text-[#FFFFFF] mb-1">
                 رفع شعار المدرسة بالخط الكوفي
               </h4>
               
@@ -598,7 +598,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 type="button"
                 disabled={kuficProcessing}
                 onClick={() => kuficFileInputRef.current?.click()}
-                className="px-5 py-2.5 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#3156C9] dark:hover:bg-[#3979E6] text-white text-xs font-bold flex items-center gap-2 cursor-pointer transition-all shadow-sm disabled:opacity-50"
+                className="px-5 py-2.5 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] text-white dark:text-black text-xs font-bold flex items-center gap-2 cursor-pointer transition-all shadow-sm disabled:opacity-50"
               >
                 {kuficProcessing ? (
                   <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
@@ -616,10 +616,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </>}
         {activeSection === 'grades' && <>
         {/* 4. Rounding Rules */}
-        <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl p-6 shadow-sm dark:shadow-lg app-card-surface">
+        <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-2xl p-6 shadow-sm dark:shadow-lg app-card-surface">
           <div className="flex items-center gap-2 mb-2">
-            <Calculator className="w-5 h-5 text-[#3156C9] dark:text-[#60A5FA]" />
-            <h3 className="text-base font-bold text-[#1E293B] dark:text-[#E2E8F0]">
+            <Calculator className="w-5 h-5 text-[#3156C9] dark:text-[#00D878]" />
+            <h3 className="text-base font-bold text-[#1E293B] dark:text-[#FFFFFF]">
               قاعدة تقريب الكسور وحساب المعدلات
             </h3>
           </div>
@@ -635,8 +635,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   key={rule}
                   className={`p-4 rounded-xl border flex items-start gap-3.5 cursor-pointer transition-all ${
                     isSelected
-                      ? 'bg-[#3156C9]/8 dark:bg-[#2785F5]/12 border-[#3156C9] dark:border-[#2785F5] shadow-xs ring-1 ring-[#2785F5]/30'
-                      : 'bg-[#F8FAFC] dark:bg-[#202E40] border-[#DCE3ED] dark:border-[#2D3B4D] hover:border-[#CBD5E1] dark:hover:border-[#3A4D63]'
+                      ? 'bg-[#3156C9]/8 dark:bg-[#00D878]/10 border-[#3156C9] dark:border-[#00D878] shadow-xs ring-1 ring-[#2785F5]/30 dark:ring-[#00D878]/30'
+                      : 'bg-[#F8FAFC] dark:bg-[#080808] border-[#DCE3ED] dark:border-[#242424] hover:border-[#CBD5E1] dark:hover:border-[#333333]'
                   }`}
                 >
                   <input
@@ -645,13 +645,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     value={rule}
                     checked={isSelected}
                     onChange={() => setFormData({ ...formData, roundingRule: rule })}
-                    className="mt-1 w-4 h-4 accent-[#3156C9] dark:accent-[#2785F5]"
+                    className="mt-1 w-4 h-4 accent-[#3156C9] dark:accent-[#00D878]"
                   />
                   <div className="flex flex-col">
-                    <span className={`font-bold text-sm ${isSelected ? 'text-[#3156C9] dark:text-[#60A5FA]' : 'text-[#1E293B] dark:text-[#E2E8F0]'}`}>
+                    <span className={`font-bold text-sm ${isSelected ? 'text-[#3156C9] dark:text-[#00D878]' : 'text-[#1E293B] dark:text-[#FFFFFF]'}`}>
                       {info.title}
                     </span>
-                    <span className="text-xs text-[#64748B] dark:text-[#8493A8] mt-1 leading-relaxed">
+                    <span className="text-xs text-[#64748B] dark:text-[#A3A3A3] mt-1 leading-relaxed">
                       {info.desc}
                     </span>
                   </div>
@@ -662,15 +662,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
 
         {/* 4.5 Numeral Display Setting */}
-        <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl p-6 shadow-sm dark:shadow-lg app-card-surface">
+        <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-2xl p-6 shadow-sm dark:shadow-lg app-card-surface">
           <div className="flex items-center justify-between gap-2 mb-3">
             <div className="flex items-center gap-2">
-              <Monitor className="w-5 h-5 text-[#3156C9] dark:text-[#60A5FA]" />
-              <h3 className="text-base font-bold text-[#1E293B] dark:text-[#E2E8F0]">
+              <Monitor className="w-5 h-5 text-[#3156C9] dark:text-[#00D878]" />
+              <h3 className="text-base font-bold text-[#1E293B] dark:text-[#FFFFFF]">
                 طريقة عرض الأرقام
               </h3>
             </div>
-            <span className="text-xs text-[#64748B] dark:text-[#8493A8]">
+            <span className="text-xs text-[#64748B] dark:text-[#A3A3A3]">
               يُطبّق على العرض دون تغيير القيم أو الحسابات المخزنة
             </span>
           </div>
@@ -698,8 +698,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   key={option.id}
                   className={`p-4 rounded-xl border flex items-start justify-between gap-3 cursor-pointer transition-all ${
                     isSelected
-                      ? 'bg-[#3156C9]/8 dark:bg-[#2785F5]/12 border-[#3156C9] dark:border-[#2785F5] shadow-xs ring-1 ring-[#2785F5]/30'
-                      : 'bg-[#F8FAFC] dark:bg-[#202E40] border-[#DCE3ED] dark:border-[#2D3B4D] hover:border-[#CBD5E1] dark:hover:border-[#3A4D63]'
+                      ? 'bg-[#3156C9]/8 dark:bg-[#00D878]/10 border-[#3156C9] dark:border-[#00D878] shadow-xs ring-1 ring-[#2785F5]/30 dark:ring-[#00D878]/30'
+                      : 'bg-[#F8FAFC] dark:bg-[#080808] border-[#DCE3ED] dark:border-[#242424] hover:border-[#CBD5E1] dark:hover:border-[#333333]'
                   }`}
                 >
                   <div className="flex items-start gap-3">
@@ -709,19 +709,19 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       value={option.id}
                       checked={isSelected}
                       onChange={() => setFormData({ ...formData, numeralStyle: option.id })}
-                      className="mt-1 w-4 h-4 accent-[#3156C9] dark:accent-[#2785F5]"
+                      className="mt-1 w-4 h-4 accent-[#3156C9] dark:accent-[#00D878]"
                     />
                     <div className="flex flex-col">
                       <span
                         className={`font-bold text-sm ${
                           isSelected
-                            ? 'text-[#3156C9] dark:text-[#60A5FA]'
-                            : 'text-[#1E293B] dark:text-[#E2E8F0]'
+                            ? 'text-[#3156C9] dark:text-[#00D878]'
+                            : 'text-[#1E293B] dark:text-[#FFFFFF]'
                         }`}
                       >
                         {option.title}
                       </span>
-                      <span className="text-xs text-[#64748B] dark:text-[#8493A8] mt-1 leading-relaxed">
+                      <span className="text-xs text-[#64748B] dark:text-[#A3A3A3] mt-1 leading-relaxed">
                         {option.desc}
                       </span>
                     </div>
@@ -729,8 +729,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <span
                     className={`px-3 py-1 rounded-lg border text-sm font-black tabular-nums shrink-0 ${
                       isSelected
-                        ? 'bg-white dark:bg-[#1C2939] border-[#3156C9]/40 text-[#3156C9] dark:text-[#60A5FA]'
-                        : 'bg-white/70 dark:bg-[#26364B] border-[#DCE3ED] dark:border-[#2D3B4D] text-[#475569] dark:text-[#A8B5C7]'
+                        ? 'bg-white dark:bg-[#0D0D0D] border-[#3156C9]/40 dark:border-[#00D878]/40 text-[#3156C9] dark:text-[#00D878]'
+                        : 'bg-white/70 dark:bg-[#0D0D0D] border-[#DCE3ED] dark:border-[#242424] text-[#475569] dark:text-[#A3A3A3]'
                     }`}
                   >
                     {option.sample}
@@ -742,17 +742,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
 
         {/* 5. Security & Confirmation Preferences */}
-        <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl p-6 shadow-sm dark:shadow-lg app-card-surface">
+        <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-2xl p-6 shadow-sm dark:shadow-lg app-card-surface">
           <div className="flex items-center gap-2 mb-4">
-            <ShieldAlert className="w-5 h-5 text-[#3156C9] dark:text-[#60A5FA]" />
-            <h3 className="text-base font-bold text-[#1E293B] dark:text-[#E2E8F0]">
+            <ShieldAlert className="w-5 h-5 text-[#3156C9] dark:text-[#00D878]" />
+            <h3 className="text-base font-bold text-[#1E293B] dark:text-[#FFFFFF]">
               ضوابط الأمان وحماية الدرجات السابقة
             </h3>
           </div>
 
-          <div className="flex items-center justify-between gap-4 p-4 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl">
+          <div className="flex items-center justify-between gap-4 p-4 bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl">
             <div>
-              <h4 className="font-bold text-sm text-[#1E293B] dark:text-[#E2E8F0]">
+              <h4 className="font-bold text-sm text-[#1E293B] dark:text-[#FFFFFF]">
                 طلب تأكيد صريح قبل تعديل أي درجة سابقة
               </h4>
               
@@ -762,7 +762,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               type="checkbox"
               checked={formData.confirmPreviousTermEdits}
               onChange={(e) => setFormData({ ...formData, confirmPreviousTermEdits: e.target.checked })}
-              className="w-5 h-5 rounded accent-[#3156C9] dark:accent-[#2785F5] cursor-pointer shrink-0"
+              className="w-5 h-5 rounded accent-[#3156C9] dark:accent-[#00D878] cursor-pointer shrink-0"
             />
           </div>
         </div>
@@ -772,7 +772,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <div className="flex justify-end">
           <button
             type="submit"
-            className="px-6 py-3 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#3156C9] dark:hover:bg-[#3979E6] text-white font-black text-sm flex items-center gap-2 shadow-sm transition-all cursor-pointer"
+            className="px-6 py-3 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] text-white dark:text-black font-black text-sm flex items-center gap-2 shadow-sm transition-all cursor-pointer"
           >
             <Save className="w-5 h-5" />
             <span>حفظ جميع الإعدادات وتطبيقها فوراً</span>
@@ -784,25 +784,25 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
       {/* License Management - nested inside System Settings */}
       {activeSection === 'license' && userRole === 'admin' && (
-        <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl p-6 shadow-sm dark:shadow-lg app-card-surface space-y-5">
+        <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-2xl p-6 shadow-sm dark:shadow-lg app-card-surface space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="p-3 rounded-xl bg-[#7C3AED]/10 dark:bg-[#7C3AED]/15 text-[#7C3AED] dark:text-[#A78BFA]"><KeyRound className="w-6 h-6" /></div>
-              <div><h3 className="font-black text-base text-[#1E293B] dark:text-[#E2E8F0]">معلومات ترخيص البرنامج</h3><p className="text-xs text-[#64748B] dark:text-[#8493A8] mt-1">حالة الترخيص المرتبط بهذا الجهاز</p></div>
+              <div className="p-3 rounded-xl bg-[#7C3AED]/10 dark:bg-[#080808] border border-transparent dark:border-[#242424] text-[#7C3AED] dark:text-[#00D878]"><KeyRound className="w-6 h-6" /></div>
+              <div><h3 className="font-black text-base text-[#1E293B] dark:text-[#FFFFFF]">معلومات ترخيص البرنامج</h3><p className="text-xs text-[#64748B] dark:text-[#A3A3A3] mt-1">حالة الترخيص المرتبط بهذا الجهاز</p></div>
             </div>
-            <button type="button" onClick={() => void loadLicenseStatus()} disabled={licenseLoading} className="px-4 py-2 rounded-xl border border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#F8FAFC] dark:bg-[#202E40] text-xs font-bold flex items-center gap-2 disabled:opacity-50"><RefreshCw className={licenseLoading ? 'w-4 h-4 animate-spin' : 'w-4 h-4'} /> تحديث الحالة</button>
+            <button type="button" onClick={() => void loadLicenseStatus()} disabled={licenseLoading} className="px-4 py-2 rounded-xl border border-[#DCE3ED] dark:border-[#242424] bg-[#F8FAFC] dark:bg-[#080808] dark:hover:bg-[#151515] dark:text-[#FFFFFF] text-xs font-bold flex items-center gap-2 disabled:opacity-50"><RefreshCw className={licenseLoading ? 'w-4 h-4 animate-spin' : 'w-4 h-4'} /> تحديث الحالة</button>
           </div>
-          {licenseLoading && <p className="text-sm text-[#64748B]">جارٍ قراءة معلومات الترخيص...</p>}
-          {licenseMessage && <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-sm">{licenseMessage}</div>}
+          {licenseLoading && <p className="text-sm text-[#64748B] dark:text-[#A3A3A3]">جارٍ قراءة معلومات الترخيص...</p>}
+          {licenseMessage && <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-[#D69B42] text-sm">{licenseMessage}</div>}
           {licenseStatus && (() => {
             const isTrial = licenseStatus.licenseType === 'trial' || licenseStatus.edition === 'trial';
             const isPermanent = !isTrial && (licenseStatus.licenseType === 'permanent' || licenseStatus.edition === 'perpetual' || licenseStatus.activated);
             const isExpired = Boolean(licenseStatus.expired);
             const statusBadgeClass = licenseStatus.activated
-              ? 'px-3 py-1 rounded-full text-xs font-black bg-emerald-500/10 text-emerald-600 border border-emerald-500/30'
+              ? 'px-3 py-1 rounded-full text-xs font-black bg-emerald-500/10 text-emerald-600 dark:text-[#00D878] border border-emerald-500/30 dark:border-[#00D878]/30'
               : isExpired
-              ? 'px-3 py-1 rounded-full text-xs font-black bg-rose-500/10 text-rose-600 border border-rose-500/30'
-              : 'px-3 py-1 rounded-full text-xs font-black bg-amber-500/10 text-amber-700 border border-amber-500/30';
+              ? 'px-3 py-1 rounded-full text-xs font-black bg-rose-500/10 text-rose-600 dark:text-[#E35D6A] border border-rose-500/30 dark:border-[#E35D6A]/30'
+              : 'px-3 py-1 rounded-full text-xs font-black bg-amber-500/10 text-amber-700 dark:text-[#D69B42] border border-amber-500/30 dark:border-[#D69B42]/30';
             const statusBadgeLabel = licenseStatus.activated
               ? 'نشط'
               : isExpired
@@ -821,15 +821,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             return <>
               <div className="flex items-center gap-2">
                 <span className={statusBadgeClass}>{statusBadgeLabel}</span>
-                <span className="text-xs text-[#64748B] dark:text-[#8493A8]">{statusSubtitle}</span>
+                <span className="text-xs text-[#64748B] dark:text-[#A3A3A3]">{statusSubtitle}</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="rounded-xl p-4 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]">
-                  <p className="text-xs text-[#64748B] dark:text-[#8493A8] mb-2">اسم المدرسة</p>
+                <div className="rounded-xl p-4 bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424]">
+                  <p className="text-xs text-[#64748B] dark:text-[#A3A3A3] mb-2">اسم المدرسة</p>
                   <p className="font-bold text-sm">{formData.schoolName || 'غير محدد'}</p>
                 </div>
-                <div className="rounded-xl p-4 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]">
-                  <p className="text-xs text-[#64748B] dark:text-[#8493A8] mb-2">نوع الترخيص</p>
+                <div className="rounded-xl p-4 bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424]">
+                  <p className="text-xs text-[#64748B] dark:text-[#A3A3A3] mb-2">نوع الترخيص</p>
                   <p className="font-bold text-sm">
                     {isTrial
                       ? `تجريبي${licenseStatus.durationDays ? ` (${formatDisplayNumber(licenseStatus.durationDays, settings.numeralStyle)} يوم)` : ''}`
@@ -838,14 +838,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       : 'لا يوجد ترخيص'}
                   </p>
                 </div>
-                <div className="rounded-xl p-4 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]">
-                  <p className="text-xs text-[#64748B] dark:text-[#8493A8] mb-2">حالة الترخيص</p>
+                <div className="rounded-xl p-4 bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424]">
+                  <p className="text-xs text-[#64748B] dark:text-[#A3A3A3] mb-2">حالة الترخيص</p>
                   <p className="font-bold text-sm">{statusBadgeLabel}</p>
                 </div>
                 {isTrial && (
-                  <div className="rounded-xl p-4 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]">
-                    <p className="text-xs text-[#64748B] dark:text-[#8493A8] mb-2">عدد الأيام المتبقية</p>
-                    <p className={`font-black text-sm ${isExpired ? 'text-rose-600 dark:text-rose-400' : 'text-[#3156C9] dark:text-[#60A5FA]'}`}>
+                  <div className="rounded-xl p-4 bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424]">
+                    <p className="text-xs text-[#64748B] dark:text-[#A3A3A3] mb-2">عدد الأيام المتبقية</p>
+                    <p className={`font-black text-sm ${isExpired ? 'text-rose-600 dark:text-[#E35D6A]' : 'text-[#3156C9] dark:text-[#00D878]'}`}>
                       {isExpired
                         ? `${formatDisplayNumber(0, settings.numeralStyle, '0')} يوم (منتهٍ)`
                         : `${formatDisplayNumber(licenseStatus.remainingDays ?? 0, settings.numeralStyle, '0')} يوم`}
@@ -854,37 +854,37 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 )}
                 {isTrial && (
                   <>
-                    <div className="rounded-xl p-4 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]">
-                      <p className="text-xs text-[#64748B] dark:text-[#8493A8] mb-2">تاريخ بدء التجربة</p>
+                    <div className="rounded-xl p-4 bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424]">
+                      <p className="text-xs text-[#64748B] dark:text-[#A3A3A3] mb-2">تاريخ بدء التجربة</p>
                       <p className="font-bold text-sm">{licenseStatus.trialStartedAt ? new Date(licenseStatus.trialStartedAt).toLocaleString('ar-IQ') : 'غير متاح'}</p>
                     </div>
-                    <div className="rounded-xl p-4 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]">
-                      <p className="text-xs text-[#64748B] dark:text-[#8493A8] mb-2">تاريخ انتهاء التجربة</p>
+                    <div className="rounded-xl p-4 bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424]">
+                      <p className="text-xs text-[#64748B] dark:text-[#A3A3A3] mb-2">تاريخ انتهاء التجربة</p>
                       <p className="font-bold text-sm">{licenseStatus.expiresAt ? new Date(licenseStatus.expiresAt).toLocaleString('ar-IQ') : 'غير متاح'}</p>
                     </div>
                   </>
                 )}
-                <div className="rounded-xl p-4 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] sm:col-span-2">
-                  <p className="text-xs text-[#64748B] dark:text-[#8493A8] mb-2">رمز الجهاز</p>
+                <div className="rounded-xl p-4 bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] sm:col-span-2">
+                  <p className="text-xs text-[#64748B] dark:text-[#A3A3A3] mb-2">رمز الجهاز</p>
                   <div className="flex items-center gap-2">
                     <code dir="ltr" className="flex-1 text-left break-all font-mono font-bold text-sm">{licenseStatus.deviceCode || 'غير متاح'}</code>
-                    <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(licenseStatus.deviceCode); setLicenseMessage('تم نسخ رمز الجهاز.'); } catch { setLicenseMessage('تعذر نسخ الرمز؛ يمكنك تحديده ونسخه يدوياً.'); } }} className="p-2 rounded-lg border border-[#DCE3ED] dark:border-[#40516A]" title="نسخ رمز الجهاز"><Copy className="w-4 h-4" /></button>
+                    <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(licenseStatus.deviceCode); setLicenseMessage('تم نسخ رمز الجهاز.'); } catch { setLicenseMessage('تعذر نسخ الرمز؛ يمكنك تحديده ونسخه يدوياً.'); } }} className="p-2 rounded-lg border border-[#DCE3ED] dark:border-[#242424] dark:bg-[#0D0D0D] dark:hover:bg-[#151515]" title="نسخ رمز الجهاز"><Copy className="w-4 h-4" /></button>
                   </div>
                 </div>
                 {(licenseStatus.activated || isTrial) && (
                   <>
-                    <div className="rounded-xl p-4 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]">
-                      <p className="text-xs text-[#64748B] dark:text-[#8493A8] mb-2">رقم الترخيص</p>
+                    <div className="rounded-xl p-4 bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424]">
+                      <p className="text-xs text-[#64748B] dark:text-[#A3A3A3] mb-2">رقم الترخيص</p>
                       <code dir="ltr" className="text-xs break-all">{licenseStatus.licenseId || 'غير متاح'}</code>
                     </div>
-                    <div className="rounded-xl p-4 bg-[#F8FAFC] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D]">
-                      <p className="text-xs text-[#64748B] dark:text-[#8493A8] mb-2">تاريخ الإصدار</p>
+                    <div className="rounded-xl p-4 bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424]">
+                      <p className="text-xs text-[#64748B] dark:text-[#A3A3A3] mb-2">تاريخ الإصدار</p>
                       <p className="font-bold text-sm">{licenseStatus.issuedAt ? new Date(licenseStatus.issuedAt).toLocaleString('ar-IQ') : 'غير متاح'}</p>
                     </div>
                   </>
                 )}
               </div>
-              <p className="text-xs text-[#64748B] dark:text-[#8493A8] leading-6">السيريال الكامل لا يُعرض في هذه الصفحة حالياً؛ هذه الصفحة مخصصة لمراجعة حالة الترخيص وبيانات الجهاز. تبقى عملية التفعيل من شاشة التفعيل عند بدء التشغيل.</p>
+              <p className="text-xs text-[#64748B] dark:text-[#A3A3A3] leading-6">السيريال الكامل لا يُعرض في هذه الصفحة حالياً؛ هذه الصفحة مخصصة لمراجعة حالة الترخيص وبيانات الجهاز. تبقى عملية التفعيل من شاشة التفعيل عند بدء التشغيل.</p>
             </>;
           })()}
         </div>
@@ -895,21 +895,21 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
       {/* 6. System Access Code & Security Section */}
       {activeSection === 'security' && userRole === 'admin' && (
-        <div className="bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-2xl p-6 shadow-sm app-card-surface">
+        <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-2xl p-6 shadow-sm app-card-surface">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="p-3 rounded-xl bg-[#3156C9]/10 dark:bg-[#2785F5]/15 border border-[#3156C9]/25 dark:border-[#2785F5]/30 text-[#3156C9] dark:text-[#60A5FA]">
+              <div className="p-3 rounded-xl bg-[#3156C9]/10 dark:bg-[#080808] border border-[#3156C9]/25 dark:border-[#242424] text-[#3156C9] dark:text-[#00D878]">
                 <KeyRound className="w-6 h-6" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-[#1E293B] dark:text-[#E2E8F0] flex flex-wrap items-center gap-2">
+                <h3 className="text-base font-bold text-[#1E293B] dark:text-[#FFFFFF] flex flex-wrap items-center gap-2">
                   <span>رمز الدخول والأمان للنظام</span>
                   {db.isAccessCodeConfigured() ? (
-                    <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#10B981]/12 dark:bg-[#10B981]/15 border border-[#10B981]/30 text-[#059669] dark:text-[#10B981]">
+                    <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#10B981]/12 dark:bg-[#00D878]/10 border border-[#10B981]/30 dark:border-[#00D878]/30 text-[#059669] dark:text-[#00D878]">
                       مفعّل ومحفوظ في قاعدة SQLite
                     </span>
                   ) : (
-                    <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#D69B42]/10 dark:bg-[#D69B42]/15 border border-[#D69B42]/30 text-[#B45309] dark:text-[#D69B42]">
+                    <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#D69B42]/10 dark:bg-[#D69B42]/10 border border-[#D69B42]/30 text-[#B45309] dark:text-[#D69B42]">
                       بانتظار الإعداد
                     </span>
                   )}
@@ -927,9 +927,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 setConfirmNewAccessCode('');
                 setIsAccessCodeModalOpen(true);
               }}
-              className="px-4 py-2.5 rounded-xl bg-[#EDF1F7] dark:bg-[#26364B] hover:bg-[#E2E8F0] dark:hover:bg-[#2D3B4D] border border-[#DCE3ED] dark:border-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer shrink-0"
+              className="px-4 py-2.5 rounded-xl bg-[#EDF1F7] dark:bg-[#080808] hover:bg-[#E2E8F0] dark:hover:bg-[#151515] border border-[#DCE3ED] dark:border-[#242424] text-[#1E293B] dark:text-[#FFFFFF] text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer shrink-0"
             >
-              <KeyRound className="w-4 h-4 text-[#3156C9] dark:text-[#60A5FA]" />
+              <KeyRound className="w-4 h-4 text-[#3156C9] dark:text-[#00D878]" />
               <span>تحديث رمز الدخول</span>
             </button>
           </div>
@@ -940,38 +940,38 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       <AnimatePresence>
       {isAccessCodeModalOpen && (
         <MotionModal
-          backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs"
-          panelClassName="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-[16px] p-6 shadow-2xl text-[#1E293B] dark:text-[#E2E8F0]"
+          backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/80 backdrop-blur-xs"
+          panelClassName="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-[16px] p-6 shadow-2xl text-[#1E293B] dark:text-[#FFFFFF]"
           onBackdropClick={() => setIsAccessCodeModalOpen(false)}
         >
-            <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#DCE3ED] dark:border-[#2D3B4D]">
+            <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#DCE3ED] dark:border-[#242424]">
               <div className="flex items-center gap-2.5">
-                <div className="p-2.5 rounded-xl bg-[#3156C9]/10 dark:bg-[#2785F5]/15 text-[#3156C9] dark:text-[#60A5FA] border border-[#3156C9]/25 dark:border-[#2785F5]/30">
+                <div className="p-2.5 rounded-xl bg-[#3156C9]/10 dark:bg-[#080808] text-[#3156C9] dark:text-[#00D878] border border-[#3156C9]/25 dark:border-[#242424]">
                   <KeyRound className="w-5 h-5" />
                 </div>
                 <div>
-                  <h4 className="font-bold text-sm text-[#1E293B] dark:text-[#E2E8F0]">تحديث رمز الدخول للنظام</h4>
+                  <h4 className="font-bold text-sm text-[#1E293B] dark:text-[#FFFFFF]">تحديث رمز الدخول للنظام</h4>
                   
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setIsAccessCodeModalOpen(false)}
-                className="text-[#64748B] dark:text-[#8493A8] hover:text-[#1E293B] dark:hover:text-[#E2E8F0] p-1 cursor-pointer"
+                className="text-[#64748B] dark:text-[#A3A3A3] hover:text-[#1E293B] dark:hover:text-[#FFFFFF] p-1 cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
             {accessCodeSuccess && (
-              <div className="mb-4 p-3 rounded-xl bg-[#10B981]/12 dark:bg-[#10B981]/15 border border-[#10B981]/30 text-[#059669] dark:text-[#10B981] text-xs font-bold flex items-center gap-2">
+              <div className="mb-4 p-3 rounded-xl bg-[#10B981]/12 dark:bg-[#00D878]/10 border border-[#10B981]/30 dark:border-[#00D878]/30 text-[#059669] dark:text-[#00D878] text-xs font-bold flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
                 <span>{accessCodeSuccess}</span>
               </div>
             )}
 
             {accessCodeError && (
-              <div className="mb-4 p-3 rounded-xl bg-[#E35D6A]/10 dark:bg-[#E35D6A]/15 border border-[#E35D6A]/30 text-[#C83D4B] dark:text-[#E35D6A] text-xs font-bold flex items-center gap-2">
+              <div className="mb-4 p-3 rounded-xl bg-[#E35D6A]/10 dark:bg-[#E35D6A]/10 border border-[#E35D6A]/30 text-[#C83D4B] dark:text-[#E35D6A] text-xs font-bold flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{accessCodeError}</span>
               </div>
@@ -979,7 +979,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
             <form onSubmit={handleUpdateAccessCode} className="flex flex-col gap-3.5">
               <div>
-                <label className="block text-xs font-bold text-[#475569] dark:text-[#A8B5C7] mb-1">
+                <label className="block text-xs font-bold text-[#475569] dark:text-[#A3A3A3] mb-1">
                   رمز الدخول الجديد (4 خانات على الأقل)
                 </label>
                 <input
@@ -988,12 +988,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   value={newAccessCode}
                   onChange={(e) => setNewAccessCode(e.target.value)}
                   placeholder="أدخل رمز الدخول الجديد"
-                  className="w-full h-10 px-3 text-xs font-mono font-bold tracking-widest rounded-xl bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] focus:outline-hidden focus:border-[#2785F5]"
+                  className="w-full h-10 px-3 text-xs font-mono font-bold tracking-widest rounded-xl bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] text-[#1E293B] dark:text-[#FFFFFF] focus:outline-hidden focus:border-[#2785F5] dark:focus:border-[#00D878]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#475569] dark:text-[#A8B5C7] mb-1">
+                <label className="block text-xs font-bold text-[#475569] dark:text-[#A3A3A3] mb-1">
                   تأكيد رمز الدخول الجديد
                 </label>
                 <input
@@ -1002,7 +1002,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   value={confirmNewAccessCode}
                   onChange={(e) => setConfirmNewAccessCode(e.target.value)}
                   placeholder="أعد إدخال الرمز للتأكيد"
-                  className="w-full h-10 px-3 text-xs font-mono font-bold tracking-widest rounded-xl bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] focus:outline-hidden focus:border-[#2785F5]"
+                  className="w-full h-10 px-3 text-xs font-mono font-bold tracking-widest rounded-xl bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] text-[#1E293B] dark:text-[#FFFFFF] focus:outline-hidden focus:border-[#2785F5] dark:focus:border-[#00D878]"
                 />
               </div>
 
@@ -1012,25 +1012,25 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   id="showCodeCheck"
                   checked={showAccessCode}
                   onChange={(e) => setShowAccessCode(e.target.checked)}
-                  className="rounded accent-[#3156C9] dark:accent-[#2785F5]"
+                  className="rounded accent-[#3156C9] dark:accent-[#00D878]"
                 />
-                <label htmlFor="showCodeCheck" className="text-xs text-[#475569] dark:text-[#A8B5C7] select-none cursor-pointer">
+                <label htmlFor="showCodeCheck" className="text-xs text-[#475569] dark:text-[#A3A3A3] select-none cursor-pointer">
                   إظهار الرمز أثناء الكتابة
                 </label>
               </div>
 
-              <div className="flex items-center justify-end gap-2.5 mt-2 pt-3 border-t border-[#DCE3ED] dark:border-[#2D3B4D]">
+              <div className="flex items-center justify-end gap-2.5 mt-2 pt-3 border-t border-[#DCE3ED] dark:border-[#242424]">
                 <MotionButton
                   type="button"
                   onClick={() => setIsAccessCodeModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-bold bg-[#EDF1F7] dark:bg-[#26364B] text-[#1E293B] dark:text-[#E2E8F0] hover:bg-[#E2E8F0] dark:hover:bg-[#2D3B4D] cursor-pointer"
+                  className="px-4 py-2 rounded-xl text-xs font-bold bg-[#EDF1F7] dark:bg-[#080808] border border-transparent dark:border-[#242424] text-[#1E293B] dark:text-[#FFFFFF] hover:bg-[#E2E8F0] dark:hover:bg-[#151515] cursor-pointer"
                 >
                   إلغاء
                 </MotionButton>
                 <MotionButton
                   type="submit"
                   disabled={isAccessCodeLoading}
-                  className="px-5 py-2 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#3156C9] dark:hover:bg-[#3979E6] text-white text-xs font-black flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50"
+                  className="px-5 py-2 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] text-white dark:text-black text-xs font-black flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50"
                 >
                   {isAccessCodeLoading ? (
                     <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />

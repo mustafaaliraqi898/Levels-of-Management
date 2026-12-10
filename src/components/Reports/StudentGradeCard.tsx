@@ -44,6 +44,7 @@ interface StudentGradeCardProps {
 export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
   student,
   academicYearName,
+  classId,
   className,
   sectionName,
   settings,
@@ -82,6 +83,7 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
       config={activeConfig}
       student={student}
       academicYearName={academicYearName}
+      classId={classId}
       className={className}
       sectionName={sectionName}
       settings={settings}

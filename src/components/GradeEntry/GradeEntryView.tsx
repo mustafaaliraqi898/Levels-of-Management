@@ -368,32 +368,32 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
       )}
 
       {/* Compact title bar */}
-      <div className="relative isolate overflow-hidden flex flex-col gap-3 rounded-[22px] border border-[#B9D1E8] bg-gradient-to-br from-[#FFFFFF] via-[#F1F7FF] to-[#E5F0FF] px-4 py-4 shadow-sm dark:border-[#344B64] dark:bg-gradient-to-br dark:from-[#1C2939] dark:via-[#1D3048] dark:to-[#14283D] dark:shadow-[0_12px_32px_rgba(0,0,0,0.24)] sm:flex-row sm:items-center sm:justify-between sm:px-5">
-        <div aria-hidden="true" className="pointer-events-none absolute -left-16 -top-24 h-64 w-64 rounded-full border border-[#2785F5]/15 dark:border-[#60A5FA]/15" />
-        <div aria-hidden="true" className="pointer-events-none absolute -left-5 -top-12 h-44 w-44 rounded-full border border-[#2785F5]/15 dark:border-[#60A5FA]/15" />
-        <div aria-hidden="true" className="pointer-events-none absolute -left-8 -top-8 h-56 w-56 rounded-full bg-[#2785F5]/10 dark:bg-[#60A5FA]/[0.08] blur-3xl" />
-        <h1 className="relative z-10 text-xl font-black tracking-tight text-[#172B4D] dark:text-[#F1F5FC] sm:text-2xl">
+      <div className="relative isolate overflow-hidden flex flex-col gap-3 rounded-[22px] border border-[#B9D1E8] bg-gradient-to-br from-[#FFFFFF] via-[#F1F7FF] to-[#E5F0FF] px-4 py-4 shadow-sm dark:border-[#242424] dark:bg-[#0D0D0D] dark:from-[#0D0D0D] dark:via-[#0D0D0D] dark:to-[#0D0D0D] dark:shadow-none sm:flex-row sm:items-center sm:justify-between sm:px-5">
+        <div aria-hidden="true" className="pointer-events-none absolute -left-16 -top-24 h-64 w-64 rounded-full border border-[#2785F5]/15 dark:hidden" />
+        <div aria-hidden="true" className="pointer-events-none absolute -left-5 -top-12 h-44 w-44 rounded-full border border-[#2785F5]/15 dark:hidden" />
+        <div aria-hidden="true" className="pointer-events-none absolute -left-8 -top-8 h-56 w-56 rounded-full bg-[#2785F5]/10 dark:hidden blur-3xl" />
+        <h1 className="relative z-10 text-xl font-black tracking-tight text-[#172B4D] dark:text-[#FFFFFF] sm:text-2xl">
           إدخال وتدقيق درجات الطلاب
         </h1>
         <div className="relative z-10 flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#A7E6CF] bg-[#E9F8F1] px-3 py-2 text-[11px] font-bold text-[#087A59] dark:border-[#246B58] dark:bg-[#123A34] dark:text-[#54D6A6]">
+          <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#A7E6CF] bg-[#E9F8F1] px-3 py-2 text-[11px] font-bold text-[#087A59] dark:border-[#00D878]/30 dark:bg-[#080808] dark:text-[#00D878]">
             <CheckCircle2 className="h-4 w-4" />
             حفظ لحظي مباشر
           </span>
           <button
             type="button"
             onClick={handleExportCSV}
-            className="inline-flex items-center gap-2 rounded-lg border border-[#D8E2F0] bg-[#F1F5FB] px-3 py-2 text-xs font-bold text-[#29466F] transition-colors hover:border-[#3156C9] hover:bg-[#E8EFFB] dark:border-[#34465F] dark:bg-[#202F45] dark:text-[#D9E6FA] dark:hover:border-[#6F94FF] dark:hover:bg-[#293B56] cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-lg border border-[#D8E2F0] bg-[#F1F5FB] px-3 py-2 text-xs font-bold text-[#29466F] transition-colors hover:border-[#3156C9] hover:bg-[#E8EFFB] dark:border-[#242424] dark:bg-[#080808] dark:text-[#FFFFFF] dark:hover:border-[#00D878]/60 dark:hover:bg-[#151515] cursor-pointer"
             title="تصدير جدول الدرجات الحالي إلى ملف CSV / Excel"
           >
-            <FileSpreadsheet className="h-4 w-4 text-[#0D9B75] dark:text-[#42C99A]" />
+            <FileSpreadsheet className="h-4 w-4 text-[#0D9B75] dark:text-[#00D878]" />
             <span>تصدير Excel/CSV</span>
           </button>
           {onNavigateToReports && (
             <button
               type="button"
               onClick={onNavigateToReports}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#315BD2] px-3.5 py-2 text-xs font-bold text-white shadow-sm transition-colors hover:bg-[#274DBB] dark:bg-[#386CE8] dark:hover:bg-[#4A7CF0] cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-lg bg-[#315BD2] px-3.5 py-2 text-xs font-bold text-white shadow-sm transition-colors hover:bg-[#274DBB] dark:bg-[#00D878] dark:text-black dark:hover:bg-[#00C06B] dark:shadow-none cursor-pointer"
             >
               <Printer className="h-4 w-4" />
               <span>طباعة الشيت الرسمي</span>
@@ -403,37 +403,37 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
       </div>
 
       {/* Primary selection panel: class, section and subject are the main focus */}
-      <section className="relative isolate overflow-hidden rounded-[24px] border border-[#72B9D2] bg-gradient-to-br from-[#F1FBFF] via-[#EAF6FC] to-[#E2F0FA] p-4 shadow-[0_10px_30px_rgba(20,110,150,0.10)] ring-1 ring-[#2785F5]/10 dark:border-[#326B83] dark:from-[#142B3D] dark:via-[#153247] dark:to-[#14283D] dark:shadow-[0_12px_34px_rgba(0,0,0,0.24)] dark:ring-[#39A9D1]/15 sm:p-5">
-        <div aria-hidden="true" className="pointer-events-none absolute -left-20 -top-28 h-80 w-80 rounded-full border border-[#2785F5]/15 dark:border-[#60A5FA]/15" />
-        <div aria-hidden="true" className="pointer-events-none absolute -left-4 -top-10 h-56 w-56 rounded-full border border-[#2785F5]/15 dark:border-[#60A5FA]/15" />
-        <div aria-hidden="true" className="pointer-events-none absolute -left-10 -top-6 h-64 w-64 rounded-full bg-[#2785F5]/10 dark:bg-[#60A5FA]/[0.08] blur-3xl" />
+      <section className="relative isolate overflow-hidden rounded-[24px] border border-[#72B9D2] bg-gradient-to-br from-[#F1FBFF] via-[#EAF6FC] to-[#E2F0FA] p-4 shadow-[0_10px_30px_rgba(20,110,150,0.10)] ring-1 ring-[#2785F5]/10 dark:border-[#242424] dark:bg-[#0D0D0D] dark:from-[#0D0D0D] dark:via-[#0D0D0D] dark:to-[#0D0D0D] dark:shadow-none dark:ring-0 sm:p-5">
+        <div aria-hidden="true" className="pointer-events-none absolute -left-20 -top-28 h-80 w-80 rounded-full border border-[#2785F5]/15 dark:hidden" />
+        <div aria-hidden="true" className="pointer-events-none absolute -left-4 -top-10 h-56 w-56 rounded-full border border-[#2785F5]/15 dark:hidden" />
+        <div aria-hidden="true" className="pointer-events-none absolute -left-10 -top-6 h-64 w-64 rounded-full bg-[#2785F5]/10 dark:hidden blur-3xl" />
         <div className="relative z-10 mb-4 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#315BD2] text-white shadow-sm dark:bg-[#3975F2]">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#315BD2] text-white shadow-sm dark:bg-[#00D878] dark:text-black">
               <Layers className="h-4 w-4" />
             </span>
             <div>
-              <h2 className="text-sm font-black text-[#19345F] dark:text-[#E7F0FF]">تحديد بيانات الرصد</h2>
-              <p className="mt-0.5 text-[10px] font-medium text-[#647A9A] dark:text-[#9EB2D0]">اختر الصف والشعبة والمادة قبل إدخال الدرجات</p>
+              <h2 className="text-sm font-black text-[#19345F] dark:text-[#FFFFFF]">تحديد بيانات الرصد</h2>
+              <p className="mt-0.5 text-[10px] font-medium text-[#647A9A] dark:text-[#A3A3A3]">اختر الصف والشعبة والمادة قبل إدخال الدرجات</p>
             </div>
           </div>
-          <span className="hidden rounded-full border border-[#C9D8F5] bg-white/80 px-3 py-1 text-[10px] font-bold text-[#3156C9] dark:border-[#36547E] dark:bg-[#1D304B] dark:text-[#9AB8FF] sm:inline-flex">
+          <span className="hidden rounded-full border border-[#C9D8F5] bg-white/80 px-3 py-1 text-[10px] font-bold text-[#3156C9] dark:border-[#242424] dark:bg-[#080808] dark:text-[#A3A3A3] sm:inline-flex">
             بيانات الرصد الحالية
           </span>
         </div>
 
         <div className="relative z-10 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-2">
           {/* Academic Year - secondary emphasis */}
-          <div className="rounded-xl border border-[#B7D2ED] bg-gradient-to-br from-[#EAF3FF] to-[#F7FAFF] p-3 shadow-sm dark:border-[#385B7C] dark:bg-gradient-to-br dark:from-[#1B3550] dark:to-[#1A2B40]">
-            <label className="mb-2 flex items-center gap-2 text-xs font-bold text-[#64748B] dark:text-[#A8B8CE]">
-              <Calendar className="h-4 w-4" />
+          <div className="rounded-xl border border-[#B7D2ED] bg-gradient-to-br from-[#EAF3FF] to-[#F7FAFF] p-3 shadow-sm dark:border-[#242424] dark:bg-[#080808] dark:from-[#080808] dark:to-[#080808]">
+            <label className="mb-2 flex items-center gap-2 text-xs font-bold text-[#64748B] dark:text-[#A3A3A3]">
+              <Calendar className="h-4 w-4 dark:text-[#00D878]" />
               العام الدراسي
             </label>
             <div className="relative">
               <select
                 value={selectedYearId}
                 onChange={(e) => setSelectedYearId(e.target.value)}
-                className="h-11 w-full appearance-none rounded-lg border border-[#E0E6EF] bg-white px-3 pl-9 text-sm font-bold text-[#334155] outline-none transition-colors focus:border-[#8AA5D8] dark:border-[#3A4A61] dark:bg-[#172235] dark:text-[#DCE6F5] dark:focus:border-[#7893C7] cursor-pointer"
+                className="h-11 w-full appearance-none rounded-lg border border-[#E0E6EF] bg-white px-3 pl-9 text-sm font-bold text-[#334155] outline-none transition-colors focus:border-[#8AA5D8] dark:border-[#242424] dark:bg-[#0D0D0D] dark:text-[#FFFFFF] dark:focus:border-[#00D878] cursor-pointer"
               >
                 {academicYears.map((y) => (
                   <option key={y.id} value={y.id}>
@@ -441,20 +441,20 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
                   </option>
                 ))}
               </select>
-              <ChevronDown className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-[#7B8DA8] dark:text-[#9AAAC2]" />
+              <ChevronDown className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-[#7B8DA8] dark:text-[#A3A3A3]" />
             </div>
           </div>
           {/* School Class */}
-          <div className="rounded-xl border border-[#AFC5F5] bg-white/90 p-3 shadow-sm transition-all focus-within:border-[#315BD2] focus-within:ring-2 focus-within:ring-[#315BD2]/15 dark:border-[#3C5C89] dark:bg-[#1D304B] dark:focus-within:border-[#79A0FF] dark:focus-within:ring-[#79A0FF]/15">
-            <label className="mb-2 flex items-center gap-2 text-xs font-black text-[#3156A6] dark:text-[#A9C3FF]">
-              <Layers className="h-4 w-4" />
+          <div className="rounded-xl border border-[#AFC5F5] bg-white/90 p-3 shadow-sm transition-all focus-within:border-[#315BD2] focus-within:ring-2 focus-within:ring-[#315BD2]/15 dark:border-[#242424] dark:bg-[#080808] dark:focus-within:border-[#00D878] dark:focus-within:ring-[#00D878]/15">
+            <label className="mb-2 flex items-center gap-2 text-xs font-black text-[#3156A6] dark:text-[#A3A3A3]">
+              <Layers className="h-4 w-4 dark:text-[#00D878]" />
               الصف الدراسي
             </label>
             <div className="relative">
               <select
                 value={selectedClassId}
                 onChange={(e) => setSelectedClassId(e.target.value)}
-                className="h-11 w-full appearance-none rounded-lg border border-[#D6E1F3] bg-[#F5F8FE] px-3 pl-9 text-sm font-black text-[#172B4D] outline-none transition-colors focus:border-[#315BD2] dark:border-[#3B5274] dark:bg-[#17263D] dark:text-[#F0F5FF] dark:focus:border-[#79A0FF] cursor-pointer"
+                className="h-11 w-full appearance-none rounded-lg border border-[#D6E1F3] bg-[#F5F8FE] px-3 pl-9 text-sm font-black text-[#172B4D] outline-none transition-colors focus:border-[#315BD2] dark:border-[#242424] dark:bg-[#0D0D0D] dark:text-[#FFFFFF] dark:focus:border-[#00D878] cursor-pointer"
               >
                 {availableClasses.length === 0 ? (
                   <option value="">لا توجد صفوف مسجلة لهذا العام</option>
@@ -466,21 +466,21 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
                   ))
                 )}
               </select>
-              <ChevronDown className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-[#5272A8] dark:text-[#A9C3FF]" />
+              <ChevronDown className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-[#5272A8] dark:text-[#A3A3A3]" />
             </div>
           </div>
 
           {/* Section */}
-          <div className="rounded-xl border border-[#B8DAD7] bg-white/90 p-3 shadow-sm transition-all focus-within:border-[#0D9488] focus-within:ring-2 focus-within:ring-[#0D9488]/15 dark:border-[#326C69] dark:bg-[#1B343D] dark:focus-within:border-[#4BC5B7] dark:focus-within:ring-[#4BC5B7]/15">
-            <label className="mb-2 flex items-center gap-2 text-xs font-black text-[#087E78] dark:text-[#78DED3]">
-              <Users className="h-4 w-4" />
+          <div className="rounded-xl border border-[#B8DAD7] bg-white/90 p-3 shadow-sm transition-all focus-within:border-[#0D9488] focus-within:ring-2 focus-within:ring-[#0D9488]/15 dark:border-[#242424] dark:bg-[#080808] dark:focus-within:border-[#00D878] dark:focus-within:ring-[#00D878]/15">
+            <label className="mb-2 flex items-center gap-2 text-xs font-black text-[#087E78] dark:text-[#A3A3A3]">
+              <Users className="h-4 w-4 dark:text-[#00D878]" />
               الشعبة
             </label>
             <div className="relative">
               <select
                 value={selectedSectionId}
                 onChange={(e) => setSelectedSectionId(e.target.value)}
-                className="h-11 w-full appearance-none rounded-lg border border-[#D3E8E5] bg-[#F2FAF9] px-3 pl-9 text-sm font-black text-[#164B4A] outline-none transition-colors focus:border-[#0D9488] dark:border-[#3A6968] dark:bg-[#172E36] dark:text-[#E4FFFC] dark:focus:border-[#4BC5B7] cursor-pointer"
+                className="h-11 w-full appearance-none rounded-lg border border-[#D3E8E5] bg-[#F2FAF9] px-3 pl-9 text-sm font-black text-[#164B4A] outline-none transition-colors focus:border-[#0D9488] dark:border-[#242424] dark:bg-[#0D0D0D] dark:text-[#FFFFFF] dark:focus:border-[#00D878] cursor-pointer"
               >
                 {displayedSections.length === 0 ? (
                   <option value="">لا توجد شعب لهذا الصف</option>
@@ -492,7 +492,7 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
                   ))
                 )}
               </select>
-              <ChevronDown className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-[#278E87] dark:text-[#78DED3]" />
+              <ChevronDown className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-[#278E87] dark:text-[#A3A3A3]" />
             </div>
           </div>
 
@@ -500,8 +500,8 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
           {entryMode === 'subject' && (
           <>
           {/* Subject */}
-          <div className="rounded-xl border border-[#8B5CF6] bg-gradient-to-br from-[#7C3AED] via-[#8B35D9] to-[#6D28D9] p-3 shadow-[0_8px_20px_rgba(124,58,237,0.24)] ring-1 ring-[#A78BFA]/35 transition-all focus-within:ring-2 focus-within:ring-[#C4B5FD]/60 dark:border-[#A78BFA] dark:from-[#6D28D9] dark:via-[#5B21B6] dark:to-[#4C1D95] dark:shadow-[0_8px_22px_rgba(0,0,0,0.3)]">
-            <label className="mb-2 flex items-center gap-2 text-xs font-black text-white dark:text-white">
+          <div className="rounded-xl border border-[#8B5CF6] bg-gradient-to-br from-[#7C3AED] via-[#8B35D9] to-[#6D28D9] p-3 shadow-[0_8px_20px_rgba(124,58,237,0.24)] ring-1 ring-[#A78BFA]/35 transition-all focus-within:ring-2 focus-within:ring-[#C4B5FD]/60 dark:border-[#00D878]/50 dark:bg-[#080808] dark:from-[#080808] dark:via-[#080808] dark:to-[#080808] dark:shadow-none dark:ring-0 dark:focus-within:border-[#00D878]">
+            <label className="mb-2 flex items-center gap-2 text-xs font-black text-white dark:text-[#00D878]">
               <BookOpen className="h-4 w-4" />
               المادة الدراسية
             </label>
@@ -509,7 +509,7 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
               <select
                 value={selectedSubjectId}
                 onChange={(e) => setSelectedSubjectId(e.target.value)}
-                className="h-11 w-full appearance-none rounded-lg border border-white/70 bg-white px-3 pl-9 text-sm font-black text-[#5521A8] outline-none transition-colors focus:border-white focus:ring-2 focus:ring-white/40 dark:border-[#C4B5FD] dark:bg-[#F5F0FF] dark:text-[#4C1D95] dark:focus:border-white cursor-pointer"
+                className="h-11 w-full appearance-none rounded-lg border border-white/70 bg-white px-3 pl-9 text-sm font-black text-[#5521A8] outline-none transition-colors focus:border-white focus:ring-2 focus:ring-white/40 dark:border-[#242424] dark:bg-[#0D0D0D] dark:text-[#FFFFFF] dark:focus:border-[#00D878] dark:focus:ring-[#00D878]/20 cursor-pointer"
               >
                 {availableSubjects.map((sub) => (
                   <option key={sub.id} value={sub.id}>
@@ -517,7 +517,7 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
                   </option>
                 ))}
               </select>
-              <ChevronDown className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-[#7C3AED] dark:text-[#6D28D9]" />
+              <ChevronDown className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-[#7C3AED] dark:text-[#00D878]" />
             </div>
           </div>
           </>
@@ -527,22 +527,22 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
       </section>
 
       {/* Entry mode switch: the original subject mode remains unchanged */}
-      <div className="flex justify-end gap-2 rounded-2xl border border-[#DCE3ED] bg-white/80 p-2 dark:border-[#2D3B4D] dark:bg-[#1C2939]">
+      <div className="flex justify-end gap-2 rounded-2xl border border-[#DCE3ED] bg-white/80 p-2 dark:border-[#242424] dark:bg-[#0D0D0D]">
         <motion.button
           type="button"
           onClick={() => setEntryMode('subject')}
           whileTap={{ scale: 0.97 }}
           className={`relative rounded-xl px-4 py-2 text-sm font-bold transition-colors cursor-pointer ${
             entryMode === 'subject'
-              ? 'text-white'
-              : 'border border-[#DCE3ED] bg-white text-[#475569] hover:border-[#3156C9] dark:border-[#34465F] dark:bg-[#202F45] dark:text-[#D9E6FA]'
+              ? 'text-white dark:text-black'
+              : 'border border-[#DCE3ED] bg-white text-[#475569] hover:border-[#3156C9] dark:border-[#242424] dark:bg-[#080808] dark:text-[#A3A3A3] dark:hover:border-[#00D878]/50 dark:hover:text-white'
           }`}
         >
           {entryMode === 'subject' && (
             <motion.span
               layoutId="grade-entry-mode-pill"
               transition={SPRING_SNAPPY}
-              className="absolute inset-0 rounded-xl bg-[#3156C9] shadow-sm dark:bg-[#3975F2] pointer-events-none"
+              className="absolute inset-0 rounded-xl bg-[#3156C9] shadow-sm dark:bg-[#00D878] pointer-events-none"
             />
           )}
           <span className="relative z-10">الإدخال حسب المادة</span>
@@ -553,15 +553,15 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
           whileTap={{ scale: 0.97 }}
           className={`relative rounded-xl px-4 py-2 text-sm font-bold transition-colors cursor-pointer ${
             entryMode === 'student'
-              ? 'text-white'
-              : 'border border-[#DCE3ED] bg-white text-[#475569] hover:border-[#3156C9] dark:border-[#34465F] dark:bg-[#202F45] dark:text-[#D9E6FA]'
+              ? 'text-white dark:text-black'
+              : 'border border-[#DCE3ED] bg-white text-[#475569] hover:border-[#3156C9] dark:border-[#242424] dark:bg-[#080808] dark:text-[#A3A3A3] dark:hover:border-[#00D878]/50 dark:hover:text-white'
           }`}
         >
           {entryMode === 'student' && (
             <motion.span
               layoutId="grade-entry-mode-pill"
               transition={SPRING_SNAPPY}
-              className="absolute inset-0 rounded-xl bg-[#3156C9] shadow-sm dark:bg-[#3975F2] pointer-events-none"
+              className="absolute inset-0 rounded-xl bg-[#3156C9] shadow-sm dark:bg-[#00D878] pointer-events-none"
             />
           )}
           <span className="relative z-10">الإدخال حسب الطالب</span>
@@ -576,11 +576,11 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -6 }}
           transition={{ duration: 0.18, ease: EASE_OUT_EXPO }}
-          className="rounded-2xl border border-[#B9D1E8] bg-white p-4 shadow-sm dark:border-[#344B64] dark:bg-[#1C2939]"
+          className="rounded-2xl border border-[#B9D1E8] bg-white p-4 shadow-sm dark:border-[#242424] dark:bg-[#0D0D0D]"
         >
-          <label className="mb-2 block text-sm font-bold text-[#3156C9] dark:text-[#9AB8FF]">اختيار الطالب لعرض جميع مواده</label>
+          <label className="mb-2 block text-sm font-bold text-[#3156C9] dark:text-[#00D878]">اختيار الطالب لعرض جميع مواده</label>
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-            <select value={selectedStudentId} onChange={(e) => setSelectedStudentId(e.target.value)} className="h-12 w-full sm:flex-1 min-w-0 rounded-xl border border-[#DCE3ED] bg-[#F8FAFC] px-3 text-sm font-bold text-[#1E293B] outline-none focus:border-[#3156C9] dark:border-[#34465F] dark:bg-[#202F45] dark:text-[#E2E8F0]">
+            <select value={selectedStudentId} onChange={(e) => setSelectedStudentId(e.target.value)} className="h-12 w-full sm:flex-1 min-w-0 rounded-xl border border-[#DCE3ED] bg-[#F8FAFC] px-3 text-sm font-bold text-[#1E293B] outline-none focus:border-[#3156C9] dark:border-[#242424] dark:bg-[#080808] dark:text-[#FFFFFF] dark:focus:border-[#00D878]">
               <option value="">-- اختر الطالب --</option>
               {sectionStudents.map((student) => <option key={student.id} value={student.id}>{formatDisplayNumber(student.seatNumber, settings.numeralStyle)} - {student.name}</option>)}
             </select>
@@ -591,7 +591,7 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
                 disabled={!canGoPrevStudent}
                 whileTap={!canGoPrevStudent ? undefined : { scale: 0.96 }}
                 title="الانتقال إلى الطالب السابق"
-                className="h-12 flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#DCE3ED] bg-[#F8FAFC] px-3.5 text-xs sm:text-sm font-bold text-[#1E293B] transition-colors hover:border-[#3156C9] hover:bg-[#EEF3FC] hover:text-[#3156C9] disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:border-[#DCE3ED] disabled:hover:bg-[#F8FAFC] disabled:hover:text-[#1E293B] dark:border-[#34465F] dark:bg-[#202F45] dark:text-[#E2E8F0] dark:hover:border-[#60A5FA] dark:hover:bg-[#293B56] dark:hover:text-[#93C5FD] dark:disabled:hover:border-[#34465F] dark:disabled:hover:bg-[#202F45] dark:disabled:hover:text-[#E2E8F0] cursor-pointer"
+                className="h-12 flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#DCE3ED] bg-[#F8FAFC] px-3.5 text-xs sm:text-sm font-bold text-[#1E293B] transition-colors hover:border-[#3156C9] hover:bg-[#EEF3FC] hover:text-[#3156C9] disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:border-[#DCE3ED] disabled:hover:bg-[#F8FAFC] disabled:hover:text-[#1E293B] dark:border-[#242424] dark:bg-[#080808] dark:text-[#FFFFFF] dark:hover:border-[#00D878] dark:hover:bg-[#151515] dark:hover:text-[#00D878] dark:disabled:hover:border-[#242424] dark:disabled:hover:bg-[#080808] dark:disabled:hover:text-[#FFFFFF] cursor-pointer"
               >
                 <ChevronRight className="w-4 h-4 shrink-0" />
                 <span>السابق</span>
@@ -602,14 +602,14 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
                 disabled={!canGoNextStudent}
                 whileTap={!canGoNextStudent ? undefined : { scale: 0.96 }}
                 title="الانتقال إلى الطالب التالي"
-                className="h-12 flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#DCE3ED] bg-[#F8FAFC] px-3.5 text-xs sm:text-sm font-bold text-[#1E293B] transition-colors hover:border-[#3156C9] hover:bg-[#EEF3FC] hover:text-[#3156C9] disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:border-[#DCE3ED] disabled:hover:bg-[#F8FAFC] disabled:hover:text-[#1E293B] dark:border-[#34465F] dark:bg-[#202F45] dark:text-[#E2E8F0] dark:hover:border-[#60A5FA] dark:hover:bg-[#293B56] dark:hover:text-[#93C5FD] dark:disabled:hover:border-[#34465F] dark:disabled:hover:bg-[#202F45] dark:disabled:hover:text-[#E2E8F0] cursor-pointer"
+                className="h-12 flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#DCE3ED] bg-[#F8FAFC] px-3.5 text-xs sm:text-sm font-bold text-[#1E293B] transition-colors hover:border-[#3156C9] hover:bg-[#EEF3FC] hover:text-[#3156C9] disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:border-[#DCE3ED] disabled:hover:bg-[#F8FAFC] disabled:hover:text-[#1E293B] dark:border-[#242424] dark:bg-[#080808] dark:text-[#FFFFFF] dark:hover:border-[#00D878] dark:hover:bg-[#151515] dark:hover:text-[#00D878] dark:disabled:hover:border-[#242424] dark:disabled:hover:bg-[#080808] dark:disabled:hover:text-[#FFFFFF] cursor-pointer"
               >
                 <span>التالي</span>
                 <ChevronLeft className="w-4 h-4 shrink-0" />
               </motion.button>
             </div>
           </div>
-          {selectedStudentId && <p className="mt-2 text-xs text-[#64748B] dark:text-[#8493A8]">ستظهر مواد الطالب أدناه، مع الالتزام بتنبيهات تعديل الدرجات وشروط الإعفاء والإكمال.</p>}
+          {selectedStudentId && <p className="mt-2 text-xs text-[#64748B] dark:text-[#A3A3A3]">ستظهر مواد الطالب أدناه، مع الالتزام بتنبيهات تعديل الدرجات وشروط الإعفاء والإكمال.</p>}
         </motion.section>
       )}
       </AnimatePresence>
@@ -623,14 +623,14 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
       {entryMode === 'subject' && (
       <>
       {/* Status & Completeness Indicator Bar */}
-      <div className="relative isolate overflow-hidden bg-gradient-to-br from-[#F0FBF8] via-white to-[#E7F6F2] dark:from-[#15332F] dark:via-[#1C2939] dark:to-[#172F35] border border-[#B8DDD4] dark:border-[#326B65] rounded-[22px] p-4 shadow-sm dark:shadow-[0_10px_28px_rgba(0,0,0,0.20)] flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div aria-hidden="true" className="pointer-events-none absolute -left-12 -top-20 h-52 w-52 rounded-full border border-[#0D9488]/15 dark:border-[#4BC5B7]/15" />
+      <div className="relative isolate overflow-hidden bg-gradient-to-br from-[#F0FBF8] via-white to-[#E7F6F2] dark:bg-[#0D0D0D] dark:from-[#0D0D0D] dark:via-[#0D0D0D] dark:to-[#0D0D0D] border border-[#B8DDD4] dark:border-[#242424] rounded-[22px] p-4 shadow-sm dark:shadow-none flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div aria-hidden="true" className="pointer-events-none absolute -left-12 -top-20 h-52 w-52 rounded-full border border-[#0D9488]/15 dark:hidden" />
         {/* Status Indicator */}
         <div className="relative z-10 flex items-center gap-3">
           <div
             className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${
               completionStats.isComplete
-                ? 'bg-[#10B981]/10 border-[#10B981]/30 text-[#059669] dark:text-[#10B981]'
+                ? 'bg-[#10B981]/10 border-[#10B981]/30 text-[#059669] dark:text-[#00D878]'
                 : 'bg-[#E35D6A]/10 border-[#E35D6A]/30 text-[#C83D4B] dark:text-[#E35D6A]'
             }`}
           >
@@ -642,21 +642,21 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-sm font-bold text-[#1E293B] dark:text-[#E2E8F0]">
+              <span className="text-sm font-bold text-[#1E293B] dark:text-[#FFFFFF]">
                 حالة الرصد: {completionStats.isComplete ? 'مكتمل بالكامل' : 'توجد درجات ناقصة'}
               </span>
               <span
                 className={`text-xs px-2 py-0.5 rounded-md font-bold font-mono tabular-nums border ${
                   completionStats.isComplete
-                    ? 'bg-[#10B981]/10 text-[#059669] dark:text-[#10B981] border-[#10B981]/30'
+                    ? 'bg-[#10B981]/10 text-[#059669] dark:text-[#00D878] border-[#10B981]/30 dark:border-[#00D878]/30'
                     : 'bg-[#E35D6A]/10 text-[#C83D4B] dark:text-[#E35D6A] border-[#E35D6A]/30'
                 }`}
               >
                 {formatDisplayNumber(completionStats.percentage, settings.numeralStyle)}%
               </span>
             </div>
-            <p className="text-xs text-[#64748B] dark:text-[#8493A8] mt-0.5 font-medium">
-              الدرجات المدخلة: <span className="text-[#059669] dark:text-[#10B981] font-bold font-mono tabular-nums">{formatDisplayNumber(completionStats.entered, settings.numeralStyle)}</span> من أصل <span className="text-[#1E293B] dark:text-[#E2E8F0] font-bold font-mono tabular-nums">{formatDisplayNumber(completionStats.total, settings.numeralStyle)}</span> طالباً ({formatDisplayNumber(completionStats.missing, settings.numeralStyle)} غير مدخلة).
+            <p className="text-xs text-[#64748B] dark:text-[#A3A3A3] mt-0.5 font-medium">
+              الدرجات المدخلة: <span className="text-[#059669] dark:text-[#00D878] font-bold font-mono tabular-nums">{formatDisplayNumber(completionStats.entered, settings.numeralStyle)}</span> من أصل <span className="text-[#1E293B] dark:text-[#FFFFFF] font-bold font-mono tabular-nums">{formatDisplayNumber(completionStats.total, settings.numeralStyle)}</span> طالباً ({formatDisplayNumber(completionStats.missing, settings.numeralStyle)} غير مدخلة).
             </p>
           </div>
         </div>
@@ -669,14 +669,14 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="بحث سريع عن طالب بالاسم..."
-              className="w-full h-10 pr-9 pl-4 text-xs bg-[#F8FAFC] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl text-[#1E293B] dark:text-[#E2E8F0] placeholder:text-[#64748B] dark:placeholder:text-[#8493A8] focus:border-[#2785F5] focus:outline-hidden"
+              className="w-full h-10 pr-9 pl-4 text-xs bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl text-[#1E293B] dark:text-[#FFFFFF] placeholder:text-[#64748B] dark:placeholder:text-[#A3A3A3] focus:border-[#2785F5] dark:focus:border-[#00D878] focus:outline-hidden"
             />
-            <Search className="w-4 h-4 text-[#64748B] dark:text-[#8493A8] absolute right-3 top-3 pointer-events-none" />
+            <Search className="w-4 h-4 text-[#64748B] dark:text-[#A3A3A3] absolute right-3 top-3 pointer-events-none" />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="text-xs text-[#64748B] hover:text-[#1E293B] dark:text-[#8493A8] dark:hover:text-white absolute left-3 top-3 cursor-pointer"
+                className="text-xs text-[#64748B] hover:text-[#1E293B] dark:text-[#A3A3A3] dark:hover:text-white absolute left-3 top-3 cursor-pointer"
               >
                 إلغاء
               </button>
@@ -709,7 +709,7 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
       ) : (
         <div className="flex flex-col gap-4">
           {!selectedStudentId ? (
-            <div className="rounded-2xl border border-[#DCE3ED] bg-white p-6 text-center text-sm font-semibold text-[#64748B] dark:border-[#2D3B4D] dark:bg-[#1C2939] dark:text-[#8493A8]">
+            <div className="rounded-2xl border border-[#DCE3ED] bg-white p-6 text-center text-sm font-semibold text-[#64748B] dark:border-[#242424] dark:bg-[#0D0D0D] dark:text-[#A3A3A3]">
               اختر طالباً لعرض درجات جميع المواد.
             </div>
           ) : (
@@ -718,17 +718,17 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
               if (!selectedStudent) return null;
               return (
                 <>
-                  <div className="relative isolate overflow-hidden rounded-[22px] border border-[#B9D1E8] bg-gradient-to-br from-white via-[#F1F7FF] to-[#E5F0FF] p-4 shadow-sm dark:border-[#344B64] dark:from-[#1C2939] dark:via-[#1D3048] dark:to-[#14283D]">
-                    <div aria-hidden="true" className="pointer-events-none absolute -left-10 -top-12 h-40 w-40 rounded-full border border-[#2785F5]/15 dark:border-[#60A5FA]/15" />
+                  <div className="relative isolate overflow-hidden rounded-[22px] border border-[#B9D1E8] bg-gradient-to-br from-white via-[#F1F7FF] to-[#E5F0FF] p-4 shadow-sm dark:border-[#242424] dark:bg-[#0D0D0D] dark:from-[#0D0D0D] dark:via-[#0D0D0D] dark:to-[#0D0D0D]">
+                    <div aria-hidden="true" className="pointer-events-none absolute -left-10 -top-12 h-40 w-40 rounded-full border border-[#2785F5]/15 dark:hidden" />
                     <div className="relative flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
-                        <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#3156C9] text-lg font-black text-white shadow-sm dark:bg-[#3975F2]">{formatDisplayNumber(selectedStudent.seatNumber, settings.numeralStyle)}</span>
+                        <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#3156C9] text-lg font-black text-white shadow-sm dark:bg-[#00D878] dark:text-black">{formatDisplayNumber(selectedStudent.seatNumber, settings.numeralStyle)}</span>
                         <div>
-                          <h2 className="text-lg font-black text-[#172B4D] dark:text-[#F1F5FC]">{selectedStudent.name}</h2>
-                          <p className="mt-1 text-xs font-semibold text-[#64748B] dark:text-[#9EB2D0]">{activeClass?.name || 'الصف'} · {activeSection?.name || 'بدون شعبة'} · {formatNumeralString(academicYears.find((year) => year.id === selectedYearId)?.name || '', settings.numeralStyle)}</p>
+                          <h2 className="text-lg font-black text-[#172B4D] dark:text-[#FFFFFF]">{selectedStudent.name}</h2>
+                          <p className="mt-1 text-xs font-semibold text-[#64748B] dark:text-[#A3A3A3]">{activeClass?.name || 'الصف'} · {activeSection?.name || 'بدون شعبة'} · {formatNumeralString(academicYears.find((year) => year.id === selectedYearId)?.name || '', settings.numeralStyle)}</p>
                         </div>
                       </div>
-                      <span className="rounded-full border border-[#B8DDD4] bg-[#E9F8F1] px-3 py-1.5 text-xs font-bold text-[#087A59] dark:border-[#246B58] dark:bg-[#123A34] dark:text-[#54D6A6]">عرض جميع المواد</span>
+                      <span className="rounded-full border border-[#B8DDD4] bg-[#E9F8F1] px-3 py-1.5 text-xs font-bold text-[#087A59] dark:border-[#00D878]/30 dark:bg-[#080808] dark:text-[#00D878]">عرض جميع المواد</span>
                     </div>
                   </div>
 

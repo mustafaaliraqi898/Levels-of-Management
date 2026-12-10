@@ -266,24 +266,24 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
           initial={{ opacity: 0, scale: 0.985 }}
           animate={{ opacity: 1, scale: 1, transition: { duration: 0.2, ease: EASE_OUT_EXPO } }}
           exit={{ opacity: 0, scale: 0.985, transition: { duration: 0.14, ease: EASE_EXIT } }}
-          className="print-preview-modal-root fixed inset-0 z-[9999] flex flex-col bg-[#111C2A]/80 backdrop-blur-md text-[#1E293B] dark:text-[#E2E8F0] select-none print:static print:bg-white print:text-black print:p-0 print:m-0 print:overflow-visible print:block print:transform-none! print:opacity-100!"
+          className="print-preview-modal-root fixed inset-0 z-[9999] flex flex-col bg-[#111C2A]/80 dark:bg-black/90 backdrop-blur-md text-[#1E293B] dark:text-[#FFFFFF] select-none print:static print:bg-white print:text-black print:p-0 print:m-0 print:overflow-visible print:block print:transform-none! print:opacity-100!"
           dir="rtl"
         >
       {/* Top Application Bar */}
-      <div className="no-print bg-white dark:bg-[#1C2939] border-b border-[#DCE3ED] dark:border-[#2D3B4D] px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-sm shrink-0">
+      <div className="no-print bg-white dark:bg-[#0D0D0D] border-b border-[#DCE3ED] dark:border-[#242424] px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-sm shrink-0">
         {/* Title & Document Badge */}
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-[#3156C9]/10 dark:bg-[#60A5FA]/15 border border-[#3156C9]/25 dark:border-[#60A5FA]/30 text-[#3156C9] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-[#3156C9]/10 dark:bg-[#00D878]/12 border border-[#3156C9]/25 dark:border-[#00D878]/30 text-[#3156C9] dark:text-[#00D878] flex items-center justify-center shrink-0">
             <Printer className="w-5 h-5" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-base font-black text-[#1E293B] dark:text-[#E2E8F0]">{title}</h2>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#3156C9]/10 dark:bg-[#60A5FA]/15 text-[#3156C9] dark:text-[#60A5FA] border border-[#3156C9]/25 dark:border-[#60A5FA]/30">
+              <h2 className="text-base font-black text-[#1E293B] dark:text-[#FFFFFF]">{title}</h2>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#3156C9]/10 dark:bg-[#00D878]/12 text-[#3156C9] dark:text-[#00D878] border border-[#3156C9]/25 dark:border-[#00D878]/30">
                 معاينة الطباعة الرسمية
               </span>
             </div>
-            {subtitle && <p className="text-xs text-[#64748B] dark:text-[#A8B5C7] mt-0.5">{subtitle}</p>}
+            {subtitle && <p className="text-xs text-[#64748B] dark:text-[#A3A3A3] mt-0.5">{subtitle}</p>}
           </div>
         </div>
 
@@ -292,10 +292,10 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
           {/* Paper Size Selector */}
           {showPageSizeSelector && availablePageSizes.length > 1 && (
             <div
-              className="flex items-center bg-[#EDF1F7] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl p-1 text-xs"
+              className="flex items-center bg-[#EDF1F7] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl p-1 text-xs"
               title="اختيار حجم الورق للطباعة والمعاينة"
             >
-              <span className="hidden lg:inline-flex items-center gap-1 px-2 text-[11px] font-bold text-[#64748B] dark:text-[#A8B5C7]">
+              <span className="hidden lg:inline-flex items-center gap-1 px-2 text-[11px] font-bold text-[#64748B] dark:text-[#A3A3A3]">
                 <FileSpreadsheet className="w-3.5 h-3.5" />
                 الورق:
               </span>
@@ -306,8 +306,8 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
                   onClick={() => handleSetPageSize(size)}
                   className={`px-2.5 py-1.5 rounded-lg font-bold transition-colors cursor-pointer ${
                     activePageSize === size
-                      ? 'bg-[#3156C9] text-white shadow-sm'
-                      : 'text-[#64748B] dark:text-[#A8B5C7] hover:text-[#1E293B] dark:hover:text-[#E2E8F0]'
+                      ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black shadow-sm'
+                      : 'text-[#64748B] dark:text-[#A3A3A3] hover:text-[#1E293B] dark:hover:text-[#FFFFFF]'
                   }`}
                   title={PAPER_SIZE_SPECS[size]?.label || size}
                 >
@@ -318,14 +318,14 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
           )}
 
           {/* Orientation Toggle */}
-          <div className="flex items-center bg-[#EDF1F7] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl p-1 text-xs">
+          <div className="flex items-center bg-[#EDF1F7] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl p-1 text-xs">
             <button
               type="button"
               onClick={() => handleSetOrientation('landscape')}
               className={`px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
                 orientation === 'landscape'
-                  ? 'bg-[#3156C9] text-white shadow-sm'
-                  : 'text-[#64748B] dark:text-[#A8B5C7] hover:text-[#1E293B] dark:hover:text-[#E2E8F0]'
+                  ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black shadow-sm'
+                  : 'text-[#64748B] dark:text-[#A3A3A3] hover:text-[#1E293B] dark:hover:text-[#FFFFFF]'
               }`}
               title={`تنسيق ورقة ${activePageSize} بالعرض (Landscape)`}
             >
@@ -336,8 +336,8 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
               onClick={() => handleSetOrientation('portrait')}
               className={`px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
                 orientation === 'portrait'
-                  ? 'bg-[#3156C9] text-white shadow-sm'
-                  : 'text-[#64748B] dark:text-[#A8B5C7] hover:text-[#1E293B] dark:hover:text-[#E2E8F0]'
+                  ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black shadow-sm'
+                  : 'text-[#64748B] dark:text-[#A3A3A3] hover:text-[#1E293B] dark:hover:text-[#FFFFFF]'
               }`}
               title={`تنسيق ورقة ${activePageSize} بالطول (Portrait)`}
             >
@@ -346,12 +346,12 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
           </div>
 
           {/* Zoom & Auto-Fit Controls */}
-          <div className="flex items-center bg-[#EDF1F7] dark:bg-[#202E40] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl p-1 text-xs text-[#1E293B] dark:text-[#E2E8F0]">
+          <div className="flex items-center bg-[#EDF1F7] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl p-1 text-xs text-[#1E293B] dark:text-[#FFFFFF]">
             <button
               type="button"
               onClick={zoomOut}
               disabled={activeScale <= 0.25}
-              className="p-1.5 rounded-md hover:bg-[#DCE3ED] dark:hover:bg-[#26364B] text-[#64748B] dark:text-[#A8B5C7] hover:text-[#1E293B] dark:hover:text-[#E2E8F0] disabled:opacity-35 transition-colors cursor-pointer"
+              className="p-1.5 rounded-md hover:bg-[#DCE3ED] dark:hover:bg-[#151515] text-[#64748B] dark:text-[#A3A3A3] hover:text-[#1E293B] dark:hover:text-[#FFFFFF] disabled:opacity-35 transition-colors cursor-pointer"
               title="تصغير المعاينة"
             >
               <ZoomOut className="w-3.5 h-3.5" />
@@ -366,7 +366,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
               type="button"
               onClick={zoomIn}
               disabled={activeScale >= 2}
-              className="p-1.5 rounded-md hover:bg-[#DCE3ED] dark:hover:bg-[#26364B] text-[#64748B] dark:text-[#A8B5C7] hover:text-[#1E293B] dark:hover:text-[#E2E8F0] disabled:opacity-35 transition-colors cursor-pointer"
+              className="p-1.5 rounded-md hover:bg-[#DCE3ED] dark:hover:bg-[#151515] text-[#64748B] dark:text-[#A3A3A3] hover:text-[#1E293B] dark:hover:text-[#FFFFFF] disabled:opacity-35 transition-colors cursor-pointer"
               title="تكبير المعاينة"
             >
               <ZoomIn className="w-3.5 h-3.5" />
@@ -376,8 +376,8 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
               onClick={fitToScreen}
               className={`px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer mr-0.5 ${
                 fitMode === 'auto'
-                  ? 'bg-[#3156C9] text-white shadow-xs'
-                  : 'bg-white dark:bg-[#1C2939] text-[#3156C9] dark:text-[#60A5FA] border border-[#3156C9]/30 hover:bg-[#3156C9]/10'
+                  ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black shadow-xs'
+                  : 'bg-white dark:bg-[#0D0D0D] text-[#3156C9] dark:text-[#00D878] border border-[#3156C9]/30 dark:border-[#00D878]/35 hover:bg-[#3156C9]/10 dark:hover:bg-[#00D878]/12'
               }`}
               title="ضبط الورقة تلقائياً لتظهر كاملة داخل مساحة المعاينة"
             >
@@ -388,15 +388,15 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
 
           {/* Printer Selector (Electron Desktop) */}
           {isDesktop && printers.length > 0 && (
-            <div className="flex items-center gap-1.5 bg-[#EDF1F7] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl px-2 py-1">
-              <span className="text-[11px] text-[#64748B] dark:text-[#A8B5C7] font-bold hidden md:inline">الطابعة:</span>
+            <div className="flex items-center gap-1.5 bg-[#EDF1F7] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl px-2 py-1">
+              <span className="text-[11px] text-[#64748B] dark:text-[#A3A3A3] font-bold hidden md:inline">الطابعة:</span>
               <select
                 value={selectedPrinter}
                 onChange={(e) => setSelectedPrinter(e.target.value)}
-                className="bg-transparent text-xs text-[#1E293B] dark:text-[#E2E8F0] font-bold outline-none cursor-pointer max-w-[150px] sm:max-w-[200px] truncate"
+                className="bg-transparent text-xs text-[#1E293B] dark:text-[#FFFFFF] font-bold outline-none cursor-pointer max-w-[150px] sm:max-w-[200px] truncate"
               >
                 {printers.map((p) => (
-                  <option key={p.name} value={p.name} className="bg-white dark:bg-[#1C2939] text-[#1E293B] dark:text-[#E2E8F0]">
+                  <option key={p.name} value={p.name} className="bg-white dark:bg-[#0D0D0D] text-[#1E293B] dark:text-[#FFFFFF]">
                     {p.name} {p.isDefault ? '(الافتراضية)' : ''}
                   </option>
                 ))}
@@ -405,7 +405,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
                 type="button"
                 onClick={loadPrinters}
                 disabled={isLoadingPrinters}
-                className="p-1 text-[#64748B] dark:text-[#A8B5C7] hover:text-[#1E293B] dark:hover:text-[#E2E8F0] transition-colors cursor-pointer"
+                className="p-1 text-[#64748B] dark:text-[#A3A3A3] hover:text-[#1E293B] dark:hover:text-[#FFFFFF] transition-colors cursor-pointer"
                 title="تحديث قائمة الطابعات"
               >
                 <RefreshCw className={`w-3 h-3 ${isLoadingPrinters ? 'animate-spin' : ''}`} />
@@ -418,13 +418,13 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
             type="button"
             disabled={isExportingPdf || isPrinting}
             onClick={handleExportPdf}
-            className="px-3.5 py-2 rounded-xl bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#1E293B] dark:text-[#E2E8F0] border border-[#DCE3ED] dark:border-[#2D3B4D] hover:border-[#2785F5] font-bold text-xs flex items-center gap-1.5 cursor-pointer transition-all disabled:opacity-50"
+            className="px-3.5 py-2 rounded-xl bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#080808] dark:hover:bg-[#151515] text-[#1E293B] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] hover:border-[#2785F5] dark:hover:border-[#00D878]/60 font-bold text-xs flex items-center gap-1.5 cursor-pointer transition-all disabled:opacity-50"
             title="تصدير المستند كملف PDF عالي الدقة"
           >
             {isExportingPdf ? (
-              <div className="w-3.5 h-3.5 border-2 border-[#3156C9] dark:border-[#60A5FA] border-t-transparent rounded-full animate-spin" />
+              <div className="w-3.5 h-3.5 border-2 border-[#3156C9] dark:border-[#00D878] border-t-transparent rounded-full animate-spin" />
             ) : (
-              <FileDown className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#60A5FA]" />
+              <FileDown className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#00D878]" />
             )}
             <span>حفظ كملف PDF</span>
           </button>
@@ -434,7 +434,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
             type="button"
             disabled={isPrinting || isExportingPdf}
             onClick={() => handleDirectPrint(true)}
-            className="px-4 py-2 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:hover:bg-[#3979E6] text-white font-bold text-xs flex items-center gap-2 cursor-pointer shadow-sm transition-all disabled:opacity-50"
+            className="px-4 py-2 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00BF6A] text-white dark:text-black font-bold text-xs flex items-center gap-2 cursor-pointer shadow-sm transition-all disabled:opacity-50"
             title="إرسال أمر الطباعة مباشرة إلى الطابعة المحددة"
           >
             {isPrinting ? (
@@ -451,7 +451,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
               type="button"
               disabled={isPrinting || isExportingPdf}
               onClick={() => handleDirectPrint(false)}
-              className="p-2 rounded-xl bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#64748B] dark:text-[#A8B5C7] hover:text-[#1E293B] dark:hover:text-[#E2E8F0] border border-[#DCE3ED] dark:border-[#2D3B4D] transition-colors cursor-pointer"
+              className="p-2 rounded-xl bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#080808] dark:hover:bg-[#151515] text-[#64748B] dark:text-[#A3A3A3] hover:text-[#1E293B] dark:hover:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] transition-colors cursor-pointer"
               title="طباعة عبر نافذة إعدادات Windows المتقدمة"
             >
               <Monitor className="w-4 h-4" />
@@ -462,7 +462,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#26364B] dark:hover:bg-[#2D3B4D] text-[#64748B] dark:text-[#A8B5C7] hover:text-[#1E293B] dark:hover:text-[#E2E8F0] border border-[#DCE3ED] dark:border-[#2D3B4D] transition-colors cursor-pointer ml-1"
+            className="p-2 rounded-xl bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#080808] dark:hover:bg-[#151515] text-[#64748B] dark:text-[#A3A3A3] hover:text-[#1E293B] dark:hover:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] transition-colors cursor-pointer ml-1"
             title="إغلاق المعاينة (Esc)"
           >
             <X className="w-4 h-4" />
@@ -472,19 +472,19 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
 
       {/* Floating Status / Feedback Alert */}
       {statusMessage && (
-        <div className="no-print px-4 py-2.5 bg-[#F4F6FA] dark:bg-[#202E40] border-b border-[#DCE3ED] dark:border-[#2D3B4D] flex items-center justify-center gap-2 text-xs font-bold animate-in slide-in-from-top-2 duration-150">
-          {statusMessage.type === 'success' && <CheckCircle2 className="w-4 h-4 text-[#10B981]" />}
+        <div className="no-print px-4 py-2.5 bg-[#F4F6FA] dark:bg-[#151515] border-b border-[#DCE3ED] dark:border-[#242424] flex items-center justify-center gap-2 text-xs font-bold animate-in slide-in-from-top-2 duration-150">
+          {statusMessage.type === 'success' && <CheckCircle2 className="w-4 h-4 text-[#10B981] dark:text-[#00D878]" />}
           {statusMessage.type === 'error' && <AlertCircle className="w-4 h-4 text-[#E35D6A]" />}
           {statusMessage.type === 'info' && (
-            <div className="w-3.5 h-3.5 border-2 border-[#3156C9] dark:border-[#60A5FA] border-t-transparent rounded-full animate-spin" />
+            <div className="w-3.5 h-3.5 border-2 border-[#3156C9] dark:border-[#00D878] border-t-transparent rounded-full animate-spin" />
           )}
           <span
             className={
               statusMessage.type === 'success'
-                ? 'text-[#059669] dark:text-[#10B981]'
+                ? 'text-[#059669] dark:text-[#00D878]'
                 : statusMessage.type === 'error'
-                ? 'text-[#C83D4B] dark:text-[#E35D6A]'
-                : 'text-[#3156C9] dark:text-[#60A5FA]'
+                ? 'text-[#C83D4B] dark:text-[#F87171]'
+                : 'text-[#3156C9] dark:text-[#00D878]'
             }
           >
             {statusMessage.text}
@@ -495,7 +495,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
       {/* Interactive Paper Canvas Viewport */}
       <div
         ref={previewViewportRef}
-        className="print-preview-viewport flex-1 min-h-0 overflow-auto p-4 sm:p-6 flex bg-[#E2E8F0] dark:bg-[#111C2A] print:bg-transparent print:p-0 print:m-0 print:overflow-visible print:block"
+        className="print-preview-viewport flex-1 min-h-0 overflow-auto p-4 sm:p-6 flex bg-[#E2E8F0] dark:bg-[#000000] print:bg-transparent print:p-0 print:m-0 print:overflow-visible print:block"
         dir="ltr"
       >
         <div
@@ -545,25 +545,25 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
       </div>
 
       {/* Footer Info & Keyboard Hints */}
-      <div className="no-print bg-white dark:bg-[#1C2939] border-t border-[#DCE3ED] dark:border-[#2D3B4D] px-4 py-2 flex items-center justify-between text-[11px] text-[#64748B] dark:text-[#A8B5C7] shrink-0">
+      <div className="no-print bg-white dark:bg-[#0D0D0D] border-t border-[#DCE3ED] dark:border-[#242424] px-4 py-2 flex items-center justify-between text-[11px] text-[#64748B] dark:text-[#A3A3A3] shrink-0">
         <div className="flex items-center gap-4">
           <span>
             ورق الطباعة:{' '}
-            <strong className="text-[#1E293B] dark:text-[#E2E8F0]">
+            <strong className="text-[#1E293B] dark:text-[#FFFFFF]">
               {paperDims.spec.shortLabel} ({paperDims.widthMm} × {paperDims.heightMm} مم {orientation === 'landscape' ? 'أفقي' : 'عمودي'})
             </strong>
           </span>
           <span className="hidden md:inline">
-            الألوان والخلفيات: <strong className="text-[#059669] dark:text-[#10B981]">محفوظة بالكامل (Exact Colors)</strong>
+            الألوان والخلفيات: <strong className="text-[#059669] dark:text-[#00D878]">محفوظة بالكامل (Exact Colors)</strong>
           </span>
           {isDesktop && (
             <span className="hidden sm:inline">
-              البيئة: <strong className="text-[#1E293B] dark:text-[#E2E8F0]">تطبيق Electron المكتبي</strong>
+              البيئة: <strong className="text-[#1E293B] dark:text-[#FFFFFF]">تطبيق Electron المكتبي</strong>
             </span>
           )}
         </div>
         <div className="flex items-center gap-2">
-          <span>اضغط <kbd className="px-1.5 py-0.5 rounded bg-[#EDF1F7] dark:bg-[#26364B] border border-[#DCE3ED] dark:border-[#2D3B4D] font-mono text-[10px] text-[#1E293B] dark:text-[#E2E8F0]">Esc</kbd> للخروج</span>
+          <span>اضغط <kbd className="px-1.5 py-0.5 rounded bg-[#EDF1F7] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] font-mono text-[10px] text-[#1E293B] dark:text-[#FFFFFF]">Esc</kbd> للخروج</span>
         </div>
       </div>
         </motion.div>

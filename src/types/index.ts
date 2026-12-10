@@ -463,6 +463,18 @@ export interface StudentCardDynamicColumn {
   textColor?: string;
 }
 
+export interface StudentCardDynamicRow {
+  id: string;
+  rowType: 'subject' | 'custom';
+  subjectId?: string;
+  subjectName?: string;
+  label: string;
+  heightMm?: number | null;
+  bgColor?: string;
+  textColor?: string;
+  customCells?: Record<string, string>;
+}
+
 export type StudentCardTableColumnKey =
   | 'subject'
   | 'term1'
@@ -475,6 +487,8 @@ export type StudentCardTableColumnKey =
 
 export interface StudentCardTableConfig {
   columns?: StudentCardDynamicColumn[];
+  rows?: StudentCardDynamicRow[];
+  rowsScopeClassId?: string;
   columnWidthsMm?: Partial<Record<StudentCardTableColumnKey, number>>;
   tableWidthPercent?: number | null; // 40 to 100 (% of available paper width), default 100
   tableHorizontalAlign?: 'center' | 'right' | 'left'; // default 'center'
@@ -572,9 +586,24 @@ export interface TeacherGradeRecordColumnConfig {
   textColor?: string;
 }
 
+export interface TeacherGradeRecordRowConfig {
+  id: string;
+  rowType: 'student' | 'custom';
+  studentId?: string;
+  studentName?: string;
+  label?: string;
+  customIndex?: string;
+  heightMm?: number | null;
+  bgColor?: string;
+  textColor?: string;
+  customCells?: Partial<Record<TeacherGradeRecordColumnKey, string>>;
+}
+
 export interface TeacherGradeRecordTableConfig {
   columns: TeacherGradeRecordColumnConfig[];
   visibleGradeColumns: Record<TeacherGradeRecordGradeColumnKey, boolean>;
+  rows?: TeacherGradeRecordRowConfig[];
+  rowsScopeKey?: string;
   tableWidthPercent?: number | null;
   tableHorizontalAlign?: 'center' | 'right' | 'left';
   headerRowHeightMm?: number | null;

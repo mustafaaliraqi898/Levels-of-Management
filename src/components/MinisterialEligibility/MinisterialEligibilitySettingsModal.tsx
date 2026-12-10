@@ -159,21 +159,21 @@ export const MinisterialEligibilitySettingsModal: React.FC<MinisterialEligibilit
     <AnimatePresence>
       {isOpen && (
         <MotionModal
-          backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-[#111C2A]/70 backdrop-blur-xs p-4 select-none"
-          panelClassName="relative w-full max-w-2xl max-h-[92dvh] flex flex-col rounded-2xl bg-white dark:bg-[#1C2939] border border-[#DCE3ED] dark:border-[#2D3B4D] shadow-2xl overflow-hidden"
+          backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-[#111C2A]/70 dark:bg-black/80 backdrop-blur-xs p-4 select-none"
+          panelClassName="relative w-full max-w-2xl max-h-[92dvh] flex flex-col rounded-2xl bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] shadow-2xl overflow-hidden"
           onBackdropClick={onClose}
         >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#F8FAFC] dark:bg-[#162231] px-5 py-4 shrink-0">
+        <div className="flex items-center justify-between border-b border-[#DCE3ED] dark:border-[#242424] bg-[#F8FAFC] dark:bg-[#151515] px-5 py-4 shrink-0">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#3156C9]/10 text-[#3156C9] dark:bg-[#60A5FA]/15 dark:text-[#60A5FA]">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#3156C9]/10 text-[#3156C9] dark:bg-[#00D878]/12 dark:text-[#00D878]">
               <Settings2 className="h-5 w-5" />
             </span>
             <div>
-              <h3 className="text-base font-black text-[#1E293B] dark:text-[#F1F5FC]">
+              <h3 className="text-base font-black text-[#1E293B] dark:text-[#FFFFFF]">
                 إعدادات شروط الدخول الوزاري
               </h3>
-              <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
+              <p className="text-xs text-[#64748B] dark:text-[#A3A3A3]">
                 {className} — درجة النجاح المعتمدة: 50 (ثابتة لجميع الصفوف)
               </p>
             </div>
@@ -181,7 +181,7 @@ export const MinisterialEligibilitySettingsModal: React.FC<MinisterialEligibilit
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl p-2 text-[#64748B] hover:bg-[#EDF1F7] dark:text-[#94A3B8] dark:hover:bg-[#26364B] transition-colors cursor-pointer"
+            className="rounded-xl p-2 text-[#64748B] hover:bg-[#EDF1F7] dark:text-[#A3A3A3] dark:hover:bg-[#080808] dark:hover:text-[#FFFFFF] transition-colors cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
@@ -196,11 +196,11 @@ export const MinisterialEligibilitySettingsModal: React.FC<MinisterialEligibilit
           )}
 
           {/* 1. Max allowed makeup subjects */}
-          <div className="rounded-xl border border-[#DCE3ED] bg-[#F8FAFC] p-4 dark:border-[#2D3B4D] dark:bg-[#162231]/60">
-            <label className="block text-sm font-black text-[#1E293B] dark:text-[#E2E8F0] mb-1.5">
+          <div className="rounded-xl border border-[#DCE3ED] bg-[#F8FAFC] p-4 dark:border-[#242424] dark:bg-[#080808]">
+            <label className="block text-sm font-black text-[#1E293B] dark:text-[#FFFFFF] mb-1.5">
               عدد الدروس المسموح بالإكمال بها
             </label>
-            <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mb-3">
+            <p className="text-xs text-[#64748B] dark:text-[#A3A3A3] mb-3">
               الحد الأقصى لعدد المواد التي يُسمح للطالب أن يكون دون درجة النجاح (50) فيها ويبقى مؤهلاً للاشتراك في الامتحان الوزاري.
             </p>
             <div className="flex items-center gap-3">
@@ -210,9 +210,9 @@ export const MinisterialEligibilitySettingsModal: React.FC<MinisterialEligibilit
                 max="15"
                 value={maxAllowed}
                 onChange={(e) => setMaxAllowed(Number(e.target.value))}
-                className="w-28 h-11 px-3 text-center font-mono text-base font-bold rounded-xl border border-[#DCE3ED] bg-white text-[#1E293B] outline-none focus:border-[#3156C9] dark:border-[#2D3B4D] dark:bg-[#1C2939] dark:text-[#E2E8F0]"
+                className="w-28 h-11 px-3 text-center font-mono text-base font-bold rounded-xl border border-[#DCE3ED] bg-white text-[#1E293B] outline-none focus:border-[#3156C9] dark:border-[#242424] dark:bg-[#0D0D0D] dark:text-[#FFFFFF] dark:focus:border-[#00D878]"
               />
-              <span className="text-xs font-bold text-[#64748B] dark:text-[#94A3B8]">مواد كحد أقصى</span>
+              <span className="text-xs font-bold text-[#64748B] dark:text-[#A3A3A3]">مواد كحد أقصى</span>
             </div>
           </div>
 
@@ -220,23 +220,23 @@ export const MinisterialEligibilitySettingsModal: React.FC<MinisterialEligibilit
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h4 className="text-sm font-black text-[#1E293B] dark:text-[#E2E8F0]">درجات المساعدة</h4>
-                <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
+                <h4 className="text-sm font-black text-[#1E293B] dark:text-[#FFFFFF]">درجات المساعدة</h4>
+                <p className="text-xs text-[#64748B] dark:text-[#A3A3A3]">
                   إنشاء وتعديل درجات المساعدة وتفعيلها والتحكم في انعكاسها على السعي السنوي في إدخال الدرجات
                 </p>
               </div>
             </div>
 
             {/* Add new assistance mark form */}
-            <div className="rounded-xl border border-[#3156C9]/30 bg-[#3156C9]/[0.03] p-4 dark:border-[#2785F5]/30 dark:bg-[#3156C9]/10 space-y-3">
-              <span className="text-xs font-black text-[#3156C9] dark:text-[#60A5FA]">إضافة درجة مساعدة جديدة</span>
+            <div className="rounded-xl border border-[#3156C9]/30 bg-[#3156C9]/[0.03] p-4 dark:border-[#242424] dark:bg-[#080808] space-y-3">
+              <span className="text-xs font-black text-[#3156C9] dark:text-[#00D878]">إضافة درجة مساعدة جديدة</span>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <input
                   type="text"
                   placeholder="اسم درجة المساعدة (مثال: مساعدة وزارية)"
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
-                  className="h-10 px-3 text-xs font-bold rounded-xl border border-[#DCE3ED] bg-white text-[#1E293B] outline-none focus:border-[#3156C9] dark:border-[#2D3B4D] dark:bg-[#1C2939] dark:text-[#E2E8F0]"
+                  className="h-10 px-3 text-xs font-bold rounded-xl border border-[#DCE3ED] bg-white text-[#1E293B] outline-none focus:border-[#3156C9] dark:border-[#242424] dark:bg-[#0D0D0D] dark:text-[#FFFFFF] dark:focus:border-[#00D878]"
                 />
                 <input
                   type="number"
@@ -245,12 +245,12 @@ export const MinisterialEligibilitySettingsModal: React.FC<MinisterialEligibilit
                   placeholder="المقدار (درجات)"
                   value={newMarks}
                   onChange={(e) => setNewMarks(e.target.value)}
-                  className="h-10 px-3 text-xs font-bold text-center font-mono rounded-xl border border-[#DCE3ED] bg-white text-[#1E293B] outline-none focus:border-[#3156C9] dark:border-[#2D3B4D] dark:bg-[#1C2939] dark:text-[#E2E8F0]"
+                  className="h-10 px-3 text-xs font-bold text-center font-mono rounded-xl border border-[#DCE3ED] bg-white text-[#1E293B] outline-none focus:border-[#3156C9] dark:border-[#242424] dark:bg-[#0D0D0D] dark:text-[#FFFFFF] dark:focus:border-[#00D878]"
                 />
                 <button
                   type="button"
                   onClick={handleAddAssistance}
-                  className="h-10 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#3156C9] px-4 text-xs font-bold text-white shadow-sm hover:bg-[#274DBB] transition-colors cursor-pointer"
+                  className="h-10 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#3156C9] px-4 text-xs font-bold text-white shadow-sm hover:bg-[#274DBB] dark:bg-[#00D878] dark:hover:bg-[#00C06B] dark:text-black transition-colors cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   <span>إضافة</span>
@@ -261,9 +261,9 @@ export const MinisterialEligibilitySettingsModal: React.FC<MinisterialEligibilit
                   type="checkbox"
                   checked={newApplyGradeEntry}
                   onChange={(e) => setNewApplyGradeEntry(e.target.checked)}
-                  className="w-4 h-4 rounded border-[#DCE3ED] text-[#3156C9] focus:ring-[#3156C9] cursor-pointer"
+                  className="w-4 h-4 rounded border-[#DCE3ED] dark:border-[#242424] text-[#3156C9] dark:accent-[#00D878] focus:ring-[#3156C9] cursor-pointer"
                 />
-                <span className="text-xs font-bold text-[#1E293B] dark:text-[#E2E8F0]">
+                <span className="text-xs font-bold text-[#1E293B] dark:text-[#FFFFFF]">
                   تطبيق درجة المساعدة على السعي السنوي في قسم إدخال الدرجات
                 </span>
               </label>
@@ -272,7 +272,7 @@ export const MinisterialEligibilitySettingsModal: React.FC<MinisterialEligibilit
             {/* Existing assistance marks list */}
             <div className="space-y-2.5">
               {assistanceMarks.length === 0 ? (
-                <div className="text-center py-6 text-xs text-[#64748B] dark:text-[#8493A8] border border-dashed border-[#DCE3ED] dark:border-[#2D3B4D] rounded-xl">
+                <div className="text-center py-6 text-xs text-[#64748B] dark:text-[#A3A3A3] border border-dashed border-[#DCE3ED] dark:border-[#242424] rounded-xl">
                   لا توجد درجات مساعدة مضافة حالياً.
                 </div>
               ) : (
@@ -283,10 +283,10 @@ export const MinisterialEligibilitySettingsModal: React.FC<MinisterialEligibilit
                     return (
                       <div
                         key={item.id}
-                        className="p-4 rounded-xl border-2 border-[#3156C9] bg-[#EEF3FC]/60 dark:border-[#60A5FA] dark:bg-[#1A2940] space-y-3"
+                        className="p-4 rounded-xl border-2 border-[#3156C9] bg-[#EEF3FC]/60 dark:border-[#00D878] dark:bg-[#080808] space-y-3"
                       >
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-black text-[#3156C9] dark:text-[#60A5FA]">
+                          <span className="text-xs font-black text-[#3156C9] dark:text-[#00D878]">
                             تعديل درجة المساعدة
                           </span>
                         </div>
@@ -296,7 +296,7 @@ export const MinisterialEligibilitySettingsModal: React.FC<MinisterialEligibilit
                             value={editName}
                             onChange={(e) => setEditName(e.target.value)}
                             placeholder="اسم درجة المساعدة"
-                            className="sm:col-span-2 h-9 px-3 text-xs font-bold rounded-lg border border-[#DCE3ED] bg-white text-[#1E293B] outline-none focus:border-[#3156C9] dark:border-[#2D3B4D] dark:bg-[#1C2939] dark:text-[#E2E8F0]"
+                            className="sm:col-span-2 h-9 px-3 text-xs font-bold rounded-lg border border-[#DCE3ED] bg-white text-[#1E293B] outline-none focus:border-[#3156C9] dark:border-[#242424] dark:bg-[#0D0D0D] dark:text-[#FFFFFF] dark:focus:border-[#00D878]"
                           />
                           <input
                             type="number"
@@ -305,26 +305,26 @@ export const MinisterialEligibilitySettingsModal: React.FC<MinisterialEligibilit
                             value={editMarks}
                             onChange={(e) => setEditMarks(e.target.value)}
                             placeholder="المقدار"
-                            className="h-9 px-3 text-xs font-bold text-center font-mono rounded-lg border border-[#DCE3ED] bg-white text-[#1E293B] outline-none focus:border-[#3156C9] dark:border-[#2D3B4D] dark:bg-[#1C2939] dark:text-[#E2E8F0]"
+                            className="h-9 px-3 text-xs font-bold text-center font-mono rounded-lg border border-[#DCE3ED] bg-white text-[#1E293B] outline-none focus:border-[#3156C9] dark:border-[#242424] dark:bg-[#0D0D0D] dark:text-[#FFFFFF] dark:focus:border-[#00D878]"
                           />
                         </div>
                         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                           <div className="flex flex-wrap items-center gap-4">
-                            <label className="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-[#1E293B] dark:text-[#E2E8F0]">
+                            <label className="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-[#1E293B] dark:text-[#FFFFFF]">
                               <input
                                 type="checkbox"
                                 checked={editIsActive}
                                 onChange={(e) => setEditIsActive(e.target.checked)}
-                                className="w-4 h-4 rounded border-[#DCE3ED] text-[#3156C9] cursor-pointer"
+                                className="w-4 h-4 rounded border-[#DCE3ED] dark:border-[#242424] text-[#3156C9] dark:accent-[#00D878] cursor-pointer"
                               />
                               <span>مفعلة</span>
                             </label>
-                            <label className="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-[#1E293B] dark:text-[#E2E8F0]">
+                            <label className="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-[#1E293B] dark:text-[#FFFFFF]">
                               <input
                                 type="checkbox"
                                 checked={editApplyGradeEntry}
                                 onChange={(e) => setEditApplyGradeEntry(e.target.checked)}
-                                className="w-4 h-4 rounded border-[#DCE3ED] text-[#3156C9] cursor-pointer"
+                                className="w-4 h-4 rounded border-[#DCE3ED] dark:border-[#242424] text-[#3156C9] dark:accent-[#00D878] cursor-pointer"
                               />
                               <span>تطبيق درجة المساعدة على السعي السنوي في قسم إدخال الدرجات</span>
                             </label>
@@ -334,14 +334,14 @@ export const MinisterialEligibilitySettingsModal: React.FC<MinisterialEligibilit
                             <button
                               type="button"
                               onClick={handleCancelEdit}
-                              className="px-3 py-1.5 rounded-lg border border-[#DCE3ED] bg-white text-xs font-bold text-[#64748B] hover:bg-[#EDF1F7] dark:border-[#2D3B4D] dark:bg-[#1C2939] dark:text-[#94A3B8] cursor-pointer"
+                              className="px-3 py-1.5 rounded-lg border border-[#DCE3ED] bg-white text-xs font-bold text-[#64748B] hover:bg-[#EDF1F7] dark:border-[#242424] dark:bg-[#0D0D0D] dark:text-[#A3A3A3] dark:hover:bg-[#151515] cursor-pointer"
                             >
                               إلغاء
                             </button>
                             <button
                               type="button"
                               onClick={handleSaveEdit}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#10B981] text-xs font-bold text-white hover:bg-[#059669] cursor-pointer"
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#10B981] text-xs font-bold text-white hover:bg-[#059669] dark:bg-[#00D878] dark:hover:bg-[#00C06B] dark:text-black cursor-pointer"
                             >
                               <Save className="w-3.5 h-3.5" />
                               <span>حفظ التعديل</span>
@@ -355,26 +355,26 @@ export const MinisterialEligibilitySettingsModal: React.FC<MinisterialEligibilit
                   return (
                     <div
                       key={item.id}
-                      className="flex flex-col gap-3 p-3.5 rounded-xl border border-[#DCE3ED] bg-white dark:border-[#2D3B4D] dark:bg-[#162231] shadow-xs"
+                      className="flex flex-col gap-3 p-3.5 rounded-xl border border-[#DCE3ED] bg-white dark:border-[#242424] dark:bg-[#080808] shadow-xs"
                     >
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div className="flex items-center gap-3">
                           <div
                             className={`w-9 h-9 rounded-xl flex items-center justify-center font-black text-xs font-mono ${
                               item.isActive
-                                ? 'bg-[#10B981]/15 text-[#059669] dark:text-[#10B981]'
-                                : 'bg-[#64748B]/15 text-[#64748B] dark:text-[#94A3B8]'
+                                ? 'bg-[#10B981]/15 text-[#059669] dark:bg-[#00D878]/12 dark:text-[#00D878]'
+                                : 'bg-[#64748B]/15 text-[#64748B] dark:bg-[#151515] dark:text-[#A3A3A3]'
                             }`}
                           >
                             +{item.marks}
                           </div>
                           <div>
-                            <h5 className="text-sm font-bold text-[#1E293B] dark:text-[#E2E8F0]">
+                            <h5 className="text-sm font-bold text-[#1E293B] dark:text-[#FFFFFF]">
                               {item.name}
                             </h5>
-                            <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
+                            <p className="text-[11px] text-[#64748B] dark:text-[#A3A3A3]">
                               المقدار:{' '}
-                              <span className="font-mono font-bold text-[#3156C9] dark:text-[#60A5FA]">
+                              <span className="font-mono font-bold text-[#3156C9] dark:text-[#00D878]">
                                 {item.marks} درجات
                               </span>
                             </p>
@@ -387,8 +387,8 @@ export const MinisterialEligibilitySettingsModal: React.FC<MinisterialEligibilit
                             onClick={() => handleToggleActive(item.id)}
                             className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                               item.isActive
-                                ? 'bg-[#10B981]/15 text-[#059669] dark:text-[#10B981] border border-[#10B981]/30'
-                                : 'bg-[#64748B]/15 text-[#64748B] dark:text-[#94A3B8] border border-[#64748B]/30'
+                                ? 'bg-[#10B981]/15 text-[#059669] dark:bg-[#00D878]/12 dark:text-[#00D878] border border-[#10B981]/30 dark:border-[#00D878]/30'
+                                : 'bg-[#64748B]/15 text-[#64748B] dark:bg-[#151515] dark:text-[#A3A3A3] border border-[#64748B]/30 dark:border-[#242424]'
                             }`}
                           >
                             {item.isActive ? 'مفعلة' : 'معطلة'}
@@ -397,7 +397,7 @@ export const MinisterialEligibilitySettingsModal: React.FC<MinisterialEligibilit
                           <button
                             type="button"
                             onClick={() => handleStartEdit(item)}
-                            className="p-1.5 rounded-lg text-[#3156C9] hover:bg-[#3156C9]/10 dark:text-[#60A5FA] transition-colors cursor-pointer"
+                            className="p-1.5 rounded-lg text-[#3156C9] hover:bg-[#3156C9]/10 dark:text-[#FFFFFF] dark:hover:bg-[#151515] transition-colors cursor-pointer"
                             title="تعديل"
                           >
                             <Edit3 className="w-4 h-4" />
@@ -414,13 +414,13 @@ export const MinisterialEligibilitySettingsModal: React.FC<MinisterialEligibilit
                         </div>
                       </div>
 
-                      <div className="border-t border-[#DCE3ED]/70 dark:border-[#2D3B4D]/70 pt-2">
-                        <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-[#475569] dark:text-[#A8B5C7]">
+                      <div className="border-t border-[#DCE3ED]/70 dark:border-[#242424] pt-2">
+                        <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-[#475569] dark:text-[#A3A3A3]">
                           <input
                             type="checkbox"
                             checked={item.applyToGradeEntry}
                             onChange={() => handleToggleGradeEntry(item.id)}
-                            className="w-4 h-4 rounded border-[#DCE3ED] text-[#3156C9] focus:ring-[#3156C9] cursor-pointer"
+                            className="w-4 h-4 rounded border-[#DCE3ED] dark:border-[#242424] text-[#3156C9] dark:accent-[#00D878] focus:ring-[#3156C9] cursor-pointer"
                           />
                           <span>تطبيق درجة المساعدة على السعي السنوي في قسم إدخال الدرجات</span>
                         </label>
@@ -434,18 +434,18 @@ export const MinisterialEligibilitySettingsModal: React.FC<MinisterialEligibilit
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-2.5 border-t border-[#DCE3ED] dark:border-[#2D3B4D] bg-[#F8FAFC] dark:bg-[#162231] px-5 py-3.5 shrink-0">
+        <div className="flex items-center justify-end gap-2.5 border-t border-[#DCE3ED] dark:border-[#242424] bg-[#F8FAFC] dark:bg-[#151515] px-5 py-3.5 shrink-0">
           <MotionButton
             type="button"
             onClick={onClose}
-            className="px-4 py-2.5 rounded-xl border border-[#DCE3ED] bg-white text-xs font-bold text-[#64748B] hover:bg-[#EDF1F7] dark:border-[#2D3B4D] dark:bg-[#1C2939] dark:text-[#94A3B8] dark:hover:bg-[#26364B] transition-colors cursor-pointer"
+            className="px-4 py-2.5 rounded-xl border border-[#DCE3ED] bg-white text-xs font-bold text-[#64748B] hover:bg-[#EDF1F7] dark:border-[#242424] dark:bg-[#080808] dark:text-[#A3A3A3] dark:hover:bg-[#151515] dark:hover:text-[#FFFFFF] transition-colors cursor-pointer"
           >
             إلغاء
           </MotionButton>
           <MotionButton
             type="button"
             onClick={handleSaveAll}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#3156C9] text-xs font-bold text-white shadow-sm hover:bg-[#274DBB] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#3156C9] text-xs font-bold text-white shadow-sm hover:bg-[#274DBB] dark:bg-[#00D878] dark:hover:bg-[#00C06B] dark:text-black transition-colors cursor-pointer"
           >
             <Check className="w-4 h-4" />
             <span>حفظ الإعدادات</span>
