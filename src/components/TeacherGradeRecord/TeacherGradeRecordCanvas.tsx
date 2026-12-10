@@ -495,6 +495,12 @@ export const TeacherGradeRecordCanvas: React.FC<TeacherGradeRecordCanvasProps> =
           );
         }
         return formatDisplayScore(row.finalScore, numeralStyle, '');
+      case 'makeup':
+        return formatDisplayScore(row.secondRoundScore, numeralStyle, '');
+      case 'finalAfterMakeup':
+        return formatDisplayScore(row.secondRoundFinalScore, numeralStyle, '');
+      case 'notes':
+        return '';
       default:
         return '';
     }
@@ -919,6 +925,12 @@ export const TeacherGradeRecordCanvas: React.FC<TeacherGradeRecordCanvasProps> =
                                 ? row.termYearlyScore
                                 : col.key === 'finalExam'
                                 ? row.finalExamScore
+                                : col.key === 'makeup'
+                                ? row.secondRoundScore
+                                : col.key === 'finalAfterMakeup'
+                                ? row.secondRoundFinalScore
+                                : col.key === 'notes'
+                                ? null
                                 : row.finalScore;
                             if (row.isGeneralExempt) {
                               cellBg = '#ECFDF5';
