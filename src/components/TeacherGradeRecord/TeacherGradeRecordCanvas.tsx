@@ -496,9 +496,9 @@ export const TeacherGradeRecordCanvas: React.FC<TeacherGradeRecordCanvasProps> =
         }
         return formatDisplayScore(row.finalScore, numeralStyle, '');
       case 'makeup':
-        return formatDisplayScore(row.secondRoundScore, numeralStyle, '');
+        return formatDisplayScore(row.secondRoundScore ?? null, numeralStyle, '');
       case 'finalAfterMakeup':
-        return formatDisplayScore(row.secondRoundFinalScore, numeralStyle, '');
+        return formatDisplayScore(row.secondRoundFinalScore ?? null, numeralStyle, '');
       case 'notes':
         return '';
       default:
