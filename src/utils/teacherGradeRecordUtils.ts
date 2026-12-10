@@ -49,6 +49,9 @@ export const TEACHER_GRADE_RECORD_GRADE_COLUMN_KEYS: TeacherGradeRecordGradeColu
   'yearly',
   'finalExam',
   'final',
+  'makeup',
+  'finalAfterMakeup',
+  'notes',
 ];
 
 export const LOCKED_TEACHER_GRADE_RECORD_COLUMN_KEYS: TeacherGradeRecordColumnKey[] = [
@@ -66,6 +69,9 @@ export const DEFAULT_TEACHER_GRADE_RECORD_VISIBLE_COLUMNS: Record<
   yearly: true,
   finalExam: true,
   final: true,
+  makeup: false,
+  finalAfterMakeup: false,
+  notes: false,
 };
 
 export const DEFAULT_TEACHER_RECORD_HEADER_HEIGHT_PERCENT = 22;
@@ -443,6 +449,40 @@ export function normalizeTeacherGradeRecordTemplate(
     }
   );
 
+  const optionalColumnDefaults: Record<'makeup' | 'finalAfterMakeup' | 'notes', { label: string; widthMm: number }> = {
+    makeup: { label: 'درجة الإكمال', widthMm: 20 },
+    finalAfterMakeup: { label: 'الدرجة النهائية بعد الإكمال', widthMm: 24 },
+    notes: { label: 'الملاحظات', widthMm: 24 },
+  };
+  const optionalColumns = (['makeup', 'finalAfterMakeup', 'notes'] as const)
+    .map((key) => {
+      const existing = rawColsMap.get(key);
+      if (!existing) return null;
+      const defaults = optionalColumnDefaults[key];
+      const visible = typeof rawTable?.visibleGradeColumns?.[key] === 'boolean'
+        ? rawTable.visibleGradeColumns[key]
+        : existing.visible !== false;
+      visibleGradeColumns[key] = visible;
+      return {
+        id: existing.id || `tgr-col-${key}`,
+        key,
+        label: typeof existing.label === 'string' && existing.label.trim() ? existing.label : defaults.label,
+        widthMm: typeof existing.widthMm === 'number' && Number.isFinite(existing.widthMm)
+          ? Math.max(6, Math.min(90, Math.round(existing.widthMm * 10) / 10))
+          : defaults.widthMm,
+        isVerticalHeader: existing.isVerticalHeader === true,
+        verticalHeaderDirection: existing.verticalHeaderDirection === 'opposite' ? 'opposite' as const : existing.verticalHeaderDirection === 'normal' ? 'normal' as const : undefined,
+        align: existing.align === 'right' || existing.align === 'left' || existing.align === 'center' ? existing.align : 'center' as const,
+        visible,
+        locked: false,
+        bgColor: existing.bgColor || undefined,
+        textColor: existing.textColor || undefined,
+      } as TeacherGradeRecordColumnConfig;
+    })
+    .filter((col): col is TeacherGradeRecordColumnConfig => Boolean(col));
+
+  normalizedColumns.push(...optionalColumns);
+
   const normalizedRows = sanitizeTeacherGradeRecordRows(rawTable?.rows);
   const rowsScopeKey =
     typeof rawTable?.rowsScopeKey === 'string' && rawTable.rowsScopeKey.trim()
@@ -692,6 +732,9 @@ export function resolveTeacherGradeRecordTableMetrics(
     yearly: 0,
     finalExam: 0,
     final: 0,
+    makeup: 0,
+    finalAfterMakeup: 0,
+    notes: 0,
   } as Record<TeacherGradeRecordColumnKey, number>;
 
   const effectiveColumnWidthsMm = {
