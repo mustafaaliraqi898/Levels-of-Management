@@ -452,6 +452,9 @@ export const TeacherGradeRecordCanvas: React.FC<TeacherGradeRecordCanvasProps> =
     if (key === 'studentName') {
       return ext._displayName !== undefined ? ext._displayName : row.student.name;
     }
+    if (key === 'notes') {
+      return '';
+    }
     if (ext._isCustomRow) {
       return formatNumeralString(ext._customCells?.[key] ?? '', numeralStyle);
     }
