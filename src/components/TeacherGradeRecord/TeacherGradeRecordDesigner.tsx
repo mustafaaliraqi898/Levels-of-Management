@@ -11,6 +11,7 @@ import {
   StudentCardZone,
   TeacherGradeRecordColumnConfig,
   TeacherGradeRecordColumnKey,
+  TeacherGradeRecordGradeColumnKey,
   TeacherGradeRecordRowConfig,
   TeacherGradeRecordTableConfig,
   TeacherGradeRecordTemplateConfig,
