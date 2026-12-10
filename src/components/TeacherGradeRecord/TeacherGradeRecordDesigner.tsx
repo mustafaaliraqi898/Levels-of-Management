@@ -2152,7 +2152,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                             }
                             className="px-2 py-1 rounded text-[10px] font-bold bg-[#10B981]/12 dark:bg-[#00D878]/15 text-[#059669] dark:text-[#00D878] border border-[#10B981]/30 dark:border-[#00D878]/35 cursor-pointer"
                           >
-                            إظهار جميع الأعمدة الأساسية
+                            إظهار جميع الأعمدة
                           </button>
                           <button
                             type="button"
@@ -2229,7 +2229,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                                       }}
                                       className="flex-1 h-7 px-2 text-xs font-bold bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded text-[#1E293B] dark:text-[#FFFFFF] min-w-0"
                                     />
-                                    {!locked && (
+                                    {(['makeup', 'finalAfterMakeup', 'notes'] as string[]).includes(col.key) && (
                                       <button
                                         type="button"
                                         onClick={() =>
