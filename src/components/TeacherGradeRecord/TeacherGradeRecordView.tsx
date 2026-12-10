@@ -1680,6 +1680,22 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
                               rawScore: row.rawFinalScore,
                             }
                           )}
+                        {visibleColumnKeys.has('makeup') &&
+                          renderInteractiveComputedCell(
+                            row.secondRoundScore,
+                            `makeup_${row.student.id}`
+                          )}
+                        {visibleColumnKeys.has('finalAfterMakeup') &&
+                          renderInteractiveComputedCell(
+                            row.secondRoundFinalScore,
+                            `finalAfterMakeup_${row.student.id}`
+                          )}
+                        {visibleColumnKeys.has('notes') && (
+                          <td
+                            key={`notes_${row.student.id}`}
+                            className="p-2 text-center text-xs border-b border-l border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D]"
+                          />
+                        )}
                       </tr>
                     ))
                   )}
