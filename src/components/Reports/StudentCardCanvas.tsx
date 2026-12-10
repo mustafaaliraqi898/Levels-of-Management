@@ -1643,7 +1643,24 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
                                     overflow: 'hidden',
                                   }}
                                 >
-                                  <div style={gradeInnerWrapperStyle}>{cellVal}</div>
+                                  <div
+                                    style={
+                                      isSubj
+                                        ? {
+                                            ...gradeInnerWrapperStyle,
+                                            justifyContent:
+                                              cellAlign === 'right'
+                                                ? 'flex-end'
+                                                : cellAlign === 'left'
+                                                ? 'flex-start'
+                                                : 'center',
+                                            textAlign: cellAlign as any,
+                                          }
+                                        : gradeInnerWrapperStyle
+                                    }
+                                  >
+                                    {cellVal}
+                                  </div>
                                 </td>
                               );
                             })}
