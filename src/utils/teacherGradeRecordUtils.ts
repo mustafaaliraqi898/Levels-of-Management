@@ -1020,8 +1020,8 @@ export interface TeacherGradeRecordRowData {
   termYearlyScore: number | null;
   finalExamScore: number | null;
   finalScore: number | null;
-  secondRoundScore: number | null;
-  secondRoundFinalScore: number | null;
+  secondRoundScore?: number | null;
+  secondRoundFinalScore?: number | null;
   rawFinalScore: number | null;
   isGeneralExempt: boolean;
   isIndividualExempt: boolean;
