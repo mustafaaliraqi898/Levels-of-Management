@@ -493,6 +493,7 @@ export interface StudentCardTableConfig {
   tableWidthPercent?: number | null; // 40 to 100 (% of available paper width), default 100
   tableHorizontalAlign?: 'center' | 'right' | 'left'; // default 'center'
   textAlign?: 'right' | 'center' | 'left'; // default 'center'
+  subjectTextAlign?: 'right' | 'center' | 'left'; // default 'right'
   headerRowHeightMm?: number | null;
   headerTextWrap?: boolean; // default true
   verticalHeaderDirection?: 'normal' | 'opposite'; // default 'normal' (opposite rotates 180deg for alternative slanted angle)

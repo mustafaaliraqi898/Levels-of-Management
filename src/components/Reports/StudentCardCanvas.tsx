@@ -1210,6 +1210,7 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
           const headerTextColor = config.tableHeaderTextColor || DEFAULT_TABLE_HEADER_TEXT_COLOR;
           const headerTextWrap = config.tableConfig?.headerTextWrap !== false;
           const globalTextAlign = config.tableConfig?.textAlign || 'center';
+          const subjectAlign = config.tableConfig?.subjectTextAlign || 'right';
           const tableFontCss = buildElementFontFamilyCss(
             config.tableConfig?.tableFontFamily || undefined
           );
@@ -1461,7 +1462,10 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
                         if (row.rowType === 'result') {
                           const isFirstRound = row.id === '__admin_result_1st__';
                           const resultText = gradesLoaded && evaluation ? (isFirstRound ? (evaluation.status1stRound || '') : (evaluation.statusFinal || '')) : '';
-                          let renderedNonSubjectMerged = false;
+                          const middleCols = tableMetrics.columns.filter(
+                            (c) => c.dataSource !== 'subject' && c.dataSource !== 'notes'
+                          );
+                          let renderedMiddleMerged = false;
 
                           return (
                             <tr key={row.id} style={{ height: rowHeightStyle }}>
@@ -1469,7 +1473,7 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
                                 const isSubj = col.dataSource === 'subject';
                                 const cellBg = (row as any).bgColor || col.bgColor || '#FFFFFF';
                                 const cellTextCol = (row as any).textColor || col.textColor || '#0F172A';
-                                const cellAlign = col.align || globalTextAlign;
+                                const cellAlign = isSubj ? subjectAlign : globalTextAlign;
 
                                 if (isSubj) {
                                   return (
@@ -1493,28 +1497,32 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
                                   );
                                 }
 
-                                if (!renderedNonSubjectMerged) {
-                                  renderedNonSubjectMerged = true;
-                                  return (
-                                    <td
-                                      key={col.id}
-                                      colSpan={tableMetrics.columns.length - 1}
-                                      style={{
-                                        border: '1px solid #0F172A',
-                                        padding: '0 4px',
-                                        textAlign: cellAlign as any,
-                                        verticalAlign: 'middle',
-                                        fontWeight: 800,
-                                        fontFamily: tableFontCss,
-                                        fontSize: `${effectiveSubjectPt}pt`,
-                                        color: cellTextCol,
-                                        backgroundColor: cellBg,
-                                        overflow: 'hidden',
-                                      }}
-                                    >
-                                      <div style={gradeInnerWrapperStyle}>{resultText}</div>
-                                    </td>
-                                  );
+                                const isMiddle = middleCols.some((c) => c.id === col.id);
+                                if (isMiddle) {
+                                  if (!renderedMiddleMerged) {
+                                    renderedMiddleMerged = true;
+                                    return (
+                                      <td
+                                        key={col.id}
+                                        colSpan={Math.max(1, middleCols.length)}
+                                        style={{
+                                          border: '1px solid #0F172A',
+                                          padding: '0 4px',
+                                          textAlign: globalTextAlign as any,
+                                          verticalAlign: 'middle',
+                                          fontWeight: 800,
+                                          fontFamily: tableFontCss,
+                                          fontSize: `${effectiveSubjectPt}pt`,
+                                          color: cellTextCol,
+                                          backgroundColor: cellBg,
+                                          overflow: 'hidden',
+                                        }}
+                                      >
+                                        <div style={gradeInnerWrapperStyle}>{resultText}</div>
+                                      </td>
+                                    );
+                                  }
+                                  return null;
                                 }
 
                                 return null;
@@ -1546,7 +1554,7 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
                             {tableMetrics.columns.map((col) => {
                               const isSubj = col.dataSource === 'subject';
                               const cellFont = isSubj ? effectiveSubjectPt : effectiveGradePt;
-                              const cellAlign = col.align || globalTextAlign;
+                              const cellAlign = isSubj ? subjectAlign : (col.align || globalTextAlign);
                               const cellBg = row.bgColor || col.bgColor || '#FFFFFF';
                               const cellTextCol = row.textColor || col.textColor || '#0F172A';
                               const isNotesCol = col.dataSource === 'notes';
