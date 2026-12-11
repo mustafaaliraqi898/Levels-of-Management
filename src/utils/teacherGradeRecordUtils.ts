@@ -843,10 +843,6 @@ export function paginateTeacherGradeRecordRows<
   }
 
   const getCustomHeight = (row: T): number | null => {
-    // In uniform mode, the global body-row height intentionally applies to every
-    // student/custom row. Per-row overrides remain saved and are used again in auto mode.
-    if (metrics.bodyMode === 'uniform') return null;
-
     const ext = row as T & { _rowId?: string; _heightMm?: number | null };
     if (typeof ext._heightMm === 'number' && Number.isFinite(ext._heightMm)) {
       return Math.max(4, Math.min(35, ext._heightMm));
@@ -912,7 +908,7 @@ export function paginateTeacherGradeRecordRows<
       }
     }
   } else {
-    // Uniform manual mode applies one global height to every body row.
+    // Uniform manual mode uses the global height, while explicit per-row overrides take precedence.
     let currentRows: T[] = [];
     let currentHeights: number[] = [];
     let usedMm = 0;
