@@ -619,6 +619,7 @@ export interface TeacherGradeRecordTableConfig {
   headerFontSizePt?: number | null;
   indexFontSizePt?: number | null;
   studentNameFontSizePt?: number | null;
+  autoFitStudentName?: boolean;
   gradeFontSizePt?: number | null;
   bodyRowHeightMode?: 'auto' | 'uniform';
   uniformRowHeightMm?: number | null;
