@@ -602,6 +602,13 @@ function parseAndValidateTemplateFile(
         rawTable.tableHorizontalAlign === 'right' || rawTable.tableHorizontalAlign === 'left'
           ? rawTable.tableHorizontalAlign
           : 'center',
+      // Preserve the independent alignment of subject names when importing a template.
+      subjectTextAlign:
+        rawTable.subjectTextAlign === 'right' ||
+        rawTable.subjectTextAlign === 'center' ||
+        rawTable.subjectTextAlign === 'left'
+          ? rawTable.subjectTextAlign
+          : 'right',
       headerRowHeightMm:
         typeof rawTable.headerRowHeightMm === 'number' && Number.isFinite(rawTable.headerRowHeightMm)
           ? Math.max(8, Math.min(55, Math.round(rawTable.headerRowHeightMm * 10) / 10))
@@ -2855,7 +2862,7 @@ export const AdminCardDesigner: React.FC<AdminCardDesignerProps> = ({
 
                       <div className="flex flex-col gap-1 pt-2 border-t border-[#DCE3ED]/70 dark:border-[#242424]">
                         <span className="text-[11px] font-bold text-[#475569] dark:text-[#A3A3A3]">
-                          محاذاة أسماء المواد (عمود المادة)
+                          محاذاة نصوص أسماء المواد داخل الخلايا
                         </span>
                         <div className="grid grid-cols-3 gap-1">
                           {[
