@@ -3662,6 +3662,22 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                             </div>
                           );
                         })}
+                        <label className="flex items-center justify-between gap-2 pt-2 border-t border-[#DCE3ED]/70 dark:border-[#242424] cursor-pointer select-none">
+                          <span className="text-[11px] font-bold text-[#334155] dark:text-[#A3A3A3]">
+                            ملاءمة حجم اسم الطالب تلقائياً داخل العمود
+                          </span>
+                          <input
+                            type="checkbox"
+                            checked={config.tableConfig?.autoFitStudentName !== false}
+                            onChange={(e) =>
+                              updateTableConfig((prev) => ({
+                                ...prev,
+                                autoFitStudentName: e.target.checked,
+                              }))
+                            }
+                            className="w-4 h-4 accent-[#3156C9] dark:accent-[#00D878] rounded cursor-pointer"
+                          />
+                        </label>
                       </div>
                     )}
                   </div>
