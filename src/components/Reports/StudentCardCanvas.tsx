@@ -740,18 +740,11 @@ export function resolveStudentCardDynamicValue(
       return formatNumeralString(parts.join(' ') || '—', numeralStyle);
     }
     case 'seatNumber':
-      if (adminStudentSequence !== undefined && adminStudentSequence !== null) {
-        return formatNumeralString(String(adminStudentSequence), numeralStyle);
-      }
-      return student?.seatNumber !== undefined && student?.seatNumber !== null
-        ? formatDisplayNumber(student.seatNumber, numeralStyle)
-        : '—';
     case 'adminSequence':
-      if (adminStudentSequence !== undefined && adminStudentSequence !== null) {
-        return formatNumeralString(String(adminStudentSequence), numeralStyle);
-      }
-      return student?.seatNumber !== undefined && student?.seatNumber !== null
-        ? formatDisplayNumber(student.seatNumber, numeralStyle)
+      // Admin grade cards must show only the configured administrative sequence.
+      // Never substitute the student's original seat number when the sequence is missing.
+      return adminStudentSequence !== undefined && adminStudentSequence !== null
+        ? formatNumeralString(String(adminStudentSequence), numeralStyle)
         : '—';
     case 'registrationNumber':
       return formatNumeralString(student?.registrationNumber?.trim() || '—', numeralStyle);
