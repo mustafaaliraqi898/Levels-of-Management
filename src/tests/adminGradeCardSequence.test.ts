@@ -389,7 +389,19 @@ console.log('Test 5: Two-line centered school name & dynamic token resolution...
       sectionName: 'ب',
       settings: dummySettings,
     }),
-    '105'
+    '—',
+    'Admin sequence must never fall back to the original seat number'
+  );
+  assert.strictEqual(
+    resolveStudentCardDynamicValue('adminSequence', {
+      student,
+      academicYearName: '2026–2027',
+      className: 'الرابع العلمي',
+      sectionName: 'ب',
+      settings: dummySettings,
+    }),
+    '—',
+    'Admin sequence token must remain blank when no administrative sequence exists'
   );
   console.log('✓ Test 5 passed.');
 }
