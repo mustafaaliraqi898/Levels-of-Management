@@ -906,6 +906,21 @@ export const TeacherGradeRecordCanvas: React.FC<TeacherGradeRecordCanvasProps> =
                             : isName
                             ? effectiveNamePt
                             : effectiveGradePt;
+                          const nameText = isName
+                            ? String(extRow._displayName !== undefined ? extRow._displayName : row.student.name)
+                            : '';
+                          const nameColumnWidthMm = tableMetrics.effectiveColumnWidthsMm.studentName || 30;
+                          const autoFitName = isName && tc.autoFitStudentName !== false;
+                          const fittedNameFontPt = autoFitName && nameText.length > 0
+                            ? Math.max(
+                                5.5,
+                                Math.min(
+                                  cellFont,
+                                  ((Math.max(8, nameColumnWidthMm - 2.5) * 2.83465 * 0.9) /
+                                    (nameText.length * 0.56))
+                                )
+                              )
+                            : cellFont;
                           const cellAlign = col.align || (isName ? 'right' : 'center');
 
                           let cellBg = extRow._bgColor || col.bgColor || '#FFFFFF';
@@ -961,7 +976,7 @@ export const TeacherGradeRecordCanvas: React.FC<TeacherGradeRecordCanvasProps> =
                                 fontWeight: isName || col.key === 'final' ? 800 : 600,
                                 fontFamily: tableFontCss,
                                 fontVariantNumeric: isName ? undefined : 'tabular-nums',
-                                fontSize: `${cellFont}pt`,
+                                fontSize: `${isName ? fittedNameFontPt : cellFont}pt`,
                                 color: cellTextCol,
                                 backgroundColor: cellBg,
                                 overflow: 'hidden',
