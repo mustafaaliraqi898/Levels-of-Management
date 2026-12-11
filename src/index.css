@@ -59,6 +59,11 @@ html.dark {
   --app-danger: #EF4444;
   --app-info: #00D878;
   --app-purple: #A3A3A3;
+  /* Restrained dashboard metric accents — dark mode only */
+  --app-metric-blue: #60A5FA;
+  --app-metric-purple: #C084FC;
+  --app-metric-green: #34D399;
+  --app-metric-orange: #FBBF24;
 }
 
 @layer base {
@@ -105,13 +110,23 @@ html.dark {
     background: radial-gradient(circle, rgba(39, 133, 245, 0.075), transparent 72%);
     pointer-events: none;
   }
-  .dark .app-card-surface { box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65); }
+  .dark .app-card-surface {
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+    border-color: #242424;
+  }
+  /* Decorative rings and radial gradients add noise without information. */
+  .dark .app-card-surface::before,
+  .dark .app-card-surface::after {
+    display: none !important;
+    content: none !important;
+  }
   .dark .app-card-surface::before {
     border-color: rgba(255, 255, 255, 0.04);
     box-shadow: 0 0 0 2.6rem rgba(255, 255, 255, 0.015), 0 0 0 5.2rem rgba(255, 255, 255, 0.008);
   }
   .dark .app-card-surface::after {
-    background: radial-gradient(circle, rgba(0, 216, 120, 0.04), transparent 72%);
+    display: none !important;
+    content: none !important;
   }
 
   .fluent-card {
@@ -122,7 +137,7 @@ html.dark {
   }
 
   .dark .fluent-card {
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.24);
   }
 
   .fluent-card-secondary {
@@ -170,7 +185,7 @@ html.dark {
   }
 
   .dark .fluent-btn-primary:hover:not(:disabled) {
-    box-shadow: 0 4px 14px rgba(0, 216, 120, 0.24);
+    box-shadow: 0 2px 8px rgba(0, 216, 120, 0.12);
   }
 
   .fluent-btn-primary:active:not(:disabled) {
@@ -454,6 +469,48 @@ html.dark ::-webkit-scrollbar-thumb:hover {
    ========================================================================= */
 
 @layer utilities {
+
+  /* Video-inspired dark dashboard: flat surfaces, meaningful accents, clear hierarchy. */
+  .dark .dashboard-kpi-card {
+    background: #101010 !important;
+    border: 1px solid #242424 !important;
+    border-radius: 14px !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22) !important;
+    background-image: none !important;
+  }
+  .dark .dashboard-kpi-card:hover {
+    background: #151515 !important;
+    border-color: #363636 !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28) !important;
+  }
+  .dark .dashboard-kpi-blue { --dashboard-kpi-accent: var(--app-metric-blue); }
+  .dark .dashboard-kpi-purple { --dashboard-kpi-accent: var(--app-metric-purple); }
+  .dark .dashboard-kpi-green { --dashboard-kpi-accent: var(--app-metric-green); }
+  .dark .dashboard-kpi-orange { --dashboard-kpi-accent: var(--app-metric-orange); }
+  .dark .dashboard-kpi-danger { --dashboard-kpi-accent: #F87171; }
+  .dark .dashboard-kpi-card .dashboard-kpi-value {
+    color: var(--dashboard-kpi-accent, #FFFFFF) !important;
+    font-size: clamp(1.65rem, 2.2vw, 1.9rem) !important;
+    font-weight: 900 !important;
+    letter-spacing: -0.035em;
+    line-height: 1.12;
+    font-variant-numeric: tabular-nums;
+  }
+  .dark .dashboard-kpi-card .dashboard-kpi-icon {
+    color: var(--dashboard-kpi-accent, #FFFFFF) !important;
+    background: color-mix(in srgb, var(--dashboard-kpi-accent, #FFFFFF) 12%, #080808) !important;
+    border: 1px solid color-mix(in srgb, var(--dashboard-kpi-accent, #FFFFFF) 22%, #242424) !important;
+  }
+  .dark .dashboard-kpi-card .dashboard-kpi-label,
+  .dark .dashboard-kpi-card .dashboard-kpi-detail {
+    color: #A3A3A3 !important;
+  }
+  .dark .dashboard-kpi-card::before,
+  .dark .dashboard-kpi-card::after {
+    display: none !important;
+    content: none !important;
+  }
+
   /* Main Backgrounds & Deep Canvas */
   .dark\:bg-\[\#111C2A\]:where(.dark, .dark *),
   .dark\:bg-\[\#0B121C\]:where(.dark, .dark *),
