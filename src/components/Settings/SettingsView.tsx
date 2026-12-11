@@ -24,6 +24,7 @@ import {
   ArrowRight,
   Copy,
   CloudDownload,
+  Palette,
 } from 'lucide-react';
 import { UserManagementSection } from './UserManagementSection';
 import { AdminDecisionSettingsSection } from './AdminDecisionSettingsSection';
@@ -46,6 +47,9 @@ interface SettingsViewProps {
   currentAcademicYearId?: string;
   updaterState?: UpdaterState | null;
   onUpdaterStateChange?: (state: UpdaterState) => void;
+  theme: 'dark' | 'light';
+  themeStyle: 'classic' | 'blue-trade';
+  onSelectAppearance: (theme: 'dark' | 'light', style: 'classic' | 'blue-trade') => void;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
@@ -55,6 +59,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   currentAcademicYearId,
   updaterState,
   onUpdaterStateChange,
+  theme,
+  themeStyle,
+  onSelectAppearance,
 }) => {
   const [activeSection, setActiveSection] = useState<'home' | 'school' | 'grades' | 'ministerial' | 'users' | 'security' | 'email' | 'license' | 'updates'>('home');
   const [licenseStatus, setLicenseStatus] = useState<LicenseStatus | null>(null);
@@ -318,6 +325,55 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </motion.button>
           ))}
         </motion.div>
+      )}
+
+      {activeSection === 'home' && (
+        <section className="rounded-2xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] p-5 sm:p-6 shadow-sm app-card-surface">
+          <div className="flex items-start gap-3 mb-5">
+            <div className="w-11 h-11 rounded-xl bg-[#3156C9]/10 dark:bg-[#080808] border border-[#3156C9]/20 dark:border-[#283250] flex items-center justify-center text-[#3156C9] dark:text-[#9BB5FD] shrink-0">
+              <Palette className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-base font-black text-[#1E293B] dark:text-white">مظهر الواجهة</h2>
+              <p className="text-xs text-[#64748B] dark:text-[#A8B7D4] mt-1 leading-relaxed">
+                اختر الوضع النهاري أو الليلي، ثم اختر التصميم الكلاسيكي أو Blue Trade. سيُطبّق الاختيار على جميع أقسام النظام ويُحفظ تلقائياً.
+              </p>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+            {([
+              { mode: 'dark', style: 'classic', title: 'داكن كلاسيكي', description: 'الأسود والأخضر — التصميم الحالي', bg: '#050505', surface: '#111111', accent: '#00D878', border: '#303030' },
+              { mode: 'dark', style: 'blue-trade', title: 'داكن Blue Trade', description: 'كحلي عميق وأزرق كهربائي', bg: '#030914', surface: '#111D35', accent: '#315BFF', border: '#283250' },
+              { mode: 'light', style: 'classic', title: 'نهاري كلاسيكي', description: 'Windows Fluent — التصميم الحالي', bg: '#F4F6FA', surface: '#FFFFFF', accent: '#3156C9', border: '#DCE3ED' },
+              { mode: 'light', style: 'blue-trade', title: 'نهاري Blue Trade', description: 'أبيض بارد وأزرق واضح', bg: '#F1F5FC', surface: '#FFFFFF', accent: '#315BFF', border: '#D5DFF3' },
+            ] as const).map((option) => {
+              const selected = theme === option.mode && themeStyle === option.style;
+              return (
+                <button
+                  key={option.title}
+                  type="button"
+                  onClick={() => onSelectAppearance(option.mode, option.style)}
+                  aria-pressed={selected}
+                  className={`text-right rounded-xl border-2 p-3 transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#315BFF] ${selected ? 'border-[#315BFF] shadow-md' : 'border-[#DCE3ED] dark:border-[#283250] hover:border-[#315BFF]/60'}`}
+                  style={{ backgroundColor: option.bg }}
+                >
+                  <div className="h-14 rounded-lg border flex items-center gap-1.5 p-2 mb-3" style={{ backgroundColor: option.surface, borderColor: option.border }}>
+                    <span className="w-1/4 h-full rounded-md" style={{ backgroundColor: option.bg, border: `1px solid ${option.border}` }} />
+                    <span className="flex-1 flex flex-col gap-1.5">
+                      <span className="h-2 w-3/4 rounded-full" style={{ backgroundColor: option.accent }} />
+                      <span className="h-2 w-full rounded-full" style={{ backgroundColor: option.border }} />
+                      <span className="h-2 w-1/2 rounded-full" style={{ backgroundColor: option.border }} />
+                    </span>
+                    <span className="w-5 h-5 rounded-md" style={{ backgroundColor: option.accent }} />
+                  </div>
+                  <span className="block text-xs font-black" style={{ color: option.mode === 'dark' ? '#FFFFFF' : '#1E293B' }}>{option.title}</span>
+                  <span className="block text-[10px] mt-1" style={{ color: option.mode === 'dark' ? '#A8B7D4' : '#64748B' }}>{option.description}</span>
+                  {selected && <span className="inline-flex items-center gap-1 mt-2 text-[10px] font-black" style={{ color: option.accent }}><CheckCircle2 className="w-3.5 h-3.5" /> التصميم الحالي</span>}
+                </button>
+              );
+            })}
+          </div>
+        </section>
       )}
 
       {savedSuccess && (
