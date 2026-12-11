@@ -792,7 +792,9 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
                 ) : (
                   sectionStudents.map((s) => (
                     <option key={s.id} value={s.id}>
-                      #{formatDisplayNumber(adminStudentSequenceMap[s.id] ?? '—', settings.numeralStyle)} - {s.name}
+                      #{adminStudentSequenceMap[s.id] !== undefined
+                        ? formatDisplayNumber(adminStudentSequenceMap[s.id], settings.numeralStyle)
+                        : '—'} - {s.name}
                       {s.status === 'affiliated' ? ' (انتساب)' : ''}
                     </option>
                   ))
