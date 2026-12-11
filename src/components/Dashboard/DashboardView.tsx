@@ -638,6 +638,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const standardStatCards = [
     {
       label: 'الصفوف الدراسية',
+      darkTone: 'blue',
       value: activeClasses.length,
       detail: 'صفوف مسجلة',
       icon: <Layers className="h-4 w-4" />,
@@ -651,6 +652,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     },
     {
       label: 'الشعب الدراسية',
+      darkTone: 'purple',
       value: activeSections.length,
       detail: 'شعب مسجلة',
       icon: <GraduationCap className="h-4 w-4" />,
@@ -664,6 +666,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     },
     {
       label: 'إجمالي الطلاب',
+      darkTone: 'green',
       value: activeStudents.length,
       detail: 'طالب مسجل',
       icon: <Users className="h-4 w-4" />,
@@ -677,6 +680,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     },
     {
       label: 'المواد المكتملة',
+      darkTone: 'orange',
       value: hierarchyStats.completedCount,
       detail: 'مواد مكتملة حسب الشعب',
       icon: <BookOpen className="h-4 w-4" />,
@@ -690,6 +694,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     },
     {
       label: 'درجات ناقصة',
+      darkTone: 'danger',
       value: totalGradeSlotsMissing,
       detail: 'خانات تحتاج استكمال',
       icon: <AlertCircle className="h-4 w-4" />,
@@ -745,21 +750,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               whileTap={{ scale: 0.985 }}
               transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
               onClick={() => onNavigate(card.action)}
-              className={`group flex h-full min-h-[120px] min-w-0 flex-col justify-between rounded-xl border p-3.5 text-right transition-[background-color,border-color,box-shadow] duration-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2785F5]/50 dark:focus-visible:ring-[#00D878]/50 cursor-pointer ${card.surfaceTone}`}
+              className={`dashboard-kpi-card dashboard-kpi-${card.darkTone} group flex h-full min-h-[120px] min-w-0 flex-col justify-between rounded-xl border p-3.5 text-right transition-[background-color,border-color,box-shadow] duration-200 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2785F5]/50 dark:focus-visible:ring-[#00D878]/50 cursor-pointer ${card.surfaceTone}`}
             >
               <div className="flex w-full items-center justify-between gap-2">
-                <span className={`text-xs font-bold ${card.labelTone}`}>{card.label}</span>
-                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-transform duration-150 group-hover:scale-110 ${card.iconTone}`}>
+                <span className={`dashboard-kpi-label text-xs font-bold ${card.labelTone}`}>{card.label}</span>
+                <span className={`dashboard-kpi-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-transform duration-150 group-hover:scale-105 ${card.iconTone}`}>
                   {card.icon}
                 </span>
               </div>
               <div
-                className={`text-2xl font-black font-mono tabular-nums tracking-tight sm:text-3xl ${card.valueTone}`}
+                className={`dashboard-kpi-value text-2xl font-black font-mono tabular-nums tracking-tight sm:text-3xl ${card.valueTone}`}
                 dir="auto"
               >
                 {formatLocalizedCount(card.value, settings.numeralStyle)}
               </div>
-              <span className={`text-[11px] font-semibold ${card.detailTone}`}>{card.detail}</span>
+              <span className={`dashboard-kpi-detail text-[11px] font-semibold ${card.detailTone}`}>{card.detail}</span>
             </motion.button>
           ))}
 
