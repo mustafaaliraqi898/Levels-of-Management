@@ -489,7 +489,7 @@ html.dark ::-webkit-scrollbar-thumb:hover {
   .dark .dashboard-kpi-orange { --dashboard-kpi-accent: var(--app-metric-orange); }
   .dark .dashboard-kpi-danger { --dashboard-kpi-accent: #F87171; }
   .dark .dashboard-kpi-card .dashboard-kpi-value {
-    color: var(--dashboard-kpi-accent, #FFFFFF) !important;
+    color: #FFFFFF !important;
     font-size: clamp(1.65rem, 2.2vw, 1.9rem) !important;
     font-weight: 900 !important;
     letter-spacing: -0.035em;
@@ -497,9 +497,14 @@ html.dark ::-webkit-scrollbar-thumb:hover {
     font-variant-numeric: tabular-nums;
   }
   .dark .dashboard-kpi-card .dashboard-kpi-icon {
-    color: var(--dashboard-kpi-accent, #FFFFFF) !important;
-    background: color-mix(in srgb, var(--dashboard-kpi-accent, #FFFFFF) 12%, #080808) !important;
-    border: 1px solid color-mix(in srgb, var(--dashboard-kpi-accent, #FFFFFF) 22%, #242424) !important;
+    color: #00D878 !important;
+    background: rgba(0, 216, 120, 0.08) !important;
+    border: 1px solid rgba(0, 216, 120, 0.18) !important;
+  }
+  .dark .dashboard-kpi-danger .dashboard-kpi-icon {
+    color: #F87171 !important;
+    background: rgba(248, 113, 113, 0.08) !important;
+    border-color: rgba(248, 113, 113, 0.18) !important;
   }
   .dark .dashboard-kpi-card .dashboard-kpi-label,
   .dark .dashboard-kpi-card .dashboard-kpi-detail {
