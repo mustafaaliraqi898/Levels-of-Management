@@ -601,6 +601,12 @@ function parseAndValidateTemplateFile(
         rawTable.tableHorizontalAlign === 'right' || rawTable.tableHorizontalAlign === 'left'
           ? rawTable.tableHorizontalAlign
           : 'center',
+      subjectTextAlign:
+        rawTable.subjectTextAlign === 'right' ||
+        rawTable.subjectTextAlign === 'center' ||
+        rawTable.subjectTextAlign === 'left'
+          ? rawTable.subjectTextAlign
+          : 'right',
       headerRowHeightMm:
         typeof rawTable.headerRowHeightMm === 'number' && Number.isFinite(rawTable.headerRowHeightMm)
           ? Math.max(8, Math.min(55, Math.round(rawTable.headerRowHeightMm * 10) / 10))
@@ -2872,6 +2878,37 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
                             }
                             className={`py-1.5 px-1 rounded-md text-[10px] font-bold border cursor-pointer transition-colors ${
                               tableMetrics.tableHorizontalAlign === opt.id
+                                ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black border-[#3156C9] dark:border-[#00D878]'
+                                : 'bg-white dark:bg-[#0D0D0D] text-[#475569] dark:text-[#A3A3A3] border-[#DCE3ED] dark:border-[#242424]'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col gap-1 pt-2 border-t border-[#DCE3ED]/70 dark:border-[#242424]">
+                      <span className="text-[11px] font-bold text-[#475569] dark:text-[#A3A3A3]">
+                        محاذاة أسماء المواد داخل عمود المادة
+                      </span>
+                      <div className="grid grid-cols-3 gap-1">
+                        {[
+                          { id: 'right' as const, label: 'يمين' },
+                          { id: 'center' as const, label: 'وسط' },
+                          { id: 'left' as const, label: 'يسار' },
+                        ].map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() =>
+                              updateTableConfig((prev) => ({
+                                ...prev,
+                                subjectTextAlign: opt.id,
+                              }))
+                            }
+                            className={`py-1.5 px-1 rounded-md text-[10px] font-bold border cursor-pointer transition-colors ${
+                              (config.tableConfig?.subjectTextAlign || 'right') === opt.id
                                 ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black border-[#3156C9] dark:border-[#00D878]'
                                 : 'bg-white dark:bg-[#0D0D0D] text-[#475569] dark:text-[#A3A3A3] border-[#DCE3ED] dark:border-[#242424]'
                             }`}
