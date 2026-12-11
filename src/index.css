@@ -606,3 +606,291 @@ html.dark ::-webkit-scrollbar-thumb:hover {
   }
 }
 
+
+
+/* =========================================================================
+   Blue Trade appearance — complete-system palette overrides.
+   The original Classic themes remain untouched and are still the defaults.
+   ========================================================================= */
+
+html.dark.blue-trade {
+  color-scheme: dark;
+  --app-bg: #030914;
+  --app-deep-bg: #030914;
+  --app-topbar: #0B1428;
+  --app-sidebar: #080F20;
+  --app-card: #111D35;
+  --app-card-sub: #172644;
+  --app-surface: #111D35;
+  --app-surface-sub: #1A2B4B;
+  --app-border: #283250;
+  --app-inner: #0A1429;
+  --app-text: #FFFFFF;
+  --app-text-secondary: #A8B7D4;
+  --app-text-muted: #8FA2C5;
+  --app-primary: #315BFF;
+  --app-primary-hover: #244BE8;
+  --app-interactive: #4774FF;
+  --app-icon-blue: #9BB5FD;
+  --app-accent: #9BB5FD;
+  --app-success: #35C99A;
+  --app-warning: #F4B860;
+  --app-danger: #F07183;
+  --app-info: #7EA2FF;
+  --app-purple: #B39BFF;
+  --app-metric-blue: #9BB5FD;
+  --app-metric-purple: #B9A4FF;
+  --app-metric-green: #65D6B0;
+  --app-metric-orange: #F4C477;
+}
+
+html.light.blue-trade {
+  color-scheme: light;
+  --app-bg: #F1F5FC;
+  --app-deep-bg: #EAF0FB;
+  --app-topbar: #FFFFFF;
+  --app-sidebar: #F8FAFF;
+  --app-card: #FFFFFF;
+  --app-card-sub: #F6F8FE;
+  --app-surface: #FFFFFF;
+  --app-surface-sub: #EAF0FC;
+  --app-border: #D5DFF3;
+  --app-inner: #F4F7FE;
+  --app-text: #17233C;
+  --app-text-secondary: #52627E;
+  --app-text-muted: #687A98;
+  --app-primary: #2447D8;
+  --app-primary-hover: #1D3DBD;
+  --app-interactive: #315BFF;
+  --app-icon-blue: #315BFF;
+  --app-accent: #315BFF;
+  --app-success: #0F9B73;
+  --app-warning: #B7791F;
+  --app-danger: #D94B61;
+  --app-info: #315BFF;
+  --app-purple: #7654D6;
+}
+
+html.dark.blue-trade body,
+html.light.blue-trade body {
+  background-color: var(--app-bg);
+  color: var(--app-text);
+}
+
+/* Dark Blue Trade: map existing hard-coded dark utility surfaces to the new palette. */
+html.dark.blue-trade [class*="dark:bg-[#000000]"],
+html.dark.blue-trade [class*="dark:bg-black"],
+html.dark.blue-trade [class*="dark:bg-[#030304]"] {
+  background-color: #030914 !important;
+}
+html.dark.blue-trade [class*="dark:bg-[#0D0D0D]"] {
+  background-color: #111D35 !important;
+}
+html.dark.blue-trade [class*="dark:bg-[#080808]"] {
+  background-color: #0A1429 !important;
+}
+html.dark.blue-trade [class*="dark:bg-[#151515]"] {
+  background-color: #172644 !important;
+}
+html.dark.blue-trade [class*="dark:border-[#242424]"] {
+  border-color: #283250 !important;
+}
+html.dark.blue-trade [class*="dark:border-[#00D878]"] {
+  border-color: rgba(155, 181, 253, 0.55) !important;
+}
+html.dark.blue-trade [class*="dark:text-[#00D878]"],
+html.dark.blue-trade [class*="dark:accent-[#00D878]"] {
+  color: #9BB5FD !important;
+}
+html.dark.blue-trade [class*="dark:hover:border-[#00D878]"]:hover {
+  border-color: #9BB5FD !important;
+}
+html.dark.blue-trade [class*="dark:hover:bg-[#151515]"]:hover {
+  background-color: #1A2B4B !important;
+}
+html.dark.blue-trade .app-card-surface,
+html.dark.blue-trade .fluent-card {
+  background-color: #111D35;
+  border-color: #283250 !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+}
+html.dark.blue-trade .app-card-surface::before,
+html.dark.blue-trade .app-card-surface::after {
+  display: none !important;
+  content: none !important;
+}
+html.dark.blue-trade .fluent-card-secondary {
+  background-color: #172644;
+  border-color: #283250;
+}
+html.dark.blue-trade .fluent-input {
+  background-color: #0A1429;
+  border-color: #283250;
+  color: #FFFFFF;
+}
+html.dark.blue-trade .fluent-input:focus {
+  border-color: #9BB5FD;
+  box-shadow: 0 0 0 3px rgba(155, 181, 253, 0.18);
+}
+html.dark.blue-trade .fluent-btn-primary {
+  background-color: #315BFF;
+  border-color: rgba(155, 181, 253, 0.35);
+  color: #FFFFFF;
+}
+html.dark.blue-trade .fluent-btn-primary:hover:not(:disabled) {
+  background-color: #244BE8;
+  box-shadow: 0 4px 14px rgba(49, 91, 255, 0.24);
+}
+html.dark.blue-trade .fluent-btn-secondary {
+  background-color: #0A1429;
+  border-color: #283250;
+  color: #FFFFFF;
+}
+html.dark.blue-trade .fluent-modal-backdrop {
+  background-color: rgba(3, 9, 20, 0.86);
+}
+html.dark.blue-trade .dashboard-kpi-card {
+  background: #111D35 !important;
+  border-color: #283250 !important;
+}
+html.dark.blue-trade .dashboard-kpi-card:hover {
+  background: #172644 !important;
+  border-color: #40558A !important;
+}
+html.dark.blue-trade .dashboard-kpi-card .dashboard-kpi-value {
+  color: #FFFFFF !important;
+}
+html.dark.blue-trade .dashboard-kpi-card .dashboard-kpi-icon {
+  color: #9BB5FD !important;
+  background: rgba(155, 181, 253, 0.10) !important;
+  border-color: rgba(155, 181, 253, 0.24) !important;
+}
+html.dark.blue-trade .dashboard-kpi-card .dashboard-kpi-label,
+html.dark.blue-trade .dashboard-kpi-card .dashboard-kpi-detail {
+  color: #A8B7D4 !important;
+}
+html.dark.blue-trade ::-webkit-scrollbar-track { background: #030914; }
+html.dark.blue-trade ::-webkit-scrollbar-thumb { background: #283250; }
+html.dark.blue-trade ::-webkit-scrollbar-thumb:hover { background: #40558A; }
+
+/* Legacy navy Tailwind utilities are remapped too, so older screens follow Blue Trade. */
+html.dark.blue-trade [class*="dark:bg-[#111C2A]"],
+html.dark.blue-trade [class*="dark:bg-[#0B121C]"],
+html.dark.blue-trade [class*="dark:bg-[#162231]"] {
+  background-color: #030914 !important;
+}
+html.dark.blue-trade [class*="dark:bg-[#1C2939]"],
+html.dark.blue-trade [class*="dark:bg-[#1E2C3E]"] {
+  background-color: #111D35 !important;
+}
+html.dark.blue-trade [class*="dark:bg-[#202E40]"],
+html.dark.blue-trade [class*="dark:bg-[#223144]"],
+html.dark.blue-trade [class*="dark:bg-[#1B2A40]"],
+html.dark.blue-trade [class*="dark:bg-[#172230]"],
+html.dark.blue-trade [class*="dark:bg-[#172235]"] {
+  background-color: #172644 !important;
+}
+html.dark.blue-trade [class*="dark:bg-[#26364B]"],
+html.dark.blue-trade [class*="dark:bg-[#16202C]"],
+html.dark.blue-trade [class*="dark:bg-[#16202D]"] {
+  background-color: #0A1429 !important;
+}
+html.dark.blue-trade [class*="dark:border-[#2D3B4D]"],
+html.dark.blue-trade [class*="dark:border-[#40516A]"],
+html.dark.blue-trade [class*="dark:border-[#2F4156]"],
+html.dark.blue-trade [class*="dark:border-[#263547]"],
+html.dark.blue-trade [class*="dark:border-[#3B4D66]"],
+html.dark.blue-trade [class*="dark:border-[#2B3B52]"],
+html.dark.blue-trade [class*="dark:border-[#34465F]"],
+html.dark.blue-trade [class*="dark:border-[#344B64]"],
+html.dark.blue-trade [class*="dark:border-[#365681]"] {
+  border-color: #283250 !important;
+}
+html.dark.blue-trade [class*="dark:text-[#CBD5E1]"],
+html.dark.blue-trade [class*="dark:text-[#A8B5C7]"],
+html.dark.blue-trade [class*="dark:text-[#94A6BC]"],
+html.dark.blue-trade [class*="dark:text-[#9FB0C4]"],
+html.dark.blue-trade [class*="dark:text-[#C4D0DF]"],
+html.dark.blue-trade [class*="dark:text-[#8493A8]"],
+html.dark.blue-trade [class*="dark:text-[#94A3B8]"] {
+  color: #A8B7D4 !important;
+}
+html.dark.blue-trade [class~="dark:bg-[#00D878]"] {
+  background-color: #315BFF !important;
+}
+html.dark.blue-trade [class~="dark:hover:bg-[#00BF6A]"]:hover {
+  background-color: #244BE8 !important;
+}
+html.dark.blue-trade [class~="dark:text-black"] {
+  color: #FFFFFF !important;
+}
+
+/* Light Blue Trade: retain the existing layout while recoloring its system surfaces. */
+html.light.blue-trade [class*="bg-[#F4F6FA]"] {
+  background-color: #F1F5FC !important;
+}
+html.light.blue-trade [class*="bg-[#EDF1F7]"],
+html.light.blue-trade [class*="bg-[#E2E8F0]"] {
+  background-color: #EAF0FC !important;
+}
+html.light.blue-trade [class*="border-[#DCE3ED]"] {
+  border-color: #D5DFF3 !important;
+}
+html.light.blue-trade [class*="text-[#1E293B]"] {
+  color: #17233C !important;
+}
+html.light.blue-trade [class*="text-[#475569]"],
+html.light.blue-trade [class*="text-[#64748B]"] {
+  color: #52627E !important;
+}
+html.light.blue-trade [class*="text-[#3156C9]"],
+html.light.blue-trade [class*="text-[#2785F5]"] {
+  color: #315BFF !important;
+}
+html.light.blue-trade [class*="bg-[#3156C9]"] {
+  background-color: #2447D8 !important;
+}
+html.light.blue-trade [class*="border-[#3156C9]"] {
+  border-color: #315BFF !important;
+}
+html.light.blue-trade .app-card-surface,
+html.light.blue-trade .fluent-card {
+  background-color: #FFFFFF;
+  border-color: #D5DFF3;
+  box-shadow: 0 8px 24px rgba(36, 71, 216, 0.07);
+}
+html.light.blue-trade .fluent-card-secondary {
+  background-color: #F6F8FE;
+  border-color: #D5DFF3;
+}
+html.light.blue-trade .fluent-input {
+  background-color: #F4F7FE;
+  border-color: #D5DFF3;
+  color: #17233C;
+}
+html.light.blue-trade .fluent-input:focus {
+  border-color: #315BFF;
+  box-shadow: 0 0 0 3px rgba(49, 91, 255, 0.15);
+}
+html.light.blue-trade .fluent-btn-primary {
+  background-color: #2447D8;
+  color: #FFFFFF;
+}
+html.light.blue-trade .fluent-btn-primary:hover:not(:disabled) {
+  background-color: #1D3DBD;
+}
+html.light.blue-trade .dashboard-kpi-card {
+  border-color: #D5DFF3;
+}
+html.light.blue-trade ::-webkit-scrollbar-track { background: #F1F5FC; }
+html.light.blue-trade ::-webkit-scrollbar-thumb { background: #C5D1E8; }
+html.light.blue-trade ::-webkit-scrollbar-thumb:hover { background: #9EAFD0; }
+
+@media print {
+  html.blue-trade,
+  html.blue-trade body {
+    color-scheme: light !important;
+    background: #FFFFFF !important;
+    color: #000000 !important;
+  }
+}
