@@ -403,8 +403,8 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
   const [tablePanelOpen, setTablePanelOpen] = useState(true);
   const [tableColsSectionOpen, setTableColsSectionOpen] = useState(true);
   const [tableManageRowsSectionOpen, setTableManageRowsSectionOpen] = useState(false);
-  const [tableHeaderSectionOpen, setTableHeaderSectionOpen] = useState(false);
-  const [tableRowsSectionOpen, setTableRowsSectionOpen] = useState(false);
+  const [tableHeaderSectionOpen, setTableHeaderSectionOpen] = useState(true);
+  const [tableRowsSectionOpen, setTableRowsSectionOpen] = useState(true);
   const [tableAdvancedRowsOpen, setTableAdvancedRowsOpen] = useState(false);
   const [tableTypographySectionOpen, setTableTypographySectionOpen] = useState(false);
   const [selectedCustomRowStudentId, setSelectedCustomRowStudentId] = useState<string>('');
@@ -3040,7 +3040,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                       onClick={() => setTableHeaderSectionOpen((v) => !v)}
                       className="w-full px-2.5 py-2 bg-[#F8FAFC] dark:bg-[#151515] flex items-center justify-between text-xs font-black text-[#1E293B] dark:text-[#FFFFFF] cursor-pointer"
                     >
-                      <span>ارتفاع صف العناوين والتفاف النص</span>
+                      <span>ارتفاع صف العناوين (مستقل عن صفوف الأسماء)</span>
                       <div className="flex items-center gap-1.5">
                         <span className="text-[10px] font-mono font-bold text-[#64748B] dark:text-[#A3A3A3]">
                           {tableMetrics.effectiveHeaderMm} مم
@@ -3178,7 +3178,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                       onClick={() => setTableRowsSectionOpen((v) => !v)}
                       className="w-full px-2.5 py-2 bg-[#F8FAFC] dark:bg-[#151515] flex items-center justify-between text-xs font-black text-[#1E293B] dark:text-[#FFFFFF] cursor-pointer"
                     >
-                      <span>ارتفاع صفوف الطلبة وتقسيم الصفحات</span>
+                      <span>ارتفاع جميع صفوف الأسماء (باستثناء العناوين)</span>
                       <div className="flex items-center gap-1.5">
                         <span className="text-[10px] font-bold text-[#64748B] dark:text-[#A3A3A3]">
                           {tableMetrics.bodyMode === 'auto' ? 'تلقائي متوازن' : 'موحد يدوي'}
@@ -3228,13 +3228,13 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
 
                         {tableMetrics.bodyMode === 'auto' ? (
                           <p className="text-[10px] font-semibold text-[#64748B] dark:text-[#A3A3A3] leading-relaxed">
-                            يوزع البرنامج الصفوف تلقائياً داخل المنطقة الوسطى ({tableMetrics.middleZoneHeightMm} مم) ويقسّم الطلبة على {pages.length} {pages.length === 1 ? 'صفحة' : 'صفحات'} بشكل متناسق.
+                            يوزع البرنامج صفوف الأسماء تلقائياً داخل المنطقة الوسطى ({tableMetrics.middleZoneHeightMm} مم) ويقسّم الطلبة على {pages.length} {pages.length === 1 ? 'صفحة' : 'صفحات'} بشكل متناسق.
                           </p>
                         ) : (
                           <div className="flex flex-col gap-1.5">
                             <div className="flex items-center justify-between gap-2">
                               <span className="text-[11px] font-bold text-[#334155] dark:text-[#A3A3A3]">
-                                ارتفاع الصف الموحّد (مم)
+                                ارتفاع جميع صفوف الأسماء (مم)
                               </span>
                               <input
                                 type="number"
