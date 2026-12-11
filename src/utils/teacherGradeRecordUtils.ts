@@ -527,6 +527,7 @@ export function normalizeTeacherGradeRecordTemplate(
       Number.isFinite(rawTable.studentNameFontSizePt)
         ? Math.max(5.5, Math.min(16, Math.round(rawTable.studentNameFontSizePt * 10) / 10))
         : null,
+    autoFitStudentName: rawTable?.autoFitStudentName !== false,
     gradeFontSizePt:
       typeof rawTable?.gradeFontSizePt === 'number' && Number.isFinite(rawTable.gradeFontSizePt)
         ? Math.max(5.5, Math.min(16, Math.round(rawTable.gradeFontSizePt * 10) / 10))
