@@ -773,6 +773,58 @@ html.dark.blue-trade ::-webkit-scrollbar-track { background: #030914; }
 html.dark.blue-trade ::-webkit-scrollbar-thumb { background: #283250; }
 html.dark.blue-trade ::-webkit-scrollbar-thumb:hover { background: #40558A; }
 
+/* Legacy navy Tailwind utilities are remapped too, so older screens follow Blue Trade. */
+html.dark.blue-trade [class*="dark:bg-[#111C2A]"],
+html.dark.blue-trade [class*="dark:bg-[#0B121C]"],
+html.dark.blue-trade [class*="dark:bg-[#162231]"] {
+  background-color: #030914 !important;
+}
+html.dark.blue-trade [class*="dark:bg-[#1C2939]"],
+html.dark.blue-trade [class*="dark:bg-[#1E2C3E]"] {
+  background-color: #111D35 !important;
+}
+html.dark.blue-trade [class*="dark:bg-[#202E40]"],
+html.dark.blue-trade [class*="dark:bg-[#223144]"],
+html.dark.blue-trade [class*="dark:bg-[#1B2A40]"],
+html.dark.blue-trade [class*="dark:bg-[#172230]"],
+html.dark.blue-trade [class*="dark:bg-[#172235]"] {
+  background-color: #172644 !important;
+}
+html.dark.blue-trade [class*="dark:bg-[#26364B]"],
+html.dark.blue-trade [class*="dark:bg-[#16202C]"],
+html.dark.blue-trade [class*="dark:bg-[#16202D]"] {
+  background-color: #0A1429 !important;
+}
+html.dark.blue-trade [class*="dark:border-[#2D3B4D]"],
+html.dark.blue-trade [class*="dark:border-[#40516A]"],
+html.dark.blue-trade [class*="dark:border-[#2F4156]"],
+html.dark.blue-trade [class*="dark:border-[#263547]"],
+html.dark.blue-trade [class*="dark:border-[#3B4D66]"],
+html.dark.blue-trade [class*="dark:border-[#2B3B52]"],
+html.dark.blue-trade [class*="dark:border-[#34465F]"],
+html.dark.blue-trade [class*="dark:border-[#344B64]"],
+html.dark.blue-trade [class*="dark:border-[#365681]"] {
+  border-color: #283250 !important;
+}
+html.dark.blue-trade [class*="dark:text-[#CBD5E1]"],
+html.dark.blue-trade [class*="dark:text-[#A8B5C7]"],
+html.dark.blue-trade [class*="dark:text-[#94A6BC]"],
+html.dark.blue-trade [class*="dark:text-[#9FB0C4]"],
+html.dark.blue-trade [class*="dark:text-[#C4D0DF]"],
+html.dark.blue-trade [class*="dark:text-[#8493A8]"],
+html.dark.blue-trade [class*="dark:text-[#94A3B8]"] {
+  color: #A8B7D4 !important;
+}
+html.dark.blue-trade [class~="dark:bg-[#00D878]"] {
+  background-color: #315BFF !important;
+}
+html.dark.blue-trade [class~="dark:hover:bg-[#00BF6A]"]:hover {
+  background-color: #244BE8 !important;
+}
+html.dark.blue-trade [class~="dark:text-black"] {
+  color: #FFFFFF !important;
+}
+
 /* Light Blue Trade: retain the existing layout while recoloring its system surfaces. */
 html.light.blue-trade [class*="bg-[#F4F6FA]"] {
   background-color: #F1F5FC !important;
