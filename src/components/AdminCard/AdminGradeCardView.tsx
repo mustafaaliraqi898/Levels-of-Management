@@ -792,7 +792,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
                 ) : (
                   sectionStudents.map((s) => (
                     <option key={s.id} value={s.id}>
-                      #{formatDisplayNumber(adminStudentSequenceMap[s.id] ?? s.seatNumber, settings.numeralStyle)} - {s.name}
+                      #{formatDisplayNumber(adminStudentSequenceMap[s.id] ?? '—', settings.numeralStyle)} - {s.name}
                       {s.status === 'affiliated' ? ' (انتساب)' : ''}
                     </option>
                   ))
@@ -847,7 +847,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
           onFetchGrades={handleFetchAdminCardGrades}
           onClearFetchedGrades={handleClearAdminCardGrades}
           finalStatusSummary={activeCardGradesSnapshot?.finalStatusSummary}
-          adminStudentSequence={targetStudent ? adminStudentSequenceMap[targetStudent.id] : 1}
+          adminStudentSequence={targetStudent ? adminStudentSequenceMap[targetStudent.id] : undefined}
           onSaved={(saved) => {
             setAdminCardTemplate(saved);
             setLiveDesignerConfig(saved);
