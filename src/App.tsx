@@ -87,37 +87,44 @@ export default function App() {
     });
   };
 
-  // Theme state with localStorage persistence (Default: 'dark')
+  // Appearance preferences: preserve the existing Classic theme as the default.
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     try {
       const saved = localStorage.getItem('school_app_theme');
-      if (saved === 'light' || saved === 'dark') {
-        return saved;
-      }
-    } catch (e) {
-      console.warn('Failed to load theme from localStorage', e);
+      return saved === 'light' ? 'light' : 'dark';
+    } catch {
+      return 'dark';
     }
-    return 'dark';
+  });
+  const [themeStyle, setThemeStyle] = useState<'classic' | 'blue-trade'>(() => {
+    try {
+      return localStorage.getItem('school_app_theme_style') === 'blue-trade' ? 'blue-trade' : 'classic';
+    } catch {
+      return 'classic';
+    }
   });
 
-  // Apply theme class to document element and persist
+  // Apply appearance globally so login, admin, teacher workspace and dialogs stay in sync.
   useEffect(() => {
     try {
       localStorage.setItem('school_app_theme', theme);
-      if (theme === 'light') {
-        document.documentElement.classList.add('light');
-        document.documentElement.classList.remove('dark');
-      } else {
-        document.documentElement.classList.add('dark');
-        document.documentElement.classList.remove('light');
-      }
+      localStorage.setItem('school_app_theme_style', themeStyle);
     } catch (e) {
-      console.warn(e);
+      console.warn('Failed to persist appearance preferences', e);
     }
-  }, [theme]);
+    const root = document.documentElement;
+    root.classList.toggle('dark', theme === 'dark');
+    root.classList.toggle('light', theme === 'light');
+    root.classList.toggle('blue-trade', themeStyle === 'blue-trade');
+  }, [theme, themeStyle]);
 
   const handleToggleTheme = () => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  };
+
+  const handleSelectAppearance = (nextTheme: 'dark' | 'light', nextStyle: 'classic' | 'blue-trade') => {
+    setTheme(nextTheme);
+    setThemeStyle(nextStyle);
   };
 
   // Offline license verification happens before showing authentication or school data.
@@ -773,6 +780,9 @@ export default function App() {
               currentAcademicYearId={currentYear?.id}
               updaterState={updaterState}
               onUpdaterStateChange={(nextState) => setUpdaterState(nextState)}
+              theme={theme}
+              themeStyle={themeStyle}
+              onSelectAppearance={handleSelectAppearance}
             />
           )}
             </motion.div>
