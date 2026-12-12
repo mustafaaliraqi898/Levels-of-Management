@@ -91,10 +91,33 @@ const licenseManager = createLicenseManager(app.getPath('userData'), {
 });
 
 function stopLanTeacherServerIfRunning() {
-  if (!lanTeacherServer) return;
+  if (!lanTeacherServer) return Promise.resolve();
   const serverToClose = lanTeacherServer;
   lanTeacherServer = null;
-  void serverToClose.close().catch((error) => console.warn('Teacher LAN server shutdown warning:', error));
+  return serverToClose.close().catch((error) => console.warn('Teacher LAN server shutdown warning:', error));
+}
+
+let shutdownPromise = null;
+let shutdownCompleted = false;
+
+async function finalizeAppShutdown(reason = 'app-shutdown') {
+  if (shutdownCompleted) return;
+  if (shutdownPromise) return shutdownPromise;
+  shutdownPromise = (async () => {
+    await stopLanTeacherServerIfRunning();
+    if (databaseIsReady) {
+      try {
+        await db.closeAllTeacherGradeEntryPeriods(reason);
+      } catch (err) {
+        console.warn('Failed to close teacher grade entry periods on shutdown:', err);
+      }
+    }
+    try {
+      licenseManager.recordHeartbeat();
+    } catch {}
+    shutdownCompleted = true;
+  })();
+  return shutdownPromise;
 }
 
 function startLanTeacherServer() {
@@ -210,10 +233,7 @@ app.whenReady().then(async () => {
       }
     },
     stopBackgroundServicesBeforeInstall: async () => {
-      if (lanTeacherServer) {
-        await lanTeacherServer.close().catch((error) => console.warn('Teacher LAN server shutdown warning:', error));
-        lanTeacherServer = null;
-      }
+      await finalizeAppShutdown('updater-install-shutdown');
     },
   });
 
@@ -223,6 +243,14 @@ app.whenReady().then(async () => {
   if (!databaseIsReady && healthCheck && healthCheck.status === 'recovered') {
     databaseReady = await handleInitDb();
     databaseIsReady = databaseReady.success;
+  }
+
+  if (databaseIsReady) {
+    try {
+      await db.closeAllTeacherGradeEntryPeriods('system-startup');
+    } catch (err) {
+      console.warn('Failed to ensure closed teacher grade entry periods on startup:', err);
+    }
   }
 
   await flushLicenseSecurityEvents();
@@ -537,13 +565,24 @@ app.whenReady().then(async () => {
 
   let isQuitting = false;
 
-  app.on('before-quit', () => {
+  app.on('before-quit', (e) => {
     isQuitting = true;
-    licenseManager.recordHeartbeat();
-    if (lanTeacherServer) {
-      void lanTeacherServer.close().catch((error) => console.warn('Teacher LAN server shutdown warning:', error));
-      lanTeacherServer = null;
-    }
+    if (shutdownCompleted) return;
+    e.preventDefault();
+    void finalizeAppShutdown('app-before-quit')
+      .finally(() => {
+        app.quit();
+      });
+  });
+
+  process.once('SIGINT', () => {
+    isQuitting = true;
+    void finalizeAppShutdown('process-sigint').finally(() => app.exit(0));
+  });
+
+  process.once('SIGTERM', () => {
+    isQuitting = true;
+    void finalizeAppShutdown('process-sigterm').finally(() => app.exit(0));
   });
 
   mainWindow.on('close', async (e) => {
@@ -551,7 +590,8 @@ app.whenReady().then(async () => {
 
     e.preventDefault();
     try {
-      // Trigger backup on exit
+      await finalizeAppShutdown('window-close');
+      // Trigger backup on exit after grade entry period is closed & LAN portal stopped
       console.log('Starting automated backup before exit...');
       await db.createBackup();
       console.log('Automated backup completed.');

@@ -84,6 +84,88 @@ const STAGE_LABELS: Record<GradeStage, string> = {
   second_round: 'الدور الثاني (الإكمال)',
 };
 
+const ACTIVE_GRADE_FIELD: Record<GradeStage, keyof GradeRecord> = {
+  term1: 'term1Score',
+  midterm: 'midtermScore',
+  term2: 'term2Score',
+  final: 'finalExamScore',
+  second_round: 'secondRoundScore',
+};
+
+function isEnteredGradeScore(value: unknown): boolean {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+export function computeTeacherCompletionStats(params: {
+  teacherAssignments: TeacherAssignment[];
+  users: UserAccount[];
+  effectiveYearId: string;
+  activeClasses: SchoolClass[];
+  activeSections: Section[];
+  activeStudents: Student[];
+  subjects: Subject[];
+  grades: Record<string, GradeRecord>;
+  selectedStage: GradeStage;
+}) {
+  const {
+    teacherAssignments,
+    users,
+    effectiveYearId,
+    activeClasses,
+    activeSections,
+    activeStudents,
+    subjects,
+    grades,
+    selectedStage,
+  } = params;
+
+  const activeAssignments = teacherAssignments.filter((assignment) => assignment.academicYearId === effectiveYearId);
+  const teachers = users.filter((user) => user.role === 'teacher' && user.isActive);
+  const gradeField = ACTIVE_GRADE_FIELD[selectedStage];
+
+  return teachers
+    .map((teacher) => {
+      const assignments = activeAssignments.filter((assignment) => assignment.teacherId === teacher.id);
+      const details = assignments.map((assignment) => {
+        const schoolClass = activeClasses.find((item) => item.id === assignment.classId);
+        const subject = subjects.find((item) => item.id === assignment.subjectId && item.classId === assignment.classId);
+        const normalizedSectionId = assignment.sectionId || '';
+        const section = activeSections.find((item) => item.id === normalizedSectionId);
+        const roster = activeStudents.filter(
+          (student) =>
+            student.classId === assignment.classId &&
+            (student.sectionId || '') === normalizedSectionId
+        );
+        const missingStudents = roster.filter((student) => {
+          const record = grades[buildGradeKey(effectiveYearId, assignment.classId, normalizedSectionId, assignment.subjectId, student.id)];
+          return !isEnteredGradeScore(record?.[gradeField]);
+        });
+        const enteredCount = Math.max(0, roster.length - missingStudents.length);
+        return {
+          assignment,
+          className: schoolClass?.name || 'صف غير معروف',
+          subjectName: subject?.name || 'مادة غير معروفة',
+          sectionName: section?.name || (normalizedSectionId ? 'شعبة غير معروفة' : 'بدون شعبة'),
+          studentsCount: roster.length,
+          enteredCount,
+          missingStudents,
+          percent: roster.length ? Math.round((enteredCount / roster.length) * 100) : 0,
+        };
+      });
+      const expected = details.reduce((sum, item) => sum + item.studentsCount, 0);
+      const entered = details.reduce((sum, item) => sum + item.enteredCount, 0);
+      return {
+        teacher,
+        details,
+        expected,
+        entered,
+        missing: Math.max(0, expected - entered),
+        percent: expected ? Math.round((entered / expected) * 100) : 0,
+      };
+    })
+    .filter((item) => item.details.length > 0);
+}
+
 type ClassCardTheme = {
   cardSurface: string;
   buttonHover: string;
@@ -254,7 +336,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     };
     void loadAssignments();
     return () => { cancelled = true; };
-  }, [users]);
+  }, [users, effectiveYearId]);
 
   const toggleTeacher = (teacherId: string) => {
     setExpandedTeacherIds((previous) => {
@@ -265,55 +347,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     });
   };
 
-  const activeGradeField: Record<GradeStage, keyof GradeRecord> = {
-    term1: 'term1Score',
-    midterm: 'midtermScore',
-    term2: 'term2Score',
-    final: 'finalExamScore',
-    second_round: 'secondRoundScore',
-  };
-
-  const teacherCompletionStats = useMemo(() => {
-    const activeAssignments = teacherAssignments.filter((assignment) => assignment.academicYearId === effectiveYearId);
-    const teachers = users.filter((user) => user.role === 'teacher' && user.isActive);
-    return teachers.map((teacher) => {
-      const assignments = activeAssignments.filter((assignment) => assignment.teacherId === teacher.id);
-      const details = assignments.map((assignment) => {
-        const schoolClass = activeClasses.find((item) => item.id === assignment.classId);
-        const subject = subjects.find((item) => item.id === assignment.subjectId && item.classId === assignment.classId);
-        const section = activeSections.find((item) => item.id === assignment.sectionId);
-        const roster = activeStudents.filter((student) =>
-          student.classId === assignment.classId && student.sectionId === assignment.sectionId
-        );
-        const missingStudents = roster.filter((student) => {
-          const record = grades[buildGradeKey(effectiveYearId, assignment.classId, assignment.sectionId, assignment.subjectId, student.id)];
-          const value = record?.[activeGradeField[selectedStage]];
-          return value === null || value === undefined || value === '';
-        });
-        const enteredCount = Math.max(0, roster.length - missingStudents.length);
-        return {
-          assignment,
-          className: schoolClass?.name || 'صف غير معروف',
-          subjectName: subject?.name || 'مادة غير معروفة',
-          sectionName: section?.name || (assignment.sectionId ? 'شعبة غير معروفة' : 'بدون شعبة'),
-          studentsCount: roster.length,
-          enteredCount,
-          missingStudents,
-          percent: roster.length ? Math.round((enteredCount / roster.length) * 100) : 0,
-        };
-      });
-      const expected = details.reduce((sum, item) => sum + item.studentsCount, 0);
-      const entered = details.reduce((sum, item) => sum + item.enteredCount, 0);
-      return {
-        teacher,
-        details,
-        expected,
-        entered,
-        missing: Math.max(0, expected - entered),
-        percent: expected ? Math.round((entered / expected) * 100) : 0,
-      };
-    }).filter((item) => item.details.length > 0);
-  }, [teacherAssignments, users, effectiveYearId, activeClasses, activeSections, activeStudents, subjects, grades, selectedStage]);
+  const teacherCompletionStats = useMemo(
+    () =>
+      computeTeacherCompletionStats({
+        teacherAssignments,
+        users,
+        effectiveYearId,
+        activeClasses,
+        activeSections,
+        activeStudents,
+        subjects,
+        grades,
+        selectedStage,
+      }),
+    [teacherAssignments, users, effectiveYearId, activeClasses, activeSections, activeStudents, subjects, grades, selectedStage]
+  );
 
   const teacherCompletionSummary = useMemo(() => ({
     total: teacherCompletionStats.length,
@@ -384,7 +432,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       let classCompletedSubjectsCount = 0;
 
       const sectionDetails = classSections.map((section) => {
-        const sectionStudents = classStudents.filter((student) => student.sectionId === section.id);
+        const normalizedSectionId = section.id || '';
+        const sectionStudents = classStudents.filter((student) => (student.sectionId || '') === normalizedSectionId);
         const studentsCount = sectionStudents.length;
         let sectionCompletedSubjects = 0;
         let sectionEnteredSlots = 0;
@@ -403,12 +452,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               student.id
             );
             const record = grades[key];
-            if (record) {
-              if (selectedStage === 'term1' && record.term1Score !== null) enteredCount++;
-              else if (selectedStage === 'midterm' && record.midtermScore !== null) enteredCount++;
-              else if (selectedStage === 'term2' && record.term2Score !== null) enteredCount++;
-              else if (selectedStage === 'final' && record.finalExamScore !== null) enteredCount++;
-              else if (selectedStage === 'second_round' && record.secondRoundScore !== null) enteredCount++;
+            if (record && isEnteredGradeScore(record[ACTIVE_GRADE_FIELD[selectedStage]])) {
+              enteredCount++;
             }
           });
 
@@ -1218,7 +1263,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       <AnimatePresence initial={false}>
                         {expanded && (
                           <MotionAccordion key="teacher-expanded-details">
-                            <div className="space-y-2 border-t border-[#DCE3ED] p-3 dark:border-[#242424]">{item.details.map((detail) => <div key={detail.assignment.id} className="rounded-xl border border-[#E2E8F0] p-3 dark:border-[#242424] dark:bg-[#080808]"><div className="flex items-center justify-between gap-2"><div className="text-xs font-bold text-[#1E293B] dark:text-[#FFFFFF]">{detail.className} · {detail.subjectName} · شعبة {detail.sectionName}</div><div className="text-[10px] font-black tabular-nums text-[#3156C9] dark:text-[#00D878]">{formatDisplayNumber(detail.percent, settings.numeralStyle)}%</div></div><div className="mt-1 text-[10px] text-[#64748B] dark:text-[#A3A3A3]">{formatDisplayNumber(detail.enteredCount, settings.numeralStyle)} من {formatDisplayNumber(detail.studentsCount, settings.numeralStyle)} طالب</div>{detail.missingStudents.length > 0 && <div className="mt-2 rounded-lg bg-rose-50 p-2 dark:bg-[#151515] dark:border dark:border-rose-500/25"><div className="mb-1 text-[10px] font-bold text-rose-700 dark:text-rose-400">الطلاب الذين لم تُدخل درجاتهم:</div><div className="flex flex-wrap gap-1">{detail.missingStudents.map((student) => <span key={student.id} className="rounded-md bg-white px-2 py-1 text-[10px] text-rose-700 dark:bg-[#080808] dark:border dark:border-[#242424] dark:text-rose-300">{student.name}</span>)}</div></div>}</div>)}</div>
+                            <div className="space-y-2 border-t border-[#DCE3ED] p-3 dark:border-[#242424]">{item.details.map((detail) => <div key={detail.assignment.id} className="rounded-xl border border-[#E2E8F0] p-3 dark:border-[#242424] dark:bg-[#080808]"><div className="flex items-center justify-between gap-2"><div className="text-xs font-bold text-[#1E293B] dark:text-[#FFFFFF]">{detail.className} · {detail.subjectName} · {detail.assignment.sectionId ? `شعبة ${detail.sectionName}` : detail.sectionName}</div><div className="text-[10px] font-black tabular-nums text-[#3156C9] dark:text-[#00D878]">{formatDisplayNumber(detail.percent, settings.numeralStyle)}%</div></div><div className="mt-1 text-[10px] text-[#64748B] dark:text-[#A3A3A3]">{formatDisplayNumber(detail.enteredCount, settings.numeralStyle)} من {formatDisplayNumber(detail.studentsCount, settings.numeralStyle)} طالب</div>{detail.missingStudents.length > 0 && <div className="mt-2 rounded-lg bg-rose-50 p-2 dark:bg-[#151515] dark:border dark:border-rose-500/25"><div className="mb-1 text-[10px] font-bold text-rose-700 dark:text-rose-400">الطلاب الذين لم تُدخل درجاتهم:</div><div className="flex flex-wrap gap-1">{detail.missingStudents.map((student) => <span key={student.id} className="rounded-md bg-white px-2 py-1 text-[10px] text-rose-700 dark:bg-[#080808] dark:border dark:border-[#242424] dark:text-rose-300">{student.name}</span>)}</div></div>}</div>)}</div>
                           </MotionAccordion>
                         )}
                       </AnimatePresence>

@@ -134,7 +134,7 @@ export const DEFAULT_ADMIN_CARD_TEMPLATE: StudentCardTemplateConfig = {
       zIndex: 12,
       visible: true,
       opacity: 1,
-      text: '{{adminSequence}}{{adminSequence}}\nســـــجــــل\nالدرجات للمدارس المتوسطة والثانوية\nللسنة الدراسية   {{academicYear}}',
+      text: '{{adminSequence}}\nســـــجــــل\nالدرجات للمدارس المتوسطة والثانوية\nللسنة الدراسية   {{academicYear}}',
       fontFamily: 'Times New Roman',
       fontSize: 12,
       fontWeight: '600',

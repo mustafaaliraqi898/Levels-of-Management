@@ -140,11 +140,16 @@ function createDemoRoster(assignment: Assignment): RosterData {
 }
 
 async function api<T>(url: string, options: RequestInit = {}): Promise<T> {
-  const response = await fetch(url, {
-    ...options,
-    credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
-  });
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      ...options,
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+    });
+  } catch {
+    throw new Error('تعذر الاتصال ببرنامج الإدارة؛ إدخال الدرجات مغلق عند إغلاق البرنامج أو انقطاع الشبكة.');
+  }
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(payload.error || 'تعذر الاتصال بالخادم.');
   return payload as T;

@@ -96,6 +96,7 @@ function createLanTeacherServer({ db, appPath, onGradeSaved, isLicenseValid = ()
   const web = express();
   const sessions = new Map();
   const loginAttempts = new Map();
+  let isClosing = false;
   const distPath = path.join(appPath, 'dist');
   const teacherHtmlPath = path.join(distPath, 'teacher.html');
 
@@ -112,6 +113,9 @@ function createLanTeacherServer({ db, appPath, onGradeSaved, isLicenseValid = ()
   web.use(express.json({ limit: '32kb', strict: true }));
 
   web.use('/api/teacher', (_req, res, next) => {
+    if (isClosing) {
+      return res.status(403).json({ error: 'الإدخال مغلق حالياً لأن برنامج الإدارة قيد الإغلاق.' });
+    }
     if (typeof isLicenseValid === 'function' && !isLicenseValid()) {
       return res.status(403).json({ error: 'انتهت صلاحية ترخيص البرنامج أو الترخيص غير نشط.' });
     }
@@ -313,8 +317,12 @@ function createLanTeacherServer({ db, appPath, onGradeSaved, isLicenseValid = ()
     host,
     getAddresses: () => getLanAddresses(port),
     close: () => new Promise((resolve, reject) => {
+      isClosing = true;
       for (const token of sessions.keys()) sessions.delete(token);
       server.close((error) => error ? reject(error) : resolve(true));
+      if (typeof server.closeAllConnections === 'function') {
+        server.closeAllConnections();
+      }
     }),
   };
 }

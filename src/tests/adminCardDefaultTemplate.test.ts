@@ -393,7 +393,7 @@ console.log('Test 8: Dynamic token resolution, strict adminSequence behavior & n
   const resolvedInfo = resolveTextWithDynamicTokens(infoEl!.text!, ctxWithSeq);
   const resolvedDirector = resolveTextWithDynamicTokens(directorEl!.text!, ctxWithSeq);
 
-  assert.ok(resolvedTitle.startsWith('1414\n'), `Expected {{adminSequence}}{{adminSequence}} -> 1414, got "${resolvedTitle}"`);
+  assert.ok(resolvedTitle.startsWith('14\n'), `Expected {{adminSequence}} -> 14, got "${resolvedTitle}"`);
   assert.ok(resolvedTitle.includes('2026-2027'));
   assert.ok(resolvedInfo.includes('مصطفى قاسم حسن'));
   assert.ok(resolvedInfo.includes('الرابع العلمي ( ب )'));

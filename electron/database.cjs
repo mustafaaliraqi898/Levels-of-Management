@@ -173,6 +173,7 @@ const passwordHasher = require('./password-hasher.cjs');
 let activeWriteCount = 0;
 let writesPaused = false;
 let writesPauseReject = false;
+let hasEnforcedStartupGradeEntryClosure = false;
 let writeDrainWaiters = [];
 let writeResumeWaiters = [];
 
@@ -276,7 +277,7 @@ async function run(sql, params = [], options = {}) {
   }
 }
 
-async function initDb() {
+async function initDb(options = {}) {
   if (!db) return;
 
   if (process.env.NODE_ENV === 'test' && global.__simulateInitDbFailureForRestore) {
@@ -546,6 +547,11 @@ async function initDb() {
     },
     { appVersion: getAppPackageVersion() }
   );
+
+  if (!hasEnforcedStartupGradeEntryClosure || (options && options.forceCloseTeacherGradeEntry)) {
+    await dbActions.closeAllTeacherGradeEntryPeriods('system-startup');
+    hasEnforcedStartupGradeEntryClosure = true;
+  }
 
   const row = await get("SELECT count(*) as count FROM users");
   if (row && row.count === 0) {
@@ -1466,8 +1472,18 @@ const dbActions = {
   },
 
   getTeacherAssignments: async (teacherId) => {
-    if (!teacherId) throw new Error('معرف المدرس مطلوب');
-    return query('SELECT * FROM teacher_assignments WHERE teacherId = ? ORDER BY academicYearId, classId, sectionId, subjectId', [teacherId]);
+    if (teacherId === undefined || teacherId === null) {
+      return query(
+        'SELECT * FROM teacher_assignments ORDER BY academicYearId, teacherId, classId, sectionId, subjectId'
+      );
+    }
+    if (typeof teacherId !== 'string' || !teacherId.trim()) {
+      throw new Error('معرف المدرس غير صالح.');
+    }
+    return query(
+      'SELECT * FROM teacher_assignments WHERE teacherId = ? ORDER BY academicYearId, classId, sectionId, subjectId',
+      [teacherId.trim()]
+    );
   },
 
   // A teacher receives only their own assignment metadata; student and grade records are never included.
@@ -1543,6 +1559,30 @@ const dbActions = {
     return current[academicYearId];
   },
 
+  closeAllTeacherGradeEntryPeriods: async (updatedBy = 'app-shutdown') => {
+    const current = await dbActions.getTeacherGradeEntryControl();
+    const yearRows = await query('SELECT id FROM academic_years');
+    const yearIds = new Set([
+      ...Object.keys(current || {}),
+      ...(yearRows || []).map((row) => row && row.id).filter(Boolean),
+    ]);
+    const now = new Date().toISOString();
+    const next = {};
+    for (const yearId of yearIds) {
+      next[yearId] = {
+        activeField: null,
+        updatedAt: now,
+        updatedBy: typeof updatedBy === 'string' && updatedBy ? updatedBy : 'app-shutdown',
+      };
+    }
+    await run(
+      'INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)',
+      ['teacher_grade_entry_control', JSON.stringify(next)],
+      { internalBypass: true }
+    );
+    return next;
+  },
+
   getTeacherClassRoster: async (teacherId, assignmentId) => {
     const activeTeacher = await get("SELECT id FROM users WHERE id = ? AND role = 'teacher' AND isActive = 1", [teacherId]);
     if (!activeTeacher) throw new Error('حساب المدرس غير متاح. يرجى التواصل مع الإدارة.');
@@ -1612,7 +1652,10 @@ const dbActions = {
     if (!assignment) throw new Error('هذا التكليف غير موجود ضمن صلاحيات حسابك.');
 
     const control = await dbActions.getTeacherGradeEntryControl(assignment.academicYearId);
-    if (!control || control.activeField !== field) {
+    if (!control || !control.activeField) {
+      throw new Error('الإدخال مغلق حالياً. يرجى مراجعة الإدارة لفتح فترة إدخال الدرجات.');
+    }
+    if (control.activeField !== field) {
       throw new Error('الإدخال مغلق لهذا النوع من الدرجات. راجع المدير.');
     }
 
@@ -2318,8 +2361,9 @@ const dbActions = {
 
           // Reopen DB connection
           const sqliteAddon = sqlite3 || require('sqlite3').verbose();
+          hasEnforcedStartupGradeEntryClosure = false;
           db = new sqliteAddon.Database(dbPath);
-          await initDb();
+          await initDb({ forceCloseTeacherGradeEntry: true });
 
           if (fs.existsSync(tempBackupPath)) fs.unlinkSync(tempBackupPath);
 
@@ -2332,8 +2376,9 @@ const dbActions = {
               fs.unlinkSync(tempBackupPath);
             }
             const sqliteAddon = sqlite3 || require('sqlite3').verbose();
+            hasEnforcedStartupGradeEntryClosure = false;
             db = new sqliteAddon.Database(dbPath);
-            await initDb();
+            await initDb({ forceCloseTeacherGradeEntry: true });
           } catch (rollbackErr) {
             console.error('Fatal rollback error during restore failure:', rollbackErr);
           }
@@ -2410,6 +2455,7 @@ const dbActions = {
 };
 
 function _closeDb() {
+  hasEnforcedStartupGradeEntryClosure = false;
   return new Promise((resolve) => {
     if (db) {
       db.close(() => {
@@ -2423,6 +2469,7 @@ function _closeDb() {
 }
 
 function _reopenDb() {
+  hasEnforcedStartupGradeEntryClosure = false;
   const sqliteAddon = sqlite3 || require('sqlite3').verbose();
   db = new sqliteAddon.Database(dbPath);
 }

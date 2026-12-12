@@ -49,6 +49,7 @@ export const TeachersManagement: React.FC<Props> = ({ classes, sections, subject
   const [showTeacherPreview, setShowTeacherPreview] = useState(false);
   const [controlYearId, setControlYearId] = useState(activeYear);
   const [gradeEntryField, setGradeEntryField] = useState<string | null>(null);
+  const [savedGradeEntryField, setSavedGradeEntryField] = useState<string | null>(null);
   const [controlLoading, setControlLoading] = useState(false);
   const [controlSaving, setControlSaving] = useState(false);
   const [notice, setNotice] = useState('');
@@ -104,12 +105,27 @@ export const TeachersManagement: React.FC<Props> = ({ classes, sections, subject
   }, [selectedLanUrl]);
 
   useEffect(() => {
+    if (!controlYearId && activeYear) {
+      setControlYearId(activeYear);
+    }
+  }, [activeYear, controlYearId]);
+
+  useEffect(() => {
     if (!controlYearId || !window.electronAPI?.teacher?.getGradeEntryControl) return;
     let active = true;
     setControlLoading(true);
     window.electronAPI.teacher.getGradeEntryControl(controlYearId)
-      .then(value => { if (active) setGradeEntryField(value.activeField || null); })
-      .catch(() => { if (active) setGradeEntryField(null); })
+      .then(value => {
+        if (!active) return;
+        const nextField = value?.activeField || null;
+        setGradeEntryField(nextField);
+        setSavedGradeEntryField(nextField);
+      })
+      .catch(() => {
+        if (!active) return;
+        setGradeEntryField(null);
+        setSavedGradeEntryField(null);
+      })
       .finally(() => { if (active) setControlLoading(false); });
     return () => { active = false; };
   }, [controlYearId]);
@@ -119,8 +135,11 @@ export const TeachersManagement: React.FC<Props> = ({ classes, sections, subject
     setControlSaving(true);
     setError('');
     try {
-      await window.electronAPI.teacher.saveGradeEntryControl(controlYearId, gradeEntryField);
-      setNotice(gradeEntryField ? 'تم فتح فترة إدخال الدرجات المحددة للمدرسين.' : 'تم إغلاق إدخال الدرجات للمدرسين في هذا العام.');
+      const saved = await window.electronAPI.teacher.saveGradeEntryControl(controlYearId, gradeEntryField);
+      const nextField = saved?.activeField || null;
+      setGradeEntryField(nextField);
+      setSavedGradeEntryField(nextField);
+      setNotice(nextField ? 'تم فتح فترة إدخال الدرجات المحددة للمدرسين.' : 'تم إغلاق إدخال الدرجات للمدرسين في هذا العام.');
     } catch (e) { notifyError(e); }
     finally { setControlSaving(false); }
   };
@@ -396,7 +415,7 @@ export const TeachersManagement: React.FC<Props> = ({ classes, sections, subject
     <section className="rounded-2xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div><h3 className="text-sm font-black text-[#1E293B] dark:text-[#FFFFFF]">التحكم بفترة إدخال الدرجات</h3><p className="mt-1 text-xs text-[#64748B] dark:text-[#A3A3A3]">افتح نوعاً واحداً من الدرجات للمدرسين، وتبقى بقية الدرجات للمعاينة فقط.</p></div>
-        <span className={`rounded-full px-3 py-1 text-xs font-bold ${gradeEntryField ? 'bg-emerald-50 text-emerald-700 dark:bg-[#080808] dark:border dark:border-[#00D878]/40 dark:text-[#00D878]' : 'bg-amber-50 text-amber-700 dark:bg-[#080808] dark:border dark:border-[#D69B42]/40 dark:text-[#D69B42]'}`}>{gradeEntryField ? 'الإدخال مفتوح' : 'الإدخال مغلق'}</span>
+        <span className={`rounded-full px-3 py-1 text-xs font-bold ${savedGradeEntryField ? 'bg-emerald-50 text-emerald-700 dark:bg-[#080808] dark:border dark:border-[#00D878]/40 dark:text-[#00D878]' : 'bg-amber-50 text-amber-700 dark:bg-[#080808] dark:border dark:border-[#D69B42]/40 dark:text-[#D69B42]'}`}>{savedGradeEntryField ? 'الإدخال مفتوح' : 'الإدخال مغلق'}</span>
       </div>
       <div className="grid gap-3 sm:grid-cols-[1fr_1.5fr_auto] sm:items-end">
         <label className="text-xs font-bold text-[#334155] dark:text-[#A3A3A3]">العام الدراسي
@@ -416,7 +435,7 @@ export const TeachersManagement: React.FC<Props> = ({ classes, sections, subject
         </label>
         <button type="button" disabled={!controlYearId || controlLoading || controlSaving} onClick={saveGradeEntryPeriod} className="rounded-lg bg-[#3156C9] dark:bg-[#00D878] dark:hover:bg-[#00C06B] px-4 py-2.5 text-xs font-bold text-white dark:text-black disabled:opacity-50 cursor-pointer">{controlSaving ? 'جارٍ الحفظ...' : 'حفظ الفترة'}</button>
       </div>
-      <p className="mt-3 text-[11px] leading-6 text-[#64748B] dark:text-[#A3A3A3]">السعي السنوي والدرجة النهائية تُحسب تلقائياً وفق قواعد البرنامج، ولا يفتح المدير إدخالهما يدوياً. تغيير الفترة يطبق فوراً على جميع حسابات المدرسين في العام المحدد.</p>
+      <p className="mt-3 text-[11px] leading-6 text-[#64748B] dark:text-[#A3A3A3]">السعي السنوي والدرجة النهائية تُحسب تلقائياً وفق قواعد البرنامج، ولا يفتح المدير إدخالهما يدوياً. يُغلق إدخال الدرجات تلقائياً عند إغلاق البرنامج ويبقى مغلقاً عند إعادة التشغيل حتى يختار المدير فترة جديدة ويضغط «حفظ الفترة».</p>
     </section>
     <section className="rounded-2xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] p-5">
       <div className="flex items-center gap-3 mb-4"><div className="w-11 h-11 rounded-xl bg-[#3156C9]/10 dark:bg-[#080808] dark:border dark:border-[#242424] text-[#3156C9] dark:text-[#00D878] flex items-center justify-center"><UserPlus className="w-5 h-5" /></div><div><h2 className="text-lg font-black text-[#1E293B] dark:text-[#FFFFFF]">إدارة حسابات المدرسين</h2><p className="text-xs text-[#64748B] dark:text-[#A3A3A3] mt-1">إنشاء الحسابات وتحديد تكليف مستقل لكل مادة وصف وشعبة.</p></div></div>
