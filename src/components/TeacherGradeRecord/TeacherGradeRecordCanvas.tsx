@@ -333,7 +333,7 @@ export const TeacherGradeRecordCanvas: React.FC<TeacherGradeRecordCanvasProps> =
   maxScore = 100,
   settings,
   paperSize = 'A4',
-  orientation = 'landscape',
+  orientation = 'portrait',
   gradesLoaded = true,
   isEditor = false,
   selectedElementId = null,
@@ -778,6 +778,20 @@ export const TeacherGradeRecordCanvas: React.FC<TeacherGradeRecordCanvasProps> =
                 fontFamily: tableFontCss,
               }}
             >
+              <colgroup>
+                {tableMetrics.visibleColumns.map((col) => {
+                  const colWidthPct =
+                    tableMetrics.columnWidthsPercent[col.key] ||
+                    100 / Math.max(1, tableMetrics.visibleColumns.length);
+                  return (
+                    <col
+                      key={`col_${col.key}`}
+                      data-column-key={col.key}
+                      style={{ width: `${colWidthPct}%` }}
+                    />
+                  );
+                })}
+              </colgroup>
               <thead>
                 <tr
                   style={{
@@ -996,6 +1010,8 @@ export const TeacherGradeRecordCanvas: React.FC<TeacherGradeRecordCanvasProps> =
                                       : 'center',
                                   overflow: 'hidden',
                                   whiteSpace: isName ? 'nowrap' : 'normal',
+                                  overflowWrap: isName ? 'normal' : 'anywhere',
+                                  wordBreak: isName ? 'normal' : 'break-word',
                                   textOverflow: isName ? 'ellipsis' : undefined,
                                   lineHeight: 1.15,
                                 }}

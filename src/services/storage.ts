@@ -63,6 +63,27 @@ import {
   DEFAULT_TEACHER_GRADE_RECORD_TEMPLATE,
   normalizeTeacherGradeRecordTemplate,
 } from '../utils/teacherGradeRecordUtils';
+import {
+  DEFAULT_STUDENT_CARD_COLUMNS,
+  DEFAULT_STUDENT_CARD_TEMPLATE,
+} from '../constants/defaultStudentCardTemplate';
+import {
+  DEFAULT_ADMIN_CARD_COLUMNS,
+  DEFAULT_ADMIN_CARD_TEMPLATE,
+  DEFAULT_ADMIN_SCHOOL_NAME_ELEMENT_ID,
+  DEFAULT_ADMIN_SCHOOL_NAME_TEXT,
+  createDefaultAdminSchoolNameElement,
+} from '../constants/defaultAdminCardTemplate';
+
+export {
+  DEFAULT_STUDENT_CARD_COLUMNS,
+  DEFAULT_STUDENT_CARD_TEMPLATE,
+  DEFAULT_ADMIN_CARD_COLUMNS,
+  DEFAULT_ADMIN_CARD_TEMPLATE,
+  DEFAULT_ADMIN_SCHOOL_NAME_ELEMENT_ID,
+  DEFAULT_ADMIN_SCHOOL_NAME_TEXT,
+  createDefaultAdminSchoolNameElement,
+};
 
 
 
@@ -77,73 +98,6 @@ export const DEFAULT_CERTIFICATE_CONFIG: CertificateTemplateConfig = {
     academicYear: { x: 78, y: 84, fontSize: 16, fontWeight: 'bold', fontColor: '#334155', fontFamily: 'Tajawal', textAlign: 'center', visible: true },
     directorName: { x: 22, y: 84, fontSize: 18, fontWeight: 'bold', fontColor: '#1e293b', fontFamily: 'Tajawal', textAlign: 'center', visible: true },
   },
-};
-
-export const DEFAULT_STUDENT_CARD_COLUMNS = [
-  { id: 'col-subj', dataSource: 'subject' as const, label: 'المادة', widthMm: 28, isVerticalHeader: false, align: 'center' as const },
-  { id: 'col-t1', dataSource: 'term1' as const, label: 'معدل الفصل الأول', widthMm: 13.5, isVerticalHeader: true, align: 'center' as const },
-  { id: 'col-mid', dataSource: 'midterm' as const, label: 'درجة نصف السنة', widthMm: 13.5, isVerticalHeader: true, align: 'center' as const },
-  { id: 'col-t2', dataSource: 'term2' as const, label: 'معدل الفصل الثاني', widthMm: 14, isVerticalHeader: true, align: 'center' as const },
-  { id: 'col-yr', dataSource: 'yearly' as const, label: 'معدل السعي السنوي', widthMm: 14, isVerticalHeader: true, align: 'center' as const },
-  { id: 'col-finEx', dataSource: 'finalExam' as const, label: 'درجة الامتحان النهائي', widthMm: 14, isVerticalHeader: true, align: 'center' as const },
-  { id: 'col-fin', dataSource: 'final' as const, label: 'الدرجة النهائية', widthMm: 13, isVerticalHeader: true, align: 'center' as const },
-  { id: 'col-notes', dataSource: 'notes' as const, label: 'الملاحظات', widthMm: 28, isVerticalHeader: false, align: 'center' as const },
-];
-
-export const DEFAULT_STUDENT_CARD_TEMPLATE: StudentCardTemplateConfig = {
-  elements: [],
-  designMarginsMm: { top: 0, right: 0, bottom: 0, left: 0 },
-  headerHeightPercent: 25,
-  footerHeightPercent: 20,
-  tableHeaderBgColor: '#E1F2F7',
-  tableHeaderTextColor: '#0F172A',
-  tableConfig: {
-    bodyRowHeightMode: 'auto',
-    headerTextWrap: true,
-    tableWidthPercent: 100,
-    tableHorizontalAlign: 'center',
-    columns: DEFAULT_STUDENT_CARD_COLUMNS,
-  },
-  version: 1,
-};
-
-export const DEFAULT_ADMIN_SCHOOL_NAME_ELEMENT_ID = 'admin-header-school-name';
-export const DEFAULT_ADMIN_SCHOOL_NAME_TEXT = 'ادارة\nاعدادية داقوق للبنين';
-
-export const createDefaultAdminSchoolNameElement = (): StudentCardElement => ({
-  id: DEFAULT_ADMIN_SCHOOL_NAME_ELEMENT_ID,
-  type: 'text',
-  zone: 'header',
-  text: DEFAULT_ADMIN_SCHOOL_NAME_TEXT,
-  x: 25,
-  y: 2,
-  width: 50,
-  height: 9,
-  fontFamily: 'Cairo',
-  fontSize: 12,
-  fontWeight: 'bold',
-  fontColor: '#0F172A',
-  textAlign: 'center',
-  verticalAlign: 'middle',
-  zIndex: 10,
-  visible: true,
-});
-
-export const DEFAULT_ADMIN_CARD_TEMPLATE: StudentCardTemplateConfig = {
-  elements: [createDefaultAdminSchoolNameElement()],
-  designMarginsMm: { top: 0, right: 0, bottom: 0, left: 0 },
-  headerHeightPercent: 25,
-  footerHeightPercent: 20,
-  tableHeaderBgColor: '#E1F2F7',
-  tableHeaderTextColor: '#0F172A',
-  tableConfig: {
-    bodyRowHeightMode: 'auto',
-    headerTextWrap: true,
-    tableWidthPercent: 100,
-    tableHorizontalAlign: 'center',
-    columns: DEFAULT_STUDENT_CARD_COLUMNS,
-  },
-  version: 1,
 };
 
 export interface DatabaseState {
@@ -3504,10 +3458,11 @@ export class LocalStorageEngine {
   }
 
   public getStudentCardTemplate(): StudentCardTemplateConfig {
-    if (!this.state.studentCardTemplate || !Array.isArray(this.state.studentCardTemplate.elements)) {
-      this.state.studentCardTemplate = JSON.parse(JSON.stringify(DEFAULT_STUDENT_CARD_TEMPLATE));
-    }
-    const copy: StudentCardTemplateConfig = JSON.parse(JSON.stringify(this.state.studentCardTemplate));
+    const rawSource =
+      this.state.studentCardTemplate && Array.isArray(this.state.studentCardTemplate.elements)
+        ? this.state.studentCardTemplate
+        : DEFAULT_STUDENT_CARD_TEMPLATE;
+    const copy: StudentCardTemplateConfig = JSON.parse(JSON.stringify(rawSource));
     const clampMargin = (val: unknown) =>
       typeof val === 'number' && Number.isFinite(val)
         ? Math.max(0, Math.min(25, Math.round(val * 10) / 10))
@@ -3654,19 +3609,11 @@ export class LocalStorageEngine {
   }
 
   public getAdminCardTemplate(): StudentCardTemplateConfig {
-    if (!this.state.adminCardTemplate || !Array.isArray(this.state.adminCardTemplate.elements)) {
-      this.state.adminCardTemplate = JSON.parse(JSON.stringify(DEFAULT_ADMIN_CARD_TEMPLATE));
-    }
-    const adminTemplate = this.state.adminCardTemplate!;
-    const hasAdminSchoolName = adminTemplate.elements.some(
-      (el) =>
-        el.id === DEFAULT_ADMIN_SCHOOL_NAME_ELEMENT_ID ||
-        (el.type === 'text' && el.text?.includes('اعدادية داقوق للبنين'))
-    );
-    if (!hasAdminSchoolName) {
-      adminTemplate.elements.unshift(createDefaultAdminSchoolNameElement());
-    }
-    const copy: StudentCardTemplateConfig = JSON.parse(JSON.stringify(adminTemplate));
+    const rawSource =
+      this.state.adminCardTemplate && Array.isArray(this.state.adminCardTemplate.elements)
+        ? this.state.adminCardTemplate
+        : DEFAULT_ADMIN_CARD_TEMPLATE;
+    const copy: StudentCardTemplateConfig = JSON.parse(JSON.stringify(rawSource));
     const clampMargin = (val: unknown) =>
       typeof val === 'number' && Number.isFinite(val)
         ? Math.max(0, Math.min(25, Math.round(val * 10) / 10))
@@ -3678,25 +3625,19 @@ export class LocalStorageEngine {
       left: clampMargin(copy.designMarginsMm?.left),
     };
     if (typeof copy.headerHeightPercent !== 'number' || !Number.isFinite(copy.headerHeightPercent)) {
-      copy.headerHeightPercent = 25;
+      copy.headerHeightPercent = DEFAULT_ADMIN_CARD_TEMPLATE.headerHeightPercent ?? 11.5;
     }
     if (typeof copy.footerHeightPercent !== 'number' || !Number.isFinite(copy.footerHeightPercent)) {
-      copy.footerHeightPercent = 20;
+      copy.footerHeightPercent = DEFAULT_ADMIN_CARD_TEMPLATE.footerHeightPercent ?? 10;
     }
     if (!copy.tableHeaderBgColor) {
-      copy.tableHeaderBgColor = '#E1F2F7';
+      copy.tableHeaderBgColor = DEFAULT_ADMIN_CARD_TEMPLATE.tableHeaderBgColor || '#ffffff';
     }
     if (!copy.tableHeaderTextColor) {
-      copy.tableHeaderTextColor = '#0F172A';
+      copy.tableHeaderTextColor = DEFAULT_ADMIN_CARD_TEMPLATE.tableHeaderTextColor || '#0F172A';
     }
     if (!copy.tableConfig || typeof copy.tableConfig !== 'object') {
-      copy.tableConfig = {
-        bodyRowHeightMode: 'auto',
-        headerTextWrap: true,
-        tableWidthPercent: 100,
-        tableHorizontalAlign: 'center',
-        columns: JSON.parse(JSON.stringify(DEFAULT_STUDENT_CARD_COLUMNS)),
-      };
+      copy.tableConfig = JSON.parse(JSON.stringify(DEFAULT_ADMIN_CARD_TEMPLATE.tableConfig));
     } else {
       if (copy.tableConfig.headerTextWrap === undefined) {
         copy.tableConfig.headerTextWrap = true;
@@ -3715,7 +3656,7 @@ export class LocalStorageEngine {
         copy.tableConfig.tableHorizontalAlign = 'center';
       }
       if (!Array.isArray(copy.tableConfig.columns) || copy.tableConfig.columns.length === 0) {
-        copy.tableConfig.columns = JSON.parse(JSON.stringify(DEFAULT_STUDENT_CARD_COLUMNS));
+        copy.tableConfig.columns = JSON.parse(JSON.stringify(DEFAULT_ADMIN_CARD_COLUMNS));
       }
     }
     return copy;
@@ -3732,7 +3673,7 @@ export class LocalStorageEngine {
         : 0;
     const cleanTableConfig = config.tableConfig
       ? JSON.parse(JSON.stringify(config.tableConfig))
-      : { bodyRowHeightMode: 'auto' as const, tableWidthPercent: 100, tableHorizontalAlign: 'center' as const };
+      : JSON.parse(JSON.stringify(DEFAULT_ADMIN_CARD_TEMPLATE.tableConfig));
     const cleanConfig: StudentCardTemplateConfig = {
       elements: JSON.parse(JSON.stringify(config.elements || [])),
       designMarginsMm: {
@@ -3744,13 +3685,15 @@ export class LocalStorageEngine {
       headerHeightPercent:
         typeof config.headerHeightPercent === 'number' && Number.isFinite(config.headerHeightPercent)
           ? config.headerHeightPercent
-          : 25,
+          : (DEFAULT_ADMIN_CARD_TEMPLATE.headerHeightPercent ?? 11.5),
       footerHeightPercent:
         typeof config.footerHeightPercent === 'number' && Number.isFinite(config.footerHeightPercent)
           ? config.footerHeightPercent
-          : 20,
-      tableHeaderBgColor: config.tableHeaderBgColor?.trim() || '#E1F2F7',
-      tableHeaderTextColor: config.tableHeaderTextColor?.trim() || '#0F172A',
+          : (DEFAULT_ADMIN_CARD_TEMPLATE.footerHeightPercent ?? 10),
+      tableHeaderBgColor:
+        config.tableHeaderBgColor?.trim() || DEFAULT_ADMIN_CARD_TEMPLATE.tableHeaderBgColor || '#ffffff',
+      tableHeaderTextColor:
+        config.tableHeaderTextColor?.trim() || DEFAULT_ADMIN_CARD_TEMPLATE.tableHeaderTextColor || '#0F172A',
       tableConfig: cleanTableConfig,
       lastUpdated: new Date().toISOString(),
       version: config.version || 1,
@@ -3780,8 +3723,8 @@ export class LocalStorageEngine {
             {
               field: 'tableHeaderBgColor',
               label: 'لون ترويسة الجدول',
-              oldValue: prev?.tableHeaderBgColor || '#E1F2F7',
-              newValue: cleanConfig.tableHeaderBgColor || '#E1F2F7',
+              oldValue: prev?.tableHeaderBgColor || DEFAULT_ADMIN_CARD_TEMPLATE.tableHeaderBgColor || '#ffffff',
+              newValue: cleanConfig.tableHeaderBgColor || DEFAULT_ADMIN_CARD_TEMPLATE.tableHeaderBgColor || '#ffffff',
             },
           ],
         });
@@ -3817,9 +3760,7 @@ export class LocalStorageEngine {
       !this.state.teacherGradeRecordTemplate ||
       !Array.isArray(this.state.teacherGradeRecordTemplate.elements)
     ) {
-      this.state.teacherGradeRecordTemplate = normalizeTeacherGradeRecordTemplate(
-        DEFAULT_TEACHER_GRADE_RECORD_TEMPLATE
-      );
+      return normalizeTeacherGradeRecordTemplate(DEFAULT_TEACHER_GRADE_RECORD_TEMPLATE);
     }
     return normalizeTeacherGradeRecordTemplate(this.state.teacherGradeRecordTemplate);
   }

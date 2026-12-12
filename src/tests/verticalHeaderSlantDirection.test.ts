@@ -42,7 +42,7 @@ console.log('--- Running Column Header Slant Direction Tests ---');
 console.log('Test 1: Teacher Grade Record column and table verticalHeaderDirection normalization...');
 {
   const normDef = normalizeTeacherGradeRecordTemplate(DEFAULT_TEACHER_GRADE_RECORD_TEMPLATE);
-  assert.strictEqual(normDef.tableConfig?.verticalHeaderDirection, 'normal');
+  assert.strictEqual(normDef.tableConfig?.verticalHeaderDirection, 'opposite');
 
   const oppositeTgr = normalizeTeacherGradeRecordTemplate({
     ...DEFAULT_TEACHER_GRADE_RECORD_TEMPLATE,
@@ -50,7 +50,11 @@ console.log('Test 1: Teacher Grade Record column and table verticalHeaderDirecti
       ...DEFAULT_TEACHER_GRADE_RECORD_TEMPLATE.tableConfig!,
       verticalHeaderDirection: 'opposite',
       columns: DEFAULT_TEACHER_GRADE_RECORD_TEMPLATE.tableConfig!.columns.map((c) =>
-        c.key === 'term1' ? { ...c, isVerticalHeader: true, verticalHeaderDirection: 'opposite' as const } : c
+        c.key === 'term1'
+          ? { ...c, isVerticalHeader: true, verticalHeaderDirection: 'opposite' as const }
+          : c.key === 'term2'
+          ? { ...c, verticalHeaderDirection: undefined }
+          : c
       ),
     },
   });

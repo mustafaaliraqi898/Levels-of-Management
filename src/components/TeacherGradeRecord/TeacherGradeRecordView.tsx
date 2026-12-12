@@ -108,13 +108,13 @@ function loadSavedPaperPrefs(): {
       const parsed = JSON.parse(raw);
       return {
         paperSize: parsed.paperSize === 'A5' ? 'A5' : 'A4',
-        orientation: parsed.orientation === 'portrait' ? 'portrait' : 'landscape',
+        orientation: parsed.orientation === 'landscape' ? 'landscape' : 'portrait',
       };
     }
   } catch {
     // ignore storage read error
   }
-  return { paperSize: 'A4', orientation: 'landscape' };
+  return { paperSize: 'A4', orientation: 'portrait' };
 }
 
 interface PendingConfirmation {
@@ -659,7 +659,13 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
       observer.observe(el);
       return () => observer.disconnect();
     }
-  }, [viewMode, filteredRows.length, visibleColumns.length]);
+  }, [
+    viewMode,
+    filteredRows.length,
+    visibleColumns.length,
+    activeTableMetrics.columnWidthsPercent.index,
+    activeTableMetrics.totalRequestedWidthMm,
+  ]);
 
   useEffect(() => {
     setActiveCell(null);
@@ -904,7 +910,7 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
                   await handleSaveCell('none');
                 }
               }}
-              className="w-full h-9 px-2 text-center font-mono tabular-nums text-sm font-bold bg-white dark:bg-[#080808] border border-[#2785F5] dark:border-[#00D878] rounded-lg text-[#1E293B] dark:text-[#FFFFFF] focus:outline-hidden"
+              className="w-full h-9 px-1 text-center font-mono tabular-nums text-sm font-bold bg-white dark:bg-[#080808] border border-[#2785F5] dark:border-[#00D878] rounded-lg text-[#1E293B] dark:text-[#FFFFFF] focus:outline-hidden"
               placeholder={`0 - ${maxScore}`}
               dir="ltr"
             />
@@ -925,7 +931,7 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
       <td
         key={field}
         onClick={() => startEditing(rowIndex, field)}
-        className={`p-2 text-center font-mono tabular-nums text-sm border-b border-l border-[#DCE3ED] dark:border-[#242424] transition-colors select-none group ${
+        className={`relative p-1.5 text-center font-mono tabular-nums text-sm border-b border-l border-[#DCE3ED] dark:border-[#242424] transition-colors select-none group overflow-hidden ${
           isReadOnly ? 'cursor-default' : 'cursor-pointer'
         } ${
           isEmpty
@@ -934,19 +940,19 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
         }`}
         title={isReadOnly ? undefined : `انقر لإدخال أو تعديل (${getFieldArabic(field)})`}
       >
-        <div className="flex items-center justify-center gap-1.5">
+        <div className="flex items-center justify-center gap-1 min-w-0">
           {isSaved ? (
-            <span className="flex items-center gap-1 text-[#059669] dark:text-[#00D878] text-xs font-bold">
-              <Check className="w-3.5 h-3.5" />
+            <span className="flex items-center gap-1 text-[#059669] dark:text-[#00D878] text-xs font-bold truncate">
+              <Check className="w-3.5 h-3.5 shrink-0" />
               <span>{formatScore(score, settings.numeralStyle)}</span>
             </span>
           ) : isEmpty ? (
             <span className="text-xs font-sans text-[#94A3B8] dark:text-[#A3A3A3]">—</span>
           ) : (
-            <span className="text-sm font-extrabold">{formatScore(score, settings.numeralStyle)}</span>
+            <span className="text-sm font-extrabold truncate">{formatScore(score, settings.numeralStyle)}</span>
           )}
           {!isReadOnly && (
-            <Edit3 className="w-3 h-3 text-[#3156C9] dark:text-[#00D878] opacity-0 group-hover:opacity-100 transition-opacity" />
+            <Edit3 className="w-3 h-3 text-[#3156C9] dark:text-[#00D878] opacity-0 group-hover:opacity-100 transition-opacity absolute left-1 top-1/2 -translate-y-1/2 pointer-events-none" />
           )}
         </div>
       </td>
@@ -995,7 +1001,7 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
     return (
       <td
         key={keySuffix}
-        className={`p-2 text-center font-mono tabular-nums text-sm font-extrabold border-b border-l border-[#DCE3ED] dark:border-[#242424] ${toneClass}`}
+        className={`p-1.5 text-center font-mono tabular-nums text-sm font-extrabold border-b border-l border-[#DCE3ED] dark:border-[#242424] overflow-hidden ${toneClass}`}
         title={
           options?.isDecisionGranted && options.rawScore !== null && options.rawScore !== undefined
             ? `بعد القرار (الأصلية: ${formatDisplayNumber(options.rawScore, settings.numeralStyle)})`
@@ -1091,7 +1097,7 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
             onClick={handleShowAllColumns}
             className="px-2.5 py-1 rounded-lg bg-[#0F766E]/10 dark:bg-[#00D878]/10 hover:bg-[#0F766E]/20 dark:hover:bg-[#00D878]/20 text-[#0F766E] dark:text-[#00D878] border border-[#0F766E]/30 dark:border-[#00D878]/35 text-[11px] font-bold cursor-pointer transition-colors shrink-0"
           >
-            إظهار كافة الأعمدة ({formatDisplayNumber(TEACHER_GRADE_RECORD_COLUMNS.length, settings.numeralStyle)})
+            إظهار كافة الأعمدة ({formatDisplayNumber(activeTableMetrics.allColumns.length, settings.numeralStyle)})
           </button>
         )}
       </div>
@@ -1553,7 +1559,7 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
                 الأعمدة الظاهرة:{' '}
                 <strong className="text-[#0F766E] dark:text-[#00D878] tabular-nums">
                   {formatDisplayNumber(visibleColumns.length, settings.numeralStyle)} /{' '}
-                  {formatDisplayNumber(TEACHER_GRADE_RECORD_COLUMNS.length, settings.numeralStyle)}
+                  {formatDisplayNumber(activeTableMetrics.allColumns.length, settings.numeralStyle)}
                 </strong>
               </span>
             </div>
@@ -1587,28 +1593,55 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
             </div>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D]">
-              <table className="w-full border-separate border-spacing-0 text-right select-none">
+              <table
+                style={{
+                  width: '100%',
+                  minWidth: `${Math.max(
+                    760,
+                    Math.round(activeTableMetrics.totalRequestedWidthMm * 5)
+                  )}px`,
+                  tableLayout: 'fixed',
+                }}
+                className="border-separate border-spacing-0 text-right select-none"
+              >
+                <colgroup>
+                  {visibleColumns.map((col) => {
+                    const colWidthPct =
+                      activeTableMetrics.columnWidthsPercent[col.key] ||
+                      100 / Math.max(1, visibleColumns.length);
+                    return (
+                      <col
+                        key={`ledger_col_${col.key}`}
+                        data-column-key={col.key}
+                        style={{ width: `${colWidthPct}%` }}
+                      />
+                    );
+                  })}
+                </colgroup>
                 <thead>
                   <tr className="bg-[#EDF1F7] dark:bg-[#151515] text-xs font-bold text-[#1E293B] dark:text-[#FFFFFF]">
                     <th
                       ref={indexHeaderRef}
+                      data-column-key="index"
                       style={{ position: 'sticky', right: 0 }}
-                      className="px-3 py-3 text-center border-b border-l border-[#DCE3ED] dark:border-[#242424] bg-[#EDF1F7] dark:bg-[#151515] z-[30] w-12 min-w-[48px] whitespace-nowrap"
+                      className="px-1.5 py-3 text-center border-b border-l border-[#DCE3ED] dark:border-[#242424] bg-[#EDF1F7] dark:bg-[#151515] z-[30] whitespace-normal break-words leading-tight"
                     >
-                      {TEACHER_GRADE_RECORD_COLUMNS[0].label}
+                      {visibleColumns[0]?.label || TEACHER_GRADE_RECORD_COLUMNS[0].label}
                     </th>
                     <th
+                      data-column-key="studentName"
                       style={{ position: 'sticky', right: `${stickyIndexWidth}px` }}
-                      className="px-3 py-3 text-right border-b border-l-2 border-l-[#DCE3ED] dark:border-l-[#242424] border-[#DCE3ED] dark:border-[#242424] bg-[#EDF1F7] dark:bg-[#151515] z-[30] min-w-[220px] shadow-[-4px_0_10px_-4px_rgba(15,23,42,0.12)] dark:shadow-[-4px_0_10px_-2px_rgba(0,0,0,0.85)] whitespace-nowrap"
+                      className="px-2.5 py-3 text-right border-b border-l-2 border-l-[#DCE3ED] dark:border-l-[#242424] border-[#DCE3ED] dark:border-[#242424] bg-[#EDF1F7] dark:bg-[#151515] z-[30] shadow-[-4px_0_10px_-4px_rgba(15,23,42,0.12)] dark:shadow-[-4px_0_10px_-2px_rgba(0,0,0,0.85)] whitespace-normal break-words leading-tight"
                     >
-                      {TEACHER_GRADE_RECORD_COLUMNS[1].label}
+                      {visibleColumns[1]?.label || TEACHER_GRADE_RECORD_COLUMNS[1].label}
                     </th>
                     {visibleColumns
                       .filter((col) => col.key !== 'index' && col.key !== 'studentName')
                       .map((col) => (
                         <th
                           key={col.key}
-                          className="px-3 py-3 text-center border-b border-l border-[#DCE3ED] dark:border-[#242424] min-w-[125px] whitespace-nowrap"
+                          data-column-key={col.key}
+                          className="px-1.5 py-3 text-center border-b border-l border-[#DCE3ED] dark:border-[#242424] whitespace-normal break-words leading-tight"
                         >
                           {col.label}
                         </th>
@@ -1712,7 +1745,7 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
         onClose={() => setShowPrintPreview(false)}
         title={`سجل درجات المدرسين - ${activeSubject?.name || ''}`}
         subtitle={`الصف: ${activeClass?.name || '—'} • الشعبة: ${activeSection?.name || '—'} • العام الدراسي: ${formatNumeralString(activeYear?.name || '—', settings.numeralStyle)} • الصفحات: ${formatDisplayNumber(paginatedSlices.length, settings.numeralStyle)}`}
-        defaultOrientation="landscape"
+        defaultOrientation="portrait"
         orientation={orientation}
         onOrientationChange={setOrientation}
         defaultPageSize="A4"
@@ -1809,7 +1842,7 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
         subtitle={`الصف: ${activeClass?.name || '—'} • العام الدراسي: ${formatNumeralString(activeYear?.name || '—', settings.numeralStyle)} • ${
           batchExportSession?.includeGrades ? 'شامل للدرجات المرصودة' : 'نموذج ورقي فارغ'
         }`}
-        defaultOrientation="landscape"
+        defaultOrientation="portrait"
         orientation={orientation}
         onOrientationChange={setOrientation}
         defaultPageSize="A4"

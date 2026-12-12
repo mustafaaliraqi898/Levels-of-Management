@@ -382,7 +382,11 @@ export const ExportAllStudentCardsModal: React.FC<ExportAllStudentCardsModalProp
                           className="sr-only"
                         />
                         <span className="text-[11px] font-mono font-bold text-[#64748B] dark:text-[#A3A3A3] shrink-0">
-                          #{formatDisplayNumber(adminStudentSequences?.[stu.id] ?? stu.seatNumber, getActiveNumeralStyle())}
+                          #{adminStudentSequences
+                            ? adminStudentSequences[stu.id] !== undefined
+                              ? formatDisplayNumber(adminStudentSequences[stu.id], getActiveNumeralStyle())
+                              : '—'
+                            : formatDisplayNumber(stu.seatNumber, getActiveNumeralStyle())}
                         </span>
                         <span className="text-xs font-bold text-[#1E293B] dark:text-[#FFFFFF] truncate">
                           {stu.name}

@@ -261,6 +261,49 @@ app.whenReady().then(async () => {
     }
   });
 
+  let cachedBundledZahraFontCss = null;
+  function getBundledZahraFontStyleTag() {
+    if (cachedBundledZahraFontCss !== null) return cachedBundledZahraFontCss;
+    try {
+      const fontsDir = path.join(__dirname, '../public/fonts');
+      const regularPath = path.join(fontsDir, 'ArbFONTS-18618-zahra.arabic.otf');
+      const boldPath = path.join(fontsDir, 'ArbFONTS-18617-zahra.arabic.bold.otf');
+      if (fs.existsSync(regularPath) && fs.existsSync(boldPath)) {
+        const regularB64 = fs.readFileSync(regularPath).toString('base64');
+        const boldB64 = fs.readFileSync(boldPath).toString('base64');
+        cachedBundledZahraFontCss = `<style data-electron-bundled-fonts="zahra-arabic">
+@font-face {
+  font-family: 'Zahra Arabic';
+  src: url("data:font/opentype;base64,${regularB64}") format("opentype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Zahra Arabic';
+  src: url("data:font/opentype;base64,${boldB64}") format("opentype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Zahra Arabic Bold';
+  src: url("data:font/opentype;base64,${boldB64}") format("opentype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+</style>`;
+      } else {
+        cachedBundledZahraFontCss = '';
+      }
+    } catch (fontErr) {
+      console.warn('Could not load bundled Zahra Arabic fonts for print window:', fontErr);
+      cachedBundledZahraFontCss = '';
+    }
+    return cachedBundledZahraFontCss;
+  }
+
   async function renderHtmlToPrintWindow(htmlContent, landscape) {
     if (!htmlContent || typeof htmlContent !== 'string') {
       throw new Error('محتوى المستند المراد طباعته غير متاح.');
@@ -270,8 +313,15 @@ app.whenReady().then(async () => {
       throw new Error('حجم مستند الطباعة كبير جداً ويشكل خطراً على ذاكرة التطبيق.');
     }
 
+    const alreadyHasEmbeddedZahra =
+      htmlContent.includes("Zahra Arabic") && htmlContent.includes("data:font/opentype;base64,");
+    const bundledFontStyle = alreadyHasEmbeddedZahra ? '' : getBundledZahraFontStyleTag();
+    const htmlWithBundledFonts = bundledFontStyle
+      ? `${bundledFontStyle}\n${htmlContent}`
+      : htmlContent;
+
     // Robust HTML sanitization using DOMPurify while preserving valid HTML5 document structure
-    const sanitizedHtml = sanitizeAndWrapPrintHtml(htmlContent, {
+    const sanitizedHtml = sanitizeAndWrapPrintHtml(htmlWithBundledFonts, {
       landscape: Boolean(landscape),
     });
 

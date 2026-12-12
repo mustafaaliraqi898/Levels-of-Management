@@ -88,17 +88,101 @@ export function isElectron(): boolean {
   return typeof window !== 'undefined' && Boolean(window.electronAPI?.print);
 }
 
+let cachedBundledPrintFontCss: string | null = null;
+let preloadBundledPrintFontsPromise: Promise<string> | null = null;
+
+async function fetchFontAsDataUrl(relativePath: string): Promise<string | null> {
+  if (typeof window === 'undefined' || typeof fetch !== 'function') return null;
+  try {
+    const resolvedUrl =
+      window.location && window.location.href && window.location.href !== 'about:blank'
+        ? new URL(relativePath, window.location.href).href
+        : `/${relativePath.replace(/^\.\//, '')}`;
+    const res = await fetch(resolvedUrl);
+    if (!res.ok) return null;
+    const buffer = await res.arrayBuffer();
+    const bytes = new Uint8Array(buffer);
+    let binary = '';
+    const chunkSize = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+    }
+    return `data:font/opentype;base64,${btoa(binary)}`;
+  } catch {
+    return null;
+  }
+}
+
+export function buildZahraArabicFontFaceCss(regularSrc: string, boldSrc: string): string {
+  return `
+    @font-face {
+      font-family: 'Zahra Arabic';
+      src: url("${regularSrc}") format("opentype");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Zahra Arabic';
+      src: url("${boldSrc}") format("opentype");
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Zahra Arabic Bold';
+      src: url("${boldSrc}") format("opentype");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+  `;
+}
+
+export async function preloadBundledPrintFonts(): Promise<string> {
+  if (cachedBundledPrintFontCss) return cachedBundledPrintFontCss;
+  if (preloadBundledPrintFontsPromise) return preloadBundledPrintFontsPromise;
+
+  preloadBundledPrintFontsPromise = (async () => {
+    const [regularData, boldData] = await Promise.all([
+      fetchFontAsDataUrl('./fonts/ArbFONTS-18618-zahra.arabic.otf'),
+      fetchFontAsDataUrl('./fonts/ArbFONTS-18617-zahra.arabic.bold.otf'),
+    ]);
+    if (regularData && boldData) {
+      cachedBundledPrintFontCss = buildZahraArabicFontFaceCss(regularData, boldData);
+      return cachedBundledPrintFontCss;
+    }
+    return '';
+  })();
+
+  try {
+    return await preloadBundledPrintFontsPromise;
+  } finally {
+    preloadBundledPrintFontsPromise = null;
+  }
+}
+
 /**
- * Ensures all Arabic web fonts (Cairo, Tajawal, Amiri) and all image assets
+ * Ensures all Arabic web fonts (Zahra Arabic, Cairo, Tajawal, Amiri) and all image assets
  * (school logos, stamps) are fully loaded and rasterized in the DOM before printing.
  */
 export async function waitForFontsAndImages(containerEl?: HTMLElement | null): Promise<void> {
   if (typeof window === 'undefined') return;
 
-  // 1. Wait for web fonts readiness
-  if (document.fonts && document.fonts.ready) {
+  await preloadBundledPrintFonts().catch(() => '');
+
+  // 1. Wait for bundled & web fonts readiness
+  if (document.fonts) {
     try {
-      await document.fonts.ready;
+      await Promise.race([
+        Promise.all([
+          document.fonts.load('400 12px "Zahra Arabic"').catch(() => {}),
+          document.fonts.load('700 12px "Zahra Arabic"').catch(() => {}),
+          document.fonts.load('400 12px "Zahra Arabic Bold"').catch(() => {}),
+          document.fonts.ready || Promise.resolve(),
+        ]),
+        new Promise((resolve) => setTimeout(resolve, 1200)),
+      ]);
     } catch (e) {
       console.warn('Waiting for document.fonts.ready encountered an error:', e);
     }
@@ -247,6 +331,29 @@ export function buildIsolatedReportHtml(
   document.querySelectorAll('link[rel="stylesheet"]').forEach((node) => {
     headElements.push(node.outerHTML);
   });
+
+  const resolveFallbackFontUrl = (relativePath: string) => {
+    if (
+      typeof window !== 'undefined' &&
+      window.location &&
+      window.location.href &&
+      window.location.href !== 'about:blank'
+    ) {
+      try {
+        return new URL(relativePath, window.location.href).href;
+      } catch {
+        // fallback below
+      }
+    }
+    return `/${relativePath.replace(/^\.\//, '')}`;
+  };
+
+  const bundledFontCss =
+    cachedBundledPrintFontCss ||
+    buildZahraArabicFontFaceCss(
+      resolveFallbackFontUrl('./fonts/ArbFONTS-18618-zahra.arabic.otf'),
+      resolveFallbackFontUrl('./fonts/ArbFONTS-18617-zahra.arabic.bold.otf')
+    );
 
   const orientation = landscape ? 'landscape' : 'portrait';
   const { spec, marginMm } = getPaperDimensionsMm(pageSize, landscape);
@@ -493,6 +600,9 @@ export function buildIsolatedReportHtml(
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>تقرير مدرسي</title>
   ${headElements.join('\n')}
+  <style data-bundled-fonts="zahra-arabic">
+    ${bundledFontCss}
+  </style>
   <style>
     ${inlinedStyles}
   </style>

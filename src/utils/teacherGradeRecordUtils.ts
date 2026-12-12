@@ -24,6 +24,29 @@ import {
   evaluateStudentAcademicYearDecisions,
 } from '../services/calculations';
 import { getPaperDimensionsMm } from '../services/printService';
+import {
+  DEFAULT_TEACHER_GRADE_RECORD_COLUMNS,
+  DEFAULT_TEACHER_GRADE_RECORD_TEMPLATE,
+  DEFAULT_TEACHER_GRADE_RECORD_VISIBLE_COLUMNS,
+  DEFAULT_TEACHER_RECORD_FOOTER_HEIGHT_PERCENT,
+  DEFAULT_TEACHER_RECORD_HEADER_BG_COLOR,
+  DEFAULT_TEACHER_RECORD_HEADER_HEIGHT_PERCENT,
+  DEFAULT_TEACHER_RECORD_HEADER_TEXT_COLOR,
+  DEFAULT_TEACHER_RECORD_TABLE_HEADER_HEIGHT_MM,
+  DEFAULT_TEACHER_RECORD_UNIFORM_GRADE_COLUMN_WIDTH_MM,
+} from '../constants/defaultTeacherGradeRecordTemplate';
+
+export {
+  DEFAULT_TEACHER_GRADE_RECORD_COLUMNS,
+  DEFAULT_TEACHER_GRADE_RECORD_TEMPLATE,
+  DEFAULT_TEACHER_GRADE_RECORD_VISIBLE_COLUMNS,
+  DEFAULT_TEACHER_RECORD_FOOTER_HEIGHT_PERCENT,
+  DEFAULT_TEACHER_RECORD_HEADER_BG_COLOR,
+  DEFAULT_TEACHER_RECORD_HEADER_HEIGHT_PERCENT,
+  DEFAULT_TEACHER_RECORD_HEADER_TEXT_COLOR,
+  DEFAULT_TEACHER_RECORD_TABLE_HEADER_HEIGHT_MM,
+  DEFAULT_TEACHER_RECORD_UNIFORM_GRADE_COLUMN_WIDTH_MM,
+};
 
 export type TeacherRecordEditableField =
   | 'term1Score'
@@ -59,300 +82,42 @@ export const LOCKED_TEACHER_GRADE_RECORD_COLUMN_KEYS: TeacherGradeRecordColumnKe
   'studentName',
 ];
 
-export const DEFAULT_TEACHER_GRADE_RECORD_VISIBLE_COLUMNS: Record<
-  TeacherGradeRecordGradeColumnKey,
-  boolean
-> = {
-  term1: true,
-  midterm: true,
-  term2: true,
-  yearly: true,
-  finalExam: true,
-  final: true,
-  makeup: false,
-  finalAfterMakeup: false,
-  notes: false,
-};
+/**
+ * Only the 8 grade columns are controlled by the unified grade column width setting.
+ * Explicitly excludes: 'index' (ت), 'studentName' (اسم الطالب/المدرس), and 'notes' (الملاحظات).
+ */
+export const TEACHER_GRADE_RECORD_UNIFIABLE_GRADE_COLUMN_KEYS = [
+  'term1',
+  'midterm',
+  'term2',
+  'yearly',
+  'finalExam',
+  'final',
+  'makeup',
+  'finalAfterMakeup',
+] as const;
 
-export const DEFAULT_TEACHER_RECORD_HEADER_HEIGHT_PERCENT = 22;
-export const DEFAULT_TEACHER_RECORD_FOOTER_HEIGHT_PERCENT = 14;
-export const DEFAULT_TEACHER_RECORD_HEADER_BG_COLOR = '#E1F2F7';
-export const DEFAULT_TEACHER_RECORD_HEADER_TEXT_COLOR = '#0F172A';
-export const DEFAULT_TEACHER_RECORD_TABLE_HEADER_HEIGHT_MM = 12;
+export type TeacherGradeRecordUnifiableGradeColumnKey =
+  (typeof TEACHER_GRADE_RECORD_UNIFIABLE_GRADE_COLUMN_KEYS)[number];
 
-export const DEFAULT_TEACHER_GRADE_RECORD_COLUMNS: TeacherGradeRecordColumnConfig[] = [
-  {
-    id: 'tgr-col-index',
-    key: 'index',
-    label: 'ت',
-    widthMm: 10,
-    isVerticalHeader: false,
-    align: 'center',
-    visible: true,
-    locked: true,
-  },
-  {
-    id: 'tgr-col-studentName',
-    key: 'studentName',
-    label: 'اسم الطالب',
-    widthMm: 54,
-    isVerticalHeader: false,
-    align: 'right',
-    visible: true,
-    locked: true,
-  },
-  {
-    id: 'tgr-col-term1',
-    key: 'term1',
-    label: 'معدل الفصل الأول',
-    widthMm: 22,
-    isVerticalHeader: false,
-    align: 'center',
-    visible: true,
-    locked: false,
-  },
-  {
-    id: 'tgr-col-midterm',
-    key: 'midterm',
-    label: 'درجة نصف السنة',
-    widthMm: 22,
-    isVerticalHeader: false,
-    align: 'center',
-    visible: true,
-    locked: false,
-  },
-  {
-    id: 'tgr-col-term2',
-    key: 'term2',
-    label: 'معدل الفصل الثاني',
-    widthMm: 22,
-    isVerticalHeader: false,
-    align: 'center',
-    visible: true,
-    locked: false,
-  },
-  {
-    id: 'tgr-col-yearly',
-    key: 'yearly',
-    label: 'السعي السنوي',
-    widthMm: 22,
-    isVerticalHeader: false,
-    align: 'center',
-    visible: true,
-    locked: false,
-  },
-  {
-    id: 'tgr-col-finalExam',
-    key: 'finalExam',
-    label: 'درجة الامتحان النهائي',
-    widthMm: 24,
-    isVerticalHeader: false,
-    align: 'center',
-    visible: true,
-    locked: false,
-  },
-  {
-    id: 'tgr-col-final',
-    key: 'final',
-    label: 'الدرجة النهائية',
-    widthMm: 22,
-    isVerticalHeader: false,
-    align: 'center',
-    visible: true,
-    locked: false,
-  },
-];
+const UNIFIABLE_GRADE_COLUMN_KEY_SET = new Set<TeacherGradeRecordColumnKey>(
+  TEACHER_GRADE_RECORD_UNIFIABLE_GRADE_COLUMN_KEYS
+);
 
-export function createDefaultTeacherGradeRecordElements(): StudentCardElement[] {
-  return [
-    {
-      id: 'tgr-el-school-name',
-      type: 'text',
-      zone: 'header',
-      x: 68,
-      y: 2,
-      width: 30,
-      height: 10,
-      zIndex: 10,
-      visible: true,
-      text: 'إدارة\n{{schoolName}}',
-      fontFamily: 'Cairo',
-      fontSize: 10.5,
-      fontWeight: 'bold',
-      fontColor: '#0F172A',
-      textAlign: 'right',
-      verticalAlign: 'middle',
-      lineHeight: 1.35,
-    },
-    {
-      id: 'tgr-el-logo',
-      type: 'logo',
-      zone: 'header',
-      x: 45,
-      y: 1.5,
-      width: 10,
-      height: 10,
-      zIndex: 11,
-      visible: true,
-      preserveAspectRatio: true,
-    },
-    {
-      id: 'tgr-el-title',
-      type: 'text',
-      zone: 'header',
-      x: 31,
-      y: 12.2,
-      width: 38,
-      height: 5.5,
-      zIndex: 12,
-      visible: true,
-      text: 'سجل درجات المدرسين',
-      fontFamily: 'Cairo',
-      fontSize: 12.5,
-      fontWeight: 'black',
-      fontColor: '#0F172A',
-      textAlign: 'center',
-      verticalAlign: 'middle',
-    },
-    {
-      id: 'tgr-el-meta',
-      type: 'text',
-      zone: 'header',
-      x: 2,
-      y: 2,
-      width: 34,
-      height: 15,
-      zIndex: 13,
-      visible: true,
-      text: 'العام الدراسي: {{academicYear}}\nالصف: {{classAndSection}}\nالمادة: {{subjectName}}\nالطلبة: {{studentCount}} • العظمى: {{maxScore}}',
-      fontFamily: 'Cairo',
-      fontSize: 8.5,
-      fontWeight: 'bold',
-      fontColor: '#1E293B',
-      textAlign: 'right',
-      verticalAlign: 'middle',
-      lineHeight: 1.35,
-    },
-    {
-      id: 'tgr-el-header-divider',
-      type: 'shape',
-      shapeKind: 'line',
-      lineOrientation: 'horizontal',
-      zone: 'header',
-      x: 0,
-      y: 20,
-      width: 100,
-      height: 1,
-      zIndex: 5,
-      visible: true,
-      strokeColor: '#0F172A',
-      strokeWidth: 1.5,
-      strokeOpacity: 1,
-      strokeStyle: 'solid',
-    },
-    {
-      id: 'tgr-el-footer-divider',
-      type: 'shape',
-      shapeKind: 'line',
-      lineOrientation: 'horizontal',
-      zone: 'footer',
-      x: 0,
-      y: 87.5,
-      width: 100,
-      height: 1,
-      zIndex: 5,
-      visible: true,
-      strokeColor: '#64748B',
-      strokeWidth: 1,
-      strokeOpacity: 1,
-      strokeStyle: 'solid',
-    },
-    {
-      id: 'tgr-el-sig-teacher',
-      type: 'text',
-      zone: 'footer',
-      x: 68,
-      y: 89.5,
-      width: 28,
-      height: 9,
-      zIndex: 14,
-      visible: true,
-      text: 'مدرس المادة\nالتوقيع: ........................',
-      fontFamily: 'Cairo',
-      fontSize: 9,
-      fontWeight: 'bold',
-      fontColor: '#0F172A',
-      textAlign: 'center',
-      verticalAlign: 'middle',
-      lineHeight: 1.5,
-    },
-    {
-      id: 'tgr-el-sig-committee',
-      type: 'text',
-      zone: 'footer',
-      x: 36,
-      y: 89.5,
-      width: 28,
-      height: 9,
-      zIndex: 15,
-      visible: true,
-      text: 'رئيس اللجنة الامتحانية\n{{examCommitteeHead}}',
-      fontFamily: 'Cairo',
-      fontSize: 9,
-      fontWeight: 'bold',
-      fontColor: '#0F172A',
-      textAlign: 'center',
-      verticalAlign: 'middle',
-      lineHeight: 1.5,
-    },
-    {
-      id: 'tgr-el-sig-director',
-      type: 'text',
-      zone: 'footer',
-      x: 4,
-      y: 89.5,
-      width: 28,
-      height: 9,
-      zIndex: 16,
-      visible: true,
-      text: 'مدير المدرسة\n{{directorName}}',
-      fontFamily: 'Cairo',
-      fontSize: 9,
-      fontWeight: 'bold',
-      fontColor: '#0F172A',
-      textAlign: 'center',
-      verticalAlign: 'middle',
-      lineHeight: 1.5,
-    },
-  ];
+export function isTeacherGradeRecordGradeWidthControlledColumn(
+  key: TeacherGradeRecordColumnKey
+): boolean {
+  return UNIFIABLE_GRADE_COLUMN_KEY_SET.has(key);
 }
 
-export const DEFAULT_TEACHER_GRADE_RECORD_TEMPLATE: TeacherGradeRecordTemplateConfig = {
-  elements: createDefaultTeacherGradeRecordElements(),
-  designMarginsMm: { top: 6, right: 6, bottom: 6, left: 6 },
-  headerHeightPercent: DEFAULT_TEACHER_RECORD_HEADER_HEIGHT_PERCENT,
-  footerHeightPercent: DEFAULT_TEACHER_RECORD_FOOTER_HEIGHT_PERCENT,
-  tableHeaderBgColor: DEFAULT_TEACHER_RECORD_HEADER_BG_COLOR,
-  tableHeaderTextColor: DEFAULT_TEACHER_RECORD_HEADER_TEXT_COLOR,
-  tableConfig: {
-    columns: DEFAULT_TEACHER_GRADE_RECORD_COLUMNS,
-    visibleGradeColumns: { ...DEFAULT_TEACHER_GRADE_RECORD_VISIBLE_COLUMNS },
-    tableWidthPercent: 100,
-    tableHorizontalAlign: 'center',
-    headerRowHeightMm: DEFAULT_TEACHER_RECORD_TABLE_HEADER_HEIGHT_MM,
-    headerTextWrap: true,
-    tableFontFamily: null,
-    tableBaseFontSizePt: null,
-    headerFontSizePt: null,
-    indexFontSizePt: null,
-    studentNameFontSizePt: null,
-    gradeFontSizePt: null,
-    bodyRowHeightMode: 'auto',
-    uniformRowHeightMm: 6.5,
-    showStatusTones: false,
-  },
-  version: 1,
-};
+export function clampTeacherGradeRecordColumnWidthMm(widthMm: number): number {
+  if (!Number.isFinite(widthMm)) return DEFAULT_TEACHER_RECORD_UNIFORM_GRADE_COLUMN_WIDTH_MM;
+  return Math.max(6, Math.min(90, Math.round(widthMm * 10) / 10));
+}
+
+export function createDefaultTeacherGradeRecordElements(): StudentCardElement[] {
+  return JSON.parse(JSON.stringify(DEFAULT_TEACHER_GRADE_RECORD_TEMPLATE.elements));
+}
 
 export function isLockedTeacherGradeRecordColumn(key: TeacherGradeRecordColumnKey): boolean {
   return key === 'index' || key === 'studentName';
@@ -361,14 +126,14 @@ export function isLockedTeacherGradeRecordColumn(key: TeacherGradeRecordColumnKe
 export function normalizeTeacherGradeRecordDesignMargins(
   raw?: Partial<StudentCardDesignMarginsMm> | null
 ): StudentCardDesignMarginsMm {
-  const clamp = (val: unknown, fallback = 6) =>
+  const clamp = (val: unknown, fallback: number) =>
     typeof val === 'number' && Number.isFinite(val)
       ? Math.max(0, Math.min(25, Math.round(val * 10) / 10))
       : fallback;
   return {
-    top: clamp(raw?.top, 6),
+    top: clamp(raw?.top, 2),
     right: clamp(raw?.right, 6),
-    bottom: clamp(raw?.bottom, 6),
+    bottom: clamp(raw?.bottom, 2),
     left: clamp(raw?.left, 6),
   };
 }
@@ -378,6 +143,7 @@ export function normalizeTeacherGradeRecordTemplate(
 ): TeacherGradeRecordTemplateConfig {
   const defaults = DEFAULT_TEACHER_GRADE_RECORD_TEMPLATE;
   const rawTable = raw?.tableConfig;
+  const hasExplicitColumns = Array.isArray(rawTable?.columns) && rawTable.columns.length > 0;
 
   const visibleGradeColumns: Record<TeacherGradeRecordGradeColumnKey, boolean> = {
     ...DEFAULT_TEACHER_GRADE_RECORD_VISIBLE_COLUMNS,
@@ -397,8 +163,11 @@ export function normalizeTeacherGradeRecordTemplate(
     }
   }
 
-  // Always preserve exact canonical 8-column RTL structure, enforcing locked visibility on index & studentName
-  const normalizedColumns: TeacherGradeRecordColumnConfig[] = DEFAULT_TEACHER_GRADE_RECORD_COLUMNS.map(
+  const coreDefaultColumns = DEFAULT_TEACHER_GRADE_RECORD_COLUMNS.slice(0, 8);
+  const optionalDefaultColumns = DEFAULT_TEACHER_GRADE_RECORD_COLUMNS.slice(8);
+
+  // Preserve canonical core 8-column RTL structure, enforcing locked visibility on index & studentName
+  const normalizedColumns: TeacherGradeRecordColumnConfig[] = coreDefaultColumns.map(
     (defCol) => {
       const existing = rawColsMap.get(defCol.key);
       const locked = isLockedTeacherGradeRecordColumn(defCol.key);
@@ -430,13 +199,20 @@ export function normalizeTeacherGradeRecordTemplate(
             ? existing.label
             : defCol.label,
         widthMm,
-        isVerticalHeader: existing?.isVerticalHeader === true,
+        isVerticalHeader:
+          typeof existing?.isVerticalHeader === 'boolean'
+            ? existing.isVerticalHeader
+            : existing
+            ? false
+            : defCol.isVerticalHeader === true,
         verticalHeaderDirection:
           existing?.verticalHeaderDirection === 'opposite'
             ? 'opposite'
             : existing?.verticalHeaderDirection === 'normal'
             ? 'normal'
-            : undefined,
+            : existing
+            ? undefined
+            : defCol.verticalHeaderDirection,
         align:
           existing?.align === 'right' || existing?.align === 'left' || existing?.align === 'center'
             ? existing.align
@@ -449,34 +225,59 @@ export function normalizeTeacherGradeRecordTemplate(
     }
   );
 
-  const optionalColumnDefaults: Record<'makeup' | 'finalAfterMakeup' | 'notes', { label: string; widthMm: number }> = {
-    makeup: { label: 'درجة الإكمال', widthMm: 20 },
-    finalAfterMakeup: { label: 'الدرجة النهائية بعد الإكمال', widthMm: 24 },
-    notes: { label: 'الملاحظات', widthMm: 24 },
-  };
-  const optionalColumns = (['makeup', 'finalAfterMakeup', 'notes'] as const)
-    .map((key) => {
+  // Include all 3 additional columns (makeup, finalAfterMakeup, notes) for new default / missing columns,
+  // while preserving legacy 8-column user templates that omitted them unless explicitly present or enabled.
+  const optionalColumns = optionalDefaultColumns
+    .map((defCol) => {
+      const key = defCol.key as 'makeup' | 'finalAfterMakeup' | 'notes';
       const existing = rawColsMap.get(key);
-      if (!existing) return null;
-      const defaults = optionalColumnDefaults[key];
-      const visible = typeof rawTable?.visibleGradeColumns?.[key] === 'boolean'
-        ? rawTable.visibleGradeColumns[key]
-        : existing.visible !== false;
+      const explicitlyEnabled = rawTable?.visibleGradeColumns?.[key] === true;
+      if (!existing && hasExplicitColumns && !explicitlyEnabled) {
+        visibleGradeColumns[key] = false;
+        return null;
+      }
+
+      const visible =
+        typeof rawTable?.visibleGradeColumns?.[key] === 'boolean'
+          ? rawTable.visibleGradeColumns[key]
+          : existing
+          ? existing.visible !== false
+          : defCol.visible !== false;
       visibleGradeColumns[key] = visible;
+
       return {
-        id: existing.id || `tgr-col-${key}`,
+        id: existing?.id || defCol.id,
         key,
-        label: typeof existing.label === 'string' && existing.label.trim() ? existing.label : defaults.label,
-        widthMm: typeof existing.widthMm === 'number' && Number.isFinite(existing.widthMm)
-          ? Math.max(6, Math.min(90, Math.round(existing.widthMm * 10) / 10))
-          : defaults.widthMm,
-        isVerticalHeader: existing.isVerticalHeader === true,
-        verticalHeaderDirection: existing.verticalHeaderDirection === 'opposite' ? 'opposite' as const : existing.verticalHeaderDirection === 'normal' ? 'normal' as const : undefined,
-        align: existing.align === 'right' || existing.align === 'left' || existing.align === 'center' ? existing.align : 'center' as const,
+        label:
+          typeof existing?.label === 'string' && existing.label.trim()
+            ? existing.label
+            : defCol.label,
+        widthMm:
+          typeof existing?.widthMm === 'number' && Number.isFinite(existing.widthMm)
+            ? Math.max(6, Math.min(90, Math.round(existing.widthMm * 10) / 10))
+            : defCol.widthMm,
+        isVerticalHeader:
+          typeof existing?.isVerticalHeader === 'boolean'
+            ? existing.isVerticalHeader
+            : existing
+            ? false
+            : defCol.isVerticalHeader === true,
+        verticalHeaderDirection:
+          existing?.verticalHeaderDirection === 'opposite'
+            ? ('opposite' as const)
+            : existing?.verticalHeaderDirection === 'normal'
+            ? ('normal' as const)
+            : existing
+            ? undefined
+            : defCol.verticalHeaderDirection,
+        align:
+          existing?.align === 'right' || existing?.align === 'left' || existing?.align === 'center'
+            ? existing.align
+            : defCol.align,
         visible,
         locked: false,
-        bgColor: existing.bgColor || undefined,
-        textColor: existing.textColor || undefined,
+        bgColor: existing?.bgColor || undefined,
+        textColor: existing?.textColor || undefined,
       } as TeacherGradeRecordColumnConfig;
     })
     .filter((col): col is TeacherGradeRecordColumnConfig => Boolean(col));
@@ -489,9 +290,19 @@ export function normalizeTeacherGradeRecordTemplate(
       ? rawTable.rowsScopeKey.trim()
       : undefined;
 
+  const normalizedUniformGradeWidthMm =
+    typeof rawTable?.uniformGradeColumnWidthMm === 'number' &&
+    Number.isFinite(rawTable.uniformGradeColumnWidthMm)
+      ? clampTeacherGradeRecordColumnWidthMm(rawTable.uniformGradeColumnWidthMm)
+      : !raw || !rawTable
+      ? (defaults.tableConfig?.uniformGradeColumnWidthMm ??
+        DEFAULT_TEACHER_RECORD_UNIFORM_GRADE_COLUMN_WIDTH_MM)
+      : null;
+
   const normalizedTable: TeacherGradeRecordTableConfig = {
     columns: normalizedColumns,
     visibleGradeColumns,
+    uniformGradeColumnWidthMm: normalizedUniformGradeWidthMm,
     ...(normalizedRows !== undefined ? { rows: normalizedRows } : {}),
     ...(rowsScopeKey ? { rowsScopeKey } : {}),
     tableWidthPercent:
@@ -508,16 +319,29 @@ export function normalizeTeacherGradeRecordTemplate(
         : DEFAULT_TEACHER_RECORD_TABLE_HEADER_HEIGHT_MM,
     headerTextWrap: rawTable?.headerTextWrap !== false,
     verticalHeaderDirection:
-      rawTable?.verticalHeaderDirection === 'opposite' ? 'opposite' : 'normal',
-    tableFontFamily: rawTable?.tableFontFamily || null,
+      rawTable?.verticalHeaderDirection === 'opposite'
+        ? 'opposite'
+        : rawTable?.verticalHeaderDirection === 'normal'
+        ? 'normal'
+        : rawTable
+        ? 'normal'
+        : (defaults.tableConfig?.verticalHeaderDirection ?? 'opposite'),
+    tableFontFamily: rawTable
+      ? rawTable.tableFontFamily || null
+      : (defaults.tableConfig?.tableFontFamily ?? 'Times New Roman'),
     tableBaseFontSizePt:
-      typeof rawTable?.tableBaseFontSizePt === 'number' && Number.isFinite(rawTable.tableBaseFontSizePt)
+      typeof rawTable?.tableBaseFontSizePt === 'number' &&
+      Number.isFinite(rawTable.tableBaseFontSizePt)
         ? Math.max(5.5, Math.min(16, Math.round(rawTable.tableBaseFontSizePt * 10) / 10))
-        : null,
+        : rawTable
+        ? null
+        : (defaults.tableConfig?.tableBaseFontSizePt ?? 14),
     headerFontSizePt:
       typeof rawTable?.headerFontSizePt === 'number' && Number.isFinite(rawTable.headerFontSizePt)
         ? Math.max(5.5, Math.min(16, Math.round(rawTable.headerFontSizePt * 10) / 10))
-        : null,
+        : rawTable
+        ? null
+        : (defaults.tableConfig?.headerFontSizePt ?? 10.5),
     indexFontSizePt:
       typeof rawTable?.indexFontSizePt === 'number' && Number.isFinite(rawTable.indexFontSizePt)
         ? Math.max(5.5, Math.min(16, Math.round(rawTable.indexFontSizePt * 10) / 10))
@@ -633,6 +457,91 @@ export function showAllTeacherGradeRecordColumns(
   };
 }
 
+/**
+ * Applies a unified width (mm) across all 8 grade columns at once, overwriting any prior
+ * independent overrides on those columns while leaving index, studentName, and notes untouched.
+ */
+export function applyUnifiedTeacherGradeRecordColumnWidth(
+  config: TeacherGradeRecordTemplateConfig,
+  widthMm: number
+): TeacherGradeRecordTemplateConfig {
+  const normalized = normalizeTeacherGradeRecordTemplate(config);
+  const clampedWidth = clampTeacherGradeRecordColumnWidthMm(widthMm);
+  const nextColumns = normalized.tableConfig!.columns.map((col) =>
+    isTeacherGradeRecordGradeWidthControlledColumn(col.key)
+      ? { ...col, widthMm: clampedWidth }
+      : col
+  );
+  return {
+    ...normalized,
+    tableConfig: {
+      ...normalized.tableConfig!,
+      uniformGradeColumnWidthMm: clampedWidth,
+      columns: nextColumns,
+    },
+  };
+}
+
+/**
+ * Updates a single column's width (mm) independently without modifying any sibling column
+ * or the stored uniformGradeColumnWidthMm value.
+ */
+export function setIndependentTeacherGradeRecordColumnWidth(
+  config: TeacherGradeRecordTemplateConfig,
+  key: TeacherGradeRecordColumnKey,
+  widthMm: number
+): TeacherGradeRecordTemplateConfig {
+  const normalized = normalizeTeacherGradeRecordTemplate(config);
+  const clampedWidth = clampTeacherGradeRecordColumnWidthMm(widthMm);
+  const nextColumns = normalized.tableConfig!.columns.map((col) =>
+    col.key === key ? { ...col, widthMm: clampedWidth } : col
+  );
+  return {
+    ...normalized,
+    tableConfig: {
+      ...normalized.tableConfig!,
+      columns: nextColumns,
+    },
+  };
+}
+
+/**
+ * Resets the unified grade column width setting and restores default widths for the
+ * unifiable grade columns only (preserving index, studentName, and notes widths).
+ */
+export function resetUnifiedTeacherGradeRecordColumnWidths(
+  config: TeacherGradeRecordTemplateConfig
+): TeacherGradeRecordTemplateConfig {
+  const normalized = normalizeTeacherGradeRecordTemplate(config);
+  const defaultWidthMap: Partial<Record<TeacherGradeRecordColumnKey, number>> = {
+    term1: DEFAULT_TEACHER_RECORD_UNIFORM_GRADE_COLUMN_WIDTH_MM,
+    midterm: DEFAULT_TEACHER_RECORD_UNIFORM_GRADE_COLUMN_WIDTH_MM,
+    term2: DEFAULT_TEACHER_RECORD_UNIFORM_GRADE_COLUMN_WIDTH_MM,
+    yearly: DEFAULT_TEACHER_RECORD_UNIFORM_GRADE_COLUMN_WIDTH_MM,
+    finalExam: DEFAULT_TEACHER_RECORD_UNIFORM_GRADE_COLUMN_WIDTH_MM,
+    final: DEFAULT_TEACHER_RECORD_UNIFORM_GRADE_COLUMN_WIDTH_MM,
+    makeup: DEFAULT_TEACHER_RECORD_UNIFORM_GRADE_COLUMN_WIDTH_MM,
+    finalAfterMakeup: DEFAULT_TEACHER_RECORD_UNIFORM_GRADE_COLUMN_WIDTH_MM,
+  };
+  const nextColumns = normalized.tableConfig!.columns.map((col) =>
+    isTeacherGradeRecordGradeWidthControlledColumn(col.key)
+      ? {
+          ...col,
+          widthMm:
+            defaultWidthMap[col.key] ?? DEFAULT_TEACHER_RECORD_UNIFORM_GRADE_COLUMN_WIDTH_MM,
+        }
+      : col
+  );
+  return {
+    ...normalized,
+    tableConfig: {
+      ...normalized.tableConfig!,
+      uniformGradeColumnWidthMm: null,
+      columns: nextColumns,
+    },
+  };
+}
+
 export function resolveTeacherGradeRecordZoneHeights(
   config?: Partial<TeacherGradeRecordTemplateConfig> | null
 ): {
@@ -681,6 +590,7 @@ export interface ResolvedTeacherGradeRecordTableMetrics {
   middleZoneHeightMm: number;
   allColumns: TeacherGradeRecordColumnConfig[];
   visibleColumns: TeacherGradeRecordColumnConfig[];
+  uniformGradeColumnWidthMm: number | null;
   effectiveColumnWidthsMm: Record<TeacherGradeRecordColumnKey, number>;
   columnWidthsPercent: Record<TeacherGradeRecordColumnKey, number>;
   totalRequestedWidthMm: number;
@@ -696,7 +606,7 @@ export interface ResolvedTeacherGradeRecordTableMetrics {
 export function resolveTeacherGradeRecordTableMetrics(
   config: Partial<TeacherGradeRecordTemplateConfig> | null | undefined,
   paperSize: PaperSize = 'A4',
-  orientation: 'portrait' | 'landscape' = 'landscape'
+  orientation: 'portrait' | 'landscape' = 'portrait'
 ): ResolvedTeacherGradeRecordTableMetrics {
   const normalized = normalizeTeacherGradeRecordTemplate(config);
   const tc = normalized.tableConfig!;
@@ -787,6 +697,7 @@ export function resolveTeacherGradeRecordTableMetrics(
     middleZoneHeightMm,
     allColumns,
     visibleColumns,
+    uniformGradeColumnWidthMm: tc.uniformGradeColumnWidthMm ?? null,
     effectiveColumnWidthsMm,
     columnWidthsPercent,
     totalRequestedWidthMm,
@@ -969,7 +880,7 @@ export interface TeacherGradeRecordOverflowReport {
 export function detectTeacherGradeRecordOverflow(
   config: Partial<TeacherGradeRecordTemplateConfig> | null | undefined,
   paperSize: PaperSize = 'A4',
-  orientation: 'portrait' | 'landscape' = 'landscape'
+  orientation: 'portrait' | 'landscape' = 'portrait'
 ): TeacherGradeRecordOverflowReport {
   const normalized = normalizeTeacherGradeRecordTemplate(config);
   const visibleElements = (normalized.elements || []).filter((el) => el.visible !== false);

@@ -10,9 +10,11 @@ import {
   PaperSize,
   StudentCardTemplateConfig,
   StudentComprehensiveEvaluation,
+  AdminCardSequenceOrderConfig,
 } from '../../types';
 import { buildGradeKey, db } from '../../services/storage';
 import { filterClassesByAcademicYear } from '../../utils/academicYearUtils';
+import { calculateAdminStudentSequences } from '../../utils/adminSequenceUtils';
 import { evaluateStudentAcademicYearDecisions } from '../../services/calculations';
 import { getStudentReportFinalStatus, getSubjectReportDisplay } from '../../utils/exemptionUtils';
 import { getPaperDimensionsMm, PAPER_SIZE_SPECS } from '../../services/printService';
@@ -247,6 +249,33 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
   const activeSection = sections.find((s) => s.id === selectedSectionId);
   const activeYear = academicYears.find((y) => y.id === effectiveYearId);
   const targetStudent = sectionStudents.find((s) => s.id === selectedStudentId);
+
+  const [adminSequenceOrderConfig, setAdminSequenceOrderConfig] =
+    useState<AdminCardSequenceOrderConfig | null>(() =>
+      db.getAdminCardSequenceOrder(effectiveYearId)
+    );
+
+  React.useEffect(() => {
+    const syncOrder = () => {
+      setAdminSequenceOrderConfig(db.getAdminCardSequenceOrder(effectiveYearId));
+    };
+    syncOrder();
+    const unsub = db.subscribe(syncOrder);
+    return () => {
+      unsub();
+    };
+  }, [effectiveYearId]);
+
+  const adminStudentSequenceMap = useMemo(() => {
+    return calculateAdminStudentSequences(
+      students,
+      classes,
+      sections,
+      effectiveYearId,
+      adminSequenceOrderConfig,
+      currentYear?.id
+    );
+  }, [students, classes, sections, effectiveYearId, adminSequenceOrderConfig, currentYear?.id]);
 
   const decisionSettings = useMemo(() => {
     return db.getDecisionSettings(selectedYearId);
@@ -505,6 +534,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           gradesLoaded={Boolean(activeCardGradesSnapshot)}
           finalStatusSummary={activeCardGradesSnapshot?.finalStatusSummary}
           settings={settings}
+          adminStudentSequence={targetStudent ? adminStudentSequenceMap[targetStudent.id] : undefined}
           paperSize={studentCardPaperSize}
           orientation={studentCardOrientation}
           templateConfig={studentCardMode === 'designer' ? liveDesignerConfig : studentCardTemplate}
@@ -1116,6 +1146,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
             academicYearName={activeYear?.name}
             className={activeClass?.name}
             sectionName={activeSection?.name}
+            adminStudentSequence={targetStudent ? adminStudentSequenceMap[targetStudent.id] : undefined}
             settings={settings}
             paperSize={studentCardPaperSize}
             orientation={studentCardOrientation}
@@ -1303,6 +1334,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
         orientation={studentCardOrientation}
         onOrientationChange={setStudentCardOrientation}
         onGenerateExport={handleGenerateBatchCardsExport}
+        adminStudentSequences={adminStudentSequenceMap}
       />
 
       {/* Batch Multi-Page Print / PDF Preview Modal */}
@@ -1356,6 +1388,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                 gradesLoaded={Boolean(entry.snapshot)}
                 finalStatusSummary={entry.snapshot?.finalStatusSummary}
                 settings={settings}
+                adminStudentSequence={adminStudentSequenceMap[entry.student.id]}
                 paperSize={studentCardPaperSize}
                 orientation={studentCardOrientation}
                 templateConfig={

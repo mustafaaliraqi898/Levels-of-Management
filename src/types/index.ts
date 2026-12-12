@@ -607,6 +607,7 @@ export interface TeacherGradeRecordRowConfig {
 export interface TeacherGradeRecordTableConfig {
   columns: TeacherGradeRecordColumnConfig[];
   visibleGradeColumns: Partial<Record<TeacherGradeRecordGradeColumnKey, boolean>>;
+  uniformGradeColumnWidthMm?: number | null;
   rows?: TeacherGradeRecordRowConfig[];
   rowsScopeKey?: string;
   tableWidthPercent?: number | null;

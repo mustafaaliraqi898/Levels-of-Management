@@ -144,14 +144,14 @@ function loadSavedAdminCardPaperPrefs(): {
     if (raw) {
       const parsed = JSON.parse(raw);
       return {
-        paperSize: parsed.paperSize === 'A4' ? 'A4' : 'A5',
+        paperSize: parsed.paperSize === 'A5' ? 'A5' : 'A4',
         orientation: parsed.orientation === 'landscape' ? 'landscape' : 'portrait',
       };
     }
   } catch {
     // ignore storage read error
   }
-  return { paperSize: 'A5', orientation: 'portrait' };
+  return { paperSize: 'A4', orientation: 'portrait' };
 }
 
 export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
@@ -821,7 +821,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
                   }`}
                   title={PAPER_SIZE_SPECS[size].label}
                 >
-                  {size === 'A5' ? 'A5 (افتراضي)' : 'A4'}
+                  {size === 'A4' ? 'A4 (افتراضي)' : 'A5'}
                 </button>
               ))}
             </div>
@@ -988,7 +988,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
         defaultOrientation="portrait"
         orientation={adminCardOrientation}
         onOrientationChange={setAdminCardOrientation}
-        defaultPageSize="A5"
+        defaultPageSize="A4"
         pageSize={adminCardPaperSize}
         onPageSizeChange={setAdminCardPaperSize}
         availablePageSizes={['A5', 'A4']}
@@ -1042,7 +1042,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
         defaultOrientation="portrait"
         orientation={adminCardOrientation}
         onOrientationChange={setAdminCardOrientation}
-        defaultPageSize="A5"
+        defaultPageSize="A4"
         pageSize={adminCardPaperSize}
         onPageSizeChange={setAdminCardPaperSize}
         availablePageSizes={['A5', 'A4']}

@@ -69,6 +69,8 @@ const BROWSER_PROBE_CANDIDATES = [
   'Lato',
 ];
 
+export const BUNDLED_APP_FONTS = ['Zahra Arabic', 'Zahra Arabic Bold'] as const;
+
 let cachedResult: DeviceFontsResult | null = null;
 
 function normalizeAndSortFonts(names: Iterable<string>): string[] {
@@ -106,7 +108,7 @@ function getLoadedDocumentFonts(): string[] {
  * by measuring glyph advance width differences against generic serif/sans-serif/monospace baselines.
  */
 function probeInstalledFontsViaCanvas(candidates: string[]): string[] {
-  if (typeof document === 'undefined') return [];
+  if (typeof document === 'undefined' || typeof document.createElement !== 'function') return [];
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   if (!ctx) return [];
@@ -147,15 +149,23 @@ export async function getAvailableDeviceFonts(
     return cachedResult;
   }
 
-  const collected = new Set<string>();
+  const collected = new Set<string>(BUNDLED_APP_FONTS);
   let source: DeviceFontsResult['source'] = 'webfonts';
 
-  // 1. Wait briefly for declared web fonts to finish loading so document.fonts reflects active ones
-  if (typeof document !== 'undefined' && document.fonts?.ready) {
+  // 1. Eagerly load bundled @font-face fonts and wait briefly for document.fonts readiness
+  if (typeof document !== 'undefined' && document.fonts) {
     try {
+      const preloadPromises: Promise<unknown>[] = [
+        document.fonts.load('400 12px "Zahra Arabic"').catch(() => {}),
+        document.fonts.load('700 12px "Zahra Arabic"').catch(() => {}),
+        document.fonts.load('400 12px "Zahra Arabic Bold"').catch(() => {}),
+      ];
+      if (document.fonts.ready) {
+        preloadPromises.push(document.fonts.ready);
+      }
       await Promise.race([
-        document.fonts.ready,
-        new Promise((resolve) => setTimeout(resolve, 600)),
+        Promise.all(preloadPromises),
+        new Promise((resolve) => setTimeout(resolve, 700)),
       ]);
     } catch {
       // ignore

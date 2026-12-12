@@ -230,8 +230,7 @@ export function resolveStudentCardTableRows(
 
   const scopeMatches =
     !tc?.rowsScopeClassId ||
-    !currentClassId ||
-    tc.rowsScopeClassId === currentClassId ||
+    (Boolean(currentClassId) && tc.rowsScopeClassId === currentClassId) ||
     customRows.some(
       (r) => r.rowType === 'subject' && r.subjectId && subjectById.has(r.subjectId)
     );

@@ -21,7 +21,7 @@ import {
   StudentCardDynamicColumn,
   StudentCardDynamicRow,
 } from '../../types';
-import { db, DEFAULT_STUDENT_CARD_COLUMNS } from '../../services/storage';
+import { db, DEFAULT_ADMIN_CARD_COLUMNS, DEFAULT_ADMIN_CARD_TEMPLATE } from '../../services/storage';
 import { getPaperDimensionsMm } from '../../services/printService';
 import {
   buildElementFontFamilyCss,
@@ -1723,12 +1723,14 @@ export const AdminCardDesigner: React.FC<AdminCardDesignerProps> = ({
     setUndoStack((s) => [...s.slice(-39), prevSnapshot]);
     setRedoStack([]);
     setConfig(cleared);
-    setSelectedId(null);
+    setSelectedId(cleared.elements?.[0]?.id || null);
+    onPaperSizeChange?.('A4');
+    onOrientationChange?.('portrait');
     setConfirmResetOpen(false);
     setHasUnsavedChanges(false);
     setStatusFeedback({
       type: 'info',
-      text: 'تم تفريغ جميع العناصر من ورقة التصميم بنجاح.',
+      text: 'تمت إعادة ضبط قالب بطاقة درجات الإدارة إلى التصميم الافتراضي بنجاح.',
     });
     onSaved?.(cleared);
     setTimeout(() => setStatusFeedback(null), 3500);
@@ -1901,6 +1903,19 @@ export const AdminCardDesigner: React.FC<AdminCardDesignerProps> = ({
     setRedoStack([]);
     setConfig(nextConfig);
     setSelectedId(nextConfig.elements?.[0]?.id || null);
+
+    if (
+      (file.paperHint?.paperSize === 'A4' || file.paperHint?.paperSize === 'A5') &&
+      onPaperSizeChange
+    ) {
+      onPaperSizeChange(file.paperHint.paperSize);
+    }
+    if (
+      (file.paperHint?.orientation === 'portrait' || file.paperHint?.orientation === 'landscape') &&
+      onOrientationChange
+    ) {
+      onOrientationChange(file.paperHint.orientation);
+    }
 
     if (applyEmbeddedLogoToSettings && embeddedLogo) {
       await db.updateSettings({ schoolLogo: embeddedLogo });
@@ -2106,12 +2121,12 @@ export const AdminCardDesigner: React.FC<AdminCardDesignerProps> = ({
               className="px-3 py-2 rounded-[10px] bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#151515] dark:hover:bg-[#242424] text-[#475569] dark:text-[#A3A3A3] text-xs font-bold flex items-center gap-1.5 cursor-pointer border border-[#DCE3ED] dark:border-[#242424]"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>تصفير التصميم</span>
+              <span>إعادة ضبط القالب</span>
             </button>
           ) : (
             <div className="flex items-center gap-1.5 bg-[#E35D6A]/10 border border-[#E35D6A]/35 rounded-[10px] px-2.5 py-1.5">
               <span className="text-[11px] font-bold text-[#BE3240] dark:text-[#E35D6A]">
-                مسح كل العناصر؟
+                استعادة القالب الافتراضي؟
               </span>
               <button
                 type="button"
@@ -2475,12 +2490,12 @@ export const AdminCardDesigner: React.FC<AdminCardDesignerProps> = ({
                 type="button"
                 onClick={() =>
                   handleUpdateZoneHeights(
-                    DEFAULT_HEADER_HEIGHT_PERCENT,
-                    DEFAULT_FOOTER_HEIGHT_PERCENT
+                    DEFAULT_ADMIN_CARD_TEMPLATE.headerHeightPercent ?? DEFAULT_HEADER_HEIGHT_PERCENT,
+                    DEFAULT_ADMIN_CARD_TEMPLATE.footerHeightPercent ?? DEFAULT_FOOTER_HEIGHT_PERCENT
                   )
                 }
                 className="px-2 py-1 rounded-md bg-[#F8FAFC] hover:bg-[#EDF1F7] dark:bg-[#151515] dark:hover:bg-[#242424] border border-[#DCE3ED] dark:border-[#242424] text-[10px] font-bold text-[#475569] dark:text-[#A3A3A3] cursor-pointer shrink-0"
-                title="إعادة نسب المناطق إلى الافتراضي (25% علوي / 55% وسط / 20% سفلي)"
+                title="إعادة نسب المناطق إلى الافتراضي (11.5% علوي / 78.5% وسط / 10% سفلي)"
               >
                 افتراضي
               </button>
@@ -2701,7 +2716,7 @@ export const AdminCardDesigner: React.FC<AdminCardDesignerProps> = ({
                     onClick={() =>
                       commitConfigChange((prev) => ({
                         ...prev,
-                        tableHeaderBgColor: DEFAULT_TABLE_HEADER_BG_COLOR,
+                        tableHeaderBgColor: DEFAULT_ADMIN_CARD_TEMPLATE.tableHeaderBgColor || '#ffffff',
                       }))
                     }
                     className="px-2 py-1 rounded text-[10px] font-bold bg-slate-200 dark:bg-[#151515] dark:hover:bg-[#242424] text-slate-700 dark:text-[#A3A3A3] dark:border dark:border-[#242424] cursor-pointer"
@@ -2924,7 +2939,7 @@ export const AdminCardDesigner: React.FC<AdminCardDesignerProps> = ({
                               onClick={() => {
                                 updateTableConfig((prev) => ({
                                   ...prev,
-                                  columns: JSON.parse(JSON.stringify(DEFAULT_STUDENT_CARD_COLUMNS)),
+                                  columns: JSON.parse(JSON.stringify(DEFAULT_ADMIN_CARD_COLUMNS)),
                                 }));
                               }}
                               className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-200 dark:bg-[#151515] dark:hover:bg-[#242424] text-slate-700 dark:text-[#A3A3A3] dark:border dark:border-[#242424] cursor-pointer"
@@ -3837,7 +3852,9 @@ export const AdminCardDesigner: React.FC<AdminCardDesignerProps> = ({
                               onClick={() =>
                                 updateTableConfig((prev) => ({
                                   ...prev,
-                                  headerRowHeightMm: DEFAULT_TABLE_HEADER_HEIGHT_MM,
+                                  headerRowHeightMm:
+                                    DEFAULT_ADMIN_CARD_TEMPLATE.tableConfig?.headerRowHeightMm ??
+                                    DEFAULT_TABLE_HEADER_HEIGHT_MM,
                                 }))
                               }
                               className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-200 dark:bg-[#151515] dark:hover:bg-[#242424] text-slate-700 dark:text-[#FFFFFF] border border-transparent dark:border-[#242424] cursor-pointer"

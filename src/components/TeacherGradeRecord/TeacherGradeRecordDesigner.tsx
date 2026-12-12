@@ -25,18 +25,24 @@ import {
 import { usePaperAutoFit } from '../../hooks/usePaperAutoFit';
 import { computeScaledPaperBox } from '../../utils/paperScale';
 import {
+  applyUnifiedTeacherGradeRecordColumnWidth,
+  clampTeacherGradeRecordColumnWidthMm,
   DEFAULT_TEACHER_GRADE_RECORD_COLUMNS,
   DEFAULT_TEACHER_RECORD_HEADER_BG_COLOR,
   DEFAULT_TEACHER_RECORD_HEADER_TEXT_COLOR,
   DEFAULT_TEACHER_RECORD_TABLE_HEADER_HEIGHT_MM,
+  DEFAULT_TEACHER_RECORD_UNIFORM_GRADE_COLUMN_WIDTH_MM,
   detectTeacherGradeRecordOverflow,
   isLockedTeacherGradeRecordColumn,
+  isTeacherGradeRecordGradeWidthControlledColumn,
   normalizeTeacherGradeRecordDesignMargins,
   normalizeTeacherGradeRecordTemplate,
   paginateTeacherGradeRecordRows,
+  resetUnifiedTeacherGradeRecordColumnWidths,
   resolveTeacherGradeRecordEffectiveRows,
   resolveTeacherGradeRecordTableMetrics,
   resolveTeacherGradeRecordZoneHeights,
+  setIndependentTeacherGradeRecordColumnWidth,
   setTeacherGradeRecordColumnVisibility,
   showAllTeacherGradeRecordColumns,
   TeacherGradeRecordRowData,
@@ -408,6 +414,12 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
   const [tableAdvancedRowsOpen, setTableAdvancedRowsOpen] = useState(false);
   const [tableTypographySectionOpen, setTableTypographySectionOpen] = useState(false);
   const [selectedCustomRowStudentId, setSelectedCustomRowStudentId] = useState<string>('');
+  const [uniformWidthInput, setUniformWidthInput] = useState<string>(() =>
+    String(
+      initialConfig?.tableConfig?.uniformGradeColumnWidthMm ??
+        DEFAULT_TEACHER_RECORD_UNIFORM_GRADE_COLUMN_WIDTH_MM
+    )
+  );
 
   const canvasRef = useRef<HTMLDivElement>(null);
   const fontPickerRef = useRef<HTMLDivElement>(null);
@@ -1167,8 +1179,16 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
     setUndoStack((stack) => [...stack.slice(-39), config]);
     setRedoStack([]);
     setConfig(resetCfg);
+    setUniformWidthInput(
+      String(
+        resetCfg.tableConfig?.uniformGradeColumnWidthMm ??
+          DEFAULT_TEACHER_RECORD_UNIFORM_GRADE_COLUMN_WIDTH_MM
+      )
+    );
     setSelectedElementId(null);
     setHasUnsavedChanges(false);
+    onPaperSizeChange?.('A4');
+    onOrientationChange?.('portrait');
     onSaved?.(resetCfg);
     showToast('success', 'تمت استعادة التصميم الافتراضي لسجل درجات المدرسين.');
   };
@@ -1298,6 +1318,12 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
     () => resolveTeacherGradeRecordTableMetrics(config, paperSize, orientation),
     [config, paperSize, orientation]
   );
+  const resolvedUniformGradeWidthMm =
+    tableMetrics.uniformGradeColumnWidthMm ?? DEFAULT_TEACHER_RECORD_UNIFORM_GRADE_COLUMN_WIDTH_MM;
+
+  useEffect(() => {
+    setUniformWidthInput(String(resolvedUniformGradeWidthMm));
+  }, [resolvedUniformGradeWidthMm]);
   const pages = useMemo(
     () => paginateTeacherGradeRecordRows(effectiveDesignerRows, config, tableMetrics),
     [effectiveDesignerRows, config, tableMetrics]
@@ -1977,7 +2003,14 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                       تخصيص جدول الدرجات والأعمدة
                     </span>
                     <span className="text-[10px] text-[#64748B] dark:text-[#A3A3A3] block">
-                      إظهار/إخفاء الأعمدة ({visibleGradeCount}/6)، العرض، الصفوف، والخطوط
+                      إظهار/إخفاء الأعمدة ({visibleGradeCount}/
+                      {Math.max(
+                        6,
+                        tableMetrics.allColumns.filter(
+                          (c) => !isLockedTeacherGradeRecordColumn(c.key)
+                        ).length
+                      )}
+                      )، العرض، الصفوف، والخطوط
                     </span>
                   </div>
                 </div>
@@ -1990,6 +2023,127 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
 
               {tablePanelOpen && (
                 <div className="p-3 border-t border-[#DCE3ED] dark:border-[#242424] flex flex-col gap-3 bg-white dark:bg-[#0D0D0D] rounded-b-xl">
+                  {/* Top Standalone Control: Unified Grade Columns Width (8 grade columns only) */}
+                  <div
+                    data-testid="unified-grade-column-width-panel"
+                    className="rounded-lg border border-[#3156C9]/25 dark:border-[#00D878]/30 p-2.5 bg-[#3156C9]/[0.04] dark:bg-[#00D878]/[0.06] flex flex-col gap-2"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="text-xs font-black text-[#1E293B] dark:text-[#FFFFFF]">
+                            التحكم الموحد بعرض أعمدة الدرجات
+                          </span>
+                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#3156C9]/12 dark:bg-[#00D878]/15 text-[#3156C9] dark:text-[#00D878]">
+                            {tableMetrics.uniformGradeColumnWidthMm !== null
+                              ? `مفعّل: ${tableMetrics.uniformGradeColumnWidthMm} مم`
+                              : `افتراضي: ${DEFAULT_TEACHER_RECORD_UNIFORM_GRADE_COLUMN_WIDTH_MM} مم`}
+                          </span>
+                        </div>
+                        <span className="text-[10px] text-[#64748B] dark:text-[#A3A3A3] block mt-0.5 leading-snug">
+                          يطبّق نفس العرض على أعمدة الدرجات الثمانية (الفصل الأول، نصف السنة، الفصل الثاني، السعي، النهائي، النهائية، الإكمال، بعد الإكمال) دون تغيير التسلسل أو الاسم أو الملاحظات.
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="number"
+                          aria-label="العرض الموحد لأعمدة الدرجات (مم)"
+                          min={6}
+                          max={90}
+                          step={0.5}
+                          value={uniformWidthInput}
+                          onChange={(e) => {
+                            const raw = e.target.value;
+                            setUniformWidthInput(raw);
+                            const parsed = parseFloat(raw);
+                            if (Number.isFinite(parsed) && parsed >= 6 && parsed <= 90) {
+                              commitConfigChange((prev) =>
+                                applyUnifiedTeacherGradeRecordColumnWidth(prev, parsed)
+                              );
+                            }
+                          }}
+                          onBlur={() => {
+                            const parsed = parseFloat(uniformWidthInput);
+                            if (Number.isFinite(parsed)) {
+                              const clamped = clampTeacherGradeRecordColumnWidthMm(parsed);
+                              setUniformWidthInput(String(clamped));
+                              if (clamped !== tableMetrics.uniformGradeColumnWidthMm) {
+                                commitConfigChange((prev) =>
+                                  applyUnifiedTeacherGradeRecordColumnWidth(prev, clamped)
+                                );
+                              }
+                            } else {
+                              setUniformWidthInput(String(resolvedUniformGradeWidthMm));
+                            }
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              (e.currentTarget as HTMLInputElement).blur();
+                            }
+                          }}
+                          className="w-16 h-7 px-1 text-[11px] font-mono font-bold text-center bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] dark:text-[#FFFFFF] rounded"
+                        />
+                        <span className="text-[10px] font-bold text-[#64748B] dark:text-[#A3A3A3]">
+                          مم
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            commitConfigChange((prev) =>
+                              applyUnifiedTeacherGradeRecordColumnWidth(
+                                prev,
+                                resolvedUniformGradeWidthMm
+                              )
+                            )
+                          }
+                          className="px-2 py-1 rounded text-[10px] font-bold bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] text-white dark:text-black cursor-pointer"
+                          title="إعادة تطبيق العرض الموحد على جميع أعمدة الدرجات الآن"
+                        >
+                          تطبيق على الكل
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            commitConfigChange((prev) =>
+                              resetUnifiedTeacherGradeRecordColumnWidths(prev)
+                            )
+                          }
+                          className="px-2 py-1 rounded text-[10px] font-bold bg-slate-200 dark:bg-[#151515] dark:hover:bg-[#242424] text-slate-700 dark:text-[#FFFFFF] cursor-pointer"
+                        >
+                          افتراضي
+                        </button>
+                      </div>
+                    </div>
+
+                    <input
+                      type="range"
+                      aria-label="منزلق العرض الموحد لأعمدة الدرجات"
+                      min={6}
+                      max={90}
+                      step={0.5}
+                      value={resolvedUniformGradeWidthMm}
+                      onMouseDown={beginTableSliderDrag}
+                      onMouseUp={endTableSliderDrag}
+                      onTouchStart={beginTableSliderDrag}
+                      onTouchEnd={endTableSliderDrag}
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value);
+                        setUniformWidthInput(String(val));
+                        commitConfigChange(
+                          (prev) => applyUnifiedTeacherGradeRecordColumnWidth(prev, val),
+                          false
+                        );
+                      }}
+                      className="w-full accent-[#3156C9] dark:accent-[#00D878] cursor-pointer h-1.5"
+                    />
+                  </div>
+
                   {/* Section 0: Table Width % & Horizontal Align */}
                   <div className="rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2.5 bg-[#F8FAFC] dark:bg-[#080808] flex flex-col gap-2.5">
                     <div className="flex items-center justify-between gap-2">
@@ -2124,7 +2278,11 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                                         id: `tgr-col-${option.key}-${Date.now()}`,
                                         key: option.key,
                                         label: option.label,
-                                        widthMm: option.widthMm,
+                                        widthMm:
+                                          isTeacherGradeRecordGradeWidthControlledColumn(option.key) &&
+                                          typeof prev.uniformGradeColumnWidthMm === 'number'
+                                            ? prev.uniformGradeColumnWidthMm
+                                            : option.widthMm,
                                         isVerticalHeader: false,
                                         align: 'center',
                                         visible: true,
@@ -2159,6 +2317,8 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                             onClick={() =>
                               updateTableConfig((prev) => ({
                                 ...prev,
+                                uniformGradeColumnWidthMm:
+                                  DEFAULT_TEACHER_RECORD_UNIFORM_GRADE_COLUMN_WIDTH_MM,
                                 columns: JSON.parse(
                                   JSON.stringify(DEFAULT_TEACHER_GRADE_RECORD_COLUMNS)
                                 ),
@@ -2257,9 +2417,23 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                                 {isVisible && (
                                   <div className="grid grid-cols-2 gap-2 pt-1 border-t border-[#DCE3ED]/60 dark:border-[#242424] text-[11px]">
                                     <div className="flex flex-col gap-1 col-span-2">
-                                      <div className="flex items-center justify-between text-[10px] text-[#64748B] dark:text-[#A3A3A3]">
-                                        <span>العرض النسبي (مم): {col.widthMm} مم</span>
-                                        <span className="font-mono">
+                                      <div className="flex items-center justify-between gap-1 text-[10px] text-[#64748B] dark:text-[#A3A3A3]">
+                                        <span className="flex items-center gap-1 flex-wrap">
+                                          <span>عرض العمود المستقل (مم): {col.widthMm} مم</span>
+                                          {!isTeacherGradeRecordGradeWidthControlledColumn(col.key) ? (
+                                            <span className="px-1 py-0.5 rounded bg-slate-200/80 dark:bg-[#151515] text-[9px] font-bold text-[#475569] dark:text-[#A3A3A3]">
+                                              مستقل دائم
+                                            </span>
+                                          ) : tableMetrics.uniformGradeColumnWidthMm !== null &&
+                                            Math.abs(
+                                              col.widthMm - tableMetrics.uniformGradeColumnWidthMm
+                                            ) >= 0.05 ? (
+                                            <span className="px-1 py-0.5 rounded bg-[#D69B42]/15 text-[9px] font-bold text-[#926114] dark:text-[#D69B42]">
+                                              معدل مستقل
+                                            </span>
+                                          ) : null}
+                                        </span>
+                                        <span className="font-mono shrink-0">
                                           {Math.round((tableMetrics.columnWidthsPercent[col.key] || 0) * 10) / 10}%
                                         </span>
                                       </div>
@@ -2272,13 +2446,17 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                                           value={col.widthMm}
                                           onMouseDown={beginTableSliderDrag}
                                           onMouseUp={endTableSliderDrag}
+                                          onTouchStart={beginTableSliderDrag}
+                                          onTouchEnd={endTableSliderDrag}
                                           onChange={(e) => {
                                             const parsed = parseFloat(e.target.value);
-                                            const nextCols = tableMetrics.allColumns.map((item, i) =>
-                                              i === idx ? { ...item, widthMm: parsed } : item
-                                            );
-                                            updateTableConfig(
-                                              (prev) => ({ ...prev, columns: nextCols }),
+                                            commitConfigChange(
+                                              (prev) =>
+                                                setIndependentTeacherGradeRecordColumnWidth(
+                                                  prev,
+                                                  col.key,
+                                                  parsed
+                                                ),
                                               false
                                             );
                                           }}
@@ -2293,14 +2471,13 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                                           onChange={(e) => {
                                             const parsed = parseFloat(e.target.value);
                                             if (!Number.isFinite(parsed)) return;
-                                            const clamped = Math.max(6, Math.min(90, parsed));
-                                            const nextCols = tableMetrics.allColumns.map((item, i) =>
-                                              i === idx ? { ...item, widthMm: clamped } : item
+                                            commitConfigChange((prev) =>
+                                              setIndependentTeacherGradeRecordColumnWidth(
+                                                prev,
+                                                col.key,
+                                                parsed
+                                              )
                                             );
-                                            updateTableConfig((prev) => ({
-                                              ...prev,
-                                              columns: nextCols,
-                                            }));
                                           }}
                                           className="w-12 h-6 px-1 text-[11px] font-mono font-bold text-center bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] dark:text-[#FFFFFF] rounded"
                                         />

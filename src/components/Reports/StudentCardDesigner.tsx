@@ -106,6 +106,7 @@ interface StudentCardDesignerProps {
   academicYearName?: string;
   className?: string;
   sectionName?: string;
+  adminStudentSequence?: number | string | null;
   settings: AppSettings;
   paperSize: PaperSize;
   orientation: 'portrait' | 'landscape';
@@ -680,6 +681,7 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
   academicYearName,
   className,
   sectionName,
+  adminStudentSequence,
   settings,
   paperSize,
   orientation,
@@ -1720,12 +1722,12 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
     setUndoStack((s) => [...s.slice(-39), prevSnapshot]);
     setRedoStack([]);
     setConfig(cleared);
-    setSelectedId(null);
+    setSelectedId(cleared.elements?.[0]?.id || null);
     setConfirmResetOpen(false);
     setHasUnsavedChanges(false);
     setStatusFeedback({
       type: 'info',
-      text: 'تم تفريغ جميع العناصر من ورقة التصميم بنجاح.',
+      text: 'تمت إعادة ضبط قالب بطاقة الطالب إلى التصميم الافتراضي بنجاح.',
     });
     onSaved?.(cleared);
     setTimeout(() => setStatusFeedback(null), 3500);
@@ -2103,12 +2105,12 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
               className="px-3 py-2 rounded-[10px] bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#151515] dark:hover:bg-[#242424] text-[#475569] dark:text-[#A3A3A3] text-xs font-bold flex items-center gap-1.5 cursor-pointer border border-[#DCE3ED] dark:border-[#242424]"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>تصفير التصميم</span>
+              <span>إعادة ضبط القالب</span>
             </button>
           ) : (
             <div className="flex items-center gap-1.5 bg-[#E35D6A]/10 border border-[#E35D6A]/35 rounded-[10px] px-2.5 py-1.5">
               <span className="text-[11px] font-bold text-[#BE3240] dark:text-[#E35D6A]">
-                مسح كل العناصر؟
+                استعادة القالب الافتراضي؟
               </span>
               <button
                 type="button"
@@ -4867,6 +4869,7 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
                         className,
                         sectionName,
                         settings,
+                        adminStudentSequence,
                       }) || '—'}
                     </div>
                   </div>
@@ -4928,7 +4931,7 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
                     <span className="font-bold text-[#3156C9] dark:text-[#60A5FA]">
                       {`${selectedElement.prefixLabel ?? ''}${resolveStudentCardDynamicValue(
                         selectedElement.dynamicField,
-                        { student, academicYearName, className, sectionName, settings }
+                        { student, academicYearName, className, sectionName, settings, adminStudentSequence }
                       )}${selectedElement.suffixLabel ?? ''}`}
                     </span>
                   </div>
@@ -6380,6 +6383,7 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
                   academicYearName={academicYearName}
                   className={className}
                   sectionName={sectionName}
+                  adminStudentSequence={adminStudentSequence}
                   settings={settings}
                   paperSize={paperSize}
                   orientation={orientation}

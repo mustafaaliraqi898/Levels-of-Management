@@ -334,7 +334,7 @@ console.log('Test 5: Locked columns (index, studentName) always remain visible..
   let lockedAttempt = normalizeTeacherGradeRecordTemplate(DEFAULT_TEACHER_GRADE_RECORD_TEMPLATE);
   lockedAttempt = setTeacherGradeRecordColumnVisibility(lockedAttempt, 'index', false);
   lockedAttempt = setTeacherGradeRecordColumnVisibility(lockedAttempt, 'studentName', false);
-  assert.strictEqual(resolveTeacherGradeRecordVisibleColumns(lockedAttempt).length, 8);
+  assert.strictEqual(resolveTeacherGradeRecordVisibleColumns(lockedAttempt).length, 11);
   console.log('✓ Test 5 passed.');
 }
 
@@ -349,7 +349,7 @@ console.log('Test 6: Independent toggling of 6 grade columns & proportional widt
   const metricsA4 = resolveTeacherGradeRecordTableMetrics(cfg, 'A4', 'landscape');
   assert.deepStrictEqual(
     metricsA4.visibleColumns.map((c) => c.key),
-    ['index', 'studentName', 'yearly', 'finalExam', 'final']
+    ['index', 'studentName', 'yearly', 'finalExam', 'final', 'makeup', 'finalAfterMakeup', 'notes']
   );
 
   // Hidden columns must have 0% and 0mm effective width
@@ -374,7 +374,7 @@ console.log('Test 6: Independent toggling of 6 grade columns & proportional widt
 
   // Restore all columns
   const restored = showAllTeacherGradeRecordColumns(cfg);
-  assert.strictEqual(resolveTeacherGradeRecordVisibleColumns(restored).length, 8);
+  assert.strictEqual(resolveTeacherGradeRecordVisibleColumns(restored).length, 11);
   console.log('✓ Test 6 passed.');
 }
 
