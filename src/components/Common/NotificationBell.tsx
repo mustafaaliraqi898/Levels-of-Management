@@ -117,14 +117,15 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
   };
 
   return (
-    <div ref={containerRef} className="relative flex items-center" dir="rtl">
+    <div ref={containerRef} className="relative flex items-center h-9 shrink-0" dir="rtl">
       <motion.button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
         whileHover={{ y: -1 }}
         whileTap={{ scale: 0.94 }}
         transition={{ duration: 0.12 }}
-        className={`relative w-9 h-9 rounded-[10px] border transition-colors duration-200 flex items-center justify-center cursor-pointer shadow-xs ${
+        data-testid="topbar-notifications-button"
+        className={`relative w-9 h-9 rounded-[10px] border transition-colors duration-200 flex items-center justify-center cursor-pointer shadow-xs shrink-0 ${
           isOpen
             ? 'border-[#2785F5] dark:border-[#00D878] bg-[#E8F1FE] dark:bg-[#151515] text-[#3156C9] dark:text-[#00D878]'
             : 'border-[#DCE3ED] dark:border-[#242424] bg-[#EDF1F7] dark:bg-[#080808] hover:border-[#2785F5] dark:hover:border-[#00D878]/60 text-[#1E293B] dark:text-[#FFFFFF]'

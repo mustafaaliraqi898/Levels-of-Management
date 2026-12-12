@@ -608,7 +608,7 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
               ? 'bg-[#059669] dark:bg-[#00D878] text-white dark:text-black border-[#10B981]/50 dark:border-[#00D878]'
               : toastMessage.type === 'error'
               ? 'bg-[#C83D4B] dark:bg-[#E35D6A] text-white dark:text-black border-[#E35D6A]/50'
-              : 'bg-[#0D0D0D] dark:bg-[#0D0D0D] text-[#E2E8F0] dark:text-[#FFFFFF] border-[#242424] dark:border-[#242424]'
+              : 'bg-[#1E293B] dark:bg-[#151515] text-white dark:text-[#FFFFFF] border-[#334155] dark:border-[#242424]'
           }`}
         >
           {toastMessage.type === 'success' ? (

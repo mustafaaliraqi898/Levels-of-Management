@@ -3879,7 +3879,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                   <button
                     type="button"
                     onClick={handleDuplicateSelected}
-                    className="p-2 rounded-lg bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#151515] dark:hover:bg-[#242424] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] cursor-pointer"
+                    className="p-2 rounded-lg bg-[#EDF1F7] hover:bg-[#DCE3ED] text-[#334155] dark:bg-[#151515] dark:hover:bg-[#242424] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] cursor-pointer"
                     title="نسخ (Ctrl+D)"
                   >
                     <Copy className="w-3.5 h-3.5" />
@@ -3901,7 +3901,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                   <button
                     type="button"
                     onClick={() => handleChangeLayer('front')}
-                    className="p-1.5 rounded-lg bg-[#F8FAFC] dark:bg-[#151515] dark:hover:bg-[#242424] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] cursor-pointer"
+                    className="p-1.5 rounded-lg bg-[#F8FAFC] hover:bg-[#EDF1F7] text-[#334155] dark:bg-[#151515] dark:hover:bg-[#242424] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] cursor-pointer"
                     title="إحضار للمقدمة"
                   >
                     <ChevronsUp className="w-3.5 h-3.5" />
@@ -3909,7 +3909,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                   <button
                     type="button"
                     onClick={() => handleChangeLayer('forward')}
-                    className="p-1.5 rounded-lg bg-[#F8FAFC] dark:bg-[#151515] dark:hover:bg-[#242424] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] cursor-pointer"
+                    className="p-1.5 rounded-lg bg-[#F8FAFC] hover:bg-[#EDF1F7] text-[#334155] dark:bg-[#151515] dark:hover:bg-[#242424] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] cursor-pointer"
                     title="تقديم طبقة"
                   >
                     <ArrowUp className="w-3.5 h-3.5" />
@@ -3917,7 +3917,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                   <button
                     type="button"
                     onClick={() => handleChangeLayer('backward')}
-                    className="p-1.5 rounded-lg bg-[#F8FAFC] dark:bg-[#151515] dark:hover:bg-[#242424] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] cursor-pointer"
+                    className="p-1.5 rounded-lg bg-[#F8FAFC] hover:bg-[#EDF1F7] text-[#334155] dark:bg-[#151515] dark:hover:bg-[#242424] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] cursor-pointer"
                     title="تأخير طبقة"
                   >
                     <ArrowDown className="w-3.5 h-3.5" />
@@ -3925,7 +3925,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                   <button
                     type="button"
                     onClick={() => handleChangeLayer('back')}
-                    className="p-1.5 rounded-lg bg-[#F8FAFC] dark:bg-[#151515] dark:hover:bg-[#242424] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] cursor-pointer"
+                    className="p-1.5 rounded-lg bg-[#F8FAFC] hover:bg-[#EDF1F7] text-[#334155] dark:bg-[#151515] dark:hover:bg-[#242424] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] cursor-pointer"
                     title="إرسال للخلف"
                   >
                     <ChevronsDown className="w-3.5 h-3.5" />
@@ -3975,7 +3975,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                         type="button"
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => handleInsertDynamicTokenIntoText(item.field)}
-                        className="px-2 py-0.5 rounded bg-white hover:bg-[#3156C9] dark:bg-[#151515] dark:hover:bg-[#00D878] dark:text-[#FFFFFF] dark:hover:text-black hover:text-white border border-[#DCE3ED] dark:border-[#242424] text-[10px] font-bold cursor-pointer"
+                        className="px-2 py-0.5 rounded bg-white hover:bg-[#3156C9] text-[#334155] dark:bg-[#151515] dark:hover:bg-[#00D878] dark:text-[#FFFFFF] dark:hover:text-black hover:text-white border border-[#DCE3ED] dark:border-[#242424] text-[10px] font-bold cursor-pointer"
                       >
                         + {item.label}
                       </button>
@@ -3984,7 +3984,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                       type="button"
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => handleInsertDynamicTokenIntoText('pageNumber')}
-                      className="px-2 py-0.5 rounded bg-white hover:bg-[#3156C9] dark:bg-[#151515] dark:hover:bg-[#00D878] dark:text-[#FFFFFF] dark:hover:text-black hover:text-white border border-[#DCE3ED] dark:border-[#242424] text-[10px] font-bold cursor-pointer"
+                      className="px-2 py-0.5 rounded bg-white hover:bg-[#3156C9] text-[#334155] dark:bg-[#151515] dark:hover:bg-[#00D878] dark:text-[#FFFFFF] dark:hover:text-black hover:text-white border border-[#DCE3ED] dark:border-[#242424] text-[10px] font-bold cursor-pointer"
                     >
                       + رقم الصفحة
                     </button>
@@ -3992,7 +3992,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                       type="button"
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => handleInsertDynamicTokenIntoText('totalPages')}
-                      className="px-2 py-0.5 rounded bg-white hover:bg-[#3156C9] dark:bg-[#151515] dark:hover:bg-[#00D878] dark:text-[#FFFFFF] dark:hover:text-black hover:text-white border border-[#DCE3ED] dark:border-[#242424] text-[10px] font-bold cursor-pointer"
+                      className="px-2 py-0.5 rounded bg-white hover:bg-[#3156C9] text-[#334155] dark:bg-[#151515] dark:hover:bg-[#00D878] dark:text-[#FFFFFF] dark:hover:text-black hover:text-white border border-[#DCE3ED] dark:border-[#242424] text-[10px] font-bold cursor-pointer"
                     >
                       + إجمالي الصفحات
                     </button>
@@ -4465,7 +4465,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                   type="button"
                   disabled={safePageIdx <= 0}
                   onClick={() => setActiveDesignerPageIdx((p) => Math.max(0, p - 1))}
-                  className="p-1 rounded border border-[#DCE3ED] dark:border-[#242424] dark:bg-[#151515] disabled:opacity-40 cursor-pointer"
+                  className="p-1 rounded border border-[#DCE3ED] bg-[#F8FAFC] hover:bg-[#EDF1F7] text-[#334155] dark:border-[#242424] dark:bg-[#151515] dark:hover:bg-[#242424] dark:text-[#FFFFFF] disabled:opacity-40 cursor-pointer"
                 >
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
@@ -4473,7 +4473,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
                   type="button"
                   disabled={safePageIdx >= pages.length - 1}
                   onClick={() => setActiveDesignerPageIdx((p) => Math.min(pages.length - 1, p + 1))}
-                  className="p-1 rounded border border-[#DCE3ED] dark:border-[#242424] dark:bg-[#151515] disabled:opacity-40 cursor-pointer"
+                  className="p-1 rounded border border-[#DCE3ED] bg-[#F8FAFC] hover:bg-[#EDF1F7] text-[#334155] dark:border-[#242424] dark:bg-[#151515] dark:hover:bg-[#242424] dark:text-[#FFFFFF] disabled:opacity-40 cursor-pointer"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
@@ -4562,7 +4562,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
               <button
                 type="button"
                 onClick={() => setPendingImport(null)}
-                className="p-1.5 rounded-lg bg-[#EDF1F7] dark:bg-[#080808] dark:text-[#A3A3A3] dark:border dark:border-[#242424] cursor-pointer"
+                className="p-1.5 rounded-lg bg-[#EDF1F7] hover:bg-[#E2E8F0] text-[#475569] hover:text-[#1E293B] dark:bg-[#080808] dark:text-[#A3A3A3] dark:border dark:border-[#242424] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -4597,7 +4597,7 @@ export const TeacherGradeRecordDesigner: React.FC<TeacherGradeRecordDesignerProp
               <MotionButton
                 type="button"
                 onClick={() => setPendingImport(null)}
-                className="px-4 py-2 rounded-xl bg-[#EDF1F7] dark:bg-[#080808] dark:text-[#A3A3A3] dark:border dark:border-[#242424] text-xs font-bold cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[#EDF1F7] hover:bg-[#E2E8F0] text-[#475569] dark:bg-[#080808] dark:text-[#A3A3A3] dark:border dark:border-[#242424] text-xs font-bold cursor-pointer"
               >
                 إلغاء
               </MotionButton>

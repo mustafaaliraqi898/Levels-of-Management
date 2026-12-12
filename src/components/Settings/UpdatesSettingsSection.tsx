@@ -223,7 +223,7 @@ export const UpdatesSettingsSection: React.FC<UpdatesSettingsSectionProps> = ({
             <button
               type="button"
               onClick={() => void handleClearRecovery()}
-              className="px-3 py-1.5 rounded-lg bg-white/70 dark:bg-[#080808] dark:border dark:border-[#242424] dark:text-[#FFFFFF] text-xs font-bold cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-white/80 hover:bg-white border border-[#DCE3ED] text-[#1E293B] dark:bg-[#080808] dark:hover:bg-[#151515] dark:border-[#242424] dark:text-[#FFFFFF] text-xs font-bold cursor-pointer"
             >
               إخفاء التنبيه
             </button>
@@ -407,7 +407,7 @@ export const UpdatesSettingsSection: React.FC<UpdatesSettingsSectionProps> = ({
                 <MotionButton
                   type="button"
                   onClick={() => void handleDefer()}
-                  className="px-4 py-2 rounded-xl bg-[#EDF1F7] dark:bg-[#0D0D0D] dark:border dark:border-[#242424] dark:text-[#FFFFFF] text-xs font-bold cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-[#EDF1F7] hover:bg-[#E2E8F0] border border-[#DCE3ED] text-[#1E293B] dark:bg-[#0D0D0D] dark:hover:bg-[#151515] dark:border-[#242424] dark:text-[#FFFFFF] text-xs font-bold cursor-pointer"
                 >
                   إلغاء التحميل (لاحقاً)
                 </MotionButton>
@@ -465,9 +465,9 @@ export const UpdatesSettingsSection: React.FC<UpdatesSettingsSectionProps> = ({
             <button
               type="button"
               onClick={() => void window.electronAPI?.shell.openExternal(`${state.repositoryUrl}/releases`)}
-              className="px-3 py-1.5 rounded-xl border border-[#DCE3ED] dark:border-[#242424] dark:bg-[#080808] dark:hover:bg-[#151515] text-xs font-bold text-[#3156C9] dark:text-[#FFFFFF] flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-1.5 rounded-xl border border-[#DCE3ED] bg-[#F8FAFC] hover:bg-[#EDF1F7] dark:border-[#242424] dark:bg-[#080808] dark:hover:bg-[#151515] text-xs font-bold text-[#3156C9] dark:text-[#FFFFFF] flex items-center gap-1.5 cursor-pointer"
             >
-              <ExternalLink className="w-3.5 h-3.5 dark:text-[#00D878]" />
+              <ExternalLink className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#00D878]" />
               <span>صفحة الإصدارات الرسمية</span>
             </button>
           )}

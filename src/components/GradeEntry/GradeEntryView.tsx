@@ -426,7 +426,7 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
           {/* Academic Year - secondary emphasis */}
           <div className="rounded-xl border border-[#B7D2ED] bg-gradient-to-br from-[#EAF3FF] to-[#F7FAFF] p-3 shadow-sm dark:border-[#242424] dark:bg-[#080808] dark:from-[#080808] dark:to-[#080808]">
             <label className="mb-2 flex items-center gap-2 text-xs font-bold text-[#64748B] dark:text-[#A3A3A3]">
-              <Calendar className="h-4 w-4 dark:text-[#00D878]" />
+              <Calendar className="h-4 w-4 text-[#3156C9] dark:text-[#00D878]" />
               العام الدراسي
             </label>
             <div className="relative">
@@ -447,7 +447,7 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
           {/* School Class */}
           <div className="rounded-xl border border-[#AFC5F5] bg-white/90 p-3 shadow-sm transition-all focus-within:border-[#315BD2] focus-within:ring-2 focus-within:ring-[#315BD2]/15 dark:border-[#242424] dark:bg-[#080808] dark:focus-within:border-[#00D878] dark:focus-within:ring-[#00D878]/15">
             <label className="mb-2 flex items-center gap-2 text-xs font-black text-[#3156A6] dark:text-[#A3A3A3]">
-              <Layers className="h-4 w-4 dark:text-[#00D878]" />
+              <Layers className="h-4 w-4 text-[#3156A6] dark:text-[#00D878]" />
               الصف الدراسي
             </label>
             <div className="relative">
@@ -473,7 +473,7 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
           {/* Section */}
           <div className="rounded-xl border border-[#B8DAD7] bg-white/90 p-3 shadow-sm transition-all focus-within:border-[#0D9488] focus-within:ring-2 focus-within:ring-[#0D9488]/15 dark:border-[#242424] dark:bg-[#080808] dark:focus-within:border-[#00D878] dark:focus-within:ring-[#00D878]/15">
             <label className="mb-2 flex items-center gap-2 text-xs font-black text-[#087E78] dark:text-[#A3A3A3]">
-              <Users className="h-4 w-4 dark:text-[#00D878]" />
+              <Users className="h-4 w-4 text-[#087E78] dark:text-[#00D878]" />
               الشعبة
             </label>
             <div className="relative">
@@ -500,7 +500,7 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
           {entryMode === 'subject' && (
           <>
           {/* Subject */}
-          <div className="rounded-xl border border-[#8B5CF6] bg-gradient-to-br from-[#7C3AED] via-[#8B35D9] to-[#6D28D9] p-3 shadow-[0_8px_20px_rgba(124,58,237,0.24)] ring-1 ring-[#A78BFA]/35 transition-all focus-within:ring-2 focus-within:ring-[#C4B5FD]/60 dark:border-[#00D878]/50 dark:bg-[#080808] dark:from-[#080808] dark:via-[#080808] dark:to-[#080808] dark:shadow-none dark:ring-0 dark:focus-within:border-[#00D878]">
+          <div className="rounded-xl border border-[#8B5CF6] bg-[#6D28D9] bg-gradient-to-br from-[#7C3AED] via-[#8B35D9] to-[#6D28D9] p-3 shadow-[0_8px_20px_rgba(124,58,237,0.24)] ring-1 ring-[#A78BFA]/35 transition-all focus-within:ring-2 focus-within:ring-[#C4B5FD]/60 dark:border-[#00D878]/50 dark:bg-[#080808] dark:from-[#080808] dark:via-[#080808] dark:to-[#080808] dark:shadow-none dark:ring-0 dark:focus-within:border-[#00D878]">
             <label className="mb-2 flex items-center gap-2 text-xs font-black text-white dark:text-[#00D878]">
               <BookOpen className="h-4 w-4" />
               المادة الدراسية

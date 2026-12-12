@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 interface SchoolLogoProps {
   logoUrl?: string | null;
@@ -23,6 +23,10 @@ export const SchoolLogo: React.FC<SchoolLogoProps> = ({
   fallbackIcon,
 }) => {
   const [hasError, setHasError] = useState(false);
+
+  useEffect(() => {
+    setHasError(false);
+  }, [logoUrl]);
 
   // If no logo is provided or it failed to load
   if (!logoUrl || hasError) {

@@ -210,7 +210,7 @@ export const UpdateNotificationModal: React.FC<UpdateNotificationModalProps> = (
         {/* Active Grade Entry Protection Notice */}
         {isInsideGradeEntry && (
           <div className="p-3 rounded-xl bg-[#3156C9]/8 dark:bg-[#080808] border border-[#3156C9]/25 dark:border-[#242424] text-xs text-[#1E3A8A] dark:text-[#A3A3A3] flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 shrink-0 dark:text-[#00D878]" />
+            <AlertTriangle className="w-4 h-4 shrink-0 text-[#3156C9] dark:text-[#00D878]" />
             <span>
               أنت حالياً في شاشة إدخال الدرجات — لن يتم إغلاق البرنامج قسراً، ويمكنك حفظ الدرجات قبل إعادة التشغيل.
             </span>

@@ -486,7 +486,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
             className="px-4 py-2.5 rounded-xl bg-[#EDF3FF] hover:bg-[#DFE9FF] dark:bg-[#080808] dark:hover:bg-[#151515] text-[#3156C9] dark:text-[#FFFFFF] border border-[#C9D8FF] dark:border-[#242424] font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
             title="فتح إعدادات شروط الإعفاء للعام الدراسي المحدد"
           >
-            <Sliders className="w-4 h-4 dark:text-[#00D878]" />
+            <Sliders className="w-4 h-4 text-[#3156C9] dark:text-[#00D878]" />
             <span>إعدادات شروط الإعفاء</span>
           </button>
           {!savedSettings.isConfigured && (

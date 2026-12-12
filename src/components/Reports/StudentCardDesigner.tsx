@@ -5560,8 +5560,8 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
                                   }}
                                   className={`w-full px-2.5 py-2 rounded-lg text-right flex items-center justify-between gap-2 text-xs cursor-pointer transition-colors ${
                                     active
-                                      ? 'bg-[#3156C9] text-white'
-                                      : 'hover:bg-[#EDF1F7] dark:hover:bg-[#26364B] text-[#1E293B] dark:text-[#FFFFFF]'
+                                      ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black'
+                                      : 'hover:bg-[#EDF1F7] dark:hover:bg-[#151515] text-[#1E293B] dark:text-[#FFFFFF]'
                                   }`}
                                 >
                                   <span
@@ -5572,7 +5572,7 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
                                   </span>
                                   <span
                                     className={`text-[11px] shrink-0 ${
-                                      active ? 'text-white/90' : 'text-[#64748B] dark:text-[#A3A3A3]'
+                                      active ? 'text-white/90 dark:text-black/80' : 'text-[#64748B] dark:text-[#A3A3A3]'
                                     }`}
                                     style={{ fontFamily: buildElementFontFamilyCss(fontName) }}
                                   >
@@ -6443,7 +6443,7 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
               <button
                 type="button"
                 onClick={() => setPendingImport(null)}
-                className="p-1.5 rounded-lg text-[#64748B] hover:bg-[#EDF1F7] dark:hover:bg-[#26364B] cursor-pointer"
+                className="p-1.5 rounded-lg text-[#64748B] hover:bg-[#EDF1F7] dark:text-[#A3A3A3] dark:hover:bg-[#151515] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>

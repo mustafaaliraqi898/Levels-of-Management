@@ -415,7 +415,7 @@ export const ClassesManagement: React.FC<ClassesManagementProps> = ({
   return (
     <div className="flex flex-col gap-5 pb-10" dir="rtl">
       {toastMessage && (
-        <div className={`fixed bottom-6 left-6 z-50 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 border text-sm font-bold animate-in fade-in slide-in-from-bottom duration-200 ${toastMessage.type === 'success' ? 'bg-[#059669] dark:bg-[#00D878] text-white dark:text-black border-[#10B981]/50 dark:border-[#00D878]' : toastMessage.type === 'error' ? 'bg-[#C83D4B] dark:bg-[#E35D6A] text-white dark:text-black border-[#E35D6A]/50' : 'bg-[#1E293B] dark:bg-[#151515] text-white border-[#242424] dark:border-[#242424]'}`}>
+        <div className={`fixed bottom-6 left-6 z-50 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 border text-sm font-bold animate-in fade-in slide-in-from-bottom duration-200 ${toastMessage.type === 'success' ? 'bg-[#059669] dark:bg-[#00D878] text-white dark:text-black border-[#10B981]/50 dark:border-[#00D878]' : toastMessage.type === 'error' ? 'bg-[#C83D4B] dark:bg-[#E35D6A] text-white dark:text-black border-[#E35D6A]/50' : 'bg-[#1E293B] dark:bg-[#151515] text-white border-[#334155] dark:border-[#242424]'}`}>
           {toastMessage.type === 'success' ? <CheckCircle2 className="w-5 h-5 shrink-0" /> : <AlertTriangle className="w-5 h-5 shrink-0" />}
           <span>{toastMessage.text}</span>
           <button type="button" onClick={() => setToastMessage(null)} className="p-1 hover:bg-black/20 rounded cursor-pointer mr-2 disabled:cursor-not-allowed"><X className="w-4 h-4" /></button>
@@ -554,7 +554,7 @@ export const ClassesManagement: React.FC<ClassesManagementProps> = ({
                 <div className="text-[10px] text-emerald-700 dark:text-[#A3A3A3] font-bold">عدد الطلاب</div>
               </div>
               <div className="col-span-2 rounded-xl bg-amber-50 dark:bg-[#080808] border border-amber-100 dark:border-[#242424] p-3 flex items-center justify-between">
-                <span className="text-[11px] font-bold text-amber-700 dark:text-[#A3A3A3] flex items-center gap-1.5"><BookOpen className="w-4 h-4 dark:text-[#D69B42]" /> عدد المواد الدراسية</span>
+                <span className="text-[11px] font-bold text-amber-700 dark:text-[#A3A3A3] flex items-center gap-1.5"><BookOpen className="w-4 h-4 text-amber-600 dark:text-[#D69B42]" /> عدد المواد الدراسية</span>
                 <strong className="text-lg font-black text-amber-700 dark:text-[#FFFFFF] tabular-nums">{selectedClassSubjects.length}</strong>
               </div>
             </div>

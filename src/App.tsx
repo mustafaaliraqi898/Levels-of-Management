@@ -516,7 +516,6 @@ export default function App() {
           settings={dbState.settings}
           currentYearName={currentYear?.name}
           onToggleMobileMenu={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-          onNavigateToBackup={() => setActiveTab('backup')}
           onNavigate={(tab) => setActiveTab(tab)}
           notifications={dbState.systemNotifications || []}
           onMarkNotificationRead={(id) => db.markNotificationAsRead(id)}

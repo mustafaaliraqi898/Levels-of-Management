@@ -32,6 +32,7 @@ import {
   ClipboardList,
 } from 'lucide-react';
 import { formatNumeralString, getActiveNumeralStyle } from '../utils/numberFormat';
+import { SchoolLogo } from './Common/SchoolLogo';
 
 interface SidebarProps {
   activeTab: ActiveTab;
@@ -60,13 +61,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   currentUser,
   onOpenAccountSettings,
   onLogout,
-  theme,
+  theme: _theme,
 }) => {
-  // Detect current theme using prop, settings, or documentElement class
-  const isLight =
-    theme === 'light' ||
-    (!theme && settings.theme === 'light') ||
-    (!theme && typeof document !== 'undefined' && document.documentElement.classList.contains('light'));
   interface MenuItemConfig {
     id: ActiveTab;
     label: string;
@@ -180,20 +176,37 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div className="p-3 border-b border-[#DCE3ED] dark:border-[#242424] flex flex-col gap-2">
           {/* Header Row: School Brand & Collapse Toggle */}
           <div className={`flex items-center ${isCollapsed ? 'flex-col justify-center gap-2.5' : 'justify-between gap-2'}`}>
-            <div className={`flex items-center gap-3 overflow-hidden ${isCollapsed ? 'justify-center' : ''}`}>
+            <div className={`flex items-center gap-2.5 overflow-hidden ${isCollapsed ? 'justify-center' : 'min-w-0 flex-1'}`}>
               <motion.div
                 whileHover={{ scale: 1.04 }}
                 transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
-                className="w-10 h-10 rounded-xl bg-[#3156C9] dark:bg-[#00D878]/15 dark:border dark:border-[#00D878]/35 flex items-center justify-center text-white dark:text-[#00D878] font-black shadow-sm shadow-[#3156C9]/25 dark:shadow-none shrink-0"
+                className="shrink-0"
                 title={settings.schoolName}
               >
-                <School className="w-5 h-5" />
+                <SchoolLogo
+                  logoUrl={settings.schoolLogo}
+                  schoolName={settings.schoolName}
+                  size="custom"
+                  className={`${
+                    isCollapsed ? 'w-10 h-10' : 'w-11 h-11'
+                  } rounded-xl overflow-hidden bg-white dark:bg-white/95 border border-[#DCE3ED] dark:border-[#242424] p-1 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:shadow-none`}
+                  fallbackIcon={
+                    <div
+                      className={`${
+                        isCollapsed ? 'w-10 h-10' : 'w-11 h-11'
+                      } rounded-xl bg-[#3156C9] dark:bg-[#00D878]/15 dark:border dark:border-[#00D878]/35 flex items-center justify-center text-white dark:text-[#00D878] font-black shadow-sm shadow-[#3156C9]/25 dark:shadow-none shrink-0`}
+                      aria-label={settings.schoolName || 'شعار المدرسة'}
+                    >
+                      <School className="w-5 h-5" />
+                    </div>
+                  }
+                />
               </motion.div>
 
               {!isCollapsed && (
-                <div className="flex flex-col overflow-hidden">
+                <div className="flex flex-col overflow-hidden min-w-0">
                   <h2
-                    className="font-black text-sm tracking-tight truncate max-w-[155px] text-[#1E293B] dark:text-[#FFFFFF]"
+                    className="font-black text-sm tracking-tight truncate text-[#1E293B] dark:text-[#FFFFFF]"
                     title={settings.schoolName}
                   >
                     {settings.schoolName}
@@ -226,11 +239,27 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </motion.button>
           </div>
 
-          {/* Academic Year Badge */}
+          {/* Academic Year Card */}
           {!isCollapsed && (
-            <div className="mt-1 flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:shadow-none text-[11px]">
-              <span className="text-[#475569] dark:text-[#A3A3A3]">العام الدراسي:</span>
-              <span className="font-bold font-mono tabular-nums text-[#1E40AF] dark:text-[#00D878]">
+            <div
+              dir="rtl"
+              data-testid="sidebar-academic-year-card"
+              className="mt-1 flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:shadow-none"
+              aria-label="العام الدراسي الحالي"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-7 h-7 rounded-lg bg-[#EBF2FE] dark:bg-[#00D878]/12 border border-[#3B82F6]/20 dark:border-[#00D878]/30 flex items-center justify-center shrink-0 text-[#3156C9] dark:text-[#00D878]">
+                  <Calendar className="w-3.5 h-3.5" />
+                </div>
+                <span className="text-[11px] font-semibold text-[#475569] dark:text-[#A3A3A3] truncate">
+                  العام الدراسي
+                </span>
+              </div>
+              <span
+                dir="ltr"
+                data-testid="sidebar-academic-year-value"
+                className="text-sm font-black font-mono tabular-nums tracking-tight text-[#1E40AF] dark:text-[#00D878] bg-[#EBF2FE]/70 dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] px-2.5 py-0.5 rounded-lg shrink-0"
+              >
                 {formatNumeralString(currentYearName || '2026–2027', settings.numeralStyle ?? getActiveNumeralStyle())}
               </span>
             </div>

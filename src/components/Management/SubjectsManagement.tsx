@@ -379,7 +379,7 @@ export const SubjectsManagement: React.FC<SubjectsManagementProps> = ({
                 <div key={item.label} className={`rounded-2xl border p-4 ${tones[item.tone]}`}>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-bold opacity-85 dark:text-[#A3A3A3] dark:opacity-100">{item.label}</span>
-                    <Icon className="w-5 h-5 opacity-80 dark:text-[#00D878] dark:opacity-100" />
+                    <Icon className="w-5 h-5 opacity-95 text-current dark:text-[#00D878] dark:opacity-100" />
                   </div>
                   <div className="text-2xl font-black font-mono tabular-nums mt-2">{item.value}</div>
                 </div>
@@ -561,7 +561,7 @@ export const SubjectsManagement: React.FC<SubjectsManagementProps> = ({
                   </table>
                 </div>
                 <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2 pt-3 border-t border-[#DCE3ED] dark:border-[#242424]">
-                  <button type="button" onClick={() => setAddStep(1)} className="h-10 px-4 rounded-lg border border-[#DCE3ED] dark:border-[#242424] dark:bg-[#080808] text-xs font-bold text-[#475569] dark:text-[#A3A3A3] dark:hover:text-[#FFFFFF] cursor-pointer disabled:cursor-not-allowed">رجوع لاختيار المواد</button>
+                  <button type="button" onClick={() => setAddStep(1)} className="h-10 px-4 rounded-lg border border-[#DCE3ED] bg-white hover:bg-[#EDF1F7] dark:border-[#242424] dark:bg-[#080808] dark:hover:bg-[#151515] text-xs font-bold text-[#475569] dark:text-[#A3A3A3] dark:hover:text-[#FFFFFF] cursor-pointer disabled:cursor-not-allowed">رجوع لاختيار المواد</button>
                   <button type="button" onClick={confirmBulkAddSubjects} className="h-10 px-5 rounded-lg bg-emerald-600 hover:bg-emerald-700 dark:bg-[#00D878] dark:hover:bg-[#00C06B] text-white dark:text-black text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"><Check className="w-4 h-4" /> اعتماد وإضافة {selectedNewSubjects.length} مادة</button>
                 </div>
               </div>

@@ -701,36 +701,176 @@ html.light.blue-trade body {
   color: var(--app-text);
 }
 
-/* Dark Blue Trade: map existing hard-coded dark utility surfaces to the new palette. */
-html.dark.blue-trade [class*="dark:bg-[#000000]"],
-html.dark.blue-trade [class*="dark:bg-black"],
-html.dark.blue-trade [class*="dark:bg-[#030304]"] {
+/* Dark Blue Trade: map existing hard-coded dark utility surfaces to the new palette using exact class tokens. */
+html.dark.blue-trade [class~="dark:bg-[#000000]"],
+html.dark.blue-trade [class~="dark:bg-black"],
+html.dark.blue-trade [class~="dark:bg-[#030304]"] {
   background-color: #030914 !important;
 }
-html.dark.blue-trade [class*="dark:bg-[#0D0D0D]"] {
+html.dark.blue-trade [class~="dark:bg-black/75"] {
+  background-color: rgba(3, 9, 20, 0.75) !important;
+}
+html.dark.blue-trade [class~="dark:bg-black/80"] {
+  background-color: rgba(3, 9, 20, 0.80) !important;
+}
+html.dark.blue-trade [class~="dark:bg-black/85"] {
+  background-color: rgba(3, 9, 20, 0.85) !important;
+}
+html.dark.blue-trade [class~="dark:bg-black/90"] {
+  background-color: rgba(3, 9, 20, 0.90) !important;
+}
+html.dark.blue-trade [class~="dark:bg-[#0D0D0D]"],
+html.dark.blue-trade [class~="dark:hover:bg-[#0D0D0D]"]:hover {
   background-color: #111D35 !important;
 }
-html.dark.blue-trade [class*="dark:bg-[#080808]"] {
+html.dark.blue-trade [class~="dark:bg-[#0D0D0D]/95"] {
+  background-color: rgba(17, 29, 53, 0.95) !important;
+}
+html.dark.blue-trade [class~="dark:border-[#0D0D0D]"] {
+  border-color: #111D35 !important;
+}
+html.dark.blue-trade [class~="dark:ring-[#0D0D0D]"] {
+  --tw-ring-color: #111D35 !important;
+}
+html.dark.blue-trade [class~="dark:from-[#0D0D0D]"] {
+  --tw-gradient-from: #111D35 var(--tw-gradient-from-position) !important;
+}
+html.dark.blue-trade [class~="dark:via-[#0D0D0D]"] {
+  --tw-gradient-via: #111D35 var(--tw-gradient-via-position) !important;
+}
+html.dark.blue-trade [class~="dark:to-[#0D0D0D]"] {
+  --tw-gradient-to: #111D35 var(--tw-gradient-to-position) !important;
+}
+html.dark.blue-trade [class~="dark:bg-[#080808]"],
+html.dark.blue-trade [class~="dark:hover:bg-[#080808]"]:hover {
   background-color: #0A1429 !important;
 }
-html.dark.blue-trade [class*="dark:bg-[#151515]"] {
+html.dark.blue-trade [class~="dark:from-[#080808]"] {
+  --tw-gradient-from: #0A1429 var(--tw-gradient-from-position) !important;
+}
+html.dark.blue-trade [class~="dark:via-[#080808]"] {
+  --tw-gradient-via: #0A1429 var(--tw-gradient-via-position) !important;
+}
+html.dark.blue-trade [class~="dark:to-[#080808]"] {
+  --tw-gradient-to: #0A1429 var(--tw-gradient-to-position) !important;
+}
+html.dark.blue-trade [class~="dark:bg-[#151515]"] {
   background-color: #172644 !important;
 }
-html.dark.blue-trade [class*="dark:border-[#242424]"] {
+html.dark.blue-trade [class~="dark:to-[#151515]"] {
+  --tw-gradient-to: #172644 var(--tw-gradient-to-position) !important;
+}
+html.dark.blue-trade [class~="dark:border-[#242424]"],
+html.dark.blue-trade [class~="dark:disabled:hover:border-[#242424]"]:disabled:hover {
   border-color: #283250 !important;
 }
-html.dark.blue-trade [class*="dark:border-[#00D878]"] {
+html.dark.blue-trade [class~="dark:border-l-[#242424]"] {
+  border-left-color: #283250 !important;
+}
+html.dark.blue-trade [class~="dark:divide-[#242424]"] > :not([hidden]) ~ :not([hidden]) {
+  border-color: #283250 !important;
+}
+html.dark.blue-trade [class~="dark:bg-[#242424]"],
+html.dark.blue-trade [class~="dark:hover:bg-[#242424]"]:hover {
+  background-color: #283250 !important;
+}
+html.dark.blue-trade [class~="dark:border-[#00D878]"] {
   border-color: rgba(155, 181, 253, 0.55) !important;
 }
-html.dark.blue-trade [class*="dark:text-[#00D878]"],
-html.dark.blue-trade [class*="dark:accent-[#00D878]"] {
+html.dark.blue-trade [class~="dark:border-[#00D878]/10"] {
+  border-color: rgba(155, 181, 253, 0.10) !important;
+}
+html.dark.blue-trade [class~="dark:border-[#00D878]/30"] {
+  border-color: rgba(155, 181, 253, 0.30) !important;
+}
+html.dark.blue-trade [class~="dark:border-[#00D878]/35"] {
+  border-color: rgba(155, 181, 253, 0.35) !important;
+}
+html.dark.blue-trade [class~="dark:border-[#00D878]/40"] {
+  border-color: rgba(155, 181, 253, 0.40) !important;
+}
+html.dark.blue-trade [class~="dark:border-[#00D878]/50"] {
+  border-color: rgba(155, 181, 253, 0.50) !important;
+}
+html.dark.blue-trade [class~="dark:border-[#00D878]/60"] {
+  border-color: rgba(155, 181, 253, 0.60) !important;
+}
+html.dark.blue-trade [class~="dark:border-[#00D878]/70"] {
+  border-color: rgba(155, 181, 253, 0.70) !important;
+}
+html.dark.blue-trade [class~="dark:border-t-[#00D878]"] {
+  border-top-color: #9BB5FD !important;
+}
+html.dark.blue-trade [class~="dark:border-b-[#00D878]"] {
+  border-bottom-color: #9BB5FD !important;
+}
+html.dark.blue-trade [class~="dark:text-[#00D878]"] {
   color: #9BB5FD !important;
 }
-html.dark.blue-trade [class*="dark:hover:border-[#00D878]"]:hover {
+html.dark.blue-trade [class~="dark:text-[#00D878]/80"] {
+  color: rgba(155, 181, 253, 0.80) !important;
+}
+html.dark.blue-trade [class~="dark:accent-[#00D878]"] {
+  accent-color: #9BB5FD !important;
+}
+html.dark.blue-trade [class~="dark:hover:text-[#00D878]"]:hover,
+html.dark.blue-trade .group:hover [class~="dark:group-hover:text-[#00D878]"] {
+  color: #9BB5FD !important;
+}
+html.dark.blue-trade [class~="dark:hover:border-[#00D878]"]:hover,
+html.dark.blue-trade [class~="dark:focus:border-[#00D878]"]:focus,
+html.dark.blue-trade [class~="dark:focus-within:border-[#00D878]"]:focus-within {
   border-color: #9BB5FD !important;
 }
-html.dark.blue-trade [class*="dark:hover:bg-[#151515]"]:hover {
+html.dark.blue-trade [class~="dark:hover:border-[#00D878]/40"]:hover {
+  border-color: rgba(155, 181, 253, 0.40) !important;
+}
+html.dark.blue-trade [class~="dark:hover:border-[#00D878]/45"]:hover {
+  border-color: rgba(155, 181, 253, 0.45) !important;
+}
+html.dark.blue-trade [class~="dark:hover:border-[#00D878]/50"]:hover {
+  border-color: rgba(155, 181, 253, 0.50) !important;
+}
+html.dark.blue-trade [class~="dark:hover:border-[#00D878]/60"]:hover {
+  border-color: rgba(155, 181, 253, 0.60) !important;
+}
+html.dark.blue-trade [class~="dark:hover:bg-[#151515]"]:hover,
+html.dark.blue-trade .group:hover [class~="dark:group-hover:bg-[#151515]"] {
   background-color: #1A2B4B !important;
+}
+html.dark.blue-trade [class~="dark:bg-[#00D878]/[0.04]"] {
+  background-color: rgba(155, 181, 253, 0.04) !important;
+}
+html.dark.blue-trade [class~="dark:bg-[#00D878]/[0.06]"] {
+  background-color: rgba(155, 181, 253, 0.06) !important;
+}
+html.dark.blue-trade [class~="dark:bg-[#00D878]/8"] {
+  background-color: rgba(155, 181, 253, 0.08) !important;
+}
+html.dark.blue-trade [class~="dark:bg-[#00D878]/10"] {
+  background-color: rgba(155, 181, 253, 0.10) !important;
+}
+html.dark.blue-trade [class~="dark:bg-[#00D878]/12"] {
+  background-color: rgba(155, 181, 253, 0.12) !important;
+}
+html.dark.blue-trade [class~="dark:bg-[#00D878]/15"] {
+  background-color: rgba(155, 181, 253, 0.15) !important;
+}
+html.dark.blue-trade [class~="dark:hover:bg-[#00D878]/10"]:hover {
+  background-color: rgba(155, 181, 253, 0.10) !important;
+}
+html.dark.blue-trade [class~="dark:hover:bg-[#00D878]/12"]:hover {
+  background-color: rgba(155, 181, 253, 0.12) !important;
+}
+html.dark.blue-trade [class~="dark:hover:bg-[#00D878]/15"]:hover,
+html.dark.blue-trade .group:hover [class~="dark:group-hover:bg-[#00D878]/15"] {
+  background-color: rgba(155, 181, 253, 0.15) !important;
+}
+html.dark.blue-trade [class~="dark:hover:bg-[#00D878]/20"]:hover {
+  background-color: rgba(155, 181, 253, 0.20) !important;
+}
+html.dark.blue-trade [class~="dark:hover:bg-[#00D878]/25"]:hover {
+  background-color: rgba(155, 181, 253, 0.25) !important;
 }
 html.dark.blue-trade .app-card-surface,
 html.dark.blue-trade .fluent-card {
@@ -798,84 +938,209 @@ html.dark.blue-trade ::-webkit-scrollbar-thumb { background: #283250; }
 html.dark.blue-trade ::-webkit-scrollbar-thumb:hover { background: #40558A; }
 
 /* Legacy navy Tailwind utilities are remapped too, so older screens follow Blue Trade. */
-html.dark.blue-trade [class*="dark:bg-[#111C2A]"],
-html.dark.blue-trade [class*="dark:bg-[#0B121C]"],
-html.dark.blue-trade [class*="dark:bg-[#162231]"] {
+html.dark.blue-trade [class~="dark:bg-[#111C2A]"],
+html.dark.blue-trade [class~="dark:bg-[#0B121C]"],
+html.dark.blue-trade [class~="dark:bg-[#162231]"] {
   background-color: #030914 !important;
 }
-html.dark.blue-trade [class*="dark:bg-[#1C2939]"],
-html.dark.blue-trade [class*="dark:bg-[#1E2C3E]"] {
+html.dark.blue-trade [class~="dark:bg-[#1C2939]"],
+html.dark.blue-trade [class~="dark:bg-[#1E2C3E]"] {
   background-color: #111D35 !important;
 }
-html.dark.blue-trade [class*="dark:bg-[#202E40]"],
-html.dark.blue-trade [class*="dark:bg-[#223144]"],
-html.dark.blue-trade [class*="dark:bg-[#1B2A40]"],
-html.dark.blue-trade [class*="dark:bg-[#172230]"],
-html.dark.blue-trade [class*="dark:bg-[#172235]"] {
+html.dark.blue-trade [class~="dark:bg-[#202E40]"],
+html.dark.blue-trade [class~="dark:bg-[#223144]"],
+html.dark.blue-trade [class~="dark:bg-[#1B2A40]"],
+html.dark.blue-trade [class~="dark:bg-[#172230]"],
+html.dark.blue-trade [class~="dark:bg-[#172235]"] {
   background-color: #172644 !important;
 }
-html.dark.blue-trade [class*="dark:bg-[#26364B]"],
-html.dark.blue-trade [class*="dark:bg-[#16202C]"],
-html.dark.blue-trade [class*="dark:bg-[#16202D]"] {
+html.dark.blue-trade [class~="dark:bg-[#26364B]"],
+html.dark.blue-trade [class~="dark:bg-[#16202C]"],
+html.dark.blue-trade [class~="dark:bg-[#16202D]"] {
   background-color: #0A1429 !important;
 }
-html.dark.blue-trade [class*="dark:border-[#2D3B4D]"],
-html.dark.blue-trade [class*="dark:border-[#40516A]"],
-html.dark.blue-trade [class*="dark:border-[#2F4156]"],
-html.dark.blue-trade [class*="dark:border-[#263547]"],
-html.dark.blue-trade [class*="dark:border-[#3B4D66]"],
-html.dark.blue-trade [class*="dark:border-[#2B3B52]"],
-html.dark.blue-trade [class*="dark:border-[#34465F]"],
-html.dark.blue-trade [class*="dark:border-[#344B64]"],
-html.dark.blue-trade [class*="dark:border-[#365681]"] {
+html.dark.blue-trade [class~="dark:border-[#2D3B4D]"],
+html.dark.blue-trade [class~="dark:border-[#40516A]"],
+html.dark.blue-trade [class~="dark:border-[#2F4156]"],
+html.dark.blue-trade [class~="dark:border-[#263547]"],
+html.dark.blue-trade [class~="dark:border-[#3B4D66]"],
+html.dark.blue-trade [class~="dark:border-[#2B3B52]"],
+html.dark.blue-trade [class~="dark:border-[#34465F]"],
+html.dark.blue-trade [class~="dark:border-[#344B64]"],
+html.dark.blue-trade [class~="dark:border-[#365681]"] {
   border-color: #283250 !important;
 }
-html.dark.blue-trade [class*="dark:text-[#CBD5E1]"],
-html.dark.blue-trade [class*="dark:text-[#A8B5C7]"],
-html.dark.blue-trade [class*="dark:text-[#94A6BC]"],
-html.dark.blue-trade [class*="dark:text-[#9FB0C4]"],
-html.dark.blue-trade [class*="dark:text-[#C4D0DF]"],
-html.dark.blue-trade [class*="dark:text-[#8493A8]"],
-html.dark.blue-trade [class*="dark:text-[#94A3B8]"] {
+html.dark.blue-trade [class~="dark:text-[#CBD5E1]"],
+html.dark.blue-trade [class~="dark:text-[#A8B5C7]"],
+html.dark.blue-trade [class~="dark:text-[#94A6BC]"],
+html.dark.blue-trade [class~="dark:text-[#9FB0C4]"],
+html.dark.blue-trade [class~="dark:text-[#C4D0DF]"],
+html.dark.blue-trade [class~="dark:text-[#8493A8]"],
+html.dark.blue-trade [class~="dark:text-[#94A3B8]"] {
   color: #A8B7D4 !important;
 }
 html.dark.blue-trade [class~="dark:bg-[#00D878]"] {
   background-color: #315BFF !important;
 }
-html.dark.blue-trade [class~="dark:hover:bg-[#00BF6A]"]:hover {
+html.dark.blue-trade [class~="dark:hover:bg-[#00BF6A]"]:hover,
+html.dark.blue-trade [class~="dark:hover:bg-[#00D878]"]:hover {
   background-color: #244BE8 !important;
 }
 html.dark.blue-trade [class~="dark:text-black"] {
   color: #FFFFFF !important;
 }
 
-/* Light Blue Trade: retain the existing layout while recoloring its system surfaces. */
-html.light.blue-trade [class*="bg-[#F4F6FA]"] {
+/* Light Blue Trade: retain layout and translucent icon contrast while recoloring system surfaces with exact tokens. */
+html.light.blue-trade [class~="bg-[#F4F6FA]"],
+html.light.blue-trade [class~="hover:bg-[#F4F6FA]"]:hover,
+html.light.blue-trade .group:hover [class~="group-hover:bg-[#F4F6FA]"] {
   background-color: #F1F5FC !important;
 }
-html.light.blue-trade [class*="bg-[#EDF1F7]"],
-html.light.blue-trade [class*="bg-[#E2E8F0]"] {
+html.light.blue-trade [class~="bg-[#EDF1F7]"],
+html.light.blue-trade [class~="bg-[#E2E8F0]"],
+html.light.blue-trade [class~="hover:bg-[#EDF1F7]"]:hover,
+html.light.blue-trade [class~="hover:bg-[#E2E8F0]"]:hover {
   background-color: #EAF0FC !important;
 }
-html.light.blue-trade [class*="border-[#DCE3ED]"] {
+html.light.blue-trade [class~="bg-[#EDF1F7]/65"] {
+  background-color: rgba(234, 240, 252, 0.65) !important;
+}
+html.light.blue-trade [class~="bg-[#EDF1F7]/85"] {
+  background-color: rgba(234, 240, 252, 0.85) !important;
+}
+html.light.blue-trade [class~="hover:bg-[#EDF1F7]/70"]:hover,
+html.light.blue-trade [class~="hover:bg-[#E2E8F0]/70"]:hover {
+  background-color: rgba(234, 240, 252, 0.70) !important;
+}
+html.light.blue-trade [class~="hover:bg-[#EDF1F7]/80"]:hover {
+  background-color: rgba(234, 240, 252, 0.80) !important;
+}
+html.light.blue-trade [class~="border-[#DCE3ED]"],
+html.light.blue-trade [class~="disabled:hover:border-[#DCE3ED]"]:disabled:hover {
   border-color: #D5DFF3 !important;
 }
-html.light.blue-trade [class*="text-[#1E293B]"] {
+html.light.blue-trade [class~="border-[#DCE3ED]/60"] {
+  border-color: rgba(213, 223, 243, 0.60) !important;
+}
+html.light.blue-trade [class~="border-[#DCE3ED]/70"] {
+  border-color: rgba(213, 223, 243, 0.70) !important;
+}
+html.light.blue-trade [class~="border-[#DCE3ED]/80"] {
+  border-color: rgba(213, 223, 243, 0.80) !important;
+}
+html.light.blue-trade [class~="border-l-[#DCE3ED]"] {
+  border-left-color: #D5DFF3 !important;
+}
+html.light.blue-trade [class~="divide-[#DCE3ED]"] > :not([hidden]) ~ :not([hidden]) {
+  border-color: #D5DFF3 !important;
+}
+html.light.blue-trade [class~="divide-[#DCE3ED]/70"] > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(213, 223, 243, 0.70) !important;
+}
+html.light.blue-trade [class~="text-[#1E293B]"],
+html.light.blue-trade [class~="hover:text-[#1E293B]"]:hover,
+html.light.blue-trade .group:hover [class~="group-hover:text-[#1E293B]"] {
   color: #17233C !important;
 }
-html.light.blue-trade [class*="text-[#475569]"],
-html.light.blue-trade [class*="text-[#64748B]"] {
+html.light.blue-trade [class~="text-[#475569]"],
+html.light.blue-trade [class~="text-[#64748B]"] {
   color: #52627E !important;
 }
-html.light.blue-trade [class*="text-[#3156C9]"],
-html.light.blue-trade [class*="text-[#2785F5]"] {
+html.light.blue-trade [class~="text-[#3156C9]"],
+html.light.blue-trade [class~="hover:text-[#3156C9]"]:hover,
+html.light.blue-trade .group:hover [class~="group-hover:text-[#3156C9]"] {
+  color: #2447D8 !important;
+}
+html.light.blue-trade [class~="text-[#3156C9]/80"] {
+  color: rgba(36, 71, 216, 0.85) !important;
+}
+html.light.blue-trade [class~="text-[#2785F5]"] {
   color: #315BFF !important;
 }
-html.light.blue-trade [class*="bg-[#3156C9]"] {
+html.light.blue-trade [class~="bg-[#3156C9]"],
+html.light.blue-trade [class~="hover:bg-[#3156C9]"]:hover {
   background-color: #2447D8 !important;
 }
-html.light.blue-trade [class*="border-[#3156C9]"] {
+html.light.blue-trade [class~="before:bg-[#3156C9]"]::before {
+  background-color: #2447D8 !important;
+}
+html.light.blue-trade [class~="bg-[#3156C9]/[0.03]"] {
+  background-color: rgba(49, 91, 255, 0.03) !important;
+}
+html.light.blue-trade [class~="bg-[#3156C9]/[0.04]"],
+html.light.blue-trade [class~="bg-[#3156C9]/4"],
+html.light.blue-trade [class~="hover:bg-[#3156C9]/[0.04]"]:hover {
+  background-color: rgba(49, 91, 255, 0.04) !important;
+}
+html.light.blue-trade [class~="bg-[#3156C9]/5"],
+html.light.blue-trade [class~="hover:bg-[#3156C9]/5"]:hover {
+  background-color: rgba(49, 91, 255, 0.05) !important;
+}
+html.light.blue-trade [class~="bg-[#3156C9]/6"],
+html.light.blue-trade [class~="bg-[#3156C9]/[0.06]"],
+html.light.blue-trade [class~="hover:bg-[#3156C9]/[0.06]"]:hover {
+  background-color: rgba(49, 91, 255, 0.06) !important;
+}
+html.light.blue-trade [class~="bg-[#3156C9]/[0.07]"] {
+  background-color: rgba(49, 91, 255, 0.07) !important;
+}
+html.light.blue-trade [class~="bg-[#3156C9]/8"],
+html.light.blue-trade [class~="hover:bg-[#3156C9]/8"]:hover {
+  background-color: rgba(49, 91, 255, 0.08) !important;
+}
+html.light.blue-trade [class~="bg-[#3156C9]/10"],
+html.light.blue-trade [class~="hover:bg-[#3156C9]/10"]:hover {
+  background-color: rgba(49, 91, 255, 0.10) !important;
+}
+html.light.blue-trade [class~="bg-[#3156C9]/12"],
+html.light.blue-trade [class~="hover:bg-[#3156C9]/12"]:hover,
+html.light.blue-trade .group:hover [class~="group-hover:bg-[#3156C9]/12"] {
+  background-color: rgba(49, 91, 255, 0.12) !important;
+}
+html.light.blue-trade [class~="bg-[#3156C9]/15"],
+html.light.blue-trade [class~="hover:bg-[#3156C9]/15"]:hover {
+  background-color: rgba(49, 91, 255, 0.15) !important;
+}
+html.light.blue-trade [class~="hover:bg-[#3156C9]/18"]:hover {
+  background-color: rgba(49, 91, 255, 0.18) !important;
+}
+html.light.blue-trade [class~="hover:bg-[#3156C9]/20"]:hover {
+  background-color: rgba(49, 91, 255, 0.20) !important;
+}
+html.light.blue-trade [class~="border-[#3156C9]"],
+html.light.blue-trade [class~="hover:border-[#3156C9]"]:hover,
+html.light.blue-trade [class~="focus:border-[#3156C9]"]:focus {
   border-color: #315BFF !important;
+}
+html.light.blue-trade [class~="border-t-[#3156C9]"] {
+  border-top-color: #315BFF !important;
+}
+html.light.blue-trade [class~="border-b-[#3156C9]"] {
+  border-bottom-color: #315BFF !important;
+}
+html.light.blue-trade [class~="border-[#3156C9]/15"] {
+  border-color: rgba(49, 91, 255, 0.15) !important;
+}
+html.light.blue-trade [class~="border-[#3156C9]/20"] {
+  border-color: rgba(49, 91, 255, 0.20) !important;
+}
+html.light.blue-trade [class~="border-[#3156C9]/25"] {
+  border-color: rgba(49, 91, 255, 0.25) !important;
+}
+html.light.blue-trade [class~="border-[#3156C9]/30"] {
+  border-color: rgba(49, 91, 255, 0.30) !important;
+}
+html.light.blue-trade [class~="border-[#3156C9]/35"] {
+  border-color: rgba(49, 91, 255, 0.35) !important;
+}
+html.light.blue-trade [class~="border-[#3156C9]/40"] {
+  border-color: rgba(49, 91, 255, 0.40) !important;
+}
+html.light.blue-trade [class~="hover:border-[#3156C9]/45"]:hover {
+  border-color: rgba(49, 91, 255, 0.45) !important;
+}
+html.light.blue-trade [class~="hover:border-[#3156C9]/50"]:hover {
+  border-color: rgba(49, 91, 255, 0.50) !important;
 }
 html.light.blue-trade .app-card-surface,
 html.light.blue-trade .fluent-card {

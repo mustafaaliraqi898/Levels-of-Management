@@ -364,7 +364,7 @@ export const TeacherWorkspaceView: React.FC<Props> = ({
                 </div>
               </div>
               <div className="flex justify-end gap-2 pt-2">
-                <MotionButton type="button" onClick={() => setProfileOpen(false)} className="rounded-xl border border-[#DCE3ED] px-4 py-2.5 text-xs font-bold dark:border-[#242424] dark:bg-[#080808] dark:hover:bg-[#151515] cursor-pointer">إغلاق</MotionButton>
+                <MotionButton type="button" onClick={() => setProfileOpen(false)} className="rounded-xl border border-[#DCE3ED] bg-[#F8FAFC] hover:bg-[#EDF1F7] text-[#334155] px-4 py-2.5 text-xs font-bold dark:border-[#242424] dark:bg-[#080808] dark:hover:bg-[#151515] dark:text-[#FFFFFF] cursor-pointer">إغلاق</MotionButton>
                 <MotionButton type="submit" disabled={profileBusy} className="flex items-center gap-2 rounded-xl bg-[#3156C9] px-5 py-2.5 text-xs font-black text-white shadow-md shadow-[#3156C9]/20 transition-colors hover:bg-[#2749B0] disabled:opacity-50 dark:bg-[#00D878] dark:hover:bg-[#00C06B] dark:text-black dark:shadow-none cursor-pointer">
                   {profileBusy ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white dark:border-black border-t-transparent" /> : <Save className="h-4 w-4" />}
                   حفظ التغييرات

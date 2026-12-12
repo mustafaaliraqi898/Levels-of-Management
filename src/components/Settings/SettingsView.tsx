@@ -282,7 +282,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </h1>
         {activeSection !== 'home' && (
           <button type="button" onClick={() => setActiveSection('home')} className="px-4 py-2 rounded-xl bg-[#EDF1F7] dark:bg-[#080808] hover:bg-[#E2E8F0] dark:hover:bg-[#151515] border border-[#DCE3ED] dark:border-[#242424] text-[#3156C9] dark:text-[#FFFFFF] text-xs font-bold flex items-center gap-2 shrink-0 cursor-pointer">
-            <ArrowRight className="w-4 h-4 dark:text-[#00D878]" /> العودة إلى الإعدادات
+            <ArrowRight className="w-4 h-4 text-[#3156C9] dark:text-[#00D878]" /> العودة إلى الإعدادات
           </button>
         )}
       </div>
@@ -320,7 +320,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <span className="block text-sm font-black text-[#1E293B] dark:text-[#FFFFFF]">{title}</span>
                   <span className="block text-xs text-[#64748B] dark:text-[#A3A3A3] mt-1 leading-relaxed">{description}</span>
                 </span>
-                <ArrowRight className="w-4 h-4 text-[#94A3B8] dark:text-[#A3A3A3] group-hover:text-[#3156C9] dark:group-hover:text-[#00D878] transition-colors" />
+                <ArrowRight className="w-4 h-4 text-[#64748B] dark:text-[#A3A3A3] group-hover:text-[#3156C9] dark:group-hover:text-[#00D878] transition-colors" />
               </div>
             </motion.button>
           ))}
@@ -846,7 +846,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <div className="p-3 rounded-xl bg-[#7C3AED]/10 dark:bg-[#080808] border border-transparent dark:border-[#242424] text-[#7C3AED] dark:text-[#00D878]"><KeyRound className="w-6 h-6" /></div>
               <div><h3 className="font-black text-base text-[#1E293B] dark:text-[#FFFFFF]">معلومات ترخيص البرنامج</h3><p className="text-xs text-[#64748B] dark:text-[#A3A3A3] mt-1">حالة الترخيص المرتبط بهذا الجهاز</p></div>
             </div>
-            <button type="button" onClick={() => void loadLicenseStatus()} disabled={licenseLoading} className="px-4 py-2 rounded-xl border border-[#DCE3ED] dark:border-[#242424] bg-[#F8FAFC] dark:bg-[#080808] dark:hover:bg-[#151515] dark:text-[#FFFFFF] text-xs font-bold flex items-center gap-2 disabled:opacity-50"><RefreshCw className={licenseLoading ? 'w-4 h-4 animate-spin' : 'w-4 h-4'} /> تحديث الحالة</button>
+            <button type="button" onClick={() => void loadLicenseStatus()} disabled={licenseLoading} className="px-4 py-2 rounded-xl border border-[#DCE3ED] dark:border-[#242424] bg-[#F8FAFC] hover:bg-[#EDF1F7] dark:bg-[#080808] dark:hover:bg-[#151515] text-[#1E293B] dark:text-[#FFFFFF] text-xs font-bold flex items-center gap-2 disabled:opacity-50 cursor-pointer"><RefreshCw className={licenseLoading ? 'w-4 h-4 animate-spin text-[#3156C9] dark:text-[#00D878]' : 'w-4 h-4 text-[#3156C9] dark:text-[#00D878]'} /> تحديث الحالة</button>
           </div>
           {licenseLoading && <p className="text-sm text-[#64748B] dark:text-[#A3A3A3]">جارٍ قراءة معلومات الترخيص...</p>}
           {licenseMessage && <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-[#D69B42] text-sm">{licenseMessage}</div>}
@@ -924,7 +924,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <p className="text-xs text-[#64748B] dark:text-[#A3A3A3] mb-2">رمز الجهاز</p>
                   <div className="flex items-center gap-2">
                     <code dir="ltr" className="flex-1 text-left break-all font-mono font-bold text-sm">{licenseStatus.deviceCode || 'غير متاح'}</code>
-                    <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(licenseStatus.deviceCode); setLicenseMessage('تم نسخ رمز الجهاز.'); } catch { setLicenseMessage('تعذر نسخ الرمز؛ يمكنك تحديده ونسخه يدوياً.'); } }} className="p-2 rounded-lg border border-[#DCE3ED] dark:border-[#242424] dark:bg-[#0D0D0D] dark:hover:bg-[#151515]" title="نسخ رمز الجهاز"><Copy className="w-4 h-4" /></button>
+                    <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(licenseStatus.deviceCode); setLicenseMessage('تم نسخ رمز الجهاز.'); } catch { setLicenseMessage('تعذر نسخ الرمز؛ يمكنك تحديده ونسخه يدوياً.'); } }} className="p-2 rounded-lg border border-[#DCE3ED] dark:border-[#242424] bg-white hover:bg-[#EDF1F7] text-[#334155] dark:bg-[#0D0D0D] dark:hover:bg-[#151515] dark:text-[#FFFFFF] cursor-pointer" title="نسخ رمز الجهاز"><Copy className="w-4 h-4" /></button>
                   </div>
                 </div>
                 {(licenseStatus.activated || isTrial) && (
