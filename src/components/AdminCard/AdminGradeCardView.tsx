@@ -278,6 +278,17 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
     };
   }, [selectedYearId]);
 
+  const adminStudentSequenceMap = useMemo(() => {
+    return calculateAdminStudentSequences(
+      students,
+      classes,
+      sections,
+      selectedYearId,
+      adminSequenceOrderConfig,
+      currentYear?.id
+    );
+  }, [students, classes, sections, selectedYearId, adminSequenceOrderConfig, currentYear?.id]);
+
   const studentIndexGroups = useMemo(() => {
     const resolved = resolveAdminSequenceGroups(
       classes,
@@ -312,17 +323,6 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
       final: buildGroups(resolved.finalSections),
     };
   }, [classes, sections, students, selectedYearId, adminSequenceOrderConfig, currentYear?.id, adminStudentSequenceMap]);
-
-  const adminStudentSequenceMap = useMemo(() => {
-    return calculateAdminStudentSequences(
-      students,
-      classes,
-      sections,
-      selectedYearId,
-      adminSequenceOrderConfig,
-      currentYear?.id
-    );
-  }, [students, classes, sections, selectedYearId, adminSequenceOrderConfig, currentYear?.id]);
 
   const initialPaperPrefs = useMemo(() => loadSavedAdminCardPaperPrefs(), []);
   const [showPrintPreview, setShowPrintPreview] = useState(false);
