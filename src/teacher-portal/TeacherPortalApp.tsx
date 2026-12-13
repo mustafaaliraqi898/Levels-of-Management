@@ -579,7 +579,7 @@ export default function TeacherPortalApp({ previewMode = false }: { previewMode?
                               inputMode="decimal"
                               aria-label={`${gradeLabels[field]} — ${student.name}`}
                               value={student[field] ?? ''}
-                              disabled={savingStudentId === student.id}
+                              disabled={savingStudentId === student.id || (!previewMode && workspace?.teacher?.gradeEntryEnabled === false)}
                               onChange={(event) => setRoster((current) => current ? {
                                 ...current,
                                 students: current.students.map((item) => item.id === student.id
