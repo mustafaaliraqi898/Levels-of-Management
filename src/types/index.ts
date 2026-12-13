@@ -276,35 +276,10 @@ export interface UserAccount {
   salt?: string;
   role: UserRole;
   isActive: boolean;
-  gradeEntryEnabled?: boolean; // صلاحية إدخال الدرجات المستقلة للمدرس (تشغيل/إيقاف)
   email?: string; // بريد إلكتروني خاص بحسابات الأدمن لاستعادة كلمة المرور
   mustChangePassword?: boolean;
   createdAt: string;
   lastLogin?: string;
-}
-
-export interface ConnectedTeacherPresence {
-  teacherId: string;
-  username: string;
-  fullName: string;
-  status: 'connected' | 'disconnected';
-  isConnected: boolean;
-  lastSeenAt: string;
-  connectedAt: string | null;
-  disconnectedAt: string | null;
-  gradeEntryEnabled: boolean;
-}
-
-export interface ConnectedTeachersSummary {
-  totalConnected: number;
-  allowedEntryCount: number;
-  stoppedEntryCount: number;
-}
-
-export interface ConnectedTeachersResponse {
-  items: ConnectedTeacherPresence[];
-  summary: ConnectedTeachersSummary;
-  updatedAt: string;
 }
 
 export interface TeacherAssignment {
@@ -331,7 +306,6 @@ export interface TeacherWorkspaceData {
     id: string;
     username: string;
     fullName: string;
-    gradeEntryEnabled?: boolean;
     mustChangePassword: boolean;
   };
   assignments: TeacherWorkspaceAssignment[];
@@ -982,9 +956,6 @@ declare global {
         openHotspotSettings: () => Promise<{ success: boolean; error?: string }>;
         getGradeEntryControl: (academicYearId: string) => Promise<{ activeField: string | null; updatedAt?: string | null }>;
         saveGradeEntryControl: (academicYearId: string, activeField: string | null) => Promise<{ activeField: string | null; updatedAt?: string | null }>;
-        getConnectedTeachers?: () => Promise<ConnectedTeachersResponse>;
-        setTeacherGradeEntryPermission?: (teacherId: string, enabled: boolean) => Promise<{ success: boolean; teacherId: string; gradeEntryEnabled: boolean }>;
-        onPresenceUpdated?: (callback: (payload: ConnectedTeachersResponse) => void) => () => void;
       };
       smtp: {
         getSmtpStatus: () => Promise<{

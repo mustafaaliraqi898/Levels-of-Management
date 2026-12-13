@@ -22,13 +22,7 @@ type Assignment = {
 };
 
 type Workspace = {
-  teacher: {
-    id: string;
-    username: string;
-    fullName: string;
-    gradeEntryEnabled?: boolean;
-    mustChangePassword: boolean;
-  };
+  teacher: { id: string; username: string; fullName: string; mustChangePassword: boolean };
   assignments: Assignment[];
 };
 
@@ -50,7 +44,6 @@ type RosterData = {
   assignment: Assignment & { classType?: string };
   students: RosterStudent[];
   gradeEntryControl: { activeField: GradeField | null; updatedAt?: string | null };
-  gradeEntryEnabled?: boolean;
 };
 
 const gradeLabels: Record<GradeValueField, string> = {
@@ -185,13 +178,11 @@ export default function TeacherPortalApp({ previewMode = false }: { previewMode?
   const [rosterError, setRosterError] = useState('');
   const [saveNotice, setSaveNotice] = useState('');
   const [savingStudentId, setSavingStudentId] = useState('');
-  const loggedOutRef = useRef(false);
 
   const loadWorkspace = async () => {
     setLoading(true);
     try {
       const result = await api<{ success: boolean; workspace: Workspace }>('/api/teacher/me');
-      loggedOutRef.current = false;
       setWorkspace(result.workspace);
       setError('');
     } catch (e) {
@@ -213,291 +204,6 @@ export default function TeacherPortalApp({ previewMode = false }: { previewMode?
       void loadWorkspace();
     }
   }, [previewMode]);
-
-  const sendPresenceHeartbeat = useCallback(async () => {
-    if (previewMode) return;
-    try {
-      const response = await fetch('/api/teacher/heartbeat', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ page: 'grade_entry' }),
-      });
-      if (response.status === 401 || response.status === 403) {
-        const errPayload = await response.json().catch(() => ({}));
-        setWorkspace(null);
-        setRoster(null);
-        if (errPayload?.error) setError(errPayload.error);
-        return;
-      }
-      if (!response.ok) return;
-      const payload = await response.json().catch(() => null);
-      if (payload && typeof payload.gradeEntryEnabled === 'boolean') {
-        const nextEnabled = payload.gradeEntryEnabled;
-        setWorkspace((current) =>
-          current
-            ? {
-                ...current,
-                teacher: { ...current.teacher, gradeEntryEnabled: nextEnabled },
-              }
-            : current
-        );
-        setRoster((current) =>
-          current
-            ? {
-                ...current,
-                teacherPermission: { gradeEntryEnabled: nextEnabled },
-              }
-            : current
-        );
-      }
-    } catch {
-      // Non-fatal network hiccup; next heartbeat retries automatically
-    }
-  }, [previewMode]);
-
-  const teacherSessionId = workspace?.teacher?.id || '';
-
-  useEffect(() => {
-    if (previewMode || !teacherSessionId) return;
-    let active = true;
-    loggedOutRef.current = false;
-
-    const triggerHeartbeat = () => {
-      if (!active || loggedOutRef.current) return;
-      void sendPresenceHeartbeat();
-    };
-
-    const sendDisconnect = () => {
-      if (loggedOutRef.current || typeof fetch !== 'function') return;
-      try {
-        void fetch('/api/teacher/disconnect', {
-          method: 'POST',
-          keepalive: true,
-          credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json' },
-          body: '{}',
-        }).catch(() => {});
-      } catch {
-        // Ignore teardown fetch errors
-      }
-    };
-
-    triggerHeartbeat();
-    const interval = setInterval(() => {
-      if (typeof document === 'undefined' || document.visibilityState !== 'hidden') {
-        triggerHeartbeat();
-      }
-    }, 25000);
-
-    const handleVisibility = () => {
-      if (document.visibilityState === 'visible') {
-        triggerHeartbeat();
-      }
-    };
-    const handleUnload = () => {
-      sendDisconnect();
-    };
-
-    if (typeof document !== 'undefined') {
-      document.addEventListener('visibilitychange', handleVisibility);
-    }
-    if (typeof window !== 'undefined') {
-      window.addEventListener('pagehide', handleUnload);
-      window.addEventListener('beforeunload', handleUnload);
-    }
-
-    return () => {
-      active = false;
-      clearInterval(interval);
-      if (typeof document !== 'undefined') {
-        document.removeEventListener('visibilitychange', handleVisibility);
-      }
-      if (typeof window !== 'undefined') {
-        window.removeEventListener('pagehide', handleUnload);
-        window.removeEventListener('beforeunload', handleUnload);
-      }
-      sendDisconnect();
-    };
-  }, [previewMode, teacherSessionId, sendPresenceHeartbeat]);
-
-  const isTeacherLoggedIn = Boolean(workspace && !previewMode);
-
-  useEffect(() => {
-    if (!isTeacherLoggedIn) return;
-    let active = true;
-
-    const sendHeartbeat = async () => {
-      try {
-        const res = await fetch('/api/teacher/heartbeat', {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ page: 'grade_entry' }),
-        });
-        if (!active) return;
-        const payload = await res.json().catch(() => ({}));
-        if (res.status === 401 || res.status === 403) {
-          setWorkspace(null);
-          setRoster(null);
-          if (payload?.error) setError(payload.error);
-          return;
-        }
-        if (res.ok && typeof payload.gradeEntryEnabled === 'boolean') {
-          const nextAllowed = payload.gradeEntryEnabled;
-          setWorkspace((current) =>
-            current
-              ? {
-                  ...current,
-                  teacher: { ...current.teacher, gradeEntryEnabled: nextAllowed },
-                }
-              : current
-          );
-          setRoster((current) =>
-            current ? { ...current, gradeEntryEnabled: nextAllowed } : current
-          );
-        }
-      } catch {
-        // Keep current view on transient network drop; server timeout sweeps stale presence.
-      }
-    };
-
-    const notifyDisconnect = () => {
-      try {
-        if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
-          const blob = new Blob(['{}'], { type: 'application/json' });
-          navigator.sendBeacon('/api/teacher/disconnect', blob);
-          return;
-        }
-        void fetch('/api/teacher/disconnect', {
-          method: 'POST',
-          credentials: 'same-origin',
-          keepalive: true,
-          headers: { 'Content-Type': 'application/json' },
-          body: '{}',
-        });
-      } catch {
-        // Ignore unload errors
-      }
-    };
-
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        void sendHeartbeat();
-      }
-    };
-
-    void sendHeartbeat();
-    const timer = window.setInterval(() => {
-      void sendHeartbeat();
-    }, 25_000);
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    window.addEventListener('pagehide', notifyDisconnect);
-    window.addEventListener('beforeunload', notifyDisconnect);
-
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-      window.removeEventListener('pagehide', notifyDisconnect);
-      window.removeEventListener('beforeunload', notifyDisconnect);
-    };
-  }, [isTeacherLoggedIn]);
-
-  const workspaceTeacherId = workspace?.teacher?.id || '';
-
-  // Heartbeat & clean disconnect tracking: active ONLY after login and opening grade_entry view
-  useEffect(() => {
-    if (previewMode || !workspaceTeacherId) return;
-
-    let cancelled = false;
-    const sendHeartbeat = async () => {
-      try {
-        const res = await api<{ success: boolean; gradeEntryEnabled?: boolean }>(
-          '/api/teacher/heartbeat',
-          {
-            method: 'POST',
-            body: JSON.stringify({ page: 'grade_entry' }),
-          },
-        );
-        if (cancelled) return;
-        if (typeof res.gradeEntryEnabled === 'boolean') {
-          const nextEnabled = res.gradeEntryEnabled;
-          setWorkspace((current) =>
-            current && current.teacher.gradeEntryEnabled !== nextEnabled
-              ? { ...current, teacher: { ...current.teacher, gradeEntryEnabled: nextEnabled } }
-              : current
-          );
-          setRoster((current) =>
-            current && current.gradeEntryEnabled !== nextEnabled
-              ? { ...current, gradeEntryEnabled: nextEnabled }
-              : current
-          );
-        }
-      } catch (e) {
-        if (cancelled) return;
-        if (e instanceof Error && (e.message.includes('تعطيل حساب') || e.message.includes('انتهت جلسة'))) {
-          setWorkspace(null);
-          setRoster(null);
-          setError(e.message);
-        }
-      }
-    };
-
-    void sendHeartbeat();
-    const timer = setInterval(() => {
-      void sendHeartbeat();
-    }, 25000);
-
-    const handleVisibility = () => {
-      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
-        void sendHeartbeat();
-      }
-    };
-
-    const sendDisconnect = () => {
-      try {
-        if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
-          const blob = new Blob([JSON.stringify({ page: 'grade_entry' })], { type: 'application/json' });
-          navigator.sendBeacon('/api/teacher/disconnect', blob);
-          return;
-        }
-      } catch {
-        // Fallback to keepalive fetch
-      }
-      try {
-        void fetch('/api/teacher/disconnect', {
-          method: 'POST',
-          credentials: 'same-origin',
-          keepalive: true,
-          headers: { 'Content-Type': 'application/json' },
-          body: '{}',
-        });
-      } catch {
-        // Ignore best-effort disconnect errors
-      }
-    };
-
-    if (typeof document !== 'undefined') {
-      document.addEventListener('visibilitychange', handleVisibility);
-    }
-    if (typeof window !== 'undefined') {
-      window.addEventListener('pagehide', sendDisconnect);
-      window.addEventListener('beforeunload', sendDisconnect);
-    }
-
-    return () => {
-      cancelled = true;
-      clearInterval(timer);
-      if (typeof document !== 'undefined') {
-        document.removeEventListener('visibilitychange', handleVisibility);
-      }
-      if (typeof window !== 'undefined') {
-        window.removeEventListener('pagehide', sendDisconnect);
-        window.removeEventListener('beforeunload', sendDisconnect);
-      }
-    };
-  }, [previewMode, workspaceTeacherId]);
 
   const assignments = workspace?.assignments || [];
   const years = useMemo(() => {
@@ -569,11 +275,6 @@ export default function TeacherPortalApp({ previewMode = false }: { previewMode?
       } else {
         const result = await api<RosterData & { success: boolean }>(`/api/teacher/assignments/${encodeURIComponent(assignmentId)}/roster`);
         setRoster(result);
-        if (typeof result.gradeEntryEnabled === 'boolean') {
-          setWorkspace((current) =>
-            current ? { ...current, teacher: { ...current.teacher, gradeEntryEnabled: result.gradeEntryEnabled } } : current
-          );
-        }
       }
     } catch (e) {
       setRoster(null);
@@ -635,11 +336,6 @@ export default function TeacherPortalApp({ previewMode = false }: { previewMode?
       setSaveNotice('تم حفظ الدرجة وتحديث السعي تلقائياً.');
     } catch (e) {
       const message = e instanceof Error ? e.message : 'تعذر حفظ الدرجة.';
-      if (message.includes('إيقاف صلاحية إدخال الدرجات')) {
-        setWorkspace((current) =>
-          current ? { ...current, teacher: { ...current.teacher, gradeEntryEnabled: false } } : current
-        );
-      }
       await openRoster(roster.assignment.id);
       setRosterError(message);
     } finally {
@@ -730,14 +426,6 @@ export default function TeacherPortalApp({ previewMode = false }: { previewMode?
   }
 
   const activeField = roster?.gradeEntryControl?.activeField || null;
-  const teacherGradeEntryEnabled =
-    workspace.teacher.gradeEntryEnabled !== false &&
-    (roster ? roster.gradeEntryEnabled !== false : true);
-  const effectiveEditableField = teacherGradeEntryEnabled ? activeField : null;
-  const gradeEntryEnabled =
-    previewMode ||
-    (workspace.teacher.gradeEntryEnabled !== false &&
-      (roster ? roster.gradeEntryEnabled !== false : true));
 
   return (
     <div dir="rtl" className={`min-h-screen ${rootClass}`}>
@@ -755,19 +443,6 @@ export default function TeacherPortalApp({ previewMode = false }: { previewMode?
       </header>
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-7">
-        {!gradeEntryEnabled && (
-          <div
-            role="status"
-            data-grade-entry-stopped-banner="true"
-            className="flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm font-black text-amber-900 shadow-sm dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-200"
-          >
-            <LockKeyhole className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-300" />
-            <div>
-              <p>تم إيقاف صلاحية إدخال الدرجات من قبل مدير النظام. يمكنك معاينة البيانات فقط.</p>
-            </div>
-          </div>
-        )}
-
         <motion.section
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
@@ -778,17 +453,6 @@ export default function TeacherPortalApp({ previewMode = false }: { previewMode?
           <h2 className="mt-3 text-2xl font-black sm:text-3xl">أهلاً وسهلاً، {workspace.teacher.fullName || workspace.teacher.username}</h2>
           <p className="mt-2 max-w-2xl text-sm leading-7 text-blue-100">{previewMode ? 'هذا حساب تجريبي يتيح استعراض جميع الصفوف والمواد والشعب. بيانات الطلاب والدرجات افتراضية.' : 'اختر العام والصف والمادة من تكليفاتك لعرض الشعب التابعة لها. لا تظهر لك إلا المواد والصفوف المسندة إلى حسابك.'}</p>
         </motion.section>
-
-        {!isGradeEntryPermitted && (
-          <div
-            role="alert"
-            data-grade-entry-stopped-banner="true"
-            className="flex items-center gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm font-bold text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-200"
-          >
-            <LockKeyhole className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
-            <span>تم إيقاف صلاحية إدخال الدرجات من قبل مدير النظام. يمكنك معاينة البيانات فقط.</span>
-          </div>
-        )}
 
         <section className={`${cardClass} grid gap-4 p-5 sm:grid-cols-3 dark:border-slate-700 dark:bg-slate-800`}>
           <label className="space-y-2 text-sm font-bold">
@@ -849,21 +513,13 @@ export default function TeacherPortalApp({ previewMode = false }: { previewMode?
           <section className={`${cardClass} overflow-hidden dark:border-slate-700 dark:bg-slate-800`}>
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-5 dark:border-slate-700">
               <div><h3 className="text-lg font-black">{roster.assignment.className} — {roster.assignment.subjectName}</h3><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{roster.assignment.sectionName} · {roster.assignment.academicYearName} · {roster.students.length} طالب</p></div>
-              <div className={`flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold ${!gradeEntryEnabled || !activeField ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'}`}>
-                {activeField && gradeEntryEnabled ? <Save size={15} /> : <LockKeyhole size={15} />}
-                {!gradeEntryEnabled
-                  ? 'صلاحية الإدخال موقوفة — معاينة فقط'
-                  : activeField
-                    ? `مفتوح: ${gradeLabels[activeField]}`
-                    : 'الإدخال مغلق — معاينة فقط'}
+              <div className={`flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold ${activeField ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300'}`}>
+                {activeField ? <Save size={15} /> : <LockKeyhole size={15} />}
+                {activeField ? `مفتوح: ${gradeLabels[activeField]}` : 'الإدخال مغلق — معاينة فقط'}
               </div>
             </div>
             <div className="border-b border-slate-100 bg-slate-50 px-5 py-3 text-xs leading-6 text-slate-600 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-300">
-              {!gradeEntryEnabled
-                ? 'تم إيقاف صلاحية إدخال الدرجات من قبل مدير النظام. يمكنك معاينة البيانات فقط.'
-                : activeField
-                  ? `يمكنك تعديل ${gradeLabels[activeField]} فقط. بقية الدرجات للمعاينة، والحفظ يتم مباشرة عند الخروج من خانة الدرجة.`
-                  : 'المدير لم يفتح فترة إدخال حالياً. يمكنك مراجعة الدرجات المسجلة دون تعديلها.'}
+              {activeField ? `يمكنك تعديل ${gradeLabels[activeField]} فقط. بقية الدرجات للمعاينة، والحفظ يتم مباشرة عند الخروج من خانة الدرجة.` : 'المدير لم يفتح فترة إدخال حالياً. يمكنك مراجعة الدرجات المسجلة دون تعديلها.'}
             </div>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[1100px] text-right text-sm">
@@ -880,7 +536,7 @@ export default function TeacherPortalApp({ previewMode = false }: { previewMode?
                       <td className="sticky right-0 z-10 bg-white p-3 font-bold dark:bg-slate-800">{student.name}</td>
                       {gradeColumns.map((field) => (
                         <td key={field} className="p-2 text-center">
-                          {activeField === field && gradeEntryEnabled ? (
+                          {activeField === field ? (
                             <input
                               type="text"
                               inputMode="decimal"
@@ -909,7 +565,7 @@ export default function TeacherPortalApp({ previewMode = false }: { previewMode?
               </table>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-5 py-3 text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">
-              <span><Users size={14} className="ml-1 inline" /> {!gradeEntryEnabled ? 'وضع المعاينة فقط — تم إيقاف صلاحية الإدخال لهذا الحساب.' : previewMode ? 'الحقول الزرقاء تجريبية — لا تحفظ في قاعدة البيانات.' : 'الحقول الزرقاء فقط قابلة للتعديل عند فتح الفترة.'}</span>
+              <span><Users size={14} className="ml-1 inline" /> {previewMode ? 'الحقول الزرقاء تجريبية — لا تحفظ في قاعدة البيانات.' : 'الحقول الزرقاء فقط قابلة للتعديل عند فتح الفترة.'}</span>
               <span>السعي السنوي والدرجات النهائية تُحسب تلقائياً.</span>
             </div>
           </section>
