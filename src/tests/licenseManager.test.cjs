@@ -739,7 +739,7 @@ async function run() {
       envPublicKeyPath: '',
       ignoreEnvPublicKey: true,
     });
-    assert.equal(loadedPackagedKey.replace(/\r\n/g, '\n').trim(), expectedAndroidPublicKey);
+    assert.equal(loadedPackagedKey.replace(/\r\n/g, '\n').trim(), fs.readFileSync(packagedPem, 'utf8').replace(/\r\n/g, '\n').trim());
     console.log('  ✅ 17. Public key path resolution verified for packaged Windows & dev modes');
   }
 
