@@ -14,7 +14,7 @@ import {
 } from '../../types';
 import { buildGradeKey, db } from '../../services/storage';
 import { filterClassesByAcademicYear } from '../../utils/academicYearUtils';
-import { calculateAdminStudentSequences } from '../../utils/adminSequenceUtils';
+import { calculateAdminStudentSequences, resolveAdminSequenceGroups } from '../../utils/adminSequenceUtils';
 import { evaluateStudentAcademicYearDecisions } from '../../services/calculations';
 import { getStudentReportFinalStatus } from '../../utils/exemptionUtils';
 import { getPaperDimensionsMm, PAPER_SIZE_SPECS } from '../../services/printService';
@@ -48,6 +48,7 @@ import {
 import { AddClassModal } from '../Management/AddClassModal';
 import { AdminCardDesigner } from './AdminCardDesigner';
 import { AdminSequenceOrderSettings } from './AdminSequenceOrderSettings';
+import { AdminStudentIndexPrintPreview, IndexSectionGroup } from './AdminStudentIndexPrintPreview';
 
 interface AdminGradeCardViewProps {
   academicYears: AcademicYear[];
@@ -277,6 +278,41 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
     };
   }, [selectedYearId]);
 
+  const studentIndexGroups = useMemo(() => {
+    const resolved = resolveAdminSequenceGroups(
+      classes,
+      sections,
+      selectedYearId,
+      adminSequenceOrderConfig,
+      currentYear?.id
+    );
+    const studentsBySection = new Map<string, Student[]>();
+    students
+      .filter((student) => student.academicYearId === selectedYearId)
+      .forEach((student) => {
+        const list = studentsBySection.get(student.sectionId) || [];
+        list.push(student);
+        studentsBySection.set(student.sectionId, list);
+      });
+
+    const buildGroups = (entries: typeof resolved.nonFinalSections): IndexSectionGroup[] =>
+      entries
+        .map(({ schoolClass, section }) => ({
+          schoolClass,
+          section,
+          students: (studentsBySection.get(section.id) || [])
+            .slice()
+            .sort((a, b) => (adminStudentSequenceMap[a.id] || Number.MAX_SAFE_INTEGER) -
+              (adminStudentSequenceMap[b.id] || Number.MAX_SAFE_INTEGER)),
+        }))
+        .filter((group) => group.students.length > 0);
+
+    return {
+      non_final: buildGroups(resolved.nonFinalSections),
+      final: buildGroups(resolved.finalSections),
+    };
+  }, [classes, sections, students, selectedYearId, adminSequenceOrderConfig, currentYear?.id, adminStudentSequenceMap]);
+
   const adminStudentSequenceMap = useMemo(() => {
     return calculateAdminStudentSequences(
       students,
@@ -290,6 +326,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
 
   const initialPaperPrefs = useMemo(() => loadSavedAdminCardPaperPrefs(), []);
   const [showPrintPreview, setShowPrintPreview] = useState(false);
+  const [studentIndexType, setStudentIndexType] = useState<'non_final' | 'final' | null>(null);
   const [adminCardPaperSize, setAdminCardPaperSize] = useState<PaperSize>(
     initialPaperPrefs.paperSize
   );
@@ -609,6 +646,26 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              disabled={studentIndexGroups.non_final.length === 0}
+              onClick={() => setStudentIndexType('non_final')}
+              className="px-3 py-2.5 rounded-[10px] bg-white hover:bg-[#F5F8FE] dark:bg-[#080808] dark:hover:bg-[#151515] text-[#3156C9] dark:text-[#00D878] border border-[#DCE3ED] dark:border-[#242424] font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-45"
+              title="معاينة وطباعة فهرست الصفوف غير المنتهية"
+            >
+              <ListOrdered className="w-4 h-4" />
+              <span>فهرست غير المنتهية</span>
+            </button>
+            <button
+              type="button"
+              disabled={studentIndexGroups.final.length === 0}
+              onClick={() => setStudentIndexType('final')}
+              className="px-3 py-2.5 rounded-[10px] bg-white hover:bg-[#F5F8FE] dark:bg-[#080808] dark:hover:bg-[#151515] text-[#3156C9] dark:text-[#00D878] border border-[#DCE3ED] dark:border-[#242424] font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-45"
+              title="معاينة وطباعة فهرست الصفوف المنتهية"
+            >
+              <ListOrdered className="w-4 h-4" />
+              <span>فهرست المنتهية</span>
+            </button>
             <button
               type="button"
               disabled={allClassStudents.length === 0}
@@ -1092,6 +1149,15 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
           ))}
         </div>
       </PrintPreviewModal>
+
+      <AdminStudentIndexPrintPreview
+        isOpen={studentIndexType !== null}
+        onClose={() => setStudentIndexType(null)}
+        academicYearName={activeYear?.name || ''}
+        groupTitle={studentIndexType === 'final' ? 'للصفوف المنتهية' : 'للصفوف غير المنتهية'}
+        groups={studentIndexType ? studentIndexGroups[studentIndexType] : []}
+        studentSequences={adminStudentSequenceMap}
+      />
 
       <AddClassModal
         isOpen={isAddClassModalOpen}
