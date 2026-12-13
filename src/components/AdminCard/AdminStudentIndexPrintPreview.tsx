@@ -30,7 +30,7 @@ interface IndexPage {
   left: ColumnGroup[];
 }
 
-const ROWS_PER_COLUMN = 46;
+const ROWS_PER_COLUMN = 52;
 
 function paginateGroups(groups: IndexSectionGroup[]): IndexPage[] {
   const pages: IndexPage[] = [];
@@ -64,19 +64,19 @@ function paginateGroups(groups: IndexSectionGroup[]): IndexPage[] {
     while (offset < orderedStudents.length) {
       if (used >= ROWS_PER_COLUMN) nextColumn();
       const remaining = ROWS_PER_COLUMN - used;
-      // A section heading consumes one row; repeat it when a section continues on another column/page.
-      if (remaining < 2) {
+      // The section title and table header each consume one row of the column's capacity.
+      if (remaining < 3) {
         nextColumn();
         continue;
       }
-      const take = Math.min(orderedStudents.length - offset, remaining - 1);
+      const take = Math.min(orderedStudents.length - offset, remaining - 2);
       const target = page[column];
       target.push({
         className: group.schoolClass.name,
         sectionName: group.section.name,
         students: orderedStudents.slice(offset, offset + take),
       });
-      used += take + 1;
+      used += take + 2;
       offset += take;
       firstChunk = false;
       if (offset < orderedStudents.length) nextColumn();
