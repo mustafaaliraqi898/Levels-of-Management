@@ -58,10 +58,6 @@ function compareDefaultClassAndSection(
   return (a.section.id || '').localeCompare(b.section.id || '');
 }
 
-function getSectionStudentKey(classId: string, sectionId: string): string {
-  return `${classId}::${sectionId}`;
-}
-
 function compareStudentsWithinSection(a: Student, b: Student): number {
   // Student order is alphabetical within each section; seatNumber is not used
   // for Admin Grade Card sequencing.
@@ -196,7 +192,7 @@ export function calculateAdminStudentSequences(
 
   const studentsBySection = new Map<string, Student[]>();
   yearStudents.forEach((stu) => {
-    const secKey = getSectionStudentKey(stu.classId, stu.sectionId || '');
+    const secKey = (stu.sectionId || '');
     const list = studentsBySection.get(secKey);
     if (list) {
       list.push(stu);
@@ -222,7 +218,7 @@ export function calculateAdminStudentSequences(
   // 1. Non-final group (starts at 1)
   let nonFinalCounter = 1;
   nonFinalSections.forEach(({ section }) => {
-    const list = studentsBySection.get(getSectionStudentKey(section.classId, section.id)) || [];
+    const list = studentsBySection.get(section.id) || [];
     list.forEach((stu) => {
       sequenceMap[stu.id] = nonFinalCounter++;
       assignedStudentIds.add(stu.id);
@@ -325,7 +321,7 @@ export function buildAdminSequencePreviewSummaries(
     let totalStudents = 0;
 
     const summaries: AdminSequenceSectionSummary[] = entries.map(({ section, schoolClass }) => {
-      const studentCount = countBySection.get(getSectionStudentKey(schoolClass.id, section.id)) || 0;
+      const studentCount = countBySection.get(section.id) || 0;
       let rangeStart: number | null = null;
       let rangeEnd: number | null = null;
 
