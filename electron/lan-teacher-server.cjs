@@ -104,17 +104,23 @@ function createLanTeacherServer({ db, appPath, onGradeSaved, onPresenceChanged, 
     for (const [teacherId, entry] of gradeEntryPresence) {
       if (now - entry.lastSeenAt > presenceTimeoutMs) gradeEntryPresence.delete(teacherId);
     }
-    const data = await db.loadAll();
-    const users = new Map((data.users || []).filter((u) => u.role === 'teacher').map((u) => [u.id, u]));
     const items = [];
     for (const [teacherId, entry] of gradeEntryPresence) {
-      const user = users.get(teacherId);
-      if (!user || !user.isActive) { gradeEntryPresence.delete(teacherId); continue; }
+      let gradeEntryEnabled = true;
+      if (typeof db.getTeacherGradeEntryPermission === 'function') {
+        try {
+          const permission = await db.getTeacherGradeEntryPermission(teacherId);
+          gradeEntryEnabled = permission.gradeEntryEnabled !== false;
+        } catch {
+          gradeEntryPresence.delete(teacherId);
+          continue;
+        }
+      }
       items.push({
-        teacherId, username: user.username || entry.username || '', fullName: user.fullName || entry.fullName || '',
+        teacherId, username: entry.username || '', fullName: entry.fullName || '',
         status: 'connected', isConnected: true, lastSeenAt: new Date(entry.lastSeenAt).toISOString(),
         connectedAt: new Date(entry.connectedAt).toISOString(), disconnectedAt: null,
-        gradeEntryEnabled: user.gradeEntryEnabled === undefined || user.gradeEntryEnabled === null ? true : !!user.gradeEntryEnabled,
+        gradeEntryEnabled,
       });
     }
     items.sort((a,b) => a.fullName.localeCompare(b.fullName, 'ar'));
