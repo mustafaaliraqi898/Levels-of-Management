@@ -317,9 +317,11 @@ function createLanTeacherServer({ db, appPath, onGradeSaved, onPresenceChanged, 
 
   web.put('/api/teacher/assignments/:assignmentId/grades/:studentId', requireSameOrigin, requireTeacher, async (req, res) => {
     try {
-      const teacherState = await db.getTeacherGradeEntryPermission(req.teacherSession.user.id);
-      if (!teacherState.gradeEntryEnabled) {
-        return res.status(403).json({ code: 'GRADE_ENTRY_DISABLED', error: 'تم إيقاف صلاحية إدخال الدرجات من قبل مدير النظام.' });
+      if (typeof db.getTeacherGradeEntryPermission === 'function') {
+        const teacherState = await db.getTeacherGradeEntryPermission(req.teacherSession.user.id);
+        if (!teacherState.gradeEntryEnabled) {
+          return res.status(403).json({ code: 'GRADE_ENTRY_DISABLED', error: 'تم إيقاف صلاحية إدخال الدرجات من قبل مدير النظام.' });
+        }
       }
       const rawValue = req.body?.value;
       let value = null;
