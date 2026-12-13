@@ -227,7 +227,7 @@ export const AdminStudentIndexPrintPreview: React.FC<Props> = ({
       >
         <article
           data-measure-page
-          className="index-print-page box-border flex h-[297mm] w-[210mm] flex-col bg-white px-[9mm] py-[8mm]"
+          className="index-print-page box-border flex h-[297mm] w-[210mm] flex-col bg-white px-[30mm] py-[10mm]"
           style={{ position: 'relative' }}
         >
           <header data-measure-header className="mb-3 grid shrink-0 grid-cols-[1fr_2fr_1fr] items-center gap-2" dir="rtl">
@@ -238,7 +238,7 @@ export const AdminStudentIndexPrintPreview: React.FC<Props> = ({
           <div className="min-h-0 flex-1" />
           <footer data-measure-footer className="mt-2 shrink-0 border-t border-slate-200 pt-1 text-center text-[9px] text-slate-500">صفحة 1 من 1</footer>
         </article>
-        <div dir="rtl" className="mt-2 flex w-[90mm] flex-col gap-2">
+        <div dir="rtl" className="mt-2 flex w-[73.4mm] flex-col gap-2">
           {groups.map((group, groupIndex) => (
             <section key={groupIndex} data-measure-group={groupIndex}>
               <div data-measure-title className="rounded-sm bg-[#3156C9] px-2 py-1.5 text-center text-white font-black text-[11px] leading-4">
@@ -266,7 +266,7 @@ export const AdminStudentIndexPrintPreview: React.FC<Props> = ({
         {pages.map((page, index) => (
           <article
             key={index}
-            className="index-print-page box-border flex h-[297mm] min-h-[297mm] w-[210mm] flex-col bg-white px-[9mm] py-[8mm] text-slate-900 shadow-[0_10px_28px_rgba(15,23,42,0.14)] print:mb-0 print:break-after-page print:shadow-none"
+            className="index-print-page box-border flex h-[297mm] min-h-[297mm] w-[210mm] flex-col bg-white px-[30mm] py-[10mm] text-slate-900 shadow-[0_10px_28px_rgba(15,23,42,0.14)] print:mb-0 print:break-after-page print:shadow-none"
             dir="rtl"
           >
             <header className="mb-3 grid shrink-0 grid-cols-[1fr_2fr_1fr] items-center gap-2" dir="rtl">
