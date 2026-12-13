@@ -1348,3 +1348,26 @@ html.light .dashboard-warm > section:nth-of-type(3) [data-class-completion-card]
 html.light .dashboard-warm > section:nth-of-type(3) [data-class-completion-card] [data-class-stat-box] span {
   color: #263247;
 }
+
+/* Dashboard card finish: crisp white cards with a quiet lifted edge (light mode only). */
+html.light .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] > div.grid > button,
+html.light .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] .dashboard-kpi-card,
+html.light .dashboard-warm > section:nth-of-type(3) [data-class-completion-card] {
+  background: #FFFFFF !important;
+  border: 1px solid #E1E6EF !important;
+  box-shadow:
+    0 1px 2px rgba(31, 45, 68, 0.045),
+    0 4px 12px rgba(31, 45, 68, 0.055) !important;
+}
+html.light .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] > div.grid > button:hover,
+html.light .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] .dashboard-kpi-card:hover,
+html.light .dashboard-warm > section:nth-of-type(3) [data-class-completion-card]:hover {
+  border-color: #D3DDF0 !important;
+  box-shadow:
+    0 2px 4px rgba(31, 45, 68, 0.05),
+    0 7px 16px rgba(31, 45, 68, 0.075) !important;
+}
+html.light .dashboard-warm > section:nth-of-type(3) [data-class-stat-box] {
+  background: #FAFBFD !important;
+  border-color: #E9EDF3 !important;
+}
