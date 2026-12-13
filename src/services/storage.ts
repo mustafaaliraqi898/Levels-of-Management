@@ -1802,7 +1802,14 @@ export class LocalStorageEngine {
       return { success: false, error: 'اسم الطالب مطلوب' };
     }
 
-    const id = s.id || `stu-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+    let id = typeof s.id === 'string' && s.id.trim() ? s.id : '';
+    if (!id) {
+      // Include the current collection size and retry on collision: two students
+      // added in the same millisecond must never share a source ID during promotion.
+      do {
+        id = `stu-${Date.now()}-${this.state.students.length}-${Math.floor(Math.random() * 1_000_000_000)}`;
+      } while (this.state.students.some((student) => student.id === id));
+    }
     const reg = s.registrationNumber ? String(s.registrationNumber).trim() : undefined;
     const phone = s.fatherPhone ? String(s.fatherPhone).trim() : undefined;
     const sec = s.sectionId ? String(s.sectionId).trim() : '';
