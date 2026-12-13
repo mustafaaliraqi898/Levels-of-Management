@@ -351,7 +351,10 @@ async function run() {
     adminRoot = ReactDOMClient.createRoot(adminContainer);
 
     const renderAdminView = async () => {
-      await act(async () => {
+      // Rendering itself is synchronous; keep async act for the explicit
+      // effects flushed below. Async act around a tree with polling effects
+      // can remain pending in the JSDOM runner and stall the entire workflow.
+      act(() => {
         adminRoot!.render(
           React.createElement(TeachersManagement, {
             classes: classesProp,
@@ -373,15 +376,17 @@ async function run() {
         gradeEntryEnabled: u.gradeEntryEnabled === undefined || u.gradeEntryEnabled === null ? true : !!u.gradeEntryEnabled,
         mustChangePassword: !!u.mustChangePassword,
       }));
-      adminRoot!.render(
-        React.createElement(TeachersManagement, {
-          classes: classesProp,
-          sections: sectionsProp,
-          subjects: subjectsProp,
-          academicYears: academicYearsProp,
-          users: usersProp,
-        })
-      );
+      act(() => {
+        adminRoot!.render(
+          React.createElement(TeachersManagement, {
+            classes: classesProp,
+            sections: sectionsProp,
+            subjects: subjectsProp,
+            academicYears: academicYearsProp,
+            users: usersProp,
+          })
+        );
+      });
     };
 
     const mockElectronAPI = {
