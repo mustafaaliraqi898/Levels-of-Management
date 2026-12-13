@@ -102,6 +102,7 @@ export const TeachersManagement: React.FC<Props> = ({
   const [confirmPassword, setConfirmPassword] = useState('');
   const [createDraft, setCreateDraft] = useState<AssignmentDraft>(() => makeDraft(activeYear));
   const [busy, setBusy] = useState(false);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
   // Accounts list search, filter & assignment counts
   const [accountSearch, setAccountSearch] = useState('');
@@ -382,6 +383,7 @@ export const TeachersManagement: React.FC<Props> = ({
       setPassword('');
       setConfirmPassword('');
       setCreateDraft(makeDraft(activeYear));
+      setIsCreateModalOpen(false);
       setNotice('تم إنشاء حساب المدرس بنجاح.');
     } catch (e) {
       notifyError(e);
@@ -1043,200 +1045,149 @@ export const TeachersManagement: React.FC<Props> = ({
         </p>
       </section>
 
-      {/* Create Teacher Account Section */}
+      {/* Teacher Accounts Header & Create Modal */}
       <section className="rounded-2xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] p-5">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="w-11 h-11 rounded-xl bg-[#3156C9]/10 dark:bg-[#080808] dark:border dark:border-[#242424] text-[#3156C9] dark:text-[#00D878] flex items-center justify-center">
-            <UserPlus className="w-5 h-5" />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-xl bg-[#3156C9]/10 dark:bg-[#080808] dark:border dark:border-[#242424] text-[#3156C9] dark:text-[#00D878] flex items-center justify-center">
+              <UserPlus className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-lg font-black text-[#1E293B] dark:text-[#FFFFFF]">
+                إدارة حسابات المدرسين
+              </h2>
+              <p className="text-xs text-[#64748B] dark:text-[#A3A3A3] mt-1">
+                إنشاء الحسابات وتحديد تكليف مستقل لكل مادة وصف وشعبة.
+              </p>
+            </div>
           </div>
-          <div>
-            <h2 className="text-lg font-black text-[#1E293B] dark:text-[#FFFFFF]">
-              إدارة حسابات المدرسين
-            </h2>
-            <p className="text-xs text-[#64748B] dark:text-[#A3A3A3] mt-1">
-              إنشاء الحسابات وتحديد تكليف مستقل لكل مادة وصف وشعبة.
-            </p>
-          </div>
+          <MotionButton
+            type="button"
+            onClick={() => {
+              setError('');
+              setNotice('');
+              setIsCreateModalOpen(true);
+            }}
+            className="inline-flex items-center gap-2 rounded-xl bg-[#3156C9] dark:bg-[#00D878] px-4 py-2.5 text-sm font-black text-white dark:text-black"
+          >
+            <Plus className="h-4 w-4" />
+            إنشاء حساب مدرس
+          </MotionButton>
         </div>
         {error && (
-          <div
-            role="alert"
-            className="mb-3 rounded-xl border border-rose-300 bg-rose-50 dark:bg-[#080808] dark:border-[#E35D6A]/40 p-3 text-sm font-bold text-rose-700 dark:text-[#E35D6A]"
-          >
+          <div role="alert" className="mt-4 rounded-xl border border-rose-300 bg-rose-50 dark:bg-[#080808] dark:border-[#E35D6A]/40 p-3 text-sm font-bold text-rose-700 dark:text-[#E35D6A]">
             {error}
           </div>
         )}
         {notice && (
-          <div
-            role="status"
-            className="mb-3 rounded-xl border border-emerald-300 bg-emerald-50 dark:bg-[#080808] dark:border-[#00D878]/40 p-3 text-sm font-bold text-emerald-700 dark:text-[#00D878]"
-          >
+          <div role="status" className="mt-4 rounded-xl border border-emerald-300 bg-emerald-50 dark:bg-[#080808] dark:border-[#00D878]/40 p-3 text-sm font-bold text-emerald-700 dark:text-[#00D878]">
             {notice}
           </div>
         )}
-        <form onSubmit={createTeacher} className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-            <label className="text-xs font-bold text-[#334155] dark:text-[#A3A3A3]">
-              اسم المدرس
-              <input
-                className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2.5 bg-transparent dark:bg-[#080808] dark:text-[#FFFFFF]"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-              />
-            </label>
-            <label className="text-xs font-bold text-[#334155] dark:text-[#A3A3A3]">
-              اسم المستخدم
-              <input
-                dir="ltr"
-                className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2.5 bg-transparent dark:bg-[#080808] dark:text-[#FFFFFF]"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                required
-              />
-            </label>
-            <label className="text-xs font-bold text-[#334155] dark:text-[#A3A3A3]">
-              كلمة المرور
-              <input
-                dir="ltr"
-                type="password"
-                minLength={6}
-                autoComplete="new-password"
-                className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2.5 bg-transparent dark:bg-[#080808] dark:text-[#FFFFFF]"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-            </label>
-            <label className="text-xs font-bold text-[#334155] dark:text-[#A3A3A3]">
-              تأكيد كلمة المرور
-              <input
-                dir="ltr"
-                type="password"
-                minLength={6}
-                autoComplete="new-password"
-                className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2.5 bg-transparent dark:bg-[#080808] dark:text-[#FFFFFF]"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                required
-              />
-            </label>
-          </div>
-          <div className="rounded-xl border border-[#DCE3ED] dark:border-[#242424] dark:bg-[#080808] p-4 space-y-3">
-            <h3 className="font-black text-sm dark:text-[#FFFFFF]">تكليفات أولية (اختياري)</h3>
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
-              <label className="text-xs font-bold dark:text-[#A3A3A3]">
-                الصف
-                <select
-                  className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2 bg-transparent dark:bg-[#0D0D0D] dark:text-[#FFFFFF]"
-                  value={createDraft.classId}
-                  onChange={(e) =>
-                    setCreateDraft({
-                      ...createDraft,
-                      classId: e.target.value,
-                      sectionIds: [],
-                      subjectId: '',
-                    })
-                  }
-                >
-                  <option value="">اختر الصف</option>
-                  {classes
-                    .filter((c) => !c.isArchived)
-                    .map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                </select>
-              </label>
-              <div className="text-xs font-bold dark:text-[#A3A3A3]">
-                الشعب
-                <div className="mt-1 max-h-28 overflow-y-auto rounded-lg border border-[#DCE3ED] dark:border-[#242424] dark:bg-[#0D0D0D] dark:text-[#FFFFFF] p-2 space-y-1">
-                  <label className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      className="dark:accent-[#00D878]"
-                      checked={allCreateSectionsSelected}
-                      disabled={!sectionsForCreate.length}
-                      onChange={(e) =>
-                        setCreateDraft({
-                          ...createDraft,
-                          sectionIds: e.target.checked
-                            ? sectionsForCreate.map((s) => s.id)
-                            : [],
-                        })
-                      }
-                    />{' '}
-                    تحديد جميع الشعب
-                  </label>
-                  {sectionsForCreate.map((s) => (
-                    <label key={s.id} className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        className="dark:accent-[#00D878]"
-                        checked={createDraft.sectionIds.includes(s.id)}
-                        onChange={(e) =>
-                          setCreateDraft({
-                            ...createDraft,
-                            sectionIds: e.target.checked
-                              ? [...createDraft.sectionIds, s.id]
-                              : createDraft.sectionIds.filter((id) => id !== s.id),
-                          })
-                        }
-                      />
-                      {s.name}
-                    </label>
-                  ))}
-                  {!sectionsForCreate.length && (
-                    <span className="text-[#94A3B8] dark:text-[#A3A3A3]">
-                      {createDraft.classId ? 'الصف بدون شعب (تكليف عام للصف)' : 'اختر الصف لعرض شعبه'}
-                    </span>
-                  )}
+      </section>
+
+      <AnimatePresence>
+        {isCreateModalOpen && (
+          <MotionModal
+            key="create-teacher-modal"
+            backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/60 dark:bg-black/80 backdrop-blur-xs"
+            panelClassName="flex flex-col w-full max-w-3xl max-h-[92dvh] overflow-hidden bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-2xl shadow-2xl text-[#1E293B] dark:text-[#FFFFFF]"
+            onBackdropClick={() => !busy && setIsCreateModalOpen(false)}
+          >
+            <div className="flex shrink-0 items-center justify-between gap-3 px-5 py-4 border-b border-[#DCE3ED] dark:border-[#242424]" dir="rtl">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#3156C9]/10 dark:bg-[#080808] dark:border dark:border-[#242424] text-[#3156C9] dark:text-[#00D878] flex items-center justify-center">
+                  <UserPlus className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-black">إنشاء حساب مدرس</h3>
+                  <p className="mt-1 text-xs text-[#64748B] dark:text-[#A3A3A3]">أدخل بيانات الدخول، ويمكنك إضافة التكليفات الآن أو لاحقاً.</p>
                 </div>
               </div>
-              <label className="text-xs font-bold dark:text-[#A3A3A3]">
-                المادة
-                <select
-                  className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2 bg-transparent dark:bg-[#0D0D0D] dark:text-[#FFFFFF]"
-                  value={createDraft.subjectId}
-                  onChange={(e) => setCreateDraft({ ...createDraft, subjectId: e.target.value })}
-                >
-                  <option value="">اختر المادة</option>
-                  {subjectsForCreate.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="text-xs font-bold dark:text-[#A3A3A3]">
-                العام الدراسي
-                <select
-                  className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2 bg-transparent dark:bg-[#0D0D0D] dark:text-[#FFFFFF]"
-                  value={createDraft.academicYearId}
-                  onChange={(e) =>
-                    setCreateDraft({ ...createDraft, academicYearId: e.target.value })
-                  }
-                >
-                  <option value="">اختر العام</option>
-                  {academicYears.map((y) => (
-                    <option key={y.id} value={y.id}>
-                      {y.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <button type="button" onClick={() => !busy && setIsCreateModalOpen(false)} disabled={busy} aria-label="إغلاق نافذة إنشاء حساب المدرس" className="rounded-lg p-2 text-[#64748B] dark:text-[#A3A3A3] hover:bg-[#EDF1F7] dark:hover:bg-[#151515] disabled:opacity-50">
+                <X className="h-5 w-5" />
+              </button>
             </div>
-          </div>
-          <button
-            type="submit"
-            disabled={busy}
-            className="rounded-xl bg-[#3156C9] dark:bg-[#00D878] dark:hover:bg-[#00C06B] px-5 py-3 text-sm font-black text-white dark:text-black disabled:opacity-50 cursor-pointer"
-          >
-            {busy ? 'جارٍ الحفظ...' : 'إنشاء حساب المدرس'}
-          </button>
-        </form>
-      </section>
+
+            <form onSubmit={createTeacher} className="flex min-h-0 flex-1 flex-col overflow-hidden" dir="rtl">
+              <div className="flex-1 overflow-y-auto p-5 space-y-4">
+                {error && <div role="alert" className="rounded-xl border border-rose-300 bg-rose-50 dark:bg-[#080808] dark:border-[#E35D6A]/40 p-3 text-sm font-bold text-rose-700 dark:text-[#E35D6A]">{error}</div>}
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  <label className="text-xs font-bold text-[#334155] dark:text-[#A3A3A3]">
+                    اسم المدرس
+                    <input type="text" className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2.5 bg-transparent dark:bg-[#080808] dark:text-[#FFFFFF]" value={name} onChange={(e) => setName(e.target.value)} required autoFocus />
+                  </label>
+                  <label className="text-xs font-bold text-[#334155] dark:text-[#A3A3A3]">
+                    اسم المستخدم
+                    <input dir="ltr" autoComplete="username" className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2.5 bg-transparent dark:bg-[#080808] dark:text-[#FFFFFF]" value={username} onChange={(e) => setUsername(e.target.value)} required />
+                  </label>
+                  <label className="text-xs font-bold text-[#334155] dark:text-[#A3A3A3]">
+                    كلمة المرور
+                    <input dir="ltr" type="password" minLength={6} autoComplete="new-password" className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2.5 bg-transparent dark:bg-[#080808] dark:text-[#FFFFFF]" value={password} onChange={(e) => setPassword(e.target.value)} required />
+                  </label>
+                  <label className="text-xs font-bold text-[#334155] dark:text-[#A3A3A3]">
+                    تأكيد كلمة المرور
+                    <input dir="ltr" type="password" minLength={6} autoComplete="new-password" className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2.5 bg-transparent dark:bg-[#080808] dark:text-[#FFFFFF]" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required />
+                  </label>
+                </div>
+
+                <div className="rounded-xl border border-[#DCE3ED] dark:border-[#242424] dark:bg-[#080808] p-4 space-y-3">
+                  <div>
+                    <h4 className="font-black text-sm dark:text-[#FFFFFF]">تكليفات أولية (اختياري)</h4>
+                    <p className="mt-1 text-[11px] text-[#64748B] dark:text-[#A3A3A3]">يمكنك تركها فارغة وإضافة التكليفات من تعديل الحساب لاحقاً.</p>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <label className="text-xs font-bold dark:text-[#A3A3A3]">
+                      الصف
+                      <select className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2 bg-transparent dark:bg-[#0D0D0D] dark:text-[#FFFFFF]" value={createDraft.classId} onChange={(e) => setCreateDraft({ ...createDraft, classId: e.target.value, sectionIds: [], subjectId: '' })}>
+                        <option value="">اختر الصف</option>
+                        {classes.filter((item) => !item.isArchived).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                      </select>
+                    </label>
+                    <label className="text-xs font-bold dark:text-[#A3A3A3]">
+                      المادة
+                      <select className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2 bg-transparent dark:bg-[#0D0D0D] dark:text-[#FFFFFF]" value={createDraft.subjectId} onChange={(e) => setCreateDraft({ ...createDraft, subjectId: e.target.value })}>
+                        <option value="">اختر المادة</option>
+                        {subjectsForCreate.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                      </select>
+                    </label>
+                    <label className="text-xs font-bold dark:text-[#A3A3A3]">
+                      العام الدراسي
+                      <select className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2 bg-transparent dark:bg-[#0D0D0D] dark:text-[#FFFFFF]" value={createDraft.academicYearId} onChange={(e) => setCreateDraft({ ...createDraft, academicYearId: e.target.value })}>
+                        <option value="">اختر العام</option>
+                        {academicYears.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                      </select>
+                    </label>
+                    <div className="text-xs font-bold dark:text-[#A3A3A3]">
+                      الشعب
+                      <div className="mt-1 max-h-32 overflow-y-auto rounded-lg border border-[#DCE3ED] dark:border-[#242424] dark:bg-[#0D0D0D] dark:text-[#FFFFFF] p-2 space-y-2">
+                        <label className="flex items-center gap-2">
+                          <input type="checkbox" className="dark:accent-[#00D878]" checked={allCreateSectionsSelected} disabled={!sectionsForCreate.length} onChange={(e) => setCreateDraft({ ...createDraft, sectionIds: e.target.checked ? sectionsForCreate.map((item) => item.id) : [] })} />
+                          تحديد جميع الشعب
+                        </label>
+                        {sectionsForCreate.map((item) => (
+                          <label key={item.id} className="flex items-center gap-2">
+                            <input type="checkbox" className="dark:accent-[#00D878]" checked={createDraft.sectionIds.includes(item.id)} onChange={(e) => setCreateDraft({ ...createDraft, sectionIds: e.target.checked ? [...createDraft.sectionIds, item.id] : createDraft.sectionIds.filter((id) => id !== item.id) })} />
+                            {item.name}
+                          </label>
+                        ))}
+                        {!sectionsForCreate.length && <span className="text-[#94A3B8] dark:text-[#A3A3A3]">{createDraft.classId ? 'الصف بدون شعب (تكليف عام للصف)' : 'اختر الصف لعرض شعبه'}</span>}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div className="flex shrink-0 items-center justify-between gap-3 border-t border-[#DCE3ED] dark:border-[#242424] px-5 py-4">
+                <button type="button" onClick={() => setIsCreateModalOpen(false)} disabled={busy} className="rounded-xl border border-[#DCE3ED] dark:border-[#242424] px-4 py-2.5 text-sm font-bold text-[#475569] dark:text-[#A3A3A3] disabled:opacity-50">إلغاء</button>
+                <button type="submit" disabled={busy} className="inline-flex items-center gap-2 rounded-xl bg-[#3156C9] dark:bg-[#00D878] px-5 py-2.5 text-sm font-black text-white dark:text-black disabled:opacity-50">
+                  <UserPlus className="h-4 w-4" />
+                  {busy ? 'جارٍ الحفظ...' : 'إنشاء الحساب'}
+                </button>
+              </div>
+            </form>
+          </MotionModal>
+        )}
+      </AnimatePresence>
 
       {/* Teacher Accounts Table Section */}
       <section className="rounded-2xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] p-5 space-y-4">
