@@ -1368,6 +1368,6 @@ html.light .dashboard-warm > section:nth-of-type(3) [data-class-completion-card]
     0 7px 16px rgba(31, 45, 68, 0.075) !important;
 }
 html.light .dashboard-warm > section:nth-of-type(3) [data-class-stat-box] {
-  background: #FAFBFD !important;
-  border-color: #E9EDF3 !important;
+  background: #FFFFFF !important;
+  border-color: #E7EAF0 !important;
 }
