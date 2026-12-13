@@ -199,7 +199,11 @@ async function run() {
     const initialRoster = await db.getTeacherClassRoster(teacherId, 'assignment-lan-1');
     assert.equal(initialRoster.students.length, 1);
     assert.equal(initialRoster.students[0].name, 'طالب تجريبي');
-    assert.equal(initialRoster.gradeEntryControl.activeField, null);
+    assert.equal(
+      initialRoster.gradeEntryControl.activeField,
+      'term1Score',
+      're-enabling a teacher must preserve the grade-entry period independently controlled by the manager',
+    );
 
     await db.saveTeacherGradeEntryControl('year-lan', 'term1Score', teacherId);
     await assert.rejects(
