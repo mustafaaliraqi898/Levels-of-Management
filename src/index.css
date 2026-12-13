@@ -1186,126 +1186,122 @@ html.light.blue-trade ::-webkit-scrollbar-thumb:hover { background: #9EAFD0; }
 
 
 /* =========================================================================
-   Warm ivory dashboard identity — light mode only, scoped to DashboardView.
-   Dark mode and every other application section remain untouched.
+   Soft white + signature blue dashboard identity.
+   Light mode only and scoped exclusively to DashboardView.
    ========================================================================= */
 html.light .dashboard-warm {
-  --dashboard-warm-bg: #F3F1EB;
-  --dashboard-warm-card: #FAF8F2;
-  --dashboard-warm-inner: #F0EDE4;
-  --dashboard-warm-border: #E6E0D4;
-  --dashboard-warm-text: #514B40;
-  --dashboard-warm-muted: #817765;
-  --dashboard-warm-icon: #897B61;
-  background: var(--dashboard-warm-bg);
-  border-radius: 24px;
-  padding: 12px;
-  color: var(--dashboard-warm-text);
+  --dashboard-page: #F6F7F9;
+  --dashboard-surface: #FFFFFF;
+  --dashboard-card: #FCFCFA;
+  --dashboard-inner: #EFF4FC;
+  --dashboard-border: #E7EAF0;
+  --dashboard-text: #263247;
+  --dashboard-muted: #718096;
+  --dashboard-blue: #3156C9;
+  --dashboard-blue-bright: #3975E8;
+  background: var(--dashboard-page);
+  border-radius: 22px;
+  padding: 10px;
+  color: var(--dashboard-text);
 }
 html.light .dashboard-warm > section {
-  border-color: var(--dashboard-warm-border) !important;
-  background: #FFFFFF !important;
-  box-shadow: 0 2px 8px rgba(81, 75, 64, 0.035);
+  background: var(--dashboard-surface) !important;
+  border-color: var(--dashboard-border) !important;
+  box-shadow: 0 2px 9px rgba(38, 50, 71, 0.035);
 }
 html.light .dashboard-warm h2 {
-  color: var(--dashboard-warm-text) !important;
+  color: var(--dashboard-text) !important;
 }
-html.light .dashboard-warm p,
-html.light .dashboard-warm label {
-  --tw-text-opacity: 1;
-  color: var(--dashboard-warm-muted);
+html.light .dashboard-warm p {
+  color: var(--dashboard-muted);
 }
-html.light .dashboard-warm [class*="border-b"] {
-  border-bottom-color: var(--dashboard-warm-border);
+html.light .dashboard-warm > section > div:first-child {
+  border-bottom-color: var(--dashboard-border) !important;
 }
 
-/* Overview: one calm ivory surface for every KPI, with restrained semantic values. */
+/* Overview KPI cards: soft near-white surfaces and consistent blue icon medallions. */
 html.light .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] .dashboard-kpi-card,
 html.light .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] > div.grid > button {
-  background: var(--dashboard-warm-card) !important;
-  border-color: var(--dashboard-warm-border) !important;
-  box-shadow: 0 1px 2px rgba(81, 75, 64, 0.025);
+  background: var(--dashboard-card) !important;
+  border-color: var(--dashboard-border) !important;
+  box-shadow: 0 1px 3px rgba(38, 50, 71, 0.035);
 }
 html.light .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] .dashboard-kpi-card:hover,
 html.light .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] > div.grid > button:hover {
-  background: #F5F1E7 !important;
-  border-color: #D8CFBE !important;
+  background: #F5F8FE !important;
+  border-color: #D5E1F7 !important;
 }
 html.light .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] .dashboard-kpi-label,
-html.light .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] > div.grid > button > div:first-child > span:first-child {
-  color: var(--dashboard-warm-muted) !important;
+html.light .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] .dashboard-kpi-detail,
+html.light .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] > div.grid > button > div:first-child > span:first-child,
+html.light .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] > div.grid > button > span:last-child {
+  color: var(--dashboard-muted) !important;
 }
 html.light .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] .dashboard-kpi-value,
 html.light .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] > div.grid > button > div:nth-child(2) {
-  color: var(--dashboard-warm-text) !important;
-}
-html.light .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] .dashboard-kpi-detail,
-html.light .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] > div.grid > button > span:last-child {
-  color: var(--dashboard-warm-muted) !important;
+  color: var(--dashboard-text) !important;
 }
 html.light .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] .dashboard-kpi-icon,
 html.light .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] > div.grid > button > div:first-child > span:last-child {
-  background: var(--dashboard-warm-inner) !important;
-  color: var(--dashboard-warm-icon) !important;
+  background: #EAF1FF !important;
+  color: var(--dashboard-blue) !important;
 }
 
-/* Performance summary: neutral ivory rows; semantic green/red and brand blue remain visible. */
+/* Performance summary: neutral rows, signature-blue icon circles, semantic values retained. */
 html.light .dashboard-warm > section[aria-label="التحليلات ومقارنة نسب النجاح"] > div:first-child > div:nth-child(2) > div {
-  background: var(--dashboard-warm-card) !important;
-  border-color: var(--dashboard-warm-border) !important;
+  background: var(--dashboard-card) !important;
+  border-color: var(--dashboard-border) !important;
 }
 html.light .dashboard-warm > section[aria-label="التحليلات ومقارنة نسب النجاح"] > div:first-child > div:nth-child(2) > div > div:first-child > span {
-  background: var(--dashboard-warm-inner) !important;
+  background: #EAF1FF !important;
+  color: var(--dashboard-blue) !important;
 }
-html.light .dashboard-warm > section[aria-label="التحليلات ومقارنة نسب النجاح"] > div:first-child > div:nth-child(2) > div > div:first-child > div > div:nth-child(2) {
-  color: var(--dashboard-warm-text);
-}
-
-/* Comparison chart stays white; its three term series retain their original colors. */
 html.light .dashboard-warm > section[aria-label="التحليلات ومقارنة نسب النجاح"] > div:last-child {
-  background: #FFFFFF;
+  background: #FFFFFF !important;
 }
 html.light .dashboard-warm select {
-  background-color: var(--dashboard-warm-inner);
-  border-color: var(--dashboard-warm-border);
-  color: var(--dashboard-warm-text);
+  background-color: #F5F7FB;
+  border-color: var(--dashboard-border);
+  color: var(--dashboard-text);
 }
 
-/* Grade completion: ivory class cards and inner statistic tiles, with quiet progress tracks. */
+/* Grade completion: white parent, near-white class cards, cool-tinted inner stats. */
 html.light .dashboard-warm > section:nth-of-type(3) {
   background: #FFFFFF !important;
-  border-color: var(--dashboard-warm-border) !important;
+  border-color: var(--dashboard-border) !important;
 }
-html.light .dashboard-warm > section:nth-of-type(3) [data-class-stat-box],
-html.light .dashboard-warm > section:nth-of-type(3) [data-class-card],
-html.light .dashboard-warm > section:nth-of-type(3) .dashboard-completion-inner {
-  background: var(--dashboard-warm-inner) !important;
-  border-color: var(--dashboard-warm-border) !important;
+html.light .dashboard-warm > section:nth-of-type(3) [data-class-stat-box] {
+  background: var(--dashboard-inner) !important;
+  border-color: #E1E8F4 !important;
+}
+html.light .dashboard-warm > section:nth-of-type(3) [class*="bg-white"],
+html.light .dashboard-warm > section:nth-of-type(3) [class*="bg-[#FAFBFD]"] {
+  background: var(--dashboard-card) !important;
+}
+html.light .dashboard-warm > section:nth-of-type(3) [class*="bg-[#F8FAFC]"],
+html.light .dashboard-warm > section:nth-of-type(3) [class*="bg-[#EDF1F7]"],
+html.light .dashboard-warm > section:nth-of-type(3) [class*="bg-[#F4F6FA]"] {
+  background: var(--dashboard-inner) !important;
+}
+html.light .dashboard-warm > section:nth-of-type(3) [data-class-stat-box] svg {
+  color: var(--dashboard-blue) !important;
+}
+html.light .dashboard-warm > section:nth-of-type(3) [data-class-progress-track],
+html.light .dashboard-warm > section:nth-of-type(3) .h-2.5.w-full,
+html.light .dashboard-warm > section:nth-of-type(3) .h-2.overflow-hidden {
+  background-color: #E8EDF5 !important;
 }
 html.light .dashboard-warm > section:nth-of-type(3) .rounded-2xl.border,
 html.light .dashboard-warm > section:nth-of-type(3) .rounded-xl.border {
-  border-color: var(--dashboard-warm-border);
-}
-html.light .dashboard-warm > section:nth-of-type(3) [data-class-progress-track],
-html.light .dashboard-warm > section:nth-of-type(3) [data-class-progress-track] + div,
-html.light .dashboard-warm > section:nth-of-type(3) .h-2.5.w-full,
-html.light .dashboard-warm > section:nth-of-type(3) .h-2.overflow-hidden {
-  background-color: #E8E1D4 !important;
-}
-html.light .dashboard-warm > section:nth-of-type(3) [data-class-stat-box] svg {
-  color: var(--dashboard-warm-icon) !important;
-}
-html.light .dashboard-warm > section:nth-of-type(3) [data-class-stat-box] span,
-html.light .dashboard-warm > section:nth-of-type(3) [data-class-stat-box] span span {
-  color: var(--dashboard-warm-text);
+  border-color: var(--dashboard-border);
 }
 html.light .dashboard-warm > section:nth-of-type(3) button[class*="hover:bg-[#F4F6FA]"]:hover,
 html.light .dashboard-warm > section:nth-of-type(3) button[class*="hover:bg-[#EDF1F7]"]:hover {
-  background-color: #F5F1E7 !important;
+  background-color: #F3F7FE !important;
 }
 html.light .dashboard-warm > section:nth-of-type(3) .text-\[\#64748B\],
 html.light .dashboard-warm > section:nth-of-type(3) .text-\[\#475569\] {
-  color: var(--dashboard-warm-muted) !important;
+  color: var(--dashboard-muted) !important;
 }
 @media (max-width: 640px) {
   html.light .dashboard-warm {
@@ -1313,18 +1309,4 @@ html.light .dashboard-warm > section:nth-of-type(3) .text-\[\#475569\] {
     border-radius: 18px;
     gap: 14px;
   }
-}
-
-/* Explicit ivory surfaces for the nested completion hierarchy. */
-html.light .dashboard-warm > section:nth-of-type(3) [class*="bg-white"],
-html.light .dashboard-warm > section:nth-of-type(3) [class*="bg-[#FAFBFD]"] {
-  background-color: #FAF8F2 !important;
-}
-html.light .dashboard-warm > section:nth-of-type(3) [data-class-stat-box] {
-  background-color: #F0EDE4 !important;
-}
-html.light .dashboard-warm > section:nth-of-type(3) [class*="bg-[#F8FAFC]"],
-html.light .dashboard-warm > section:nth-of-type(3) [class*="bg-[#EDF1F7]"],
-html.light .dashboard-warm > section:nth-of-type(3) [class*="bg-[#F4F6FA]"] {
-  background-color: #F0EDE4 !important;
 }
