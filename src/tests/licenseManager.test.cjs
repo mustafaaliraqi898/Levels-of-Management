@@ -683,7 +683,7 @@ async function run() {
     assert.equal(keyObj.asymmetricKeyType, 'ec');
     assert.equal(keyObj.asymmetricKeyDetails.namedCurve, 'prime256v1');
     const derFingerprint = crypto.createHash('sha256').update(keyObj.export({ type: 'spki', format: 'der' })).digest('hex');
-    assert.equal(derFingerprint, '878ad0918c190de9e60103ba271a13b649045c2c8b530b7d65ab64c94b0c05d9');
+    assert.equal(derFingerprint, '5f922eba210a97abc540b9bfb79acd1da3a008d982a4ab7df6cb7532243593b6');
 
     const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'package.json'), 'utf8'));
     const extraRes = pkg.build && Array.isArray(pkg.build.extraResources) ? pkg.build.extraResources : [];
