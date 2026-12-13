@@ -28,7 +28,7 @@ interface IndexPage {
   left: ColumnGroup[];
 }
 
-const ROWS_PER_COLUMN = 44;
+const ROWS_PER_COLUMN = 50;
 
 function paginateGroups(groups: IndexSectionGroup[]): IndexPage[] {
   const pages: IndexPage[] = [];
