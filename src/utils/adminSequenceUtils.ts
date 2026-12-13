@@ -59,13 +59,9 @@ function compareDefaultClassAndSection(
 }
 
 function compareStudentsWithinSection(a: Student, b: Student): number {
-  const seatA =
-    typeof a.seatNumber === 'number' && Number.isFinite(a.seatNumber) ? a.seatNumber : 99999;
-  const seatB =
-    typeof b.seatNumber === 'number' && Number.isFinite(b.seatNumber) ? b.seatNumber : 99999;
-  if (seatA !== seatB) return seatA - seatB;
-
-  const nameComp = (a.name || '').localeCompare(b.name || '', 'ar');
+  // Student order is alphabetical within each section; seatNumber is not used
+  // for Admin Grade Card sequencing.
+  const nameComp = (a.name || '').trim().localeCompare((b.name || '').trim(), 'ar');
   if (nameComp !== 0) return nameComp;
 
   return (a.id || '').localeCompare(b.id || '');
