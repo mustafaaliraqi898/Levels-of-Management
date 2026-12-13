@@ -113,9 +113,13 @@ function createMockIpcEvent(senderId: number, urlString = 'http://localhost:3000
 }
 
 async function flushEffects(ms = 120) {
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, ms));
-  });
+  // Do not put a wall-clock timer inside async act(). TeachersManagement
+  // mounts asynchronous IPC effects and a recurring presence poll; waiting
+  // for real time inside act can leave the act scope pending indefinitely.
+  // Let external promises/timers settle first, then synchronously flush React.
+  await new Promise((resolve) => setTimeout(resolve, ms));
+  await Promise.resolve();
+  act(() => {});
 }
 
 function setInputValue(input: HTMLInputElement, value: string) {
@@ -441,6 +445,7 @@ async function run() {
     }) as typeof globalThis.clearInterval;
 
     await renderAdminView();
+    console.log('   ✓ Admin view mounted and initial effects settled.');
 
     // Verify inline create form is removed from main page
     assert.equal(
@@ -474,6 +479,7 @@ async function run() {
 
     let createForm = adminContainer.querySelector('[data-create-teacher-form="true"]') as HTMLFormElement;
     assert.ok(createForm, 'Create Teacher Modal form must open');
+    console.log('   ✓ Create Teacher modal opened.');
 
     const fullNameInput = createForm.querySelector('#create-teacher-fullname') as HTMLInputElement;
     const usernameInput = createForm.querySelector('#create-teacher-username') as HTMLInputElement;
@@ -550,6 +556,7 @@ async function run() {
     assert.equal(adminContainer.querySelector('[data-create-teacher-form="true"]'), null, 'Modal must close after save');
     assert.ok(adminContainer.textContent?.includes('زينب فاضل'));
     assert.ok(adminContainer.textContent?.includes('1 تكليف دراسي'));
+    console.log('   ✓ Create Teacher modal validation and save completed.');
 
     // =========================================================================
     // 3. True Grade-Entry Presence (login does NOT connect; heartbeat DOES)
