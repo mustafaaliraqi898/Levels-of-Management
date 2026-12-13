@@ -313,8 +313,8 @@ export function buildAdminSequencePreviewSummaries(
   const countBySection = new Map<string, number>();
   students.forEach((stu) => {
     if (stu.academicYearId !== academicYearId) return;
-    const secId = stu.sectionId || '';
-    countBySection.set(secId, (countBySection.get(secId) || 0) + 1);
+    const secKey = getSectionStudentKey(stu.classId, stu.sectionId || '');
+    countBySection.set(secKey, (countBySection.get(secKey) || 0) + 1);
   });
 
   const buildGroupSummaries = (
@@ -325,7 +325,7 @@ export function buildAdminSequencePreviewSummaries(
     let totalStudents = 0;
 
     const summaries: AdminSequenceSectionSummary[] = entries.map(({ section, schoolClass }) => {
-      const studentCount = countBySection.get(section.id) || 0;
+      const studentCount = countBySection.get(getSectionStudentKey(schoolClass.id, section.id)) || 0;
       let rangeStart: number | null = null;
       let rangeEnd: number | null = null;
 
