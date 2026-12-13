@@ -144,6 +144,10 @@ function setSelectValue(select: HTMLSelectElement, value: string) {
 
 async function run() {
   console.log('--- Running Connected Teachers & Permission Control Tests ---');
+  const originalSetInterval = globalThis.setInterval;
+  const originalClearInterval = globalThis.clearInterval;
+  let nextFakeIntervalId = 1;
+  const fakeIntervalIds = new Set<number>();
 
   await db._closeDb();
   const testDataDir = path.join(process.cwd(), '.test-data-connected-teachers');
@@ -420,6 +424,21 @@ async function run() {
     };
     (dom.window as any).electronAPI = mockElectronAPI;
     (globalThis as any).window.electronAPI = mockElectronAPI;
+
+    // The component starts a 5-second presence polling interval. React's async
+    // act() flush waits for scheduled work; a live recurring interval prevents
+    // the act scope from settling in JSDOM. Presence changes are delivered
+    // deterministically through onPresenceUpdated in this integration test,
+    // so suppress browser polling timers while keeping real timeouts enabled.
+    globalThis.setInterval = ((..._args: any[]) => {
+      const id = nextFakeIntervalId++;
+      fakeIntervalIds.add(id);
+      return id as any;
+    }) as typeof globalThis.setInterval;
+    globalThis.clearInterval = ((id: any) => {
+      if (typeof id === 'number' && fakeIntervalIds.has(id)) fakeIntervalIds.delete(id);
+      else originalClearInterval(id);
+    }) as typeof globalThis.clearInterval;
 
     await renderAdminView();
 
@@ -801,6 +820,9 @@ async function run() {
 
     console.log('✅ All Connected Teachers & Permission Control Tests PASSED!');
   } finally {
+    globalThis.setInterval = originalSetInterval;
+    globalThis.clearInterval = originalClearInterval;
+    fakeIntervalIds.clear();
     globalThis.fetch = originalFetch;
     process.env.NODE_ENV = prevEnv;
     delete process.env.SCHOOL_GRADES_DATA_DIR;
