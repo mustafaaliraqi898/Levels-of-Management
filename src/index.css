@@ -1192,9 +1192,9 @@ html.light.blue-trade ::-webkit-scrollbar-thumb:hover { background: #9EAFD0; }
 html.light .dashboard-warm {
   --dashboard-page: #F6F7F9;
   --dashboard-surface: #FFFFFF;
-  --dashboard-card: #FCFCFA;
-  --dashboard-inner: #EFF4FC;
-  --dashboard-border: #E7EAF0;
+  --dashboard-card: #F9FAFC;
+  --dashboard-inner: #F8FAFD;
+  --dashboard-border: #E4E9F0;
   --dashboard-text: #263247;
   --dashboard-muted: #718096;
   --dashboard-blue: #3156C9;
@@ -1272,7 +1272,7 @@ html.light .dashboard-warm > section:nth-of-type(3) {
 }
 html.light .dashboard-warm > section:nth-of-type(3) [data-class-stat-box] {
   background: var(--dashboard-inner) !important;
-  border-color: #E1E8F4 !important;
+  border-color: #E6EBF2 !important;
 }
 html.light .dashboard-warm > section:nth-of-type(3) [class*="bg-white"],
 html.light .dashboard-warm > section:nth-of-type(3) [class*="bg-[#FAFBFD]"] {
@@ -1289,7 +1289,7 @@ html.light .dashboard-warm > section:nth-of-type(3) [data-class-stat-box] svg {
 html.light .dashboard-warm > section:nth-of-type(3) [data-class-progress-track],
 html.light .dashboard-warm > section:nth-of-type(3) .h-2.5.w-full,
 html.light .dashboard-warm > section:nth-of-type(3) .h-2.overflow-hidden {
-  background-color: #E8EDF5 !important;
+  background-color: #E9EDF3 !important;
 }
 html.light .dashboard-warm > section:nth-of-type(3) .rounded-2xl.border,
 html.light .dashboard-warm > section:nth-of-type(3) .rounded-xl.border {
@@ -1309,4 +1309,42 @@ html.light .dashboard-warm > section:nth-of-type(3) .text-\[\#475569\] {
     border-radius: 18px;
     gap: 14px;
   }
+}
+
+
+/* Final visual polish: clearer section separation, quieter stat tiles, blue icon accents. */
+html.light .dashboard-warm > section {
+  border: 1px solid #E4E9F0 !important;
+  box-shadow: 0 2px 8px rgba(38, 50, 71, 0.035);
+}
+html.light .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] > div.grid > button {
+  background: #F9FAFC !important;
+  border-color: #E4E9F0 !important;
+}
+html.light .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] > div.grid > button > div:first-child > span:last-child {
+  background: #EAF1FF !important;
+  color: #3156C9 !important;
+}
+html.light .dashboard-warm > section:nth-of-type(3) [data-class-completion-card] {
+  background: #FCFCFD !important;
+  border-color: #E4E9F0 !important;
+  box-shadow: 0 1px 4px rgba(38, 50, 71, 0.025);
+}
+html.light .dashboard-warm > section:nth-of-type(3) [data-class-stat-box] {
+  background: #F8FAFD !important;
+  border-color: #E6EBF2 !important;
+}
+html.light .dashboard-warm > section:nth-of-type(3) [data-class-stat-box] svg {
+  color: #3156C9 !important;
+}
+html.light .dashboard-warm > section:nth-of-type(3) [data-class-completion-card] button > div:first-child > div:first-child > span:first-child {
+  background: #EAF1FF !important;
+  border-color: #DCE7FB !important;
+  color: #3156C9 !important;
+}
+html.light .dashboard-warm > section:nth-of-type(3) [data-class-completion-card] [data-class-stat-box] {
+  box-shadow: none;
+}
+html.light .dashboard-warm > section:nth-of-type(3) [data-class-completion-card] [data-class-stat-box] span {
+  color: #263247;
 }
