@@ -206,7 +206,7 @@ console.log('Test 3: Add, delete, move student, new section, and classType chang
   // 3a. Add a student to sec-c1-a -> gets seq 4, shifting sec-c1-b to 5,6
   students = [
     ...students,
-    { id: 'c1a-4', name: 'طالب مضاف', seatNumber: 99, academicYearId: 'y2026', classId: 'c1', sectionId: 'sec-c1-a' },
+    { id: 'c1a-4', name: 'طالب c1a 004', seatNumber: 99, academicYearId: 'y2026', classId: 'c1', sectionId: 'sec-c1-a' },
   ];
   let seqMap = calculateAdminStudentSequences(students, mockClasses, mockSections, 'y2026', baseOrder);
   assert.strictEqual(seqMap['c1a-4'], 4);
