@@ -305,7 +305,18 @@ function parseLicenseCode(code, options = {}) {
   const signature = decodeBase64Url(parts[2], 'التوقيع الرقمي');
   const publicKey = getPublicKey(options.publicKey, options);
   const signedData = Buffer.from(parts[1], 'utf8');
-  let valid = crypto.verify('sha256', signedData, publicKey, signature);
+  // Malformed ECDSA signatures can make OpenSSL throw (for example ASN.1
+  // "too long") instead of returning false. Treat every invalid signature as
+  // a normal verification failure so callers receive the localized rejection.
+  const verifySignature = (key) => {
+    try {
+      return crypto.verify('sha256', signedData, key, signature);
+    } catch {
+      return false;
+    }
+  };
+
+  let valid = verifySignature(publicKey);
 
   // Keep previously issued serials valid after migrating to the fixed signing key.
   const hasExplicitKey = Boolean(
@@ -315,7 +326,7 @@ function parseLicenseCode(code, options = {}) {
     process.env.LEVELS_LICENSE_PUBLIC_KEY_PATH
   );
   if (!valid && !hasExplicitKey) {
-    valid = crypto.verify('sha256', signedData, LEGACY_PUBLIC_KEY, signature);
+    valid = verifySignature(LEGACY_PUBLIC_KEY);
   }
   if (!valid) throw new Error('السيريال غير معتمد أو تم التلاعب به.');
 
