@@ -30,5 +30,8 @@ jobs:
         run: npm run test:integration
       - name: Run TypeScript & ESLint Verification
         run: npm run lint
+      - name: Run Connected Teacher Permission Tests (isolated)
+        timeout-minutes: 5
+        run: npm run test:connected-teachers
       - name: Full Test Suite
         run: npm run test:all
