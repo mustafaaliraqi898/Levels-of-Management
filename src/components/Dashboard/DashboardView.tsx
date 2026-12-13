@@ -654,7 +654,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const activeYearObj = academicYears.find((y) => y.id === effectiveYearId);
 
   return (
-    <div className="flex min-w-0 flex-col gap-5 pb-10" dir="rtl">
+    <div className="dashboard-warm flex min-w-0 flex-col gap-5 pb-10" dir="rtl">
       {/* Row 1: Unified Overview Container with 6 KPI Cards */}
       <section
         aria-label="نظرة عامة على المدرسة"
@@ -1189,7 +1189,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
-            className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3"
+            className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-2"
           >
             {hierarchyStats.classes.map((classItem) => {
               const isExpanded = expandedClassIds.has(classItem.schoolClass.id);
