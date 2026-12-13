@@ -281,57 +281,9 @@ export const TeachersManagement: React.FC<Props> = ({
     }
   }, []);
 
-  const refreshConnectedTeachers = useCallback(async (showSpinner = false) => {
-    const getConnected = window.electronAPI?.teacher?.getConnectedTeachers;
-    if (!getConnected) {
-      setConnectedTeachers([]);
-      setConnectedSummary({ totalConnected: 0, allowedCount: 0, stoppedCount: 0 });
-      return;
-    }
-    if (showSpinner) setConnectedLoading(true);
-    try {
-      const snapshot = await getConnected();
-      const list = Array.isArray(snapshot?.teachers) ? snapshot.teachers : [];
-      setConnectedTeachers(list);
-      setConnectedSummary(
-        snapshot?.summary || {
-          totalConnected: list.length,
-          allowedCount: list.filter((t) => t.gradeEntryEnabled).length,
-          stoppedCount: list.filter((t) => !t.gradeEntryEnabled).length,
-        }
-      );
-    } catch {
-      // Keep last known snapshot on transient poll errors
-    } finally {
-      if (showSpinner) setConnectedLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
     void refreshLanStatus();
   }, []);
-
-  useEffect(() => {
-    void refreshConnectedTeachers(true);
-    const unsubscribe = window.electronAPI?.teacher?.onPresenceUpdated?.((snapshot) => {
-      const list = Array.isArray(snapshot?.teachers) ? snapshot.teachers : [];
-      setConnectedTeachers(list);
-      setConnectedSummary(
-        snapshot?.summary || {
-          totalConnected: list.length,
-          allowedCount: list.filter((t) => t.gradeEntryEnabled).length,
-          stoppedCount: list.filter((t) => !t.gradeEntryEnabled).length,
-        }
-      );
-    });
-    const timer = window.setInterval(() => {
-      void refreshConnectedTeachers(false);
-    }, 5000);
-    return () => {
-      window.clearInterval(timer);
-      if (typeof unsubscribe === 'function') unsubscribe();
-    };
-  }, [refreshConnectedTeachers]);
 
   useEffect(() => {
     void refreshTeacherAssignmentCounts();
@@ -2649,7 +2601,7 @@ export const TeachersManagement: React.FC<Props> = ({
 
       {/* Create Teacher Modal */}
       <AnimatePresence>
-        {showCreateModal && (
+        {isCreateModalOpen && (
           <MotionModal
             key="create-teacher-modal"
             backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/60 dark:bg-black/80 backdrop-blur-xs"

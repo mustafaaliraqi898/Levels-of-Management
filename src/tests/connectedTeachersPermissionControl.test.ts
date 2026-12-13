@@ -311,7 +311,8 @@ async function run() {
     const createTeacherHandler = ipcHandlers.get('auth:createTeacherAccount')!;
     const adminResetPwdHandler = ipcHandlers.get('auth:adminResetUserPassword')!;
 
-    assert.ok(getConnectedHandler && setPermissionHandler, 'Connected teachers IPC handlers must be registered');
+    assert.equal(typeof getConnectedHandler, 'function', 'Connected teachers IPC handler must be registered');
+    assert.equal(typeof setPermissionHandler, 'function', 'Teacher permission IPC handler must be registered');
 
     // =========================================================================
     // 1. IPC Security RBAC
