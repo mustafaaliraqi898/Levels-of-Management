@@ -1154,6 +1154,8 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
         isOpen={studentIndexType !== null}
         onClose={() => setStudentIndexType(null)}
         academicYearName={activeYear?.name || ''}
+        schoolName={settings.schoolName}
+        schoolLogo={settings.schoolLogo}
         groupTitle={studentIndexType === 'final' ? 'للصفوف المنتهية' : 'للصفوف غير المنتهية'}
         groups={studentIndexType ? studentIndexGroups[studentIndexType] : []}
         studentSequences={adminStudentSequenceMap}
