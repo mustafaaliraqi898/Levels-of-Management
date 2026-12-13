@@ -241,6 +241,7 @@ export class LocalStorageEngine {
     await this.loadFromSqlite();
     setActiveNumeralStyle(this.state.settings.numeralStyle);
     await this.syncBackupInfo();
+    this.activityLogsRevision++;
     this.notify(false);
   }
 
@@ -394,7 +395,12 @@ export class LocalStorageEngine {
       }
       const data = await db.loadAll();
       if (data.users?.length) {
-        this.state.users = data.users.map((u: any) => ({ ...u, isActive: !!u.isActive, mustChangePassword: !!u.mustChangePassword }));
+        this.state.users = data.users.map((u: any) => ({
+          ...u,
+          isActive: !!u.isActive,
+          gradeEntryEnabled: u.gradeEntryEnabled === undefined || u.gradeEntryEnabled === null ? true : !!u.gradeEntryEnabled,
+          mustChangePassword: !!u.mustChangePassword,
+        }));
       } else {
         this.state.users = [];
       }
@@ -3320,12 +3326,14 @@ export class LocalStorageEngine {
     }
     const nextUser = { ...existing, ...updates };
     const roleLabel = (v: unknown) => (v === 'admin' ? 'مدير نظام' : v === 'teacher' ? 'مدرس' : 'مستخدم معاينة');
+    const permLabel = (v: unknown) => (v === false ? 'إيقاف' : 'تشغيل');
     const changes = diffObjectFields(existing, nextUser, [
       { field: 'username', label: 'اسم المستخدم' },
       { field: 'fullName', label: 'الاسم الكامل' },
       { field: 'role', label: 'الصلاحية', format: roleLabel },
       { field: 'email', label: 'البريد الإلكتروني' },
       { field: 'isActive', label: 'حالة الحساب' },
+      { field: 'gradeEntryEnabled', label: 'صلاحية إدخال الدرجات', format: permLabel },
       { field: 'mustChangePassword', label: 'فرض تغيير كلمة المرور' },
     ]);
     if (updates.passwordHash !== undefined && updates.passwordHash !== existing.passwordHash) {
@@ -3351,6 +3359,40 @@ export class LocalStorageEngine {
     }
     this.notify();
     return { success: true, error: undefined };
+  }
+
+  public setTeacherGradeEntryPermissionLocal(teacherId: string, enabled: boolean) {
+    const perm = this.checkWritePermission();
+    if (!perm.allowed) return { success: false, error: perm.error };
+    const existing = this.getUserById(teacherId);
+    if (!existing || existing.role !== 'teacher') {
+      return { success: false, error: 'حساب المدرس غير موجود' };
+    }
+    const prevEnabled = existing.gradeEntryEnabled !== false;
+    const nextEnabled = Boolean(enabled);
+    const nextUser = { ...existing, gradeEntryEnabled: nextEnabled };
+    this.state.users = this.state.users?.map(u => u.id === teacherId ? nextUser : u);
+    if (prevEnabled !== nextEnabled) {
+      const displayName = existing.fullName || existing.username;
+      this.appendActivityLog({
+        actionType: 'update',
+        sectionKey: 'users',
+        entityType: 'user',
+        entityId: teacherId,
+        entityName: displayName,
+        description: `${nextEnabled ? 'تشغيل' : 'إيقاف'} صلاحية إدخال الدرجات للمدرس "${displayName}" (@${existing.username})`,
+        changes: [
+          {
+            field: 'gradeEntryEnabled',
+            label: 'صلاحية إدخال الدرجات',
+            oldValue: prevEnabled ? 'تشغيل' : 'إيقاف',
+            newValue: nextEnabled ? 'تشغيل' : 'إيقاف',
+          },
+        ],
+      });
+    }
+    this.notify();
+    return { success: true, teacherId, gradeEntryEnabled: nextEnabled };
   }
   public deleteUser(id: string) {
     const perm = this.checkWritePermission();

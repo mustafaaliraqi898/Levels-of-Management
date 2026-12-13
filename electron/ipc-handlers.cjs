@@ -253,7 +253,14 @@ function registerIpcHandlers(ipcMain, dependencies) {
   });
   ipcMain.handle('db:saveSettings', (event, key, value) => { requireAdminRole(event); assertLicense(); return db.saveSettings(key, value); });
   ipcMain.handle('db:upsertUser', (event, user) => { requireAdminRole(event); assertLicense(); return db.upsertUser(user); });
-  ipcMain.handle('db:getTeacherAssignments', (event, teacherId) => { requireAdminRole(event); assertLicense(); return db.getTeacherAssignments(teacherId); });
+  ipcMain.handle('db:getTeacherAssignments', (event, teacherId) => {
+    requireAdminRole(event);
+    assertLicense();
+    if (teacherId !== undefined && teacherId !== null && typeof teacherId !== 'string') {
+      return Promise.reject(new Error('معرف المدرس غير صالح.'));
+    }
+    return db.getTeacherAssignments(teacherId);
+  });
   ipcMain.handle('db:saveTeacherAssignments', (event, teacherId, assignments) => { requireAdminRole(event); assertLicense(); return db.saveTeacherAssignments(teacherId, assignments); });
   ipcMain.handle('db:upsertYear', (event, year) => { requireAdminRole(event); assertLicense(); return db.upsertYear(year); });
   ipcMain.handle('db:upsertClass', (event, cls) => { requireAdminRole(event); assertLicense(); return db.upsertClass(cls); });
@@ -273,6 +280,11 @@ function registerIpcHandlers(ipcMain, dependencies) {
     assertLicense();
     if (session.user.role === 'teacher') throw new Error('لا يملك حساب المدرس صلاحية الاطلاع على سجلات الإدارة.');
     return db.queryActivityLogs(params);
+  });
+  ipcMain.handle('db:checkUserDeletion', (event, id) => {
+    requireAdminRole(event);
+    assertLicense();
+    return db.checkUserDeletion(id);
   });
   ipcMain.handle('db:deleteEntity', (event, table, id) => { requireAdminRole(event); assertLicense(); return db.deleteEntity(table, id); });
   ipcMain.handle('db:deleteStudentCascade', (event, studentId) => { requireAdminRole(event); assertLicense(); return db.deleteStudentCascade(studentId); });

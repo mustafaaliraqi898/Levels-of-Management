@@ -166,77 +166,16 @@ export function computeTeacherCompletionStats(params: {
     .filter((item) => item.details.length > 0);
 }
 
-type ClassCardTheme = {
-  cardSurface: string;
-  buttonHover: string;
-  expandedSurface: string;
-  stageBadge: string;
-};
+const UNIFIED_CLASS_CARD_THEME = {
+  cardSurface:
+    'border-[#E2E8F0] bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04)] hover:border-[#CBD5E1] hover:shadow-[0_4px_12px_rgba(15,23,42,0.06)] dark:border-[#242424] dark:bg-[#0D0D0D] dark:shadow-[0_6px_18px_rgba(0,0,0,0.28)] dark:hover:border-[#242424] dark:hover:shadow-md',
+  buttonHover: 'hover:bg-[#F8FAFC] dark:hover:bg-[#151515]',
+  expandedSurface: 'border-[#E2E8F0] bg-[#F8FAFC] dark:border-[#242424] dark:bg-[#080808]',
+  stageBadge:
+    'bg-[#F1F5F9] text-[#475569] dark:bg-[#151515] dark:text-[#A3A3A3] dark:border dark:border-[#242424]',
+} as const;
 
-const CLASS_CARD_THEMES: ClassCardTheme[] = [
-  // 0: أزرق فاتح (الرابع العلمي)
-  {
-    cardSurface: 'border-[#C9DDFB] bg-[#E8F1FE] dark:border-[#242424] dark:bg-[#0D0D0D]',
-    buttonHover: 'hover:bg-[#DCEAFE]/60 dark:hover:bg-[#151515]',
-    expandedSurface: 'border-[#C9DDFB]/80 bg-white/60 dark:border-[#242424] dark:bg-[#080808]',
-    stageBadge: 'bg-[#3156C9]/12 text-[#2648B3] dark:bg-[#151515] dark:text-[#A3A3A3] dark:border dark:border-[#242424]',
-  },
-  // 1: أخضر فاتح (الخامس العلمي)
-  {
-    cardSurface: 'border-[#C3E7D6] bg-[#E6F6EE] dark:border-[#242424] dark:bg-[#0D0D0D]',
-    buttonHover: 'hover:bg-[#D7F0E4]/65 dark:hover:bg-[#151515]',
-    expandedSurface: 'border-[#C3E7D6]/80 bg-white/60 dark:border-[#242424] dark:bg-[#080808]',
-    stageBadge: 'bg-[#12805C]/12 text-[#0D6A4B] dark:bg-[#151515] dark:text-[#A3A3A3] dark:border dark:border-[#242424]',
-  },
-  // 2: بنفسجي فاتح (السادس العلمي)
-  {
-    cardSurface: 'border-[#DAD0FA] bg-[#F0EBFF] dark:border-[#242424] dark:bg-[#0D0D0D]',
-    buttonHover: 'hover:bg-[#E6DEFE]/65 dark:hover:bg-[#151515]',
-    expandedSurface: 'border-[#DAD0FA]/80 bg-white/60 dark:border-[#242424] dark:bg-[#080808]',
-    stageBadge: 'bg-[#6D3FD6]/12 text-[#572BB5] dark:bg-[#151515] dark:text-[#A3A3A3] dark:border dark:border-[#242424]',
-  },
-  // 3: عاجي دافئ
-  {
-    cardSurface: 'border-[#E8DCB8] bg-[#FAF4E4] dark:border-[#242424] dark:bg-[#0D0D0D]',
-    buttonHover: 'hover:bg-[#F3EBD3]/65 dark:hover:bg-[#151515]',
-    expandedSurface: 'border-[#E8DCB8]/80 bg-white/60 dark:border-[#242424] dark:bg-[#080808]',
-    stageBadge: 'bg-[#A87515]/12 text-[#875B0B] dark:bg-[#151515] dark:text-[#A3A3A3] dark:border dark:border-[#242424]',
-  },
-  // 4: خوخي فاتح
-  {
-    cardSurface: 'border-[#F1D2BC] bg-[#FDEFE5] dark:border-[#242424] dark:bg-[#0D0D0D]',
-    buttonHover: 'hover:bg-[#F9E3D3]/65 dark:hover:bg-[#151515]',
-    expandedSurface: 'border-[#F1D2BC]/80 bg-white/60 dark:border-[#242424] dark:bg-[#080808]',
-    stageBadge: 'bg-[#C45F24]/12 text-[#9B4716] dark:bg-[#151515] dark:text-[#A3A3A3] dark:border dark:border-[#242424]',
-  },
-  // 5: وردي فاتح
-  {
-    cardSurface: 'border-[#F1CCD9] bg-[#FCECF1] dark:border-[#242424] dark:bg-[#0D0D0D]',
-    buttonHover: 'hover:bg-[#F9DFEA]/65 dark:hover:bg-[#151515]',
-    expandedSurface: 'border-[#F1CCD9]/80 bg-white/60 dark:border-[#242424] dark:bg-[#080808]',
-    stageBadge: 'bg-[#C2406A]/12 text-[#992A4F] dark:bg-[#151515] dark:text-[#A3A3A3] dark:border dark:border-[#242424]',
-  },
-  // 6: سماوي فيروزي فاتح
-  {
-    cardSurface: 'border-[#C2E3EA] bg-[#E6F4F7] dark:border-[#242424] dark:bg-[#0D0D0D]',
-    buttonHover: 'hover:bg-[#D8EDF2]/65 dark:hover:bg-[#151515]',
-    expandedSurface: 'border-[#C2E3EA]/80 bg-white/60 dark:border-[#242424] dark:bg-[#080808]',
-    stageBadge: 'bg-[#14798A]/12 text-[#0D5D6B] dark:bg-[#151515] dark:text-[#A3A3A3] dark:border dark:border-[#242424]',
-  },
-  // 7: زيتوني ناعم فاتح
-  {
-    cardSurface: 'border-[#D3E3BD] bg-[#EFF6E6] dark:border-[#242424] dark:bg-[#0D0D0D]',
-    buttonHover: 'hover:bg-[#E4EED6]/65 dark:hover:bg-[#151515]',
-    expandedSurface: 'border-[#D3E3BD]/80 bg-white/60 dark:border-[#242424] dark:bg-[#080808]',
-    stageBadge: 'bg-[#587E29]/12 text-[#42621B] dark:bg-[#151515] dark:text-[#A3A3A3] dark:border dark:border-[#242424]',
-  },
-];
-
-const PINNED_CLASS_THEME_RULES: Array<{ patterns: string[]; themeIndex: number }> = [
-  { patterns: ['الرابع العلمي', 'رابع علمي'], themeIndex: 0 },
-  { patterns: ['الخامس العلمي', 'خامس علمي'], themeIndex: 1 },
-  { patterns: ['السادس العلمي', 'سادس علمي'], themeIndex: 2 },
-];
+const EMPTY_USERS: UserAccount[] = [];
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
   academicYears,
@@ -245,7 +184,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   subjects,
   students,
   grades,
-  users = [],
+  users = EMPTY_USERS,
   settings,
   decisionGrants,
   ministerialEligibilitySettings,
@@ -622,48 +561,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     ]
   );
 
-  const classThemesMap = useMemo(() => {
-    const map = new Map<string, ClassCardTheme>();
-    const usedIndices = new Set<number>();
 
-    hierarchyStats.classes.forEach(({ schoolClass }) => {
-      const normalizedName = schoolClass.name.trim().replace(/\s+/g, ' ');
-      const matchedRule = PINNED_CLASS_THEME_RULES.find((rule) =>
-        rule.patterns.some((pattern) => normalizedName.includes(pattern))
-      );
-      if (matchedRule && !usedIndices.has(matchedRule.themeIndex)) {
-        map.set(schoolClass.id, CLASS_CARD_THEMES[matchedRule.themeIndex]);
-        usedIndices.add(matchedRule.themeIndex);
-      }
-    });
-
-    const fallbackOrder = [3, 4, 5, 6, 7, 0, 1, 2];
-    let fallbackCursor = 0;
-
-    hierarchyStats.classes.forEach(({ schoolClass }) => {
-      if (map.has(schoolClass.id)) return;
-
-      let chosenIndex: number | undefined;
-      for (let attempt = 0; attempt < fallbackOrder.length; attempt++) {
-        const candidate = fallbackOrder[(fallbackCursor + attempt) % fallbackOrder.length];
-        if (!usedIndices.has(candidate)) {
-          chosenIndex = candidate;
-          fallbackCursor = (fallbackCursor + attempt + 1) % fallbackOrder.length;
-          break;
-        }
-      }
-
-      if (chosenIndex === undefined) {
-        chosenIndex = fallbackOrder[fallbackCursor % fallbackOrder.length];
-        fallbackCursor = (fallbackCursor + 1) % fallbackOrder.length;
-      }
-
-      usedIndices.add(chosenIndex);
-      map.set(schoolClass.id, CLASS_CARD_THEMES[chosenIndex]);
-    });
-
-    return map;
-  }, [hierarchyStats.classes]);
 
   const activeClassObj = sortedActiveClasses.find((c) => c.id === selectedClassId);
   const activeSectionObj = classSectionsForFilter.find((s) => s.id === selectedSectionId);
@@ -1295,20 +1193,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           >
             {hierarchyStats.classes.map((classItem) => {
               const isExpanded = expandedClassIds.has(classItem.schoolClass.id);
-              const classTheme = classThemesMap.get(classItem.schoolClass.id) ?? CLASS_CARD_THEMES[0];
+              const classTheme = UNIFIED_CLASS_CARD_THEME;
               const statusTone =
                 classItem.status === 'مكتمل'
-                  ? 'bg-[#10B981]/12 dark:bg-[#00D878]/12 text-[#059669] dark:text-[#00D878]'
+                  ? 'border border-[#BBF7D0] bg-[#DCFCE7] text-[#15803D] dark:border-transparent dark:bg-[#00D878]/12 dark:text-[#00D878]'
                   : classItem.status === 'قيد الإنجاز'
-                    ? 'bg-[#D69B42]/12 text-[#B47A20] dark:text-amber-400'
+                    ? 'border border-[#FDE68A] bg-[#FEF3C7] text-[#B45309] dark:border-transparent dark:bg-[#D69B42]/12 dark:text-amber-400'
                     : classItem.status === 'غير مكتمل'
-                      ? 'bg-[#E35D6A]/12 text-[#C83D4B] dark:text-rose-400'
-                      : 'bg-[#EDF1F7] text-[#64748B] dark:bg-[#080808] dark:text-[#A3A3A3]';
+                      ? 'border border-[#FECACA] bg-[#FEE2E2] text-[#B91C1C] dark:border-transparent dark:bg-[#E35D6A]/12 dark:text-rose-400'
+                      : 'border border-[#E2E8F0] bg-[#F1F5F9] text-[#64748B] dark:border-transparent dark:bg-[#080808] dark:text-[#A3A3A3]';
 
               return (
                 <div
                   key={classItem.schoolClass.id}
-                  className={`relative overflow-hidden rounded-2xl border shadow-sm transition-[border-color,box-shadow] duration-200 hover:shadow-md app-card-surface ${classTheme.cardSurface} ${
+                  data-class-completion-card={classItem.schoolClass.id}
+                  className={`relative overflow-hidden rounded-2xl border transition-[border-color,box-shadow] duration-200 ${classTheme.cardSurface} ${
                     isExpanded ? 'md:col-span-2 xl:col-span-3' : ''
                   }`}
                 >
@@ -1316,29 +1215,32 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     type="button"
                     onClick={() => toggleClass(classItem.schoolClass.id)}
                     aria-expanded={isExpanded}
-                    className={`relative z-10 flex w-full flex-col gap-3 p-4 text-right transition-colors cursor-pointer ${classTheme.buttonHover}`}
+                    className={`relative z-10 flex w-full flex-col gap-3.5 p-4 text-right transition-colors cursor-pointer ${classTheme.buttonHover}`}
                   >
                     <div className="flex w-full items-center justify-between gap-3">
                       <div className="flex min-w-0 items-center gap-2.5">
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#3156C9] dark:bg-[#00D878]/15 dark:border dark:border-[#00D878]/35 text-white dark:text-[#00D878] shadow-xs dark:shadow-none">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E2E8F0] bg-[#F1F5F9] text-[#475569] dark:bg-[#00D878]/15 dark:border-[#00D878]/35 dark:text-[#00D878]">
                           <GraduationCap className="h-5 w-5" />
                         </span>
                         <span className="min-w-0">
                           <span className="flex flex-wrap items-center gap-2">
-                            <span className="text-sm font-black text-[#1E293B] dark:text-[#FFFFFF]">
+                            <span className="text-sm font-black text-[#0F172A] dark:text-[#FFFFFF]">
                               {classItem.schoolClass.name}
                             </span>
-                            <span className={`rounded-md px-2 py-0.5 text-[9px] font-bold ${classTheme.stageBadge}`}>
+                            <span className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${classTheme.stageBadge}`}>
                               {classItem.schoolClass.stage}
                             </span>
                           </span>
-                          <span className="mt-1 block text-[10px] text-[#526582] dark:text-[#A3A3A3]">
+                          <span className="mt-1 block text-[11px] text-[#64748B] dark:text-[#A3A3A3]">
                             اضغط لعرض الشعب والمواد
                           </span>
                         </span>
                       </div>
                       <div className="flex shrink-0 items-center gap-2">
-                        <span className={`rounded-lg px-2.5 py-1 text-[9px] font-bold ${statusTone}`}>
+                        <span
+                          data-class-status-badge={classItem.schoolClass.id}
+                          className={`rounded-lg px-2.5 py-1 text-[10px] font-bold whitespace-nowrap ${statusTone}`}
+                        >
                           {classItem.status}
                         </span>
                         <motion.span
@@ -1357,65 +1259,85 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       </div>
                     </div>
 
-                    <div className="grid w-full grid-cols-3 gap-2">
-                      <span className="rounded-xl border border-[#D6E5FC] bg-[#EEF5FF] p-2.5 text-center shadow-[0_1px_3px_rgba(15,23,42,0.03)] dark:border-[#242424] dark:bg-[#080808] dark:shadow-none">
+                    <div className="grid w-full grid-cols-3 gap-2.5">
+                      <span
+                        data-class-stat-box="sections"
+                        className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-center dark:border-[#242424] dark:bg-[#080808] dark:shadow-none"
+                      >
                         <span className="flex flex-col items-center gap-1">
-                          <Layers className="h-4 w-4 text-[#3162D6] dark:text-[#00D878]" />
-                          <span className="font-mono text-lg font-black tabular-nums text-[#1A4196] dark:text-[#FFFFFF]">
+                          <Layers className="h-4 w-4 text-[#64748B] dark:text-[#00D878]" />
+                          <span className="font-mono text-lg font-black tabular-nums leading-tight text-[#0F172A] dark:text-[#FFFFFF]">
                             {formatDisplayNumber(classItem.totalSections, settings.numeralStyle)}
                           </span>
-                          <span className="text-[10px] font-semibold text-[#476496] dark:text-[#A3A3A3]">
+                          <span className="text-[11px] font-semibold text-[#64748B] dark:text-[#A3A3A3]">
                             الشعب
                           </span>
                         </span>
                       </span>
-                      <span className="rounded-xl border border-[#CFECE0] bg-[#EDF9F3] p-2.5 text-center shadow-[0_1px_3px_rgba(15,23,42,0.03)] dark:border-[#242424] dark:bg-[#080808] dark:shadow-none">
+                      <span
+                        data-class-stat-box="students"
+                        className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-center dark:border-[#242424] dark:bg-[#080808] dark:shadow-none"
+                      >
                         <span className="flex flex-col items-center gap-1">
-                          <Users className="h-4 w-4 text-[#14855F] dark:text-[#00D878]" />
-                          <span className="font-mono text-lg font-black tabular-nums text-[#0A6245] dark:text-[#00D878]">
+                          <Users className="h-4 w-4 text-[#64748B] dark:text-[#00D878]" />
+                          <span className="font-mono text-lg font-black tabular-nums leading-tight text-[#0F172A] dark:text-[#00D878]">
                             {formatDisplayNumber(classItem.totalStudents, settings.numeralStyle)}
                           </span>
-                          <span className="text-[10px] font-semibold text-[#2E6E58] dark:text-[#A3A3A3]">
+                          <span className="text-[11px] font-semibold text-[#64748B] dark:text-[#A3A3A3]">
                             الطلاب
                           </span>
                         </span>
                       </span>
-                      <span className="rounded-xl border border-[#F4E1C5] bg-[#FFF6EA] p-2.5 text-center shadow-[0_1px_3px_rgba(15,23,42,0.03)] dark:border-[#242424] dark:bg-[#080808] dark:shadow-none">
+                      <span
+                        data-class-stat-box="subjects"
+                        className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-center dark:border-[#242424] dark:bg-[#080808] dark:shadow-none"
+                      >
                         <span className="flex flex-col items-center gap-1">
-                          <BookOpen className="h-4 w-4 text-[#BE781B] dark:text-[#00D878]" />
-                          <span className="font-mono text-lg font-black tabular-nums text-[#8F530A] dark:text-[#FFFFFF]">
+                          <BookOpen className="h-4 w-4 text-[#64748B] dark:text-[#00D878]" />
+                          <span className="font-mono text-lg font-black tabular-nums leading-tight text-[#0F172A] dark:text-[#FFFFFF]">
                             {formatDisplayNumber(classItem.totalSubjects, settings.numeralStyle)}
                           </span>
-                          <span className="text-[10px] font-semibold text-[#8A612B] dark:text-[#A3A3A3]">
+                          <span className="text-[11px] font-semibold text-[#64748B] dark:text-[#A3A3A3]">
                             المواد
                           </span>
                         </span>
                       </span>
                     </div>
 
-                    <div className="w-full">
-                      <div className="mb-1 flex items-center justify-between text-[10px]">
+                    <div className="w-full pt-0.5">
+                      <div className="mb-1.5 flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold text-[#475569] dark:text-[#A3A3A3]">
+                          اكتمال رصد الدرجات
+                        </span>
                         <span
-                          className={`font-black font-mono tabular-nums ${
+                          dir="ltr"
+                          className={`text-xs sm:text-[13px] font-black font-mono tabular-nums ${
                             classItem.percent === 100
-                              ? 'text-[#059669] dark:text-[#00D878]'
+                              ? 'text-[#15803D] dark:text-[#00D878]'
                               : classItem.percent > 0
-                                ? 'text-[#B47A20] dark:text-amber-400'
-                                : 'text-[#64748B] dark:text-[#A3A3A3]'
+                                ? 'text-[#B45309] dark:text-amber-400'
+                                : classItem.status === 'غير مكتمل'
+                                  ? 'text-[#B91C1C] dark:text-[#A3A3A3]'
+                                  : 'text-[#64748B] dark:text-[#A3A3A3]'
                           }`}
                         >
                           {formatDisplayNumber(classItem.percent, settings.numeralStyle)}%
                         </span>
-                        <span className="text-[#526582] dark:text-[#A3A3A3]">اكتمال الرصد</span>
                       </div>
-                      <div className="h-2 overflow-hidden rounded-full bg-black/[0.08] dark:bg-[#151515]">
+                      <div
+                        data-class-progress-track={classItem.schoolClass.id}
+                        className="h-2.5 w-full overflow-hidden rounded-full bg-[#E2E8F0] dark:bg-[#151515]"
+                      >
                         <div
-                          className={`h-full rounded-full transition-all ${
+                          data-class-progress-fill={classItem.schoolClass.id}
+                          className={`h-full rounded-full transition-[width] duration-300 ${
                             classItem.percent === 100
-                              ? 'bg-[#10B981] dark:bg-[#00D878]'
+                              ? 'bg-[#16A34A] dark:bg-[#00D878]'
                               : classItem.percent > 0
-                                ? 'bg-[#D69B42]'
-                                : 'bg-[#8493A8] dark:bg-[#3A3A3A]'
+                                ? 'bg-[#D97706] dark:bg-[#D69B42]'
+                                : classItem.status === 'غير مكتمل'
+                                  ? 'bg-[#DC2626] dark:bg-[#3A3A3A]'
+                                  : 'bg-[#94A3B8] dark:bg-[#3A3A3A]'
                           }`}
                           style={{ width: `${classItem.percent}%` }}
                         />
@@ -1448,7 +1370,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                             return (
                               <div
                                 key={sectionItem.section.id || 'no-section'}
-                                className="relative min-w-0 overflow-hidden rounded-2xl border border-[#DCE3ED] bg-white shadow-sm dark:border-[#242424] dark:bg-[#0D0D0D] app-card-surface"
+                                className="relative min-w-0 overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-[#242424] dark:bg-[#0D0D0D] dark:shadow-[0_6px_18px_rgba(0,0,0,0.28)]"
                               >
                                 <button
                                   type="button"

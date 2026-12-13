@@ -447,7 +447,7 @@ async function runUpdaterSafetyTests() {
     assert.strictEqual(gradeRow.term1Score, 90);
     assert.strictEqual(gradeRow.finalScore, 93);
     const schemaVer = await db.getSchemaVersion();
-    assert.strictEqual(schemaVer, 2);
+    assert.strictEqual(schemaVer, dbMigrations.getLatestDefinedSchemaVersion());
   });
 
   await test('9 & 10. Boot crash / corruption triggers pre-update backup restoration, retains 5 backups only post-verification & preserves student data', async () => {

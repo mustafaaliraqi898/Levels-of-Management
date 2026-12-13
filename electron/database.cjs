@@ -1241,20 +1241,105 @@ const dbActions = {
     return run('UPDATE users SET passwordHash = ?, salt = ?, mustChangePassword = 0 WHERE id = ?', [hash, salt, id]);
   },
 
+  checkUserDeletion: async (id) => {
+    if (typeof id !== 'string' || !id.trim()) {
+      return {
+        allowed: false,
+        reason: 'معرف الحساب غير صالح.',
+        suggestDisable: false,
+        alreadyDisabled: false,
+        counts: { assignments: 0, grades: 0, activityLogs: 0 },
+      };
+    }
+    const cleanId = id.trim();
+    const user = await get(
+      'SELECT id, username, fullName, role, isActive FROM users WHERE id = ?',
+      [cleanId]
+    );
+    if (!user) {
+      return {
+        allowed: false,
+        reason: 'الحساب المطلوب غير موجود.',
+        suggestDisable: false,
+        alreadyDisabled: false,
+        counts: { assignments: 0, grades: 0, activityLogs: 0 },
+      };
+    }
+    if (user.role === 'admin' && user.isActive === 1) {
+      const activeAdmins = await get(
+        "SELECT count(*) as cnt FROM users WHERE role = 'admin' AND isActive = 1 AND id != ?",
+        [cleanId]
+      );
+      if (!activeAdmins || activeAdmins.cnt === 0) {
+        return {
+          allowed: false,
+          reason: 'لا يمكن حذف مدير النظام الوحيد النشط في التطبيق.',
+          suggestDisable: false,
+          alreadyDisabled: false,
+          counts: { assignments: 0, grades: 0, activityLogs: 0 },
+        };
+      }
+    }
+
+    const assignmentsRow = await get(
+      'SELECT count(*) as cnt FROM teacher_assignments WHERE teacherId = ?',
+      [cleanId]
+    );
+    const gradesRow = await get(
+      `SELECT count(*) as cnt
+       FROM grades g
+       INNER JOIN teacher_assignments ta
+         ON g.academicYearId = ta.academicYearId
+        AND g.classId = ta.classId
+        AND COALESCE(g.sectionId, '') = COALESCE(ta.sectionId, '')
+        AND g.subjectId = ta.subjectId
+       WHERE ta.teacherId = ?`,
+      [cleanId]
+    );
+    const logsRow = await get(
+      'SELECT count(*) as cnt FROM activity_logs WHERE actorId = ?',
+      [cleanId]
+    );
+
+    const assignments = Number(assignmentsRow?.cnt || 0);
+    const grades = Number(gradesRow?.cnt || 0);
+    const activityLogs = Number(logsRow?.cnt || 0);
+
+    if (assignments > 0 || activityLogs > 0) {
+      const linkedParts = [];
+      if (assignments > 0) linkedParts.push(`${assignments} تكليف دراسي`);
+      if (grades > 0) linkedParts.push(`${grades} سجل درجات مرتبط`);
+      if (activityLogs > 0) linkedParts.push(`${activityLogs} سجل نشاط تاريخي`);
+      const displayName = user.fullName || user.username;
+      return {
+        allowed: false,
+        reason: `لا يمكن حذف حساب "${displayName}" لارتباطه بـ (${linkedParts.join(' و ')})، حيث قد يؤدي الحذف إلى فقدان بيانات أو تكليفات مرتبطة. يُقترح تعطيل الحساب بدلاً من حذفه للحفاظ على السجلات التاريخية.`,
+        suggestDisable: user.isActive === 1,
+        alreadyDisabled: user.isActive !== 1,
+        counts: { assignments, grades, activityLogs },
+      };
+    }
+
+    return {
+      allowed: true,
+      reason: null,
+      suggestDisable: false,
+      alreadyDisabled: user.isActive !== 1,
+      counts: { assignments: 0, grades: 0, activityLogs: 0 },
+    };
+  },
+
   deleteEntity: async (table, id) => {
-    const allowedTables = ['academic_years', 'classes', 'sections', 'subjects', 'students', 'grades', 'users', 'promotion_logs'];
+    const allowedTables = ['academic_years', 'classes', 'sections', 'subjects', 'students', 'grades', 'users', 'decision_grants', 'promotion_logs'];
     if (!allowedTables.includes(table)) throw new Error('Unauthorized table deletion');
 
     if (table === 'users') {
-      const user = await get("SELECT role, isActive FROM users WHERE id = ?", [id]);
-      if (user && user.role === 'admin' && user.isActive === 1) {
-        const activeAdmins = await get("SELECT count(*) as cnt FROM users WHERE role = 'admin' AND isActive = 1 AND id != ?", [id]);
-        if (!activeAdmins || activeAdmins.cnt === 0) {
-          throw new Error('لا يمكن حذف مدير النظام الوحيد النشط في التطبيق.');
-        }
+      const check = await dbActions.checkUserDeletion(id);
+      if (!check.allowed) {
+        throw new Error(check.reason || 'لا يمكن حذف هذا الحساب.');
       }
-      const res = await run("DELETE FROM users WHERE id = ?", [id]);
-      sessionManager.clearSessionsByUserId(id);
+      const res = await run("DELETE FROM users WHERE id = ?", [id.trim()]);
+      sessionManager.clearSessionsByUserId(id.trim());
       return res;
     }
 
@@ -2212,12 +2297,6 @@ const dbActions = {
     } finally {
       release();
     }
-  },
-
-  deleteEntity: (table, id) => {
-    const allowedTables = ['users', 'academic_years', 'classes', 'sections', 'subjects', 'students', 'grades', 'decision_grants', 'promotion_logs'];
-    if (!allowedTables.includes(table)) throw new Error('Unauthorized table deletion');
-    return run(`DELETE FROM ${table} WHERE id = ?`, [id]);
   },
 
   createBackup,
