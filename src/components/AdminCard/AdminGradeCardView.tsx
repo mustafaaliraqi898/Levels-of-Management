@@ -324,6 +324,27 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
     };
   }, [classes, sections, students, selectedYearId, adminSequenceOrderConfig, currentYear?.id, adminStudentSequenceMap]);
 
+  // The printed index numbers only the students actually included in this index,
+  // continuously across its ordered sections. It does not reuse global card numbers
+  // that may contain gaps when some students/sections are excluded from this printout.
+  const studentIndexSequenceMaps = useMemo(() => {
+    const buildSequenceMap = (groups: IndexSectionGroup[]): Record<string, number> => {
+      const sequenceMap: Record<string, number> = {};
+      let sequence = 1;
+      groups.forEach((group) => {
+        group.students.forEach((student) => {
+          sequenceMap[student.id] = sequence++;
+        });
+      });
+      return sequenceMap;
+    };
+
+    return {
+      non_final: buildSequenceMap(studentIndexGroups.non_final),
+      final: buildSequenceMap(studentIndexGroups.final),
+    };
+  }, [studentIndexGroups]);
+
   const initialPaperPrefs = useMemo(() => loadSavedAdminCardPaperPrefs(), []);
   const [showPrintPreview, setShowPrintPreview] = useState(false);
   const [studentIndexType, setStudentIndexType] = useState<'non_final' | 'final' | null>(null);
@@ -1158,7 +1179,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
         schoolLogo={settings.schoolLogo}
         groupTitle={studentIndexType === 'final' ? 'للصفوف المنتهية' : 'للصفوف غير المنتهية'}
         groups={studentIndexType ? studentIndexGroups[studentIndexType] : []}
-        studentSequences={adminStudentSequenceMap}
+        studentSequences={studentIndexType ? studentIndexSequenceMaps[studentIndexType] : {}}
       />
 
       <AddClassModal
