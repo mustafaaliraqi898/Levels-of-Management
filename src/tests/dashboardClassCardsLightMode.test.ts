@@ -193,7 +193,7 @@ console.log('Test 1: Verify unified Light Mode tokens and preserved Dark Mode cl
     'dark:bg-[#D69B42]/12 dark:text-amber-400',
     'dark:bg-[#E35D6A]/12 dark:text-rose-400',
     'اكتمال رصد الدرجات',
-    'grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3',
+    'grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-2',
   ]) {
     assert.ok(source.includes(requiredToken), `Missing expected Light/Dark token in DashboardView.tsx: ${requiredToken}`);
   }
