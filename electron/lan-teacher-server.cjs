@@ -96,6 +96,8 @@ function createLanTeacherServer({ db, appPath, onGradeSaved, isLicenseValid = ()
   const web = express();
   const sessions = new Map();
   const loginAttempts = new Map();
+  const teacherPresence = new Map();
+  const PRESENCE_TTL_MS = 70 * 1000;
   let isClosing = false;
   const distPath = path.join(appPath, 'dist');
   const teacherHtmlPath = path.join(distPath, 'teacher.html');
@@ -226,8 +228,34 @@ function createLanTeacherServer({ db, appPath, onGradeSaved, isLicenseValid = ()
     }
   });
 
+  web.post('/api/teacher/heartbeat', requireSameOrigin, requireTeacher, async (req, res) => {
+    try {
+      const token = parseCookies(req.headers.cookie)[SESSION_COOKIE];
+      const now = new Date().toISOString();
+      const existing = teacherPresence.get(token);
+      const gradeEntryEnabled = await db.getTeacherGradeEntryPermission(req.teacherSession.user.id);
+      teacherPresence.set(token, {
+        teacherId: req.teacherSession.user.id,
+        username: req.teacherSession.user.username,
+        fullName: req.teacherSession.user.fullName || '',
+        connectedAt: existing?.connectedAt || now,
+        lastSeenAt: now,
+      });
+      res.json({ success: true, gradeEntryEnabled });
+    } catch (error) {
+      res.status(500).json({ error: error.message || 'تعذر تحديث حالة الاتصال.' });
+    }
+  });
+
+  web.post('/api/teacher/disconnect', requireSameOrigin, requireTeacher, (req, res) => {
+    const token = parseCookies(req.headers.cookie)[SESSION_COOKIE];
+    teacherPresence.delete(token);
+    res.json({ success: true });
+  });
+
   web.post('/api/teacher/logout', requireSameOrigin, requireTeacher, (req, res) => {
     const token = parseCookies(req.headers.cookie)[SESSION_COOKIE];
+    teacherPresence.delete(token);
     sessions.delete(token);
     clearCookie(res);
     res.json({ success: true });
@@ -316,8 +344,36 @@ function createLanTeacherServer({ db, appPath, onGradeSaved, isLicenseValid = ()
     port,
     host,
     getAddresses: () => getLanAddresses(port),
+    getConnectedTeachers: async () => {
+      const now = Date.now();
+      const latest = new Map();
+      for (const [token, presence] of teacherPresence.entries()) {
+        const session = sessions.get(token);
+        const seen = Date.parse(presence.lastSeenAt);
+        if (!session || session.expiresAt <= now || !Number.isFinite(seen) || now - seen > PRESENCE_TTL_MS) {
+          teacherPresence.delete(token);
+          continue;
+        }
+        const previous = latest.get(presence.teacherId);
+        if (!previous || Date.parse(previous.lastSeenAt) < seen) latest.set(presence.teacherId, presence);
+      }
+      const items = await Promise.all(Array.from(latest.values()).map(async (presence) => ({
+        teacherId: presence.teacherId,
+        username: presence.username,
+        fullName: presence.fullName,
+        status: 'connected',
+        isConnected: true,
+        connectedAt: presence.connectedAt,
+        lastSeenAt: presence.lastSeenAt,
+        gradeEntryEnabled: await db.getTeacherGradeEntryPermission(presence.teacherId),
+      })));
+      items.sort((a, b) => a.fullName.localeCompare(b.fullName, 'ar'));
+      const allowedEntryCount = items.filter((item) => item.gradeEntryEnabled).length;
+      return { items, summary: { totalConnected: items.length, allowedEntryCount, stoppedEntryCount: items.length - allowedEntryCount }, updatedAt: new Date().toISOString() };
+    },
     close: () => new Promise((resolve, reject) => {
       isClosing = true;
+      teacherPresence.clear();
       for (const token of sessions.keys()) sessions.delete(token);
       server.close((error) => error ? reject(error) : resolve(true));
       if (typeof server.closeAllConnections === 'function') {

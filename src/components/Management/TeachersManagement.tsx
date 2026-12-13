@@ -7,6 +7,7 @@ import {
   TeacherAssignment,
   UserAccount,
   UserDeletionCheckResult,
+  ConnectedTeachersResponse,
 } from '../../types';
 import { db } from '../../services/storage';
 import { generateSalt, hashPassword } from '../../services/auth';
@@ -103,6 +104,10 @@ export const TeachersManagement: React.FC<Props> = ({
   const [createDraft, setCreateDraft] = useState<AssignmentDraft>(() => makeDraft(activeYear));
   const [busy, setBusy] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [connectedTeachers, setConnectedTeachers] = useState<ConnectedTeachersResponse['items']>([]);
+  const [connectedSummary, setConnectedSummary] = useState<ConnectedTeachersResponse['summary']>({ totalConnected: 0, allowedEntryCount: 0, stoppedEntryCount: 0 });
+  const [presenceLoading, setPresenceLoading] = useState(false);
+  const [permissionBusyTeacherId, setPermissionBusyTeacherId] = useState('');
 
   // Accounts list search, filter & assignment counts
   const [accountSearch, setAccountSearch] = useState('');
@@ -193,6 +198,37 @@ export const TeachersManagement: React.FC<Props> = ({
     }
   }, []);
 
+  const refreshConnectedTeachers = useCallback(async (showLoading = false) => {
+    const getConnected = window.electronAPI?.teacher?.getConnectedTeachers;
+    if (!getConnected) return;
+    if (showLoading) setPresenceLoading(true);
+    try {
+      const result = await getConnected();
+      setConnectedTeachers(Array.isArray(result?.items) ? result.items : []);
+      setConnectedSummary(result?.summary || { totalConnected: 0, allowedEntryCount: 0, stoppedEntryCount: 0 });
+    } catch {
+      // Retain last known state on transient IPC errors.
+    } finally {
+      if (showLoading) setPresenceLoading(false);
+    }
+  }, []);
+
+  const toggleTeacherGradeEntry = async (teacherId: string, enabled: boolean) => {
+    const setPermission = window.electronAPI?.teacher?.setGradeEntryPermission;
+    if (!setPermission) { setError('خدمة التحكم بصلاحية المدرس غير متاحة في هذه النسخة.'); return; }
+    setPermissionBusyTeacherId(teacherId);
+    setError('');
+    try {
+      await setPermission(teacherId, enabled);
+      await refreshConnectedTeachers(false);
+      setNotice(enabled ? 'تم السماح للمدرس بإدخال الدرجات.' : 'تم إيقاف صلاحية إدخال الدرجات لهذا المدرس.');
+    } catch (e) {
+      notifyError(e);
+    } finally {
+      setPermissionBusyTeacherId('');
+    }
+  };
+
   useEffect(() => {
     void refreshLanStatus();
   }, []);
@@ -200,6 +236,12 @@ export const TeachersManagement: React.FC<Props> = ({
   useEffect(() => {
     void refreshTeacherAssignmentCounts();
   }, [refreshTeacherAssignmentCounts, users]);
+
+  useEffect(() => {
+    void refreshConnectedTeachers(true);
+    const timer = window.setInterval(() => void refreshConnectedTeachers(false), 5000);
+    return () => window.clearInterval(timer);
+  }, [refreshConnectedTeachers]);
 
   useEffect(() => {
     let cancelled = false;
@@ -1188,6 +1230,22 @@ export const TeachersManagement: React.FC<Props> = ({
           </MotionModal>
         )}
       </AnimatePresence>
+
+      {/* Connected teachers and per-account grade-entry control */}
+      <section className="rounded-2xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3"><div className="grid h-10 w-10 place-items-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-[#080808] dark:text-[#00D878]"><Wifi className="h-5 w-5" /></div><div><h3 className="text-base font-black text-[#1E293B] dark:text-white">المدرسون المتصلون حالياً</h3><p className="mt-0.5 text-xs text-[#64748B] dark:text-[#A3A3A3]">تتحدث الحالة تلقائياً كل 5 ثوانٍ، ويمكن التحكم بصلاحية إدخال الدرجات لكل مدرس.</p></div></div>
+          <button type="button" onClick={() => void refreshConnectedTeachers(true)} disabled={presenceLoading} className="inline-flex items-center gap-2 rounded-lg border border-[#DCE3ED] dark:border-[#242424] px-3 py-2 text-xs font-bold text-[#334155] dark:text-white disabled:opacity-50"><RefreshCw className={`h-4 w-4 ${presenceLoading ? 'animate-spin' : ''}`} /> تحديث</button>
+        </div>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <div className="rounded-xl bg-[#F4F6FA] dark:bg-[#080808] p-3"><div className="text-xs text-[#64748B] dark:text-[#A3A3A3]">المتصلون الآن</div><div className="mt-1 text-xl font-black text-[#1E293B] dark:text-white">{connectedSummary.totalConnected}</div></div>
+          <div className="rounded-xl bg-emerald-50 dark:bg-[#080808] p-3"><div className="text-xs text-emerald-700 dark:text-[#00D878]">مسموح لهم بالإدخال</div><div className="mt-1 text-xl font-black text-emerald-800 dark:text-[#00D878]">{connectedSummary.allowedEntryCount}</div></div>
+          <div className="rounded-xl bg-amber-50 dark:bg-[#080808] p-3"><div className="text-xs text-amber-700 dark:text-amber-400">موقوف إدخالهم</div><div className="mt-1 text-xl font-black text-amber-800 dark:text-amber-300">{connectedSummary.stoppedEntryCount}</div></div>
+        </div>
+        {connectedTeachers.length === 0 ? <div className="rounded-xl border border-dashed border-[#CBD5E1] dark:border-[#242424] px-4 py-8 text-center"><Wifi className="mx-auto h-8 w-8 text-[#94A3B8]" /><p className="mt-2 text-sm font-bold text-[#475569] dark:text-[#A3A3A3]">لا يوجد مدرسون متصلون حالياً.</p><p className="mt-1 text-xs text-[#94A3B8]">تظهر الحسابات بعد تسجيل الدخول إلى بوابة المدرسين من الشبكة المحلية.</p></div> : (
+          <div className="overflow-x-auto rounded-xl border border-[#DCE3ED] dark:border-[#242424]"><table className="w-full border-collapse text-right" dir="rtl"><thead><tr className="border-b border-[#DCE3ED] bg-[#F4F6FA] text-xs font-black text-[#475569] dark:border-[#242424] dark:bg-[#151515] dark:text-[#A3A3A3]"><th className="px-4 py-3">المدرس</th><th className="px-4 py-3">الاتصال</th><th className="px-4 py-3">صلاحية الإدخال</th><th className="px-4 py-3">آخر اتصال</th><th className="px-4 py-3">الإجراء</th></tr></thead><tbody className="divide-y divide-[#DCE3ED] text-sm dark:divide-[#242424]">{connectedTeachers.map((teacher) => { const displayName = teacher.fullName || teacher.username; const busy = permissionBusyTeacherId === teacher.teacherId; return <tr key={teacher.teacherId}><td className="px-4 py-3"><div className="font-bold text-[#1E293B] dark:text-white">{displayName}</div><div dir="ltr" className="mt-0.5 text-[11px] text-[#64748B] dark:text-[#A3A3A3]">@{teacher.username}</div></td><td className="px-4 py-3"><span className="inline-flex items-center gap-1.5 text-xs font-black text-emerald-700 dark:text-[#00D878]"><span className="h-2 w-2 rounded-full bg-emerald-500" />متصل</span></td><td className="px-4 py-3"><span className={`text-xs font-bold ${teacher.gradeEntryEnabled ? 'text-emerald-700 dark:text-[#00D878]' : 'text-amber-700 dark:text-amber-400'}`}>{teacher.gradeEntryEnabled ? 'مسموح' : 'موقوف'}</span></td><td className="px-4 py-3 text-xs tabular-nums text-[#64748B] dark:text-[#A3A3A3]">{new Date(teacher.lastSeenAt).toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' })}</td><td className="px-4 py-3"><button type="button" disabled={busy} onClick={() => void toggleTeacherGradeEntry(teacher.teacherId, !teacher.gradeEntryEnabled)} className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-black disabled:opacity-50 ${teacher.gradeEntryEnabled ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300' : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300'}`}><Power className="h-3.5 w-3.5" />{busy ? 'جارٍ التحديث...' : teacher.gradeEntryEnabled ? 'إيقاف الإدخال' : 'السماح بالإدخال'}</button></td></tr>; })}</tbody></table></div>
+        )}
+      </section>
 
       {/* Teacher Accounts Table Section */}
       <section className="rounded-2xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] p-5 space-y-4">

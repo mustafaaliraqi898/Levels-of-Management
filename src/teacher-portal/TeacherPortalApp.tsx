@@ -22,7 +22,7 @@ type Assignment = {
 };
 
 type Workspace = {
-  teacher: { id: string; username: string; fullName: string; mustChangePassword: boolean };
+  teacher: { id: string; username: string; fullName: string; mustChangePassword: boolean; gradeEntryEnabled?: boolean };
   assignments: Assignment[];
 };
 
@@ -205,6 +205,34 @@ export default function TeacherPortalApp({ previewMode = false }: { previewMode?
     }
   }, [previewMode]);
 
+  useEffect(() => {
+    if (previewMode || !workspace?.teacher?.id) return;
+    let active = true;
+    const heartbeat = async () => {
+      try {
+        const result = await api<{ gradeEntryEnabled: boolean }>('/api/teacher/heartbeat', { method: 'POST', body: JSON.stringify({ page: 'grade_entry' }) });
+        if (active && typeof result.gradeEntryEnabled === 'boolean') {
+          setWorkspace((current) => current ? { ...current, teacher: { ...current.teacher, gradeEntryEnabled: result.gradeEntryEnabled } } : current);
+        }
+      } catch {
+        // Retry on the next heartbeat; stale presence is expired by the server.
+      }
+    };
+    void heartbeat();
+    const interval = window.setInterval(() => {
+      if (document.visibilityState !== 'hidden') void heartbeat();
+    }, 20000);
+    const disconnect = () => {
+      void fetch('/api/teacher/disconnect', { method: 'POST', credentials: 'same-origin', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => {});
+    };
+    window.addEventListener('pagehide', disconnect);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      window.removeEventListener('pagehide', disconnect);
+    };
+  }, [previewMode, workspace?.teacher?.id]);
+
   const assignments = workspace?.assignments || [];
   const years = useMemo(() => {
     const map = new Map<string, string>();
@@ -286,6 +314,10 @@ export default function TeacherPortalApp({ previewMode = false }: { previewMode?
 
   const saveGrade = async (studentId: string, field: GradeField, rawValue: string) => {
     if (!roster) return;
+    if (!previewMode && workspace?.teacher?.gradeEntryEnabled === false) {
+      setRosterError('تم إيقاف صلاحية إدخال الدرجات لهذا الحساب من قبل الإدارة.');
+      return;
+    }
     const normalized = rawValue.trim()
       .replace(/[٠-٩]/g, (digit) => '٠١٢٣٤٥٦٧٨٩'.indexOf(digit).toString())
       .replace(/[٫،]/g, '.');
@@ -443,6 +475,11 @@ export default function TeacherPortalApp({ previewMode = false }: { previewMode?
       </header>
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-7">
+        {!previewMode && workspace?.teacher?.gradeEntryEnabled === false && (
+          <div role="status" className="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+            أوقفت الإدارة صلاحية إدخال الدرجات لهذا الحساب. يمكنك استعراض السجلات، لكن لن تتمكن من حفظ أي تعديل حتى تعيد الإدارة تفعيل الصلاحية.
+          </div>
+        )}
         <motion.section
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}

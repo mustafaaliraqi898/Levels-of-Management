@@ -56,6 +56,7 @@ async function run() {
       assert.equal(id, 'teacher-1');
       return teacherWorkspace;
     },
+    getTeacherGradeEntryPermission: async () => true,
     getTeacherClassRoster: async (teacherId: string, assignmentId: string) => {
       assert.equal(teacherId, 'teacher-1');
       assert.equal(assignmentId, 'assignment-1');
@@ -115,6 +116,13 @@ async function run() {
     assert.equal(payload.workspace.teacher.id, 'teacher-1');
     assert.equal(payload.workspace.assignments.length, 1);
 
+    const heartbeat = await fetch(`${baseUrl}/api/teacher/heartbeat`, { method: 'POST', headers: { cookie: `school_teacher_session=${token}`, origin: baseUrl, 'content-type': 'application/json' }, body: JSON.stringify({ page: 'grade_entry' }) });
+    assert.equal(heartbeat.status, 200);
+    assert.equal((await heartbeat.json()).gradeEntryEnabled, true);
+    const connected = await portal.getConnectedTeachers();
+    assert.equal(connected.summary.totalConnected, 1);
+    assert.equal(connected.items[0].teacherId, 'teacher-1');
+
     const roster = await fetch(`${baseUrl}/api/teacher/assignments/assignment-1/roster`, {
       headers: { cookie: `school_teacher_session=${token}` },
     });
@@ -144,6 +152,7 @@ async function run() {
       headers: { cookie: `school_teacher_session=${token}`, origin: baseUrl },
     });
     assert.equal(logout.status, 200);
+    assert.equal((await portal.getConnectedTeachers()).summary.totalConnected, 0);
 
     const afterLogout = await fetch(`${baseUrl}/api/teacher/me`, { headers: { cookie: `school_teacher_session=${token}` } });
     assert.equal(afterLogout.status, 401);
@@ -179,6 +188,13 @@ async function run() {
       academicYearId: 'year-lan',
       createdAt: new Date().toISOString(),
     }]);
+
+    assert.equal(await db.getTeacherGradeEntryPermission(teacherId), true);
+    await db.setTeacherGradeEntryPermission(teacherId, false);
+    assert.equal((await db.getTeacherWorkspace(teacherId)).teacher.gradeEntryEnabled, false);
+    await db.saveTeacherGradeEntryControl('year-lan', 'term1Score', teacherId);
+    await assert.rejects(() => db.saveTeacherGrade(teacherId, 'assignment-lan-1', 'student-lan-1', 'term1Score', 77), /تم إيقاف صلاحية إدخال الدرجات/);
+    await db.setTeacherGradeEntryPermission(teacherId, true);
 
     const initialRoster = await db.getTeacherClassRoster(teacherId, 'assignment-lan-1');
     assert.equal(initialRoster.students.length, 1);

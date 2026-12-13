@@ -306,6 +306,9 @@ async function initDb(options = {}) {
   if (!userColumns.some((column) => column.name === 'fullName')) {
     await run('ALTER TABLE users ADD COLUMN fullName TEXT');
   }
+  if (!userColumns.some((column) => column.name === 'gradeEntryEnabled')) {
+    await run('ALTER TABLE users ADD COLUMN gradeEntryEnabled INTEGER NOT NULL DEFAULT 1');
+  }
 
   await run(`CREATE TABLE IF NOT EXISTS teacher_assignments (
     id TEXT PRIMARY KEY,
@@ -1222,6 +1225,19 @@ const dbActions = {
 
   updateUserLastLogin: (id) => run('UPDATE users SET lastLogin = ? WHERE id = ?', [new Date().toISOString(), id]),
 
+  getTeacherGradeEntryPermission: async (teacherId) => {
+    const teacher = await get("SELECT gradeEntryEnabled FROM users WHERE id = ? AND role = 'teacher'", [teacherId]);
+    if (!teacher) throw new Error('حساب المدرس غير موجود.');
+    return teacher.gradeEntryEnabled === null || teacher.gradeEntryEnabled === undefined ? true : Boolean(teacher.gradeEntryEnabled);
+  },
+
+  setTeacherGradeEntryPermission: async (teacherId, enabled) => {
+    if (typeof teacherId !== 'string' || !teacherId.trim() || typeof enabled !== 'boolean') throw new Error('بيانات صلاحية إدخال الدرجات غير صحيحة.');
+    const result = await run("UPDATE users SET gradeEntryEnabled = ? WHERE id = ? AND role = 'teacher'", [enabled ? 1 : 0, teacherId.trim()]);
+    if (!result.changes) throw new Error('حساب المدرس غير موجود.');
+    return { success: true, teacherId: teacherId.trim(), gradeEntryEnabled: enabled };
+  },
+
   updateUser: (id, updates) => {
     const fields = [];
     const values = [];
@@ -1574,7 +1590,7 @@ const dbActions = {
   // A teacher receives only their own assignment metadata; student and grade records are never included.
   getTeacherWorkspace: async (teacherId) => {
     const teacher = await get(
-      "SELECT id, username, fullName, role, isActive, mustChangePassword FROM users WHERE id = ?",
+      "SELECT id, username, fullName, role, isActive, mustChangePassword, gradeEntryEnabled FROM users WHERE id = ?",
       [teacherId]
     );
     if (!teacher || teacher.role !== 'teacher' || !teacher.isActive) {
@@ -1604,6 +1620,7 @@ const dbActions = {
         username: teacher.username,
         fullName: teacher.fullName || '',
         mustChangePassword: !!teacher.mustChangePassword,
+        gradeEntryEnabled: teacher.gradeEntryEnabled === null || teacher.gradeEntryEnabled === undefined ? true : Boolean(teacher.gradeEntryEnabled),
       },
       assignments,
     };
@@ -1710,8 +1727,9 @@ const dbActions = {
   },
 
   saveTeacherGrade: async (teacherId, assignmentId, studentId, field, value) => {
-    const activeTeacher = await get("SELECT id FROM users WHERE id = ? AND role = 'teacher' AND isActive = 1", [teacherId]);
+    const activeTeacher = await get("SELECT id, gradeEntryEnabled FROM users WHERE id = ? AND role = 'teacher' AND isActive = 1", [teacherId]);
     if (!activeTeacher) throw new Error('حساب المدرس غير متاح. يرجى التواصل مع الإدارة.');
+    if (activeTeacher.gradeEntryEnabled === 0) throw new Error('تم إيقاف صلاحية إدخال الدرجات لهذا الحساب من قبل الإدارة.');
     const allowedFields = ['term1Score', 'midtermScore', 'term2Score', 'finalExamScore', 'secondRoundScore'];
     const fieldLabels = {
       term1Score: 'درجة الفصل الأول',

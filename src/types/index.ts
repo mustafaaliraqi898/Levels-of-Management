@@ -307,8 +307,26 @@ export interface TeacherWorkspaceData {
     username: string;
     fullName: string;
     mustChangePassword: boolean;
+    gradeEntryEnabled?: boolean;
   };
   assignments: TeacherWorkspaceAssignment[];
+}
+
+export interface ConnectedTeacherPresence {
+  teacherId: string;
+  username: string;
+  fullName: string;
+  status: 'connected';
+  isConnected: true;
+  connectedAt: string;
+  lastSeenAt: string;
+  gradeEntryEnabled: boolean;
+}
+
+export interface ConnectedTeachersResponse {
+  items: ConnectedTeacherPresence[];
+  summary: { totalConnected: number; allowedEntryCount: number; stoppedEntryCount: number };
+  updatedAt: string;
 }
 
 export interface AuthSession {
@@ -956,6 +974,8 @@ declare global {
         openHotspotSettings: () => Promise<{ success: boolean; error?: string }>;
         getGradeEntryControl: (academicYearId: string) => Promise<{ activeField: string | null; updatedAt?: string | null }>;
         saveGradeEntryControl: (academicYearId: string, activeField: string | null) => Promise<{ activeField: string | null; updatedAt?: string | null }>;
+        getConnectedTeachers?: () => Promise<ConnectedTeachersResponse>;
+        setGradeEntryPermission?: (teacherId: string, enabled: boolean) => Promise<{ success: boolean; teacherId: string; gradeEntryEnabled: boolean }>;
       };
       smtp: {
         getSmtpStatus: () => Promise<{
