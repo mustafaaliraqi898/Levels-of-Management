@@ -668,8 +668,8 @@ async function run() {
   {
     const expectedAndroidPublicKey = [
       '-----BEGIN PUBLIC KEY-----',
-      'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEqPAvdZcaqbElvlQjp2WIFCYggUKG',
-      'EPthRHCaeNkoDXGAy1rVXstIcB6Ciw4Fa+aPMRD6wiLFtV8yTtOxYoz8pw==',
+      'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEKM2/S/GcGWtJM02YDNdsBPphPXD1',
+      'a6/c8GXrzMIpl98Sm2hHn+QPhihflMjV+HJ7BJ3Qf3+ZQqkmOM4cDzFYEg==',
       '-----END PUBLIC KEY-----',
     ].join('\n');
 
