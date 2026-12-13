@@ -35,7 +35,7 @@ const PAGE_SAFETY_PX = 3;
 
 function paginateMeasuredGroups(
   groups: IndexSectionGroup[],
-  measurements: { title: number; tableHead: number; rows: number[][] },
+  measurements: { title: number; tableHead: number; rows: number[] }[],
   availableHeight: number
 ): IndexPage[] {
   const pages: IndexPage[] = [];
@@ -63,13 +63,13 @@ function paginateMeasuredGroups(
   };
 
   groups.forEach((group, groupIndex) => {
-    const studentHeights = measurements.rows[groupIndex] || [];
+    const groupMeasurements = measurements[groupIndex] || { title: 18, tableHead: 18, rows: [] };\n    const studentHeights = groupMeasurements.rows;
     let offset = 0;
     if (!group.students.length) return;
 
     while (offset < group.students.length) {
       const gap = hasContent ? COLUMN_GAP_PX : 0;
-      const headingCost = measurements.title + measurements.tableHead + gap;
+      const headingCost = groupMeasurements.title + groupMeasurements.tableHead + gap;
       const remaining = availableHeight - used;
       if (remaining <= headingCost + 1) {
         nextColumn();
@@ -237,7 +237,7 @@ export const AdminStudentIndexPrintPreview: React.FC<Props> = ({
           <div className="min-h-0 flex-1" />
           <footer data-measure-footer className="mt-2 shrink-0 border-t border-slate-200 pt-1 text-center text-[9px] text-slate-500">صفحة 1 من 1</footer>
         </article>
-        <div dir="rtl" className="mt-2 flex w-[94mm] flex-col gap-2">
+        <div dir="rtl" className="mt-2 flex w-[90mm] flex-col gap-2">
           {groups.map((group, groupIndex) => (
             <section key={groupIndex} data-measure-group={groupIndex}>
               <div data-measure-title className="rounded-sm bg-[#3156C9] px-2 py-1.5 text-center text-white font-black text-[11px] leading-4">
