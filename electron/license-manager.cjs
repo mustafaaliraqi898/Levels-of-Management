@@ -11,7 +11,7 @@ const REGISTRY_KEY_PATH = 'HKCU:\\Software\\SchoolGrades\\Licensing';
 const REGISTRY_VALUE_NAME = 'TrialLedger';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_TRIAL_DAYS = 3650;
-const PINNED_PUBLIC_KEY = "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEKM2/S/GcGWtJM02YDNdsBPphPXD1\na6/c8GXrzMIplHn+QPhihflMjV+HJ7BJ3Qf3+ZQqkmOM4cDzFYEg==\n-----END PUBLIC KEY-----";
+const PINNED_PUBLIC_KEY = "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEKM2/S/GcGWtJM02YDNdsBPphPXD1\na6/c8GXrzMIpl98Sm2hHn+QPhihflMjV+HJ7BJ3Qf3+ZQqkmOM4cDzFYEg==\n-----END PUBLIC KEY-----";
 const LEGACY_PUBLIC_KEY = "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0DAQcDQgAEqPAvdZcaqbElvlQjp2WIFCYggUKG\nEPthRHCaeNkoDXGAy1rVXstIcB6Ciw4Fa+aPMRD6wiLFtV8yTtOxYoz8pw==\n-----END PUBLIC KEY-----";
 const CLOCK_ROLLBACK_TOLERANCE_MS = 5 * 60 * 1000; // 5 minutes for harmless NTP drift
 
