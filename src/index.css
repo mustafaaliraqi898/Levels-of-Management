@@ -1314,3 +1314,17 @@ html.light .dashboard-warm > section:nth-of-type(3) .text-\[\#475569\] {
     gap: 14px;
   }
 }
+
+/* Explicit ivory surfaces for the nested completion hierarchy. */
+html.light .dashboard-warm > section:nth-of-type(3) [class*="bg-white"],
+html.light .dashboard-warm > section:nth-of-type(3) [class*="bg-[#FAFBFD]"] {
+  background-color: #FAF8F2 !important;
+}
+html.light .dashboard-warm > section:nth-of-type(3) [data-class-stat-box] {
+  background-color: #F0EDE4 !important;
+}
+html.light .dashboard-warm > section:nth-of-type(3) [class*="bg-[#F8FAFC]"],
+html.light .dashboard-warm > section:nth-of-type(3) [class*="bg-[#EDF1F7]"],
+html.light .dashboard-warm > section:nth-of-type(3) [class*="bg-[#F4F6FA]"] {
+  background-color: #F0EDE4 !important;
+}
