@@ -63,7 +63,7 @@ function makeStudents(
 ): Student[] {
   return Array.from({ length: count }, (_, idx) => ({
     id: `${prefix}-${idx + 1}`,
-    name: `طالب ${prefix} ${idx + 1}`,
+    name: `طالب ${prefix} ${String(idx + 1).padStart(3, '0')}`,
     seatNumber: seatStart + idx,
     registrationNumber: `REG-${prefix}-${idx + 1}`,
     academicYearId,
