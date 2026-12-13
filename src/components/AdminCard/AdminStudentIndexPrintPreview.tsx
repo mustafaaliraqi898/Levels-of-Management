@@ -160,17 +160,16 @@ export const AdminStudentIndexPrintPreview: React.FC<Props> = ({
             className="index-print-page box-border flex h-[297mm] min-h-[297mm] w-[210mm] flex-col bg-white px-[9mm] py-[8mm] text-slate-900 shadow-[0_10px_28px_rgba(15,23,42,0.14)] print:mb-0 print:break-after-page print:shadow-none"
             dir="rtl"
           >
-            <header className="mb-3 grid shrink-0 grid-cols-[1fr_2fr_1fr] items-center gap-2 text-center" dir="rtl">
-              <div className="text-right leading-5">
+            <header className="mb-3 grid shrink-0 grid-cols-[1fr_2fr_1fr] items-center gap-2" dir="rtl">
+              <div className="text-center leading-5">
                 <p className="text-[11px] font-bold">إدارة</p>
                 <p className="text-[12px] font-black">{schoolName || 'اسم المدرسة'}</p>
               </div>
               <div className="text-center leading-5">
-                <h1 className="text-[14px] font-black">فهرست بأسماء الطلبة</h1>
-                <p className="text-[11px] font-bold">{groupTitle}</p>
+                <h1 className="text-[13px] font-black">فهرست بأسماء الطلبة {groupTitle}</h1>
                 <p className="text-[10px] text-slate-600">للعام الدراسي {academicYearName}</p>
               </div>
-              <div className="flex items-center justify-start">
+              <div className="flex items-center justify-end">
                 {schoolLogo ? (
                   <img src={schoolLogo} alt="شعار المدرسة" className="h-[18mm] w-[18mm] object-contain" />
                 ) : null}
