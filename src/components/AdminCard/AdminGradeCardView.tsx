@@ -301,7 +301,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
     students
       .filter((student) => student.academicYearId === selectedYearId)
       .forEach((student) => {
-        const sectionKey = `${student.classId}::${student.sectionId}`;
+        const sectionKey = student.sectionId;
         const list = studentsBySection.get(sectionKey) || [];
         list.push(student);
         studentsBySection.set(sectionKey, list);
@@ -312,7 +312,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
         .map(({ schoolClass, section }) => ({
           schoolClass,
           section,
-          students: (studentsBySection.get(`${schoolClass.id}::${section.id}`) || [])
+          students: (studentsBySection.get(section.id) || [])
             .slice()
             .sort((a, b) => (adminStudentSequenceMap[a.id] || Number.MAX_SAFE_INTEGER) -
               (adminStudentSequenceMap[b.id] || Number.MAX_SAFE_INTEGER)),
