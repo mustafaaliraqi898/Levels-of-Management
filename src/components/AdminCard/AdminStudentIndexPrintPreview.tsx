@@ -63,7 +63,8 @@ function paginateMeasuredGroups(
   };
 
   groups.forEach((group, groupIndex) => {
-    const groupMeasurements = measurements[groupIndex] || { title: 18, tableHead: 18, rows: [] };\n    const studentHeights = groupMeasurements.rows;
+    const groupMeasurements = measurements[groupIndex] || { title: 18, tableHead: 18, rows: [] };
+    const studentHeights = groupMeasurements.rows;
     let offset = 0;
     if (!group.students.length) return;
 
