@@ -679,6 +679,10 @@ async function run() {
     const fileKey = getPublicKey(null, { ignoreEnvPublicKey: true, resourcesPath: null, envPublicKeyPath: '' });
     assert.equal(fileKey.replace(/\r\n/g, '\n').trim(), expectedAndroidPublicKey);
 
+    // The packaged production verifier must pin the same fixed key as the latest Android signer.
+    const pinnedKey = getPublicKey(null, { allowPublicKeyOverride: false });
+    assert.equal(pinnedKey.replace(/\r\n/g, '\n').trim(), expectedAndroidPublicKey);
+
     const keyObj = crypto.createPublicKey(fileKey);
     assert.equal(keyObj.asymmetricKeyType, 'ec');
     assert.equal(keyObj.asymmetricKeyDetails.namedCurve, 'prime256v1');
@@ -735,7 +739,7 @@ async function run() {
       envPublicKeyPath: '',
       ignoreEnvPublicKey: true,
     });
-    assert.ok(loadedPackagedKey.includes('MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEqPAvdZcaqbElvlQjp2WIFCYggUKG'));
+    assert.equal(loadedPackagedKey.replace(/\r\n/g, '\n').trim(), expectedAndroidPublicKey);
     console.log('  ✅ 17. Public key path resolution verified for packaged Windows & dev modes');
   }
 
