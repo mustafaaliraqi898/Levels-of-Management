@@ -237,7 +237,7 @@ export const AdminStudentIndexPrintPreview: React.FC<Props> = ({
           <div className="min-h-0 flex-1" />
           <footer data-measure-footer className="mt-2 shrink-0 border-t border-slate-200 pt-1 text-center text-[9px] text-slate-500">صفحة 1 من 1</footer>
         </article>
-        <div dir="rtl" className="mt-2 flex flex-col gap-2">
+        <div dir="rtl" className="mt-2 flex w-[94mm] flex-col gap-2">
           {groups.map((group, groupIndex) => (
             <section key={groupIndex} data-measure-group={groupIndex}>
               <div data-measure-title className="rounded-sm bg-[#3156C9] px-2 py-1.5 text-center text-white font-black text-[11px] leading-4">
