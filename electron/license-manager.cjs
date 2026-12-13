@@ -11,7 +11,8 @@ const REGISTRY_KEY_PATH = 'HKCU:\\Software\\SchoolGrades\\Licensing';
 const REGISTRY_VALUE_NAME = 'TrialLedger';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_TRIAL_DAYS = 3650;
-const PINNED_PUBLIC_KEY = "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEqPAvdZcaqbElvlQjp2WIFCYggUKG\nEPthRHCaeNkoDXGAy1rVXstIcB6Ciw4Fa+aPMRD6wiLFtV8yTtOxYoz8pw==\n-----END PUBLIC KEY-----";
+const PINNED_PUBLIC_KEY = "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEKM2/S/GcGWtJM02YDNdsBPphPXD1\na6/c8GXrzMIplHn+QPhihflMjV+HJ7BJ3Qf3+ZQqkmOM4cDzFYEg==\n-----END PUBLIC KEY-----";
+const LEGACY_PUBLIC_KEY = "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0DAQcDQgAEqPAvdZcaqbElvlQjp2WIFCYggUKG\nEPthRHCaeNkoDXGAy1rVXstIcB6Ciw4Fa+aPMRD6wiLFtV8yTtOxYoz8pw==\n-----END PUBLIC KEY-----";
 const CLOCK_ROLLBACK_TOLERANCE_MS = 5 * 60 * 1000; // 5 minutes for harmless NTP drift
 
 function normalizeDeviceCode(value) {
@@ -303,7 +304,19 @@ function parseLicenseCode(code, options = {}) {
   const payloadBytes = decodeBase64Url(parts[1], 'بيانات السيريال');
   const signature = decodeBase64Url(parts[2], 'التوقيع الرقمي');
   const publicKey = getPublicKey(options.publicKey, options);
-  const valid = crypto.verify('sha256', Buffer.from(parts[1], 'utf8'), publicKey, signature);
+  const signedData = Buffer.from(parts[1], 'utf8');
+  let valid = crypto.verify('sha256', signedData, publicKey, signature);
+
+  // Keep previously issued serials valid after migrating to the fixed signing key.
+  const hasExplicitKey = Boolean(
+    options.publicKey ||
+    options.envPublicKeyPath ||
+    process.env.LEVELS_LICENSE_PUBLIC_KEY ||
+    process.env.LEVELS_LICENSE_PUBLIC_KEY_PATH
+  );
+  if (!valid && !hasExplicitKey) {
+    valid = crypto.verify('sha256', signedData, LEGACY_PUBLIC_KEY, signature);
+  }
   if (!valid) throw new Error('السيريال غير معتمد أو تم التلاعب به.');
 
   let payload;
