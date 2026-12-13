@@ -36,13 +36,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
     openHotspotSettings: () => ipcRenderer.invoke('teacher:openHotspotSettings'),
     getGradeEntryControl: (academicYearId) => ipcRenderer.invoke('teacher:getGradeEntryControl', academicYearId),
     saveGradeEntryControl: (academicYearId, activeField) => ipcRenderer.invoke('teacher:saveGradeEntryControl', academicYearId, activeField),
-    getConnectedTeachers: () => ipcRenderer.invoke('teacher:getConnectedTeachers'),
-    setTeacherGradeEntryPermission: (teacherId, enabled) => ipcRenderer.invoke('teacher:setTeacherGradeEntryPermission', teacherId, enabled),
-    onPresenceUpdated: (callback) => {
-      const listener = (_event, payload) => callback(payload);
-      ipcRenderer.on('teacher:presence-updated', listener);
-      return () => ipcRenderer.removeListener('teacher:presence-updated', listener);
-    },
   },
   smtp: {
     getSmtpStatus: () => ipcRenderer.invoke('smtp:getSmtpStatus'),

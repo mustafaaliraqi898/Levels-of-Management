@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { BookOpen, GraduationCap, KeyRound, LogOut, RefreshCw, ShieldCheck, Sun, Moon, UserRound, Save, LockKeyhole, Users } from 'lucide-react';
 import { motion } from 'motion/react';
 import { MotionButton } from '../motion/primitives';
@@ -321,6 +321,184 @@ export default function TeacherPortalApp({ previewMode = false }: { previewMode?
     };
   }, [previewMode, teacherSessionId, sendPresenceHeartbeat]);
 
+  const isTeacherLoggedIn = Boolean(workspace && !previewMode);
+
+  useEffect(() => {
+    if (!isTeacherLoggedIn) return;
+    let active = true;
+
+    const sendHeartbeat = async () => {
+      try {
+        const res = await fetch('/api/teacher/heartbeat', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ page: 'grade_entry' }),
+        });
+        if (!active) return;
+        const payload = await res.json().catch(() => ({}));
+        if (res.status === 401 || res.status === 403) {
+          setWorkspace(null);
+          setRoster(null);
+          if (payload?.error) setError(payload.error);
+          return;
+        }
+        if (res.ok && typeof payload.gradeEntryEnabled === 'boolean') {
+          const nextAllowed = payload.gradeEntryEnabled;
+          setWorkspace((current) =>
+            current
+              ? {
+                  ...current,
+                  teacher: { ...current.teacher, gradeEntryEnabled: nextAllowed },
+                }
+              : current
+          );
+          setRoster((current) =>
+            current ? { ...current, gradeEntryEnabled: nextAllowed } : current
+          );
+        }
+      } catch {
+        // Keep current view on transient network drop; server timeout sweeps stale presence.
+      }
+    };
+
+    const notifyDisconnect = () => {
+      try {
+        if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+          const blob = new Blob(['{}'], { type: 'application/json' });
+          navigator.sendBeacon('/api/teacher/disconnect', blob);
+          return;
+        }
+        void fetch('/api/teacher/disconnect', {
+          method: 'POST',
+          credentials: 'same-origin',
+          keepalive: true,
+          headers: { 'Content-Type': 'application/json' },
+          body: '{}',
+        });
+      } catch {
+        // Ignore unload errors
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void sendHeartbeat();
+      }
+    };
+
+    void sendHeartbeat();
+    const timer = window.setInterval(() => {
+      void sendHeartbeat();
+    }, 25_000);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('pagehide', notifyDisconnect);
+    window.addEventListener('beforeunload', notifyDisconnect);
+
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('pagehide', notifyDisconnect);
+      window.removeEventListener('beforeunload', notifyDisconnect);
+    };
+  }, [isTeacherLoggedIn]);
+
+  const workspaceTeacherId = workspace?.teacher?.id || '';
+
+  // Heartbeat & clean disconnect tracking: active ONLY after login and opening grade_entry view
+  useEffect(() => {
+    if (previewMode || !workspaceTeacherId) return;
+
+    let cancelled = false;
+    const sendHeartbeat = async () => {
+      try {
+        const res = await api<{ success: boolean; gradeEntryEnabled?: boolean }>(
+          '/api/teacher/heartbeat',
+          {
+            method: 'POST',
+            body: JSON.stringify({ page: 'grade_entry' }),
+          },
+        );
+        if (cancelled) return;
+        if (typeof res.gradeEntryEnabled === 'boolean') {
+          const nextEnabled = res.gradeEntryEnabled;
+          setWorkspace((current) =>
+            current && current.teacher.gradeEntryEnabled !== nextEnabled
+              ? { ...current, teacher: { ...current.teacher, gradeEntryEnabled: nextEnabled } }
+              : current
+          );
+          setRoster((current) =>
+            current && current.gradeEntryEnabled !== nextEnabled
+              ? { ...current, gradeEntryEnabled: nextEnabled }
+              : current
+          );
+        }
+      } catch (e) {
+        if (cancelled) return;
+        if (e instanceof Error && (e.message.includes('تعطيل حساب') || e.message.includes('انتهت جلسة'))) {
+          setWorkspace(null);
+          setRoster(null);
+          setError(e.message);
+        }
+      }
+    };
+
+    void sendHeartbeat();
+    const timer = setInterval(() => {
+      void sendHeartbeat();
+    }, 25000);
+
+    const handleVisibility = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        void sendHeartbeat();
+      }
+    };
+
+    const sendDisconnect = () => {
+      try {
+        if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+          const blob = new Blob([JSON.stringify({ page: 'grade_entry' })], { type: 'application/json' });
+          navigator.sendBeacon('/api/teacher/disconnect', blob);
+          return;
+        }
+      } catch {
+        // Fallback to keepalive fetch
+      }
+      try {
+        void fetch('/api/teacher/disconnect', {
+          method: 'POST',
+          credentials: 'same-origin',
+          keepalive: true,
+          headers: { 'Content-Type': 'application/json' },
+          body: '{}',
+        });
+      } catch {
+        // Ignore best-effort disconnect errors
+      }
+    };
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleVisibility);
+    }
+    if (typeof window !== 'undefined') {
+      window.addEventListener('pagehide', sendDisconnect);
+      window.addEventListener('beforeunload', sendDisconnect);
+    }
+
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleVisibility);
+      }
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('pagehide', sendDisconnect);
+        window.removeEventListener('beforeunload', sendDisconnect);
+      }
+    };
+  }, [previewMode, workspaceTeacherId]);
+
   const assignments = workspace?.assignments || [];
   const years = useMemo(() => {
     const map = new Map<string, string>();
@@ -601,7 +779,7 @@ export default function TeacherPortalApp({ previewMode = false }: { previewMode?
           <p className="mt-2 max-w-2xl text-sm leading-7 text-blue-100">{previewMode ? 'هذا حساب تجريبي يتيح استعراض جميع الصفوف والمواد والشعب. بيانات الطلاب والدرجات افتراضية.' : 'اختر العام والصف والمادة من تكليفاتك لعرض الشعب التابعة لها. لا تظهر لك إلا المواد والصفوف المسندة إلى حسابك.'}</p>
         </motion.section>
 
-        {workspace.teacher.gradeEntryEnabled === false && (
+        {!isGradeEntryPermitted && (
           <div
             role="alert"
             data-grade-entry-stopped-banner="true"

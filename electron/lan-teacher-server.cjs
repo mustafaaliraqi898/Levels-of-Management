@@ -88,7 +88,7 @@ function parseCookies(header = '') {
   return cookies;
 }
 
-function createLanTeacherServer({ db, appPath, onGradeSaved, onPresenceChanged, isLicenseValid = () => true, port = Number(process.env.SCHOOL_GRADES_LAN_PORT || 4177), host = '0.0.0.0', presenceTimeoutMs = 60000, nowProvider = () => Date.now() }) {
+function createLanTeacherServer({ db, appPath, onGradeSaved, isLicenseValid = () => true, port = Number(process.env.SCHOOL_GRADES_LAN_PORT || 4177), host = '0.0.0.0' }) {
   if (!db || typeof db.verifyCredentials !== 'function' || typeof db.getTeacherWorkspace !== 'function') {
     throw new Error('خدمات قاعدة البيانات المطلوبة لبوابة المدرسين غير متاحة.');
   }
@@ -96,46 +96,7 @@ function createLanTeacherServer({ db, appPath, onGradeSaved, onPresenceChanged, 
   const web = express();
   const sessions = new Map();
   const loginAttempts = new Map();
-  const gradeEntryPresence = new Map();
   let isClosing = false;
-
-  async function buildPresenceSnapshot() {
-    const now = nowProvider();
-    for (const [teacherId, entry] of gradeEntryPresence) {
-      if (now - entry.lastSeenAt > presenceTimeoutMs) gradeEntryPresence.delete(teacherId);
-    }
-    const items = [];
-    for (const [teacherId, entry] of gradeEntryPresence) {
-      let gradeEntryEnabled = true;
-      if (typeof db.getTeacherGradeEntryPermission === 'function') {
-        try {
-          const permission = await db.getTeacherGradeEntryPermission(teacherId);
-          gradeEntryEnabled = permission.gradeEntryEnabled !== false;
-        } catch {
-          gradeEntryPresence.delete(teacherId);
-          continue;
-        }
-      }
-      items.push({
-        teacherId, username: entry.username || '', fullName: entry.fullName || '',
-        status: 'connected', isConnected: true, lastSeenAt: new Date(entry.lastSeenAt).toISOString(),
-        connectedAt: new Date(entry.connectedAt).toISOString(), disconnectedAt: null,
-        gradeEntryEnabled,
-      });
-    }
-    items.sort((a,b) => a.fullName.localeCompare(b.fullName, 'ar'));
-    const allowedEntryCount = items.filter((item) => item.gradeEntryEnabled).length;
-    return { items, summary: { totalConnected: items.length, allowedEntryCount, stoppedEntryCount: items.length - allowedEntryCount }, updatedAt: new Date(now).toISOString() };
-  }
-
-  async function publishPresence() {
-    const snapshot = await buildPresenceSnapshot();
-    if (typeof onPresenceChanged === 'function') onPresenceChanged(snapshot);
-    return snapshot;
-  }
-
-  const presenceSweep = setInterval(() => { void publishPresence().catch((error) => console.warn('Presence sweep failed:', error)); }, Math.max(50, Math.min(5000, presenceTimeoutMs)));
-  if (typeof presenceSweep.unref === 'function') presenceSweep.unref();
   const distPath = path.join(appPath, 'dist');
   const teacherHtmlPath = path.join(distPath, 'teacher.html');
 
@@ -265,38 +226,10 @@ function createLanTeacherServer({ db, appPath, onGradeSaved, onPresenceChanged, 
     }
   });
 
-  web.post('/api/teacher/logout', requireSameOrigin, requireTeacher, async (req, res) => {
+  web.post('/api/teacher/logout', requireSameOrigin, requireTeacher, (req, res) => {
     const token = parseCookies(req.headers.cookie)[SESSION_COOKIE];
-    gradeEntryPresence.delete(req.teacherSession.user.id);
     sessions.delete(token);
     clearCookie(res);
-    await publishPresence();
-    res.json({ success: true });
-  });
-
-  web.post('/api/teacher/heartbeat', requireSameOrigin, requireTeacher, async (req, res) => {
-    const page = typeof req.body?.page === 'string' ? req.body.page : '';
-    const teacherId = req.teacherSession.user.id;
-    if (page === 'grade_entry') {
-      const current = gradeEntryPresence.get(teacherId);
-      const now = nowProvider();
-      gradeEntryPresence.set(teacherId, {
-        username: req.teacherSession.user.username,
-        fullName: req.teacherSession.user.fullName,
-        connectedAt: current?.connectedAt || now,
-        lastSeenAt: now,
-      });
-    } else {
-      gradeEntryPresence.delete(teacherId);
-    }
-    const workspace = await db.getTeacherWorkspace(teacherId);
-    await publishPresence();
-    res.json({ success: true, gradeEntryEnabled: workspace.teacher.gradeEntryEnabled !== false });
-  });
-
-  web.post('/api/teacher/disconnect', requireSameOrigin, requireTeacher, async (req, res) => {
-    gradeEntryPresence.delete(req.teacherSession.user.id);
-    await publishPresence();
     res.json({ success: true });
   });
 
@@ -323,12 +256,6 @@ function createLanTeacherServer({ db, appPath, onGradeSaved, onPresenceChanged, 
 
   web.put('/api/teacher/assignments/:assignmentId/grades/:studentId', requireSameOrigin, requireTeacher, async (req, res) => {
     try {
-      if (typeof db.getTeacherGradeEntryPermission === 'function') {
-        const teacherState = await db.getTeacherGradeEntryPermission(req.teacherSession.user.id);
-        if (!teacherState.gradeEntryEnabled) {
-          return res.status(403).json({ code: 'GRADE_ENTRY_DISABLED', error: 'تم إيقاف صلاحية إدخال الدرجات من قبل مدير النظام.' });
-        }
-      }
       const rawValue = req.body?.value;
       let value = null;
       if (rawValue !== null && rawValue !== '') {
@@ -389,16 +316,8 @@ function createLanTeacherServer({ db, appPath, onGradeSaved, onPresenceChanged, 
     port,
     host,
     getAddresses: () => getLanAddresses(port),
-    getConnectedTeachers: () => buildPresenceSnapshot(),
-    setTeacherGradeEntryPermission: async (teacherId, enabled, actor) => {
-      const result = await db.setTeacherGradeEntryPermission(teacherId, enabled, actor);
-      await publishPresence();
-      return result;
-    },
     close: () => new Promise((resolve, reject) => {
       isClosing = true;
-      clearInterval(presenceSweep);
-      gradeEntryPresence.clear();
       for (const token of sessions.keys()) sessions.delete(token);
       server.close((error) => error ? reject(error) : resolve(true));
       if (typeof server.closeAllConnections === 'function') {

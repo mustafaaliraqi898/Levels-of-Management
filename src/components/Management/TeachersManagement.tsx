@@ -281,9 +281,57 @@ export const TeachersManagement: React.FC<Props> = ({
     }
   }, []);
 
+  const refreshConnectedTeachers = useCallback(async (showSpinner = false) => {
+    const getConnected = window.electronAPI?.teacher?.getConnectedTeachers;
+    if (!getConnected) {
+      setConnectedTeachers([]);
+      setConnectedSummary({ totalConnected: 0, allowedCount: 0, stoppedCount: 0 });
+      return;
+    }
+    if (showSpinner) setConnectedLoading(true);
+    try {
+      const snapshot = await getConnected();
+      const list = Array.isArray(snapshot?.teachers) ? snapshot.teachers : [];
+      setConnectedTeachers(list);
+      setConnectedSummary(
+        snapshot?.summary || {
+          totalConnected: list.length,
+          allowedCount: list.filter((t) => t.gradeEntryEnabled).length,
+          stoppedCount: list.filter((t) => !t.gradeEntryEnabled).length,
+        }
+      );
+    } catch {
+      // Keep last known snapshot on transient poll errors
+    } finally {
+      if (showSpinner) setConnectedLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     void refreshLanStatus();
   }, []);
+
+  useEffect(() => {
+    void refreshConnectedTeachers(true);
+    const unsubscribe = window.electronAPI?.teacher?.onPresenceUpdated?.((snapshot) => {
+      const list = Array.isArray(snapshot?.teachers) ? snapshot.teachers : [];
+      setConnectedTeachers(list);
+      setConnectedSummary(
+        snapshot?.summary || {
+          totalConnected: list.length,
+          allowedCount: list.filter((t) => t.gradeEntryEnabled).length,
+          stoppedCount: list.filter((t) => !t.gradeEntryEnabled).length,
+        }
+      );
+    });
+    const timer = window.setInterval(() => {
+      void refreshConnectedTeachers(false);
+    }, 5000);
+    return () => {
+      window.clearInterval(timer);
+      if (typeof unsubscribe === 'function') unsubscribe();
+    };
+  }, [refreshConnectedTeachers]);
 
   useEffect(() => {
     void refreshTeacherAssignmentCounts();
@@ -1055,7 +1103,6 @@ export const TeachersManagement: React.FC<Props> = ({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div
             data-connected-kpi="total"
-            data-kpi-connected-total="true"
             className="rounded-xl border border-[#DCE3ED] dark:border-[#242424] bg-[#F8FAFC] dark:bg-[#080808] p-3.5 flex items-center justify-between gap-3"
           >
             <div>
@@ -1073,7 +1120,6 @@ export const TeachersManagement: React.FC<Props> = ({
 
           <div
             data-connected-kpi="allowed"
-            data-kpi-connected-allowed="true"
             className="rounded-xl border border-emerald-200 dark:border-[#00D878]/30 bg-emerald-50/70 dark:bg-[#080808] p-3.5 flex items-center justify-between gap-3"
           >
             <div>
@@ -1091,7 +1137,6 @@ export const TeachersManagement: React.FC<Props> = ({
 
           <div
             data-connected-kpi="stopped"
-            data-kpi-connected-stopped="true"
             className="rounded-xl border border-amber-200 dark:border-[#D69B42]/30 bg-amber-50/70 dark:bg-[#080808] p-3.5 flex items-center justify-between gap-3"
           >
             <div>
@@ -1128,7 +1173,6 @@ export const TeachersManagement: React.FC<Props> = ({
                   <tr
                     key={entry.teacherId}
                     data-connected-teacher-row={entry.teacherId}
-                    data-connected-row={entry.teacherId}
                     className="hover:bg-[#F8FAFC] dark:hover:bg-[#121212] transition-colors"
                   >
                     <td className="py-3 px-4 font-bold text-[#1E293B] dark:text-[#FFFFFF]">
@@ -1159,7 +1203,7 @@ export const TeachersManagement: React.FC<Props> = ({
                                 : 'bg-slate-400 dark:bg-[#737373]'
                             }`}
                           />
-                          {entry.isConnected ? 'متصل الآن' : 'غير متصل'}
+                          {entry.isConnected ? 'متصل' : 'غير متصل'}
                         </span>
                         <span className="text-[11px] text-[#64748B] dark:text-[#A3A3A3] tabular-nums">
                           آخر نشاط: {formatPresenceTime(entry.lastSeenAt)}
@@ -1180,7 +1224,7 @@ export const TeachersManagement: React.FC<Props> = ({
                         ) : (
                           <Lock className="w-3 h-3" />
                         )}
-                        {entry.gradeEntryEnabled ? 'مسموح' : 'موقوف'}
+                        {entry.gradeEntryEnabled ? 'تشغيل' : 'إيقاف'}
                       </span>
                     </td>
                     <td className="py-3 px-4">
@@ -1196,7 +1240,6 @@ export const TeachersManagement: React.FC<Props> = ({
                             )
                           }
                           data-toggle-permission-btn={entry.teacherId}
-                          data-toggle-connected-permission={entry.teacherId}
                           className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-black cursor-pointer disabled:opacity-50 whitespace-nowrap transition-colors ${
                             entry.gradeEntryEnabled
                               ? 'bg-[#C83D4B] hover:bg-[#B0313E] text-white dark:bg-[#D69B42] dark:hover:bg-[#BE8634] dark:text-black'
@@ -1236,7 +1279,7 @@ export const TeachersManagement: React.FC<Props> = ({
       </section>
 
       {/* 3. Teacher Accounts Table Section */}
-      <section data-teacher-accounts-section="true" className="rounded-2xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] p-5 space-y-4">
+      <section className="rounded-2xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-[#3156C9]/10 dark:bg-[#080808] dark:border dark:border-[#242424] text-[#3156C9] dark:text-[#00D878] flex items-center justify-center">
@@ -2606,7 +2649,7 @@ export const TeachersManagement: React.FC<Props> = ({
 
       {/* Create Teacher Modal */}
       <AnimatePresence>
-        {isCreateModalOpen && (
+        {showCreateModal && (
           <MotionModal
             key="create-teacher-modal"
             backdropClassName="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/60 dark:bg-black/80 backdrop-blur-xs"

@@ -132,11 +132,6 @@ function startLanTeacherServer() {
           mainWindow.webContents.send('teacher:grades-updated', change);
         }
       },
-      onPresenceChanged: (snapshot) => {
-        if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) {
-          mainWindow.webContents.send('teacher:presence-updated', snapshot);
-        }
-      },
     });
     lanTeacherServer.server.on('listening', () => {
       const addresses = lanTeacherServer.getAddresses();

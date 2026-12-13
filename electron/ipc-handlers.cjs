@@ -69,26 +69,6 @@ function registerIpcHandlers(ipcMain, dependencies) {
     };
   });
 
-  ipcMain.handle('teacher:getConnectedTeachers', async (event) => {
-    requireAdminRole(event);
-    assertLicense();
-    const activeServer = typeof getLanTeacherServer === 'function' ? getLanTeacherServer() : lanTeacherServer;
-    return activeServer?.getConnectedTeachers ? activeServer.getConnectedTeachers() : {
-      items: [], summary: { totalConnected: 0, allowedEntryCount: 0, stoppedEntryCount: 0 }, updatedAt: new Date().toISOString(),
-    };
-  });
-
-  ipcMain.handle('teacher:setTeacherGradeEntryPermission', async (event, teacherId, enabled) => {
-    const session = requireAdminRole(event);
-    assertLicense();
-    if (typeof teacherId !== 'string' || typeof enabled !== 'boolean') throw new Error('بيانات صلاحية إدخال الدرجات غير صالحة.');
-    const activeServer = typeof getLanTeacherServer === 'function' ? getLanTeacherServer() : lanTeacherServer;
-    if (activeServer?.setTeacherGradeEntryPermission) {
-      return activeServer.setTeacherGradeEntryPermission(teacherId, enabled, session.user);
-    }
-    return db.setTeacherGradeEntryPermission(teacherId, enabled, session.user);
-  });
-
   ipcMain.handle('teacher:getGradeEntryControl', async (event, academicYearId) => {
     requireAdminRole(event);
     assertLicense();
