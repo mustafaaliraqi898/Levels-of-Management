@@ -21,6 +21,7 @@ const originalModuleLoad = (Module as any)._load;
 
 const { registerIpcHandlers } = require('../../electron/ipc-handlers.cjs');
 const sessionManager = require('../../electron/session-manager.cjs');
+const ReactDOMClient = (await import('react-dom/client')).default;
 const { createLanTeacherServer } = require('../../electron/lan-teacher-server.cjs');
 const db = require('../../electron/database.cjs');
 const dbMigrations = require('../../electron/db-migrations.cjs');
