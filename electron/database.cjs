@@ -306,6 +306,9 @@ async function initDb(options = {}) {
   if (!userColumns.some((column) => column.name === 'fullName')) {
     await run('ALTER TABLE users ADD COLUMN fullName TEXT');
   }
+  if (!userColumns.some((column) => column.name === 'gradeEntryEnabled')) {
+    await run('ALTER TABLE users ADD COLUMN gradeEntryEnabled INTEGER NOT NULL DEFAULT 1');
+  }
 
   await run(`CREATE TABLE IF NOT EXISTS teacher_assignments (
     id TEXT PRIMARY KEY,
