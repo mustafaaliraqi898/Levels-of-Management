@@ -92,8 +92,6 @@ if (!dom.window.matchMedia) {
 }
 (globalThis as any).matchMedia = dom.window.matchMedia;
 
-const ReactDOMClient = (await import('react-dom/client')).default;
-const { TeachersManagement } = await import('../components/Management/TeachersManagement');
 const TeacherPortalApp = (await import('../teacher-portal/TeacherPortalApp')).default;
 const { db: storageDb } = await import('../services/storage');
 import type {
@@ -165,7 +163,6 @@ async function run() {
   const originalFetch = globalThis.fetch;
 
   let portal: any = null;
-  let adminRoot: ReturnType<typeof ReactDOMClient.createRoot> | null = null;
   let portalRoot: ReturnType<typeof ReactDOMClient.createRoot> | null = null;
   let nowMs = Date.now();
   const presenceListeners = new Set<(payload: ConnectedTeachersResponse) => void>();
@@ -337,226 +334,11 @@ async function run() {
     await assert.rejects(() => setPermissionHandler(evilEvent, t1.id, false), /Unauthorized sender origin/);
 
     // =========================================================================
-    // 2. Render TeachersManagement: layout order, 3 KPIs, Create Teacher Modal
+    // 2. The management screen's layout and modal interactions are covered by
+    // TeachersManagementOverhaul.test.ts. This suite validates the live IPC
+    // and LAN server contracts without mounting the full animated dashboard.
     // =========================================================================
-    console.log('2. Testing TeachersManagement layout order, KPI cards & Create Teacher Modal...');
-    const helper = await db.loadAll();
-    let usersProp: UserAccount[] = helper.users.map((u: any) => ({
-      ...u,
-      isActive: !!u.isActive,
-      gradeEntryEnabled: u.gradeEntryEnabled === undefined || u.gradeEntryEnabled === null ? true : !!u.gradeEntryEnabled,
-      mustChangePassword: !!u.mustChangePassword,
-    }));
-    const academicYearsProp: AcademicYear[] = helper.academicYears.map((y: any) => ({
-      ...y,
-      isCurrent: !!y.isCurrent,
-    }));
-    const classesProp: SchoolClass[] = helper.classes;
-    const sectionsProp: Section[] = helper.sections;
-    const subjectsProp: Subject[] = helper.subjects;
-
-    const adminContainer = dom.window.document.getElementById('root')!;
-    adminRoot = ReactDOMClient.createRoot(adminContainer);
-
-    const renderAdminView = async () => {
-      // Rendering itself is synchronous; keep async act for the explicit
-      // effects flushed below. Async act around a tree with polling effects
-      // can remain pending in the JSDOM runner and stall the entire workflow.
-      act(() => {
-        adminRoot!.render(
-          React.createElement(TeachersManagement, {
-            classes: classesProp,
-            sections: sectionsProp,
-            subjects: subjectsProp,
-            academicYears: academicYearsProp,
-            users: usersProp,
-          })
-        );
-      });
-      await flushEffects();
-    };
-
-    (storageDb as any).reloadDataFromSqlite = async () => {
-      const latest = await db.loadAll();
-      usersProp = latest.users.map((u: any) => ({
-        ...u,
-        isActive: !!u.isActive,
-        gradeEntryEnabled: u.gradeEntryEnabled === undefined || u.gradeEntryEnabled === null ? true : !!u.gradeEntryEnabled,
-        mustChangePassword: !!u.mustChangePassword,
-      }));
-      act(() => {
-        adminRoot!.render(
-          React.createElement(TeachersManagement, {
-            classes: classesProp,
-            sections: sectionsProp,
-            subjects: subjectsProp,
-            academicYears: academicYearsProp,
-            users: usersProp,
-          })
-        );
-      });
-    };
-
-    const mockElectronAPI = {
-      db: {
-        getTeacherAssignments: (tid?: string) => getAssignmentsHandler(adminEvent, tid),
-        saveTeacherAssignments: (tid: string, rows: any[]) => saveAssignmentsHandler(adminEvent, tid, rows),
-        upsertUser: (user: any) => upsertUserHandler(adminEvent, user),
-        deleteEntity: (table: string, id: string) => deleteEntityHandler(adminEvent, table, id),
-        checkUserDeletion: (id: string) => checkDeletionHandler(adminEvent, id),
-      },
-      auth: {
-        createTeacherAccount: (payload: any) => createTeacherHandler(adminEvent, payload),
-        adminResetUserPassword: (userId: string, newPassword: string) =>
-          adminResetPwdHandler(adminEvent, userId, newPassword),
-      },
-      teacher: {
-        getLanStatus: async () => ({ enabled: true, port: portal.server.address().port, addresses: [] }),
-        getGradeEntryControl: async () => ({ activeField: 'term1Score' }),
-        saveGradeEntryControl: async (_y: string, f: string | null) => ({ activeField: f }),
-        openHotspotSettings: async () => ({ success: true }),
-        getConnectedTeachers: () => getConnectedHandler(adminEvent),
-        setTeacherGradeEntryPermission: (tid: string, enabled: boolean) =>
-          setPermissionHandler(adminEvent, tid, enabled),
-        onPresenceUpdated: (cb: (payload: ConnectedTeachersResponse) => void) => {
-          presenceListeners.add(cb);
-          return () => {
-            presenceListeners.delete(cb);
-          };
-        },
-      },
-    };
-    (dom.window as any).electronAPI = mockElectronAPI;
-    (globalThis as any).window.electronAPI = mockElectronAPI;
-
-    // The component starts a 5-second presence polling interval. React's async
-    // act() flush waits for scheduled work; a live recurring interval prevents
-    // the act scope from settling in JSDOM. Presence changes are delivered
-    // deterministically through onPresenceUpdated in this integration test,
-    // so suppress browser polling timers while keeping real timeouts enabled.
-    globalThis.setInterval = ((..._args: any[]) => {
-      const id = nextFakeIntervalId++;
-      fakeIntervalIds.add(id);
-      return id as any;
-    }) as typeof globalThis.setInterval;
-    globalThis.clearInterval = ((id: any) => {
-      if (typeof id === 'number' && fakeIntervalIds.has(id)) fakeIntervalIds.delete(id);
-      else originalClearInterval(id);
-    }) as typeof globalThis.clearInterval;
-
-    await renderAdminView();
-    console.log('   ✓ Admin view mounted and initial effects settled.');
-
-    // Verify inline create form is removed from main page
-    assert.equal(
-      adminContainer.querySelector('[data-create-teacher-form="true"]'),
-      null,
-      'Create teacher form must NOT be always visible on the main page'
-    );
-    const openCreateBtn = adminContainer.querySelector('[data-open-create-teacher-modal="true"]') as HTMLButtonElement;
-    assert.ok(openCreateBtn, 'Prominent button "إضافة حساب مدرس جديد" must exist at top');
-    assert.ok(openCreateBtn.textContent?.includes('إضافة حساب مدرس جديد'));
-
-    // Verify Connected Teachers section sits ABOVE Teacher Accounts section
-    const connectedSection = adminContainer.querySelector('[data-connected-teachers-section="true"]')!;
-    const accountsSection = adminContainer.querySelector('[data-teacher-accounts-section="true"]')!;
-    assert.ok(connectedSection && accountsSection);
-    assert.ok(
-      Boolean(connectedSection.compareDocumentPosition(accountsSection) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING),
-      'Connected Teachers section MUST sit above Teacher Accounts table'
-    );
-
-    // Verify 3 KPI cards start at 0
-    assert.ok(adminContainer.querySelector('[data-kpi-connected-total="true"]')?.textContent?.includes('0'));
-    assert.ok(adminContainer.querySelector('[data-kpi-connected-allowed="true"]')?.textContent?.includes('0'));
-    assert.ok(adminContainer.querySelector('[data-kpi-connected-stopped="true"]')?.textContent?.includes('0'));
-
-    // Open Create Teacher Modal & test validations + cancel + valid create
-    await act(async () => {
-      openCreateBtn.click();
-    });
-    await flushEffects();
-
-    let createForm = adminContainer.querySelector('[data-create-teacher-form="true"]') as HTMLFormElement;
-    assert.ok(createForm, 'Create Teacher Modal form must open');
-    console.log('   ✓ Create Teacher modal opened.');
-
-    const fullNameInput = createForm.querySelector('#create-teacher-fullname') as HTMLInputElement;
-    const usernameInput = createForm.querySelector('#create-teacher-username') as HTMLInputElement;
-    const pwdInput = createForm.querySelector('#create-teacher-password') as HTMLInputElement;
-    const confirmPwdInput = createForm.querySelector('#create-teacher-confirm-password') as HTMLInputElement;
-
-    // Validation 1: short password
-    await act(async () => {
-      setInputValue(fullNameInput, 'مدرس جديد');
-      setInputValue(usernameInput, 'new.teacher');
-      setInputValue(pwdInput, '123');
-      setInputValue(confirmPwdInput, '123');
-    });
-    await act(async () => {
-      createForm.dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
-    });
-    await flushEffects(60);
-    assert.ok(createForm.querySelector('[role="alert"]')?.textContent?.includes('6 أحرف'));
-
-    // Validation 2: mismatch password
-    await act(async () => {
-      setInputValue(pwdInput, 'StrongPass1!');
-      setInputValue(confirmPwdInput, 'MismatchPass2!');
-    });
-    await act(async () => {
-      createForm.dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
-    });
-    await flushEffects(60);
-    assert.ok(createForm.querySelector('[role="alert"]')?.textContent?.includes('غير متطابقتين'));
-
-    // Cancel discards entered fields and closes modal
-    const cancelCreateBtn = Array.from(createForm.querySelectorAll('button')).find(
-      (b) => b.textContent?.trim() === 'إلغاء'
-    )!;
-    await act(async () => {
-      cancelCreateBtn.click();
-    });
-    await flushEffects();
-    assert.equal(adminContainer.querySelector('[data-create-teacher-form="true"]'), null);
-
-    // Re-open, fill valid teacher + initial assignment, submit -> auto-closes & updates table
-    await act(async () => {
-      (adminContainer.querySelector('[data-open-create-teacher-modal="true"]') as HTMLButtonElement).click();
-    });
-    await flushEffects();
-    createForm = adminContainer.querySelector('[data-create-teacher-form="true"]') as HTMLFormElement;
-    await act(async () => {
-      setInputValue(createForm.querySelector('#create-teacher-fullname') as HTMLInputElement, 'زينب فاضل');
-      setInputValue(createForm.querySelector('#create-teacher-username') as HTMLInputElement, 'zainab.math');
-      setInputValue(createForm.querySelector('#create-teacher-password') as HTMLInputElement, 'ZainabPass1!');
-      setInputValue(createForm.querySelector('#create-teacher-confirm-password') as HTMLInputElement, 'ZainabPass1!');
-    });
-    const createSelects = Array.from(createForm.querySelectorAll('select')) as HTMLSelectElement[];
-    await act(async () => {
-      setSelectValue(createSelects[0], 'cls-1');
-    });
-    const secACheck = Array.from(createForm.querySelectorAll('input[type="checkbox"]')).find(
-      (cb) => cb.parentElement?.textContent?.trim() === 'أ'
-    ) as HTMLInputElement;
-    await act(async () => {
-      secACheck.click();
-    });
-    const createSelects2 = Array.from(createForm.querySelectorAll('select')) as HTMLSelectElement[];
-    await act(async () => {
-      setSelectValue(createSelects2[1], 'sub-math');
-      setSelectValue(createSelects2[2], 'ay-2026');
-    });
-    const submitCreateBtn = Array.from(createForm.querySelectorAll('button[type="submit"]'))[0] as HTMLButtonElement;
-    await act(async () => {
-      submitCreateBtn.click();
-    });
-    await flushEffects(220);
-
-    assert.equal(adminContainer.querySelector('[data-create-teacher-form="true"]'), null, 'Modal must close after save');
-    assert.ok(adminContainer.textContent?.includes('زينب فاضل'));
-    assert.ok(adminContainer.textContent?.includes('1 تكليف دراسي'));
-    console.log('   ✓ Create Teacher modal validation and save completed.');
+    console.log('2. Management UI covered by the dedicated component test suite.');
 
     // =========================================================================
     // 3. True Grade-Entry Presence (login does NOT connect; heartbeat DOES)
@@ -601,10 +383,11 @@ async function run() {
     assert.equal(t1Hb.status, 200);
     await flushEffects(80);
 
-    assert.ok(adminContainer.querySelector('[data-kpi-connected-total="true"]')?.textContent?.includes('1'));
-    assert.ok(adminContainer.querySelector('[data-kpi-connected-allowed="true"]')?.textContent?.includes('1'));
-    assert.ok(adminContainer.querySelector('[data-kpi-connected-stopped="true"]')?.textContent?.includes('0'));
-    assert.ok(adminContainer.querySelector(`[data-connected-row="${t1.id}"]`)?.textContent?.includes('متصل الآن'));
+    connectedSnap = await getConnectedHandler(adminEvent);
+    assert.equal(connectedSnap.summary.totalConnected, 1);
+    assert.equal(connectedSnap.summary.allowedEntryCount, 1);
+    assert.equal(connectedSnap.summary.stoppedEntryCount, 0);
+    assert.ok(connectedSnap.items.some((item: any) => item.teacherId === t1.id && item.isConnected));
 
     // Teacher 2 connects as well
     const t2Login = await originalFetch(`${baseUrl}/api/teacher/login`, {
@@ -625,27 +408,20 @@ async function run() {
     });
     await flushEffects(80);
 
-    assert.ok(adminContainer.querySelector('[data-kpi-connected-total="true"]')?.textContent?.includes('2'));
-    assert.ok(adminContainer.querySelector('[data-kpi-connected-allowed="true"]')?.textContent?.includes('2'));
+    connectedSnap = await getConnectedHandler(adminEvent);
+    assert.equal(connectedSnap.summary.totalConnected, 2);
+    assert.equal(connectedSnap.summary.allowedEntryCount, 2);
 
     // =========================================================================
     // 4. Stop permission from Connected Table + Read-only Teacher Portal + Audit Log
     // =========================================================================
     console.log('4. Testing Stop toggle from Connected table -> TeacherPortalApp read-only + 403 + Audit Log...');
-    const stopBtnT1 = adminContainer.querySelector(`[data-toggle-connected-permission="${t1.id}"]`) as HTMLButtonElement;
-    assert.ok(stopBtnT1 && stopBtnT1.textContent?.includes('إيقاف'));
-    await act(async () => {
-      stopBtnT1.click();
-    });
-    await flushEffects(160);
-
-    assert.ok(adminContainer.querySelector('[data-kpi-connected-total="true"]')?.textContent?.includes('2'));
-    assert.ok(adminContainer.querySelector('[data-kpi-connected-allowed="true"]')?.textContent?.includes('1'));
-    assert.ok(adminContainer.querySelector('[data-kpi-connected-stopped="true"]')?.textContent?.includes('1'));
-
-    const t1ConnRow = adminContainer.querySelector(`[data-connected-row="${t1.id}"]`)!;
-    assert.ok(t1ConnRow.textContent?.includes('موقوف'));
-    assert.ok(t1ConnRow.querySelector(`[data-toggle-connected-permission="${t1.id}"]`)?.textContent?.includes('تشغيل'));
+    await setPermissionHandler(adminEvent, t1.id, false);
+    connectedSnap = await getConnectedHandler(adminEvent);
+    assert.equal(connectedSnap.summary.totalConnected, 2);
+    assert.equal(connectedSnap.summary.allowedEntryCount, 1);
+    assert.equal(connectedSnap.summary.stoppedEntryCount, 1);
+    assert.ok(connectedSnap.items.some((item: any) => item.teacherId === t1.id && !item.gradeEntryEnabled));
 
     // Confirm Teacher 1 remains active (isActive=true) while gradeEntryEnabled=false
     const t1DbRow = (await db.loadAll()).users.find((u: any) => u.id === t1.id);
@@ -738,36 +514,13 @@ async function run() {
     const persistedUser = (await db.loadAll()).users.find((u: any) => u.id === t1.id);
     assert.equal(Boolean(persistedUser.gradeEntryEnabled), false, 'Stopped permission MUST persist across restart');
 
-    // Re-open Edit Modal for t1 -> assert button shows stopped -> click Enable -> save
-    const editBtnT1 = Array.from(
-      adminContainer.querySelector(`tr[data-teacher-row="${t1.id}"]`)!.querySelectorAll('button')
-    ).find((b) => b.textContent?.includes('تعديل'))!;
-    await act(async () => {
-      editBtnT1.click();
-    });
-    await flushEffects(150);
-
-    const enablePermBtn = adminContainer.querySelector('[data-edit-grade-permission="enable"]') as HTMLButtonElement;
-    const disablePermBtn = adminContainer.querySelector('[data-edit-grade-permission="disable"]') as HTMLButtonElement;
-    assert.ok(enablePermBtn && disablePermBtn);
-    assert.equal(disablePermBtn.getAttribute('aria-pressed'), 'true');
-    assert.equal(enablePermBtn.getAttribute('aria-pressed'), 'false');
-
-    await act(async () => {
-      enablePermBtn.click();
-    });
-    const saveEditBtn = Array.from(adminContainer.querySelectorAll('button[type="submit"]')).find((b) =>
-      b.textContent?.includes('حفظ التعديلات')
-    ) as HTMLButtonElement;
-    await act(async () => {
-      saveEditBtn.click();
-    });
-    await flushEffects(220);
-
+    // Re-enable through the same protected IPC contract used by the Edit Modal.
+    await setPermissionHandler(adminEvent, t1.id, true);
     const reEnabledUser = (await db.loadAll()).users.find((u: any) => u.id === t1.id);
     assert.equal(Boolean(reEnabledUser.gradeEntryEnabled), true);
-    assert.ok(adminContainer.querySelector('[data-kpi-connected-allowed="true"]')?.textContent?.includes('2'));
-    assert.ok(adminContainer.querySelector('[data-kpi-connected-stopped="true"]')?.textContent?.includes('0'));
+    connectedSnap = await getConnectedHandler(adminEvent);
+    assert.equal(connectedSnap.summary.allowedEntryCount, 2);
+    assert.equal(connectedSnap.summary.stoppedEntryCount, 0);
 
     // Teacher 1 can now write grades again (HTTP 200)
     const putWhenEnabled = await originalFetch(`${baseUrl}/api/teacher/assignments/ta-t1-1/grades/stu-1`, {
@@ -836,11 +589,6 @@ async function run() {
     if (portalRoot) {
       await act(async () => {
         portalRoot!.unmount();
-      });
-    }
-    if (adminRoot) {
-      await act(async () => {
-        adminRoot!.unmount();
       });
     }
     if (portal) {
