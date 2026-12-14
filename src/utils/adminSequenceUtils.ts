@@ -35,6 +35,29 @@ export interface AdminSequencePreviewResult {
   finalTotalStudents: number;
 }
 
+export function getSectionStudentKey(classId: string, sectionId: string): string {
+  return `${classId}__${sectionId}`;
+}
+
+export function normalizeArabicForSort(name?: string | null): string {
+  if (!name) return '';
+  return name
+    .trim()
+    .replace(/[\u064B-\u065F\u0670]/g, '') // remove tashkeel (diacritics: Fatha, Damma, Kasra, Tanwin, Sukun, Dagger Alif)
+    .replace(/\s+/g, ' ');
+}
+
+export function compareStudentsWithinSection(a: Student, b: Student): number {
+  // Student order is alphabetical within each section; seatNumber is strictly not used
+  // for Admin Grade Card sequencing.
+  const normA = normalizeArabicForSort(a.name);
+  const normB = normalizeArabicForSort(b.name);
+  const nameComp = normA.localeCompare(normB, 'ar');
+  if (nameComp !== 0) return nameComp;
+
+  return (a.id || '').localeCompare(b.id || '');
+}
+
 function compareDefaultClassAndSection(
   a: AdminSequenceSectionEntry,
   b: AdminSequenceSectionEntry
@@ -58,15 +81,6 @@ function compareDefaultClassAndSection(
   return (a.section.id || '').localeCompare(b.section.id || '');
 }
 
-function compareStudentsWithinSection(a: Student, b: Student): number {
-  // Student order is alphabetical within each section; seatNumber is not used
-  // for Admin Grade Card sequencing.
-  const nameComp = (a.name || '').trim().localeCompare((b.name || '').trim(), 'ar');
-  if (nameComp !== 0) return nameComp;
-
-  return (a.id || '').localeCompare(b.id || '');
-}
-
 function reconcileOrderedGroup(
   defaultEntries: AdminSequenceSectionEntry[],
   savedSectionIds?: string[] | null
@@ -75,25 +89,36 @@ function reconcileOrderedGroup(
     return defaultEntries.slice();
   }
 
-  const byId = new Map<string, AdminSequenceSectionEntry>();
-  defaultEntries.forEach((entry) => byId.set(entry.section.id, entry));
+  const bySectionId = new Map<string, AdminSequenceSectionEntry>();
+  const byCompositeKey = new Map<string, AdminSequenceSectionEntry>();
 
-  const seen = new Set<string>();
+  defaultEntries.forEach((entry) => {
+    bySectionId.set(entry.section.id, entry);
+    byCompositeKey.set(getSectionStudentKey(entry.schoolClass.id, entry.section.id), entry);
+    byCompositeKey.set(`${entry.schoolClass.id}::${entry.section.id}`, entry);
+  });
+
+  const seenKeys = new Set<string>();
   const ordered: AdminSequenceSectionEntry[] = [];
 
-  for (const secId of savedSectionIds) {
-    if (!secId || seen.has(secId)) continue;
-    const match = byId.get(secId);
+  for (const rawId of savedSectionIds) {
+    if (!rawId) continue;
+    const match = byCompositeKey.get(rawId) || bySectionId.get(rawId);
     if (match) {
-      ordered.push(match);
-      seen.add(secId);
+      const matchKey = getSectionStudentKey(match.schoolClass.id, match.section.id);
+      if (!seenKeys.has(matchKey)) {
+        ordered.push(match);
+        seenKeys.add(matchKey);
+      }
     }
   }
 
+  // Any newly added or unmentioned sections are appended in default sorted order
   for (const entry of defaultEntries) {
-    if (!seen.has(entry.section.id)) {
+    const entryKey = getSectionStudentKey(entry.schoolClass.id, entry.section.id);
+    if (!seenKeys.has(entryKey)) {
       ordered.push(entry);
-      seen.add(entry.section.id);
+      seenKeys.add(entryKey);
     }
   }
 
@@ -184,24 +209,30 @@ export function calculateAdminStudentSequences(
   const sequenceMap: Record<string, number> = {};
   if (!academicYearId) return sequenceMap;
 
-  const yearStudents = students.filter((s) => s.academicYearId === academicYearId);
+  const yearStudents = students.filter(
+    (s) =>
+      s.academicYearId === academicYearId ||
+      (!s.academicYearId && Boolean(defaultYearId && academicYearId === defaultYearId))
+  );
   if (yearStudents.length === 0) return sequenceMap;
 
   const classMap = new Map<string, SchoolClass>();
   classes.forEach((c) => classMap.set(c.id, c));
 
-  const studentsBySection = new Map<string, Student[]>();
+  // Map students by composite key `${classId}__${sectionId}` to prevent cross-class collisions
+  const studentsBySectionKey = new Map<string, Student[]>();
   yearStudents.forEach((stu) => {
-    const secKey = (stu.sectionId || '');
-    const list = studentsBySection.get(secKey);
+    const key = getSectionStudentKey(stu.classId || '', stu.sectionId || '');
+    const list = studentsBySectionKey.get(key);
     if (list) {
       list.push(stu);
     } else {
-      studentsBySection.set(secKey, [stu]);
+      studentsBySectionKey.set(key, [stu]);
     }
   });
 
-  studentsBySection.forEach((list) => {
+  // Sort each section's students strictly alphabetically
+  studentsBySectionKey.forEach((list) => {
     list.sort(compareStudentsWithinSection);
   });
 
@@ -215,13 +246,16 @@ export function calculateAdminStudentSequences(
 
   const assignedStudentIds = new Set<string>();
 
-  // 1. Non-final group (starts at 1)
+  // 1. Non-final group (starts strictly at 1, continuous across all non-final sections)
   let nonFinalCounter = 1;
-  nonFinalSections.forEach(({ section }) => {
-    const list = studentsBySection.get(section.id) || [];
+  nonFinalSections.forEach(({ section, schoolClass }) => {
+    const key = getSectionStudentKey(schoolClass.id, section.id);
+    const list = studentsBySectionKey.get(key) || [];
     list.forEach((stu) => {
-      sequenceMap[stu.id] = nonFinalCounter++;
-      assignedStudentIds.add(stu.id);
+      if (!assignedStudentIds.has(stu.id)) {
+        sequenceMap[stu.id] = nonFinalCounter++;
+        assignedStudentIds.add(stu.id);
+      }
     });
   });
 
@@ -239,17 +273,22 @@ export function calculateAdminStudentSequences(
       return compareStudentsWithinSection(a, b);
     });
   orphanNonFinal.forEach((stu) => {
-    sequenceMap[stu.id] = nonFinalCounter++;
-    assignedStudentIds.add(stu.id);
+    if (!assignedStudentIds.has(stu.id)) {
+      sequenceMap[stu.id] = nonFinalCounter++;
+      assignedStudentIds.add(stu.id);
+    }
   });
 
-  // 2. Final group (independent sequence starting at 1)
+  // 2. Final group (starts strictly and independently at 1, continuous across all final sections)
   let finalCounter = 1;
-  finalSections.forEach(({ section }) => {
-    const list = studentsBySection.get(getSectionStudentKey(section.classId, section.id)) || [];
+  finalSections.forEach(({ section, schoolClass }) => {
+    const key = getSectionStudentKey(schoolClass.id, section.id);
+    const list = studentsBySectionKey.get(key) || [];
     list.forEach((stu) => {
-      sequenceMap[stu.id] = finalCounter++;
-      assignedStudentIds.add(stu.id);
+      if (!assignedStudentIds.has(stu.id)) {
+        sequenceMap[stu.id] = finalCounter++;
+        assignedStudentIds.add(stu.id);
+      }
     });
   });
 
@@ -267,8 +306,10 @@ export function calculateAdminStudentSequences(
       return compareStudentsWithinSection(a, b);
     });
   orphanFinal.forEach((stu) => {
-    sequenceMap[stu.id] = finalCounter++;
-    assignedStudentIds.add(stu.id);
+    if (!assignedStudentIds.has(stu.id)) {
+      sequenceMap[stu.id] = finalCounter++;
+      assignedStudentIds.add(stu.id);
+    }
   });
 
   return sequenceMap;
@@ -306,11 +347,16 @@ export function buildAdminSequencePreviewSummaries(
     defaultYearId
   );
 
-  const countBySection = new Map<string, number>();
+  const countBySectionKey = new Map<string, number>();
   students.forEach((stu) => {
-    if (stu.academicYearId !== academicYearId) return;
-    const secKey = getSectionStudentKey(stu.classId, stu.sectionId || '');
-    countBySection.set(secKey, (countBySection.get(secKey) || 0) + 1);
+    if (
+      stu.academicYearId !== academicYearId &&
+      !(defaultYearId && academicYearId === defaultYearId && !stu.academicYearId)
+    ) {
+      return;
+    }
+    const key = getSectionStudentKey(stu.classId || '', stu.sectionId || '');
+    countBySectionKey.set(key, (countBySectionKey.get(key) || 0) + 1);
   });
 
   const buildGroupSummaries = (
@@ -321,7 +367,8 @@ export function buildAdminSequencePreviewSummaries(
     let totalStudents = 0;
 
     const summaries: AdminSequenceSectionSummary[] = entries.map(({ section, schoolClass }) => {
-      const studentCount = countBySection.get(section.id) || 0;
+      const key = getSectionStudentKey(schoolClass.id, section.id);
+      const studentCount = countBySectionKey.get(key) || 0;
       let rangeStart: number | null = null;
       let rangeEnd: number | null = null;
 

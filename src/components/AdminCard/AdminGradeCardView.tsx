@@ -14,7 +14,12 @@ import {
 } from '../../types';
 import { buildGradeKey, db } from '../../services/storage';
 import { filterClassesByAcademicYear } from '../../utils/academicYearUtils';
-import { calculateAdminStudentSequences, resolveAdminSequenceGroups } from '../../utils/adminSequenceUtils';
+import {
+  calculateAdminStudentSequences,
+  compareStudentsWithinSection,
+  getSectionStudentKey,
+  resolveAdminSequenceGroups,
+} from '../../utils/adminSequenceUtils';
 import { evaluateStudentAcademicYearDecisions } from '../../services/calculations';
 import { getStudentReportFinalStatus } from '../../utils/exemptionUtils';
 import { getPaperDimensionsMm, PAPER_SIZE_SPECS } from '../../services/printService';
@@ -232,36 +237,6 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
     [subjects, selectedClassId]
   );
 
-  const sectionStudents = useMemo(() => {
-    return students
-      .filter(
-        (s) =>
-          s.classId === selectedClassId &&
-          s.sectionId === selectedSectionId &&
-          s.academicYearId === effectiveYearId
-      )
-      .sort((a, b) => a.seatNumber - b.seatNumber);
-  }, [students, selectedClassId, selectedSectionId, effectiveYearId]);
-
-  const [selectedStudentId, setSelectedStudentId] = useState<string>(
-    sectionStudents[0]?.id || ''
-  );
-
-  useEffect(() => {
-    if (sectionStudents.length > 0) {
-      if (!sectionStudents.some((s) => s.id === selectedStudentId)) {
-        setSelectedStudentId(sectionStudents[0].id);
-      }
-    } else if (selectedStudentId !== '') {
-      setSelectedStudentId('');
-    }
-  }, [sectionStudents, selectedStudentId]);
-
-  const activeClass = classes.find((c) => c.id === selectedClassId);
-  const activeSection = sections.find((s) => s.id === selectedSectionId);
-  const activeYear = academicYears.find((y) => y.id === effectiveYearId);
-  const targetStudent = sectionStudents.find((s) => s.id === selectedStudentId);
-
   const [adminSequenceOrderConfig, setAdminSequenceOrderConfig] =
     useState<AdminCardSequenceOrderConfig | null>(() =>
       db.getAdminCardSequenceOrder(selectedYearId)
@@ -289,6 +264,44 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
     );
   }, [students, classes, sections, selectedYearId, adminSequenceOrderConfig, currentYear?.id]);
 
+  const sectionStudents = useMemo(() => {
+    return students
+      .filter(
+        (s) =>
+          s.classId === selectedClassId &&
+          s.sectionId === selectedSectionId &&
+          s.academicYearId === effectiveYearId
+      )
+      .slice()
+      .sort((a, b) => {
+        const seqA = adminStudentSequenceMap[a.id];
+        const seqB = adminStudentSequenceMap[b.id];
+        if (seqA !== undefined && seqB !== undefined && seqA !== seqB) {
+          return seqA - seqB;
+        }
+        return compareStudentsWithinSection(a, b);
+      });
+  }, [students, selectedClassId, selectedSectionId, effectiveYearId, adminStudentSequenceMap]);
+
+  const [selectedStudentId, setSelectedStudentId] = useState<string>(
+    sectionStudents[0]?.id || ''
+  );
+
+  useEffect(() => {
+    if (sectionStudents.length > 0) {
+      if (!sectionStudents.some((s) => s.id === selectedStudentId)) {
+        setSelectedStudentId(sectionStudents[0].id);
+      }
+    } else if (selectedStudentId !== '') {
+      setSelectedStudentId('');
+    }
+  }, [sectionStudents, selectedStudentId]);
+
+  const activeClass = classes.find((c) => c.id === selectedClassId);
+  const activeSection = sections.find((s) => s.id === selectedSectionId);
+  const activeYear = academicYears.find((y) => y.id === effectiveYearId);
+  const targetStudent = sectionStudents.find((s) => s.id === selectedStudentId);
+
   const studentIndexGroups = useMemo(() => {
     const resolved = resolveAdminSequenceGroups(
       classes,
@@ -297,26 +310,36 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
       adminSequenceOrderConfig,
       currentYear?.id
     );
-    const studentsBySection = new Map<string, Student[]>();
+    const studentsByClassAndSection = new Map<string, Student[]>();
     students
       .filter((student) => student.academicYearId === selectedYearId)
       .forEach((student) => {
-        const sectionKey = student.sectionId;
-        const list = studentsBySection.get(sectionKey) || [];
+        const key = getSectionStudentKey(student.classId || '', student.sectionId || '');
+        const list = studentsByClassAndSection.get(key) || [];
         list.push(student);
-        studentsBySection.set(sectionKey, list);
+        studentsByClassAndSection.set(key, list);
       });
 
     const buildGroups = (entries: typeof resolved.nonFinalSections): IndexSectionGroup[] =>
       entries
-        .map(({ schoolClass, section }) => ({
-          schoolClass,
-          section,
-          students: (studentsBySection.get(section.id) || [])
+        .map(({ schoolClass, section }) => {
+          const key = getSectionStudentKey(schoolClass.id, section.id);
+          const list = (studentsByClassAndSection.get(key) || [])
             .slice()
-            .sort((a, b) => (adminStudentSequenceMap[a.id] || Number.MAX_SAFE_INTEGER) -
-              (adminStudentSequenceMap[b.id] || Number.MAX_SAFE_INTEGER)),
-        }))
+            .sort((a, b) => {
+              const seqA = adminStudentSequenceMap[a.id];
+              const seqB = adminStudentSequenceMap[b.id];
+              if (seqA !== undefined && seqB !== undefined && seqA !== seqB) {
+                return seqA - seqB;
+              }
+              return compareStudentsWithinSection(a, b);
+            });
+          return {
+            schoolClass,
+            section,
+            students: list,
+          };
+        })
         .filter((group) => group.students.length > 0);
 
     return {
@@ -393,7 +416,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
           const secB = sectionsById[b.sectionId]?.name || '';
           if (secA !== secB) return secA.localeCompare(secB, 'ar');
         }
-        return a.seatNumber - b.seatNumber;
+        return compareStudentsWithinSection(a, b);
       });
   }, [students, selectedClassId, selectedYearId, sectionsById, adminStudentSequenceMap]);
 
@@ -518,7 +541,16 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
       // Strictly read-only: only query db.getState() if user explicitly opted into refreshGradesBeforeExport
       const latestState = refreshGradesBeforeExport ? db.getState() : undefined;
 
-      const entries = selectedStudents.map((stu) => {
+      const sortedSelectedStudents = selectedStudents.slice().sort((a, b) => {
+        const seqA = adminStudentSequenceMap[a.id];
+        const seqB = adminStudentSequenceMap[b.id];
+        if (seqA !== undefined && seqB !== undefined && seqA !== seqB) {
+          return seqA - seqB;
+        }
+        return compareStudentsWithinSection(a, b);
+      });
+
+      const entries = sortedSelectedStudents.map((stu) => {
         const stuSectionName = sectionsById[stu.sectionId]?.name;
         if (refreshGradesBeforeExport) {
           const freshSnapshot = fetchReadOnlyAdminCardSnapshot(stu, latestState);
@@ -559,6 +591,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
       cardFetchedSnapshotsByKey,
       selectedYearId,
       selectedClassId,
+      adminStudentSequenceMap,
     ]
   );
 

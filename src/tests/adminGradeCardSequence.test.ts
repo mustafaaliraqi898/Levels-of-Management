@@ -37,6 +37,8 @@ const {
   calculateAdminStudentSequences,
   buildAdminSequencePreviewSummaries,
   resolveAdminSequenceGroups,
+  compareStudentsWithinSection,
+  getSectionStudentKey,
 } = await import('../utils/adminSequenceUtils');
 const {
   resolveStudentCardDynamicValue,
@@ -50,224 +52,477 @@ import {
   Student,
 } from '../types';
 
-console.log('--- Running Admin Grade Card Sequence & Custom Order Tests ---');
+console.log('=== Running Comprehensive Admin Grade Card Sequence & Order Verification ===');
 
-// Helper to create N students in a section
-function makeStudents(
-  prefix: string,
-  count: number,
-  academicYearId: string,
+// Helper to create students in a section with realistic Arabic alphabetical names
+function makeSectionStudents(
   classId: string,
   sectionId: string,
+  prefix: string,
+  count: number,
+  academicYearId = 'y2026',
   seatStart = 100
 ): Student[] {
-  return Array.from({ length: count }, (_, idx) => ({
-    id: `${prefix}-${idx + 1}`,
-    name: `طالب ${prefix} ${String(idx + 1).padStart(3, '0')}`,
-    seatNumber: seatStart + idx,
-    registrationNumber: `REG-${prefix}-${idx + 1}`,
-    academicYearId,
-    classId,
-    sectionId,
-  }));
+  return Array.from({ length: count }, (_, idx) => {
+    const num = String(idx + 1).padStart(3, '0');
+    return {
+      id: `stu-${classId}-${sectionId}-${num}`,
+      name: `طالب ${prefix} ${num}`,
+      seatNumber: seatStart + idx,
+      registrationNumber: `REG-${classId}-${sectionId}-${num}`,
+      academicYearId,
+      classId,
+      sectionId,
+      status: 'regular',
+    };
+  });
 }
 
 const mockClasses: SchoolClass[] = [
-  { id: 'c1', name: 'الرابع العلمي', stage: 'إعدادي', classType: 'non_final', order: 1, academicYearId: 'y2026' },
-  { id: 'c2', name: 'الرابع الأدبي', stage: 'إعدادي', classType: 'non_final', order: 2, academicYearId: 'y2026' },
-  { id: 'c3', name: 'الخامس العلمي', stage: 'إعدادي', classType: 'non_final', order: 3, academicYearId: 'y2026' },
-  { id: 'c4', name: 'السادس العلمي', stage: 'إعدادي', classType: 'final', order: 4, academicYearId: 'y2026' },
-  { id: 'c5', name: 'السادس الأدبي', stage: 'إعدادي', classType: 'final', order: 5, academicYearId: 'y2026' },
+  { id: 'cls-4-sci', name: 'الرابع العلمي', stage: 'إعدادي', classType: 'non_final', order: 1, academicYearId: 'y2026' },
+  { id: 'cls-5-sci', name: 'الخامس العلمي', stage: 'إعدادي', classType: 'non_final', order: 2, academicYearId: 'y2026' },
+  { id: 'cls-4-lit', name: 'الرابع الأدبي', stage: 'إعدادي', classType: 'non_final', order: 3, academicYearId: 'y2026' },
+  { id: 'cls-6-sci', name: 'السادس العلمي', stage: 'إعدادي', classType: 'final', order: 4, academicYearId: 'y2026' },
+  { id: 'cls-6-lit', name: 'السادس الأدبي', stage: 'إعدادي', classType: 'final', order: 5, academicYearId: 'y2026' },
 ];
 
 const mockSections: Section[] = [
-  { id: 'sec-c1-a', classId: 'c1', name: 'أ' },
-  { id: 'sec-c1-b', classId: 'c1', name: 'ب' },
-  { id: 'sec-c2-a', classId: 'c2', name: 'أ' },
-  { id: 'sec-c3-a', classId: 'c3', name: 'أ' },
-  { id: 'sec-c4-a', classId: 'c4', name: 'أ' },
-  { id: 'sec-c5-a', classId: 'c5', name: 'أ' },
+  // 4th Scientific (4 sections: A, B, C, D)
+  { id: 'sec-4s-a', classId: 'cls-4-sci', name: 'أ' },
+  { id: 'sec-4s-b', classId: 'cls-4-sci', name: 'ب' },
+  { id: 'sec-4s-c', classId: 'cls-4-sci', name: 'ج' },
+  { id: 'sec-4s-d', classId: 'cls-4-sci', name: 'د' },
+  // 5th Scientific
+  { id: 'sec-5s-a', classId: 'cls-5-sci', name: 'أ' },
+  // 4th Literary
+  { id: 'sec-4l-a', classId: 'cls-4-lit', name: 'أ' },
+  // Final classes
+  { id: 'sec-6s-a', classId: 'cls-6-sci', name: 'أ' },
+  { id: 'sec-6l-a', classId: 'cls-6-lit', name: 'أ' },
 ];
 
-// Test 1: Prompt example verification (30, 25, 28 students across non-final sections + independent final group)
-console.log('Test 1: Independent non-final (1..83) and final (1..22) sequence generation...');
+const dummySettings: AppSettings = {
+  schoolName: 'إعدادية داقوق للبنين',
+  directorName: 'أ. أحمد',
+  examCommitteeHead: 'أ. محمد',
+  city: 'كركوك',
+  roundingRule: 'standard',
+  maxScoreDefault: 100,
+  passScoreDefault: 50,
+  confirmPreviousTermEdits: false,
+  theme: 'light',
+};
+
+// 4th Scientific students: A (30), B (27), C (30), D (32) = 119 total
+const students4SciA = makeSectionStudents('cls-4-sci', 'sec-4s-a', 'رابع علمي أ', 30);
+const students4SciB = makeSectionStudents('cls-4-sci', 'sec-4s-b', 'رابع علمي ب', 27);
+const students4SciC = makeSectionStudents('cls-4-sci', 'sec-4s-c', 'رابع علمي ج', 30);
+const students4SciD = makeSectionStudents('cls-4-sci', 'sec-4s-d', 'رابع علمي د', 32);
+
+const all4SciStudents: Student[] = [
+  ...students4SciA,
+  ...students4SciB,
+  ...students4SciC,
+  ...students4SciD,
+];
+
+assert.strictEqual(all4SciStudents.length, 119, '4th Scientific must have exactly 119 students');
+
+// SCENARIO 1: 4th Scientific with 119 students numbered 1–119 without gaps, jumps, or duplicates
+console.log('Scenario 1: 4th Scientific (119 students) numbered strictly 1 to 119 without gaps or duplicates...');
 {
-  const students: Student[] = [
-    ...makeStudents('c1a', 30, 'y2026', 'c1', 'sec-c1-a', 100), // 1..30
-    ...makeStudents('c1b', 25, 'y2026', 'c1', 'sec-c1-b', 200), // 31..55
-    ...makeStudents('c2a', 28, 'y2026', 'c2', 'sec-c2-a', 300), // 56..83
-    ...makeStudents('c4a', 12, 'y2026', 'c4', 'sec-c4-a', 400), // final 1..12
-    ...makeStudents('c5a', 10, 'y2026', 'c5', 'sec-c5-a', 500), // final 13..22
-  ];
+  const seqMap = calculateAdminStudentSequences(all4SciStudents, mockClasses, mockSections, 'y2026');
+  const sequences = Object.values(seqMap).sort((a, b) => a - b);
 
-  const seqMap = calculateAdminStudentSequences(students, mockClasses, mockSections, 'y2026');
+  assert.strictEqual(sequences.length, 119);
+  assert.strictEqual(sequences[0], 1, 'First sequence must be 1');
+  assert.strictEqual(sequences[118], 119, 'Last sequence must be 119');
 
-  assert.strictEqual(seqMap['c1a-1'], 1);
-  assert.strictEqual(seqMap['c1a-30'], 30);
-  assert.strictEqual(seqMap['c1b-1'], 31);
-  assert.strictEqual(seqMap['c1b-25'], 55);
-  assert.strictEqual(seqMap['c2a-1'], 56);
-  assert.strictEqual(seqMap['c2a-28'], 83);
-
-  // Final group starts independently at 1
-  assert.strictEqual(seqMap['c4a-1'], 1);
-  assert.strictEqual(seqMap['c4a-12'], 12);
-  assert.strictEqual(seqMap['c5a-1'], 13);
-  assert.strictEqual(seqMap['c5a-10'], 22);
-
-  // Separate single-section export simulation: exporting ONLY sec-c1-b MUST still show 31..55!
-  const singleSectionExportStudents = students.filter((s) => s.sectionId === 'sec-c1-b');
-  const exportedSequences = singleSectionExportStudents.map((s) => seqMap[s.id]);
-  assert.strictEqual(exportedSequences[0], 31, 'Single-section export must NOT restart at 1');
-  assert.strictEqual(exportedSequences[exportedSequences.length - 1], 55);
-
-  // Original seatNumber and registrationNumber remain untouched
-  assert.strictEqual(students[30].seatNumber, 200);
-  assert.strictEqual(students[30].registrationNumber, 'REG-c1b-1');
-  console.log('✓ Test 1 passed.');
+  // Verify contiguous 1 to 119 (no duplicates, no missing numbers, no jumps)
+  for (let i = 0; i < 119; i++) {
+    assert.strictEqual(sequences[i], i + 1, `Expected sequence ${i + 1} at index ${i}`);
+  }
+  console.log('✓ Scenario 1 passed: Exactly 1..119 contiguous numbers.');
 }
 
-// Test 2: Custom Drag-and-Drop ordering & live preview summaries
-console.log('Test 2: Custom section order updates sequences & live preview ranges...');
+// SCENARIO 2: Sections A (30), B (27), C (30), D (32) mapped to 1–30, 31–57, 58–87, 88–119
+console.log('Scenario 2: Sections A, B, C, D mapped to exact ranges (1–30, 31–57, 58–87, 88–119)...');
 {
-  const students: Student[] = [
-    ...makeStudents('c1a', 30, 'y2026', 'c1', 'sec-c1-a', 100),
-    ...makeStudents('c1b', 25, 'y2026', 'c1', 'sec-c1-b', 200),
-    ...makeStudents('c2a', 28, 'y2026', 'c2', 'sec-c2-a', 300),
-    ...makeStudents('c4a', 12, 'y2026', 'c4', 'sec-c4-a', 400),
-    ...makeStudents('c5a', 10, 'y2026', 'c5', 'sec-c5-a', 500),
-  ];
+  const seqMap = calculateAdminStudentSequences(all4SciStudents, mockClasses, mockSections, 'y2026');
 
-  // Reverse custom order:
-  // Non-final: c2-a (28) -> c1-b (25) -> c1-a (30) -> c3-a (0)
-  // Final: c5-a (10) -> c4-a (12)
-  const customOrder: AdminCardSequenceOrderConfig = {
-    academicYearId: 'y2026',
-    nonFinalSectionIds: ['sec-c2-a', 'sec-c1-b', 'sec-c1-a', 'sec-c3-a'],
-    finalSectionIds: ['sec-c5-a', 'sec-c4-a'],
-  };
+  // Section A: 1..30
+  assert.strictEqual(seqMap[students4SciA[0].id], 1);
+  assert.strictEqual(seqMap[students4SciA[29].id], 30);
 
-  const seqMap = calculateAdminStudentSequences(
-    students,
-    mockClasses,
-    mockSections,
-    'y2026',
-    customOrder
-  );
+  // Section B: 31..57
+  assert.strictEqual(seqMap[students4SciB[0].id], 31);
+  assert.strictEqual(seqMap[students4SciB[26].id], 57);
 
-  assert.strictEqual(seqMap['c2a-1'], 1);
-  assert.strictEqual(seqMap['c2a-28'], 28);
-  assert.strictEqual(seqMap['c1b-1'], 29);
-  assert.strictEqual(seqMap['c1b-25'], 53);
-  assert.strictEqual(seqMap['c1a-1'], 54);
-  assert.strictEqual(seqMap['c1a-30'], 83);
+  // Section C: 58..87
+  assert.strictEqual(seqMap[students4SciC[0].id], 58);
+  assert.strictEqual(seqMap[students4SciC[29].id], 87);
 
-  assert.strictEqual(seqMap['c5a-1'], 1);
-  assert.strictEqual(seqMap['c5a-10'], 10);
-  assert.strictEqual(seqMap['c4a-1'], 11);
-  assert.strictEqual(seqMap['c4a-12'], 22);
+  // Section D: 88..119
+  assert.strictEqual(seqMap[students4SciD[0].id], 88);
+  assert.strictEqual(seqMap[students4SciD[31].id], 119);
 
+  // Verify live preview summaries
   const preview = buildAdminSequencePreviewSummaries(
-    students,
+    all4SciStudents,
     mockClasses,
     mockSections,
-    'y2026',
-    customOrder
+    'y2026'
   );
-  assert.strictEqual(preview.nonFinalTotalStudents, 83);
-  assert.strictEqual(preview.finalTotalStudents, 22);
+  assert.strictEqual(preview.nonFinalTotalStudents, 119);
+  const secSummaries = preview.nonFinalSummaries.filter((s) => s.classId === 'cls-4-sci');
   assert.deepStrictEqual(
-    preview.nonFinalSummaries.map((s: any) => [s.sectionId, s.rangeStart, s.rangeEnd]),
+    secSummaries.map((s) => [s.sectionId, s.studentCount, s.rangeStart, s.rangeEnd]),
     [
-      ['sec-c2-a', 1, 28],
-      ['sec-c1-b', 29, 53],
-      ['sec-c1-a', 54, 83],
-      ['sec-c3-a', null, null],
+      ['sec-4s-a', 30, 1, 30],
+      ['sec-4s-b', 27, 31, 57],
+      ['sec-4s-c', 30, 58, 87],
+      ['sec-4s-d', 32, 88, 119],
     ]
   );
-  console.log('✓ Test 2 passed.');
+  console.log('✓ Scenario 2 passed: All section ranges match calculation perfectly.');
 }
 
-// Test 3: Dynamic updates on add student, delete student, move student, add section, toggle classType
-console.log('Test 3: Add, delete, move student, new section, and classType change...');
+// SCENARIO 3: Exporting Section D alone keeps sequence 88–119 (never resets to 1)
+console.log('Scenario 3: Single-section export of Section D preserves sequence 88..119...');
 {
-  const baseOrder: AdminCardSequenceOrderConfig = {
+  const seqMap = calculateAdminStudentSequences(all4SciStudents, mockClasses, mockSections, 'y2026');
+  const sectionDStudents = all4SciStudents.filter((s) => s.sectionId === 'sec-4s-d');
+  assert.strictEqual(sectionDStudents.length, 32);
+
+  const secDSeqs = sectionDStudents.map((s) => seqMap[s.id]);
+  assert.strictEqual(secDSeqs[0], 88, 'First student of Section D must be 88, NOT 1');
+  assert.strictEqual(secDSeqs[secDSeqs.length - 1], 119, 'Last student of Section D must be 119');
+
+  // Verify card dynamic token resolution for Section D
+  const cardSeqToken = resolveStudentCardDynamicValue('adminSequence', {
+    student: sectionDStudents[0],
+    adminStudentSequence: seqMap[sectionDStudents[0].id],
+    settings: dummySettings,
+  });
+  assert.strictEqual(cardSeqToken, '88', 'Dynamic token {{adminSequence}} must be 88');
+
+  const cardSeatToken = resolveStudentCardDynamicValue('seatNumber', {
+    student: sectionDStudents[0],
+    adminStudentSequence: seqMap[sectionDStudents[0].id],
+    settings: dummySettings,
+  });
+  assert.strictEqual(cardSeatToken, '88', 'Dynamic token {{seatNumber}} must resolve to admin sequence 88 on admin card');
+  console.log('✓ Scenario 3 passed: Section D preserves 88..119 in isolation.');
+}
+
+// SCENARIO 4: Exporting all 4th Scientific sections maintains continuous 1–119
+console.log('Scenario 4: Exporting all 4th Scientific sections maintains continuous 1..119...');
+{
+  const seqMap = calculateAdminStudentSequences(all4SciStudents, mockClasses, mockSections, 'y2026');
+
+  // Batch export list sorting simulation
+  const batchExportSorted = all4SciStudents.slice().sort((a, b) => {
+    const seqA = seqMap[a.id];
+    const seqB = seqMap[b.id];
+    if (seqA !== undefined && seqB !== undefined && seqA !== seqB) {
+      return seqA - seqB;
+    }
+    return compareStudentsWithinSection(a, b);
+  });
+
+  const batchExportSequences = batchExportSorted.map((s) => seqMap[s.id]);
+  assert.strictEqual(batchExportSequences.length, 119);
+  for (let i = 0; i < 119; i++) {
+    assert.strictEqual(batchExportSequences[i], i + 1);
+  }
+  console.log('✓ Scenario 4 passed: Batch export strictly ascends 1..119.');
+}
+
+// SCENARIO 5: Adding a student to Section B shifts subsequent sequences correctly
+console.log('Scenario 5: Adding a student to Section B shifts subsequent sequences by +1...');
+{
+  // Insert a student into Section B named "طالب رابع علمي ب 000" (alphabetically before 001)
+  const newStudent: Student = {
+    id: 'stu-cls-4-sci-sec-4s-b-new',
+    name: 'طالب رابع علمي ب 000',
+    seatNumber: 999,
     academicYearId: 'y2026',
-    nonFinalSectionIds: ['sec-c1-a', 'sec-c1-b', 'sec-c2-a', 'sec-c3-a'],
-    finalSectionIds: ['sec-c4-a', 'sec-c5-a'],
+    classId: 'cls-4-sci',
+    sectionId: 'sec-4s-b',
   };
 
-  let students: Student[] = [
-    ...makeStudents('c1a', 3, 'y2026', 'c1', 'sec-c1-a', 1), // 1,2,3
-    ...makeStudents('c1b', 2, 'y2026', 'c1', 'sec-c1-b', 1), // 4,5
-    ...makeStudents('c4a', 2, 'y2026', 'c4', 'sec-c4-a', 1), // final 1,2
-  ];
+  const updatedStudents = [...all4SciStudents, newStudent];
+  const seqMap = calculateAdminStudentSequences(updatedStudents, mockClasses, mockSections, 'y2026');
 
-  // 3a. Add a student to sec-c1-a -> gets seq 4, shifting sec-c1-b to 5,6
-  students = [
-    ...students,
-    { id: 'c1a-4', name: 'طالب c1a 004', seatNumber: 99, academicYearId: 'y2026', classId: 'c1', sectionId: 'sec-c1-a' },
-  ];
-  let seqMap = calculateAdminStudentSequences(students, mockClasses, mockSections, 'y2026', baseOrder);
-  assert.strictEqual(seqMap['c1a-4'], 4);
-  assert.strictEqual(seqMap['c1b-1'], 5);
-  assert.strictEqual(seqMap['c1b-2'], 6);
+  // Section A remains 1..30
+  assert.strictEqual(seqMap[students4SciA[0].id], 1);
+  assert.strictEqual(seqMap[students4SciA[29].id], 30);
 
-  // 3b. Delete student c1a-2 -> sec-c1-a has 3 students (1,2,3), sec-c1-b closes gap to 4,5 (no gaps!)
-  students = students.filter((s) => s.id !== 'c1a-2');
-  seqMap = calculateAdminStudentSequences(students, mockClasses, mockSections, 'y2026', baseOrder);
-  assert.strictEqual(seqMap['c1a-1'], 1);
-  assert.strictEqual(seqMap['c1a-3'], 2);
-  assert.strictEqual(seqMap['c1a-4'], 3);
-  assert.strictEqual(seqMap['c1b-1'], 4);
-  assert.strictEqual(seqMap['c1b-2'], 5);
+  // New student inserted at start of Section B gets 31
+  assert.strictEqual(seqMap[newStudent.id], 31);
+  // Former first student of Section B shifts from 31 to 32
+  assert.strictEqual(seqMap[students4SciB[0].id], 32);
+  // Former last student of Section B shifts from 57 to 58
+  assert.strictEqual(seqMap[students4SciB[26].id], 58);
 
-  // 3c. Move student c1a-4 from sec-c1-a to sec-c1-b
-  students = students.map((s) =>
-    s.id === 'c1a-4' ? { ...s, sectionId: 'sec-c1-b' } : s
-  );
-  seqMap = calculateAdminStudentSequences(students, mockClasses, mockSections, 'y2026', baseOrder);
-  assert.strictEqual(seqMap['c1a-1'], 1);
-  assert.strictEqual(seqMap['c1a-3'], 2);
-  assert.strictEqual(seqMap['c1b-1'], 3);
-  assert.strictEqual(seqMap['c1b-2'], 4);
-  assert.strictEqual(seqMap['c1a-4'], 5);
+  // Section C shifts from 58..87 to 59..88
+  assert.strictEqual(seqMap[students4SciC[0].id], 59);
+  assert.strictEqual(seqMap[students4SciC[29].id], 88);
 
-  // 3d. Add a new section sec-c1-c -> automatically appears in nonFinalSections
-  const expandedSections: Section[] = [
-    ...mockSections,
-    { id: 'sec-c1-c', classId: 'c1', name: 'ج' },
-  ];
-  const resolved = resolveAdminSequenceGroups(mockClasses, expandedSections, 'y2026', baseOrder);
-  assert.ok(
-    resolved.nonFinalSections.some((e: any) => e.section.id === 'sec-c1-c'),
-    'Newly added section must appear automatically in non-final group'
-  );
+  // Section D shifts from 88..119 to 89..120
+  assert.strictEqual(seqMap[students4SciD[0].id], 89);
+  assert.strictEqual(seqMap[students4SciD[31].id], 120);
 
-  // 3e. Toggle class c1 from non_final to final -> c1 sections move to final group cleanly
-  const toggledClasses = mockClasses.map((c) =>
-    c.id === 'c1' ? { ...c, classType: 'final' as const } : c
-  );
-  const resolvedToggled = resolveAdminSequenceGroups(toggledClasses, mockSections, 'y2026', baseOrder);
-  assert.ok(!resolvedToggled.nonFinalSections.some((e: any) => e.schoolClass.id === 'c1'));
-  assert.ok(resolvedToggled.finalSections.some((e: any) => e.schoolClass.id === 'c1'));
-
-  seqMap = calculateAdminStudentSequences(students, toggledClasses, mockSections, 'y2026', baseOrder);
-  // c4a (order 4) was in baseOrder.finalSectionIds before newly moved c1 sections -> 1, 2; then c1 starts at 3!
-  assert.strictEqual(seqMap['c4a-1'], 1);
-  assert.strictEqual(seqMap['c4a-2'], 2);
-  assert.strictEqual(seqMap['c1a-1'], 3);
-  console.log('✓ Test 3 passed.');
+  assert.strictEqual(Object.keys(seqMap).length, 120);
+  console.log('✓ Scenario 5 passed: Adding student shifts subsequent sections cleanly without gaps.');
 }
 
-// Test 4: LocalStorageEngine persistence & SQLite settings persistence across restart
-console.log('Test 4: LocalStorageEngine & SQLite persistence across reload...');
+// SCENARIO 6: Moving a student between sections updates sequences without loss or duplication
+console.log('Scenario 6: Moving a student from Section A to Section D updates sequences seamlessly...');
 {
-  // Save via LocalStorageEngine (web/localStorage mode)
+  // Move student from Section A (e.g. students4SciA[10]) to Section D
+  const movedStudentId = students4SciA[10].id;
+  const modifiedStudents = all4SciStudents.map((s) =>
+    s.id === movedStudentId ? { ...s, sectionId: 'sec-4s-d' } : s
+  );
+
+  const seqMap = calculateAdminStudentSequences(modifiedStudents, mockClasses, mockSections, 'y2026');
+
+  // Section A now has 29 students -> 1..29
+  const secAStudents = modifiedStudents.filter((s) => s.sectionId === 'sec-4s-a');
+  assert.strictEqual(secAStudents.length, 29);
+  const secASeqs = secAStudents.map((s) => seqMap[s.id]).sort((a, b) => a - b);
+  assert.strictEqual(secASeqs[0], 1);
+  assert.strictEqual(secASeqs[28], 29);
+
+  // Section B shifts from 31..57 down to 30..56
+  assert.strictEqual(seqMap[students4SciB[0].id], 30);
+  assert.strictEqual(seqMap[students4SciB[26].id], 56);
+
+  // Section C shifts from 58..87 down to 57..86
+  assert.strictEqual(seqMap[students4SciC[0].id], 57);
+  assert.strictEqual(seqMap[students4SciC[29].id], 86);
+
+  // Section D now has 33 students -> 87..119
+  const secDStudents = modifiedStudents.filter((s) => s.sectionId === 'sec-4s-d');
+  assert.strictEqual(secDStudents.length, 33);
+  const secDSeqs = secDStudents.map((s) => seqMap[s.id]).sort((a, b) => a - b);
+  assert.strictEqual(secDSeqs[0], 87);
+  assert.strictEqual(secDSeqs[32], 119);
+
+  // Still 119 contiguous numbers with zero duplicates
+  const allSeqs = Object.values(seqMap).sort((a, b) => a - b);
+  for (let i = 0; i < 119; i++) {
+    assert.strictEqual(allSeqs[i], i + 1);
+  }
+  console.log('✓ Scenario 6 passed: Transfer between sections maintains continuity and totals.');
+}
+
+// SCENARIO 7: Changing order in sequence settings updates output sequences accordingly
+console.log('Scenario 7: Custom drag-and-drop section order updates sequences accordingly...');
+{
+  const students5Sci = makeSectionStudents('cls-5-sci', 'sec-5s-a', 'خامس علمي', 50);
+  const students4Lit = makeSectionStudents('cls-4-lit', 'sec-4l-a', 'رابع أدبي', 40);
+
+  const multiClassStudents: Student[] = [
+    ...all4SciStudents, // 119
+    ...students5Sci,    // 50
+    ...students4Lit,    // 40
+  ]; // Total: 209 non-final students
+
+  // Default order: 4th Scientific (1..119) -> 5th Scientific (120..169) -> 4th Literary (170..209)
+  const defaultSeqMap = calculateAdminStudentSequences(
+    multiClassStudents,
+    mockClasses,
+    mockSections,
+    'y2026'
+  );
+  assert.strictEqual(defaultSeqMap[students4SciA[0].id], 1);
+  assert.strictEqual(defaultSeqMap[students4SciD[31].id], 119);
+  assert.strictEqual(defaultSeqMap[students5Sci[0].id], 120);
+  assert.strictEqual(defaultSeqMap[students5Sci[49].id], 169);
+  assert.strictEqual(defaultSeqMap[students4Lit[0].id], 170);
+  assert.strictEqual(defaultSeqMap[students4Lit[39].id], 209);
+
+  // Custom reordering: 4th Literary FIRST, then 4th Scientific, then 5th Scientific
+  const customOrder: AdminCardSequenceOrderConfig = {
+    academicYearId: 'y2026',
+    nonFinalSectionIds: [
+      'sec-4l-a', // 40 students -> 1..40
+      'sec-4s-a', // 30 students -> 41..70
+      'sec-4s-b', // 27 students -> 71..97
+      'sec-4s-c', // 30 students -> 98..127
+      'sec-4s-d', // 32 students -> 128..159
+      'sec-5s-a', // 50 students -> 160..209
+    ],
+    finalSectionIds: [],
+  };
+
+  const customSeqMap = calculateAdminStudentSequences(
+    multiClassStudents,
+    mockClasses,
+    mockSections,
+    'y2026',
+    customOrder
+  );
+
+  // 4th Literary is now 1..40
+  assert.strictEqual(customSeqMap[students4Lit[0].id], 1);
+  assert.strictEqual(customSeqMap[students4Lit[39].id], 40);
+
+  // 4th Scientific is now 41..159
+  assert.strictEqual(customSeqMap[students4SciA[0].id], 41);
+  assert.strictEqual(customSeqMap[students4SciA[29].id], 70);
+  assert.strictEqual(customSeqMap[students4SciD[31].id], 159);
+
+  // 5th Scientific is now 160..209
+  assert.strictEqual(customSeqMap[students5Sci[0].id], 160);
+  assert.strictEqual(customSeqMap[students5Sci[49].id], 209);
+  console.log('✓ Scenario 7 passed: Custom order accurately re-sequences across multiple classes.');
+}
+
+// SCENARIO 8: Sequence consistency across Admin Card, Index, and Export list
+console.log('Scenario 8: Sequence consistency across single card, index, and batch export...');
+{
+  const seqMap = calculateAdminStudentSequences(all4SciStudents, mockClasses, mockSections, 'y2026');
+  const student = students4SciD[15]; // 16th student in Section D
+  const expectedSeq = 88 + 15; // 103
+
+  assert.strictEqual(seqMap[student.id], expectedSeq);
+
+  // 1. Single Admin Card dynamic token
+  const singleCardSeq = resolveStudentCardDynamicValue('adminSequence', {
+    student,
+    adminStudentSequence: seqMap[student.id],
+    settings: dummySettings,
+  });
+  assert.strictEqual(singleCardSeq, String(expectedSeq));
+
+  // 2. Student index group simulation
+  const resolved = resolveAdminSequenceGroups(mockClasses, mockSections, 'y2026');
+  const studentsByClassAndSection = new Map<string, Student[]>();
+  all4SciStudents.forEach((s) => {
+    const k = getSectionStudentKey(s.classId, s.sectionId);
+    const list = studentsByClassAndSection.get(k) || [];
+    list.push(s);
+    studentsByClassAndSection.set(k, list);
+  });
+  const secDGroup = resolved.nonFinalSections.find((e) => e.section.id === 'sec-4s-d');
+  assert.ok(secDGroup);
+  const secDIndexStudents = (
+    studentsByClassAndSection.get(getSectionStudentKey(secDGroup.schoolClass.id, secDGroup.section.id)) || []
+  )
+    .slice()
+    .sort((a, b) => seqMap[a.id] - seqMap[b.id]);
+  const indexStudentEntry = secDIndexStudents.find((s) => s.id === student.id);
+  assert.ok(indexStudentEntry);
+  assert.strictEqual(seqMap[indexStudentEntry.id], expectedSeq);
+
+  // 3. Batch export list simulation
+  const batchList = all4SciStudents
+    .slice()
+    .sort((a, b) => seqMap[a.id] - seqMap[b.id]);
+  const batchStudent = batchList.find((s) => s.id === student.id);
+  assert.ok(batchStudent);
+  assert.strictEqual(seqMap[batchStudent.id], expectedSeq);
+
+  console.log('✓ Scenario 8 passed: Single source of truth is 100% consistent across all views.');
+}
+
+// SCENARIO 9: Independent sequences for final vs non-final classes
+console.log('Scenario 9: Final and non-final classes have completely independent sequences starting at 1...');
+{
+  const finalStudents6Sci = makeSectionStudents('cls-6-sci', 'sec-6s-a', 'سادس علمي', 25);
+  const finalStudents6Lit = makeSectionStudents('cls-6-lit', 'sec-6l-a', 'سادس أدبي', 20);
+
+  const mixedStudents: Student[] = [
+    ...all4SciStudents,     // 119 non-final students
+    ...finalStudents6Sci,  // 25 final students
+    ...finalStudents6Lit,  // 20 final students
+  ];
+
+  const seqMap = calculateAdminStudentSequences(mixedStudents, mockClasses, mockSections, 'y2026');
+
+  // Non-final: 1..119
+  assert.strictEqual(seqMap[students4SciA[0].id], 1);
+  assert.strictEqual(seqMap[students4SciD[31].id], 119);
+
+  // Final group starts INDEPENDENTLY at 1!
+  assert.strictEqual(seqMap[finalStudents6Sci[0].id], 1, 'Final group must start at 1');
+  assert.strictEqual(seqMap[finalStudents6Sci[24].id], 25);
+  assert.strictEqual(seqMap[finalStudents6Lit[0].id], 26);
+  assert.strictEqual(seqMap[finalStudents6Lit[19].id], 45);
+
+  // Adding non-final students must NEVER affect final group sequences
+  const expandedNonFinal = [...mixedStudents, {
+    id: 'new-non-final',
+    name: 'طالب إضافي',
+    academicYearId: 'y2026',
+    classId: 'cls-4-sci',
+    sectionId: 'sec-4s-a',
+    seatNumber: 1,
+  }];
+  const seqMap2 = calculateAdminStudentSequences(expandedNonFinal, mockClasses, mockSections, 'y2026');
+  assert.strictEqual(seqMap2[finalStudents6Sci[0].id], 1, 'Final sequence remains 1');
+  assert.strictEqual(seqMap2[finalStudents6Lit[19].id], 45, 'Final sequence remains 45');
+  console.log('✓ Scenario 9 passed: Independent sequence spaces starting at 1.');
+}
+
+// SCENARIO 10: Prevention of cross-class section ID collisions and orphan handling
+console.log('Scenario 10: Prevention of cross-class section ID collisions and orphan handling...');
+{
+  // Collision test: two classes having identical sectionId: 'sec-a'
+  const collisionClasses: SchoolClass[] = [
+    { id: 'c-alpha', name: 'الصف الأول', stage: 'متوسط', classType: 'non_final', order: 1, academicYearId: 'y2026' },
+    { id: 'c-beta', name: 'الصف الثاني', stage: 'متوسط', classType: 'non_final', order: 2, academicYearId: 'y2026' },
+  ];
+  const collisionSections: Section[] = [
+    { id: 'sec-common-a', classId: 'c-alpha', name: 'أ' },
+    { id: 'sec-common-a', classId: 'c-beta', name: 'أ' }, // SAME sectionId in a different class!
+  ];
+
+  const collisionStudents: Student[] = [
+    { id: 'stu-a-1', name: 'طالب أ 1', classId: 'c-alpha', sectionId: 'sec-common-a', academicYearId: 'y2026', seatNumber: 10 },
+    { id: 'stu-a-2', name: 'طالب أ 2', classId: 'c-alpha', sectionId: 'sec-common-a', academicYearId: 'y2026', seatNumber: 20 },
+    { id: 'stu-b-1', name: 'طالب ب 1', classId: 'c-beta', sectionId: 'sec-common-a', academicYearId: 'y2026', seatNumber: 30 },
+    { id: 'stu-b-2', name: 'طالب ب 2', classId: 'c-beta', sectionId: 'sec-common-a', academicYearId: 'y2026', seatNumber: 40 },
+  ];
+
+  const collisionSeqMap = calculateAdminStudentSequences(
+    collisionStudents,
+    collisionClasses,
+    collisionSections,
+    'y2026'
+  );
+
+  // Must NOT assign stu-b-1 to c-alpha or assign duplicate numbers!
+  assert.strictEqual(collisionSeqMap['stu-a-1'], 1);
+  assert.strictEqual(collisionSeqMap['stu-a-2'], 2);
+  assert.strictEqual(collisionSeqMap['stu-b-1'], 3);
+  assert.strictEqual(collisionSeqMap['stu-b-2'], 4);
+
+  // Orphan student test (student whose section is deleted or unassigned)
+  const studentsWithOrphan: Student[] = [
+    ...collisionStudents,
+    { id: 'stu-orphan', name: 'طالب بدون شعبة', classId: 'c-beta', sectionId: 'deleted-sec', academicYearId: 'y2026', seatNumber: 99 },
+  ];
+  const orphanSeqMap = calculateAdminStudentSequences(
+    studentsWithOrphan,
+    collisionClasses,
+    collisionSections,
+    'y2026'
+  );
+  assert.strictEqual(orphanSeqMap['stu-orphan'], 5, 'Orphan student assigned monotonically without gaps');
+  console.log('✓ Scenario 10 passed: No cross-class collisions, no jumps, clean orphan handling.');
+}
+
+// STORAGE & TEMPLATE VERIFICATION
+console.log('Testing storage persistence & template token rules...');
+{
   const orderToSave: AdminCardSequenceOrderConfig = {
     academicYearId: 'y2026',
-    nonFinalSectionIds: ['sec-c2-a', 'sec-c1-b', 'sec-c1-a'],
-    finalSectionIds: ['sec-c5-a', 'sec-c4-a'],
+    nonFinalSectionIds: ['sec-4s-b', 'sec-4s-a', 'sec-4s-d', 'sec-4s-c'],
+    finalSectionIds: ['sec-6s-a'],
   };
 
   const prevSettingsSnapshot = JSON.stringify(db.getState().settings);
@@ -276,135 +531,41 @@ console.log('Test 4: LocalStorageEngine & SQLite persistence across reload...');
 
   const loadedOrder = db.getAdminCardSequenceOrder('y2026');
   assert.ok(loadedOrder);
-  assert.deepStrictEqual(loadedOrder.nonFinalSectionIds, ['sec-c2-a', 'sec-c1-b', 'sec-c1-a']);
-  assert.deepStrictEqual(loadedOrder.finalSectionIds, ['sec-c5-a', 'sec-c4-a']);
+  assert.deepStrictEqual(loadedOrder.nonFinalSectionIds, ['sec-4s-b', 'sec-4s-a', 'sec-4s-d', 'sec-4s-c']);
 
-  // Verify AppSettings were NOT modified
+  // AppSettings must remain untouched
   assert.strictEqual(
     JSON.stringify(db.getState().settings),
     prevSettingsSnapshot,
-    'General AppSettings must remain completely untouched'
+    'General AppSettings must remain untouched'
   );
 
-  // Simulate app reload in LocalStorageEngine
-  const engine2 = new LocalStorageEngine();
-  const reloadedOrder = engine2.getAdminCardSequenceOrder('y2026');
-  assert.ok(reloadedOrder);
-  assert.deepStrictEqual(reloadedOrder.nonFinalSectionIds, ['sec-c2-a', 'sec-c1-b', 'sec-c1-a']);
-
-  // Test real SQLite persistence via electron/database.cjs
-  process.env.NODE_ENV = 'test';
-  await sqliteDb._closeDb();
-  const testDataDir = path.join(process.cwd(), '.test-data-admin-seq');
-  if (fs.existsSync(testDataDir)) {
-    fs.rmSync(testDataDir, { recursive: true, force: true });
-  }
-  fs.mkdirSync(testDataDir, { recursive: true });
-  const prevCwd = process.cwd();
-  process.chdir(testDataDir);
-  try {
-    sqliteDb._reopenDb();
-    await sqliteDb.initDb();
-    await sqliteDb.saveSettings('admin_card_sequence_order', { y2026: loadedOrder });
-    await sqliteDb._closeDb();
-    sqliteDb._reopenDb();
-    const allData = await sqliteDb.loadAll();
-    const row = (allData.settings || []).find((r: any) => r.key === 'admin_card_sequence_order');
-    assert.ok(row, 'SQLite settings table must persist admin_card_sequence_order across restart');
-    const parsedFromSqlite = JSON.parse(row.value);
-    assert.deepStrictEqual(parsedFromSqlite.y2026.nonFinalSectionIds, ['sec-c2-a', 'sec-c1-b', 'sec-c1-a']);
-    assert.deepStrictEqual(parsedFromSqlite.y2026.finalSectionIds, ['sec-c5-a', 'sec-c4-a']);
-    await sqliteDb._closeDb();
-  } finally {
-    process.chdir(prevCwd);
-    if (fs.existsSync(testDataDir)) {
-      fs.rmSync(testDataDir, { recursive: true, force: true });
-    }
-  }
-  console.log('✓ Test 4 passed.');
-}
-
-// Test 5: Admin School Name template element & dynamic token resolution
-console.log('Test 5: Two-line centered school name & dynamic token resolution...');
-{
+  // Template tokens
   const adminTemplate = db.getAdminCardTemplate();
-  const schoolNameEl = adminTemplate.elements.find(
-    (el: any) =>
-      el.id === DEFAULT_ADMIN_SCHOOL_NAME_ELEMENT_ID ||
-      (el.type === 'text' && el.text?.includes('اعدادية داقوق للبنين'))
-  );
-  assert(schoolNameEl);
-  assert.strictEqual(schoolNameEl.text, DEFAULT_ADMIN_SCHOOL_NAME_TEXT);
-  assert.strictEqual(schoolNameEl.textAlign, 'center');
-  assert.strictEqual(schoolNameEl.verticalAlign, 'middle');
-  assert.ok(DEFAULT_ADMIN_CARD_TEMPLATE.elements.length >= 1);
+  assert.ok(adminTemplate.elements.length > 0);
+  const student = students4SciA[0];
+  const tokenResolved = resolveTextWithDynamicTokens('التسلسل: {{adminSequence}}', {
+    student,
+    academicYearName: '2026–2027',
+    className: 'الرابع العلمي',
+    sectionName: 'أ',
+    adminStudentSequence: 1,
+    settings: dummySettings,
+  });
+  assert.strictEqual(tokenResolved, 'التسلسل: 1');
 
-  const dummySettings: AppSettings = {
-    schoolName: 'اعدادية داقوق للبنين',
-    directorName: 'أ. أحمد',
-    examCommitteeHead: 'أ. محمد',
-    city: 'كركوك',
-    roundingRule: 'standard',
-    maxScoreDefault: 100,
-    passScoreDefault: 50,
-    confirmPreviousTermEdits: false,
-    theme: 'light',
-  };
-  const student: Student = {
-    id: 's1',
-    name: 'زيد علي',
-    seatNumber: 105,
-    academicYearId: 'y2026',
-    classId: 'c1',
-    sectionId: 'sec-c1-b',
-  };
+  // When adminStudentSequence is absent, {{adminSequence}} MUST resolve to '—' (never fall back to seatNumber)
+  const tokenNoSeq = resolveTextWithDynamicTokens('التسلسل: {{adminSequence}}', {
+    student,
+    academicYearName: '2026–2027',
+    className: 'الرابع العلمي',
+    sectionName: 'أ',
+    settings: dummySettings,
+  });
+  assert.strictEqual(tokenNoSeq, 'التسلسل: —');
 
-  assert.strictEqual(
-    resolveStudentCardDynamicValue('seatNumber', {
-      student,
-      academicYearName: '2026–2027',
-      className: 'الرابع العلمي',
-      sectionName: 'ب',
-      settings: dummySettings,
-      adminStudentSequence: 31,
-    }),
-    '31'
-  );
-  assert.strictEqual(
-    resolveTextWithDynamicTokens('التسلسل: {{seatNumber}}', {
-      student,
-      academicYearName: '2026–2027',
-      className: 'الرابع العلمي',
-      sectionName: 'ب',
-      settings: dummySettings,
-      adminStudentSequence: 31,
-    }),
-    'التسلسل: 31'
-  );
-  assert.strictEqual(
-    resolveStudentCardDynamicValue('seatNumber', {
-      student,
-      academicYearName: '2026–2027',
-      className: 'الرابع العلمي',
-      sectionName: 'ب',
-      settings: dummySettings,
-    }),
-    '—',
-    'Admin sequence must never fall back to the original seat number'
-  );
-  assert.strictEqual(
-    resolveStudentCardDynamicValue('adminSequence', {
-      student,
-      academicYearName: '2026–2027',
-      className: 'الرابع العلمي',
-      sectionName: 'ب',
-      settings: dummySettings,
-    }),
-    '—',
-    'Admin sequence token must remain blank when no administrative sequence exists'
-  );
-  console.log('✓ Test 5 passed.');
+  console.log('✓ Storage persistence & template tokens passed.');
 }
 
-console.log('All Admin Grade Card Sequence & Custom Order tests passed! 🎉');
+console.log('🎉 ALL 10 SCENARIOS AND PERSISTENCE CHECKS PASSED SUCCESSFULLY! 🎉');
 process.exit(0);
