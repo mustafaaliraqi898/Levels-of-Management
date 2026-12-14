@@ -303,7 +303,7 @@ export class LocalStorageEngine {
     this.isReady = true;
     await this.migrateClassesToAcademicYears();
     setActiveNumeralStyle(this.state.settings.numeralStyle);
-    this.syncSystemNotifications(true);
+    // General data-change notifications are disabled; the header bell is reserved for app updates.
     this.notifyListenersOnly();
   }
 
