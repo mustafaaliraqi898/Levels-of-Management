@@ -99,6 +99,58 @@ async function run() {
   scheduledFrames.shift()!();
   assert.equal(notifications, 4, 'subscribers should be notified after rollback');
 
+  // Concurrent edits to the same student's grades must not race rollback against a newer save.
+  const raceStudentId = 'phase3-grade-race-student';
+  const raceSubjectId = 'phase3-grade-race-subject';
+  const raceClassId = 'phase3-grade-race-class';
+  const raceYearId = 'phase3-grade-race-year';
+  (engine as any).state.students.push({
+    id: raceStudentId, name: 'طالب اختبار التزامن', academicYearId: raceYearId,
+    classId: raceClassId, sectionId: '', seatNumber: 1,
+  });
+  (engine as any).state.classes.push({
+    id: raceClassId, name: 'صف اختبار', stage: 'إعدادي', classType: 'non_final', order: 1,
+    academicYearId: raceYearId,
+  });
+  (engine as any).state.subjects.push({
+    id: raceSubjectId, classId: raceClassId, name: 'مادة اختبار', maxScore: 100, passScore: 50, order: 1,
+  });
+
+  const originalPersistToDisk = (engine as any).persistToDisk.bind(engine);
+  let failFirstGradeWrite = true;
+  (engine as any).persistToDisk = async (state: any, operation: any) => {
+    if (operation.type === 'grade' && operation.data.studentId === raceStudentId && failFirstGradeWrite) {
+      failFirstGradeWrite = false;
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      throw new Error('simulated first grade write failure');
+    }
+    return originalPersistToDisk(state, operation);
+  };
+
+  const firstGradeSave = engine.saveGradeField(
+    raceYearId, raceClassId, '', raceSubjectId, raceStudentId, 'term1Score', 'درجة الفصل الأول', 10
+  );
+  const secondGradeSave = engine.saveGradeField(
+    raceYearId, raceClassId, '', raceSubjectId, raceStudentId, 'term1Score', 'درجة الفصل الأول', 20
+  );
+  const [firstGradeResult, secondGradeResult] = await Promise.all([firstGradeSave, secondGradeSave]);
+  (engine as any).persistToDisk = originalPersistToDisk;
+
+  const raceGradeKey = `${raceYearId}_${raceClassId}__${raceSubjectId}_${raceStudentId}`;
+  assert.equal(firstGradeResult.success, false, 'the deliberately failed first grade save should report failure');
+  assert.equal(secondGradeResult.success, true, 'the later grade save should proceed after the failed save');
+  assert.equal(
+    (engine as any).state.grades[raceGradeKey]?.term1Score,
+    20,
+    'rollback from an earlier failed save must not erase the newer successful in-memory grade'
+  );
+  const persistedAfterRace = JSON.parse(localStore.get('school_grades_offline_db_v3') || '{}');
+  assert.equal(
+    persistedAfterRace.grades?.[raceGradeKey]?.term1Score,
+    20,
+    'the newer grade must remain persisted after the earlier save fails'
+  );
+
   unsubscribe();
   console.log('PASS: notification batching, save-before-notify ordering, and persistence rollback.');
 }
