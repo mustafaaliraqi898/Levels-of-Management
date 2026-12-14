@@ -27,7 +27,7 @@ async function run() {
   const engine = new LocalStorageEngine();
   await (engine as any).initPromise;
 
-  // Ignore the initialization notification; this test covers subsequent bursts.
+  // Ignore the initialization notification; this test covers subsequent changes.
   while (scheduledFrames.length) scheduledFrames.shift()!();
 
   let notifications = 0;
@@ -49,8 +49,58 @@ async function run() {
   scheduledFrames.shift()!();
   assert.equal(notifications, 2, 'listeners should be notified again on the next frame');
 
+  // A successful save must reach storage before React subscribers are notified.
+  const savedStudent = { id: 'phase3-save-test', name: 'طالب اختبار الحفظ' };
+  (engine as any).state.students.push(savedStudent);
+  await (engine as any).notify({ type: 'full_sync' });
+
+  const persisted = JSON.parse(localStore.get('school_grades_offline_db_v3') || '{}');
+  assert.ok(
+    persisted.students?.some((student: any) => student.id === savedStudent.id),
+    'the saved state should be persisted before the notification is dispatched'
+  );
+  assert.equal(notifications, 2, 'subscribers should not run before the scheduled frame');
+  assert.equal(scheduledFrames.length, 1, 'a successful save should schedule one subscriber notification');
+  scheduledFrames.shift()!();
+  assert.equal(notifications, 3, 'subscribers should see the successfully persisted state');
+
+  // A failed save must roll back the optimistic in-memory change and expose the error.
+  const failedStudent = { id: 'phase3-rollback-test', name: 'طالب اختبار التراجع' };
+  (engine as any).state.students.push(failedStudent);
+  const originalSetItem = (globalThis as any).localStorage.setItem;
+  (globalThis as any).localStorage.setItem = () => {
+    throw new Error('simulated persistence failure');
+  };
+
+  await assert.rejects(
+    (engine as any).notify(
+      { type: 'full_sync' },
+      () => {
+        (engine as any).state.students = (engine as any).state.students.filter(
+          (student: any) => student.id !== failedStudent.id
+        );
+      }
+    ),
+    /simulated persistence failure/
+  );
+
+  (globalThis as any).localStorage.setItem = originalSetItem;
+  assert.equal(
+    (engine as any).state.students.some((student: any) => student.id === failedStudent.id),
+    false,
+    'a failed save should restore the previous in-memory state'
+  );
+  assert.equal(
+    engine.getLastPersistenceError(),
+    'simulated persistence failure',
+    'the persistence failure should remain available to the caller'
+  );
+  assert.equal(scheduledFrames.length, 1, 'rollback should schedule a state notification');
+  scheduledFrames.shift()!();
+  assert.equal(notifications, 4, 'subscribers should be notified after rollback');
+
   unsubscribe();
-  console.log('PASS: database state notifications are coalesced per animation frame.');
+  console.log('PASS: notification batching, save-before-notify ordering, and persistence rollback.');
 }
 
 await run();
