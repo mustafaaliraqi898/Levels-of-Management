@@ -324,9 +324,9 @@ async function runBulkTransactionsIntegrationTests() {
     const classRow = await sqliteDb.get('SELECT id FROM classes WHERE id = ?', [copiedClass.id]);
     const sectionRow = await sqliteDb.get('SELECT id FROM sections WHERE id = ?', [copiedSection.id]);
     const subjectRow = await sqliteDb.get('SELECT id FROM subjects WHERE id = ?', [copiedSubject.id]);
-    assert.strictEqual(classRow, undefined, 'Class insert must roll back');
-    assert.strictEqual(sectionRow, undefined, 'Section insert must roll back');
-    assert.strictEqual(subjectRow, undefined, 'Subject insert must roll back');
+    assert.strictEqual(classRow, null, 'Class insert must roll back');
+    assert.strictEqual(sectionRow, null, 'Section insert must roll back');
+    assert.strictEqual(subjectRow, null, 'Subject insert must roll back');
   });
 
   await test('6. Performance and Data Integrity test with 500 students and 4,500 grades', async () => {
