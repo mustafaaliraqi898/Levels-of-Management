@@ -188,15 +188,15 @@ export default function App() {
   useEffect(() => {
     const unsubscribe = db.subscribe(() => {
       const currentState = db.getState();
+      // getState() already returns defensive copies for grades and systemNotifications.
+      // Clone the remaining collections once here so React consumers cannot mutate engine state.
       setDbState({
         ...currentState,
-        grades: { ...currentState.grades },
         students: [...currentState.students],
         classes: [...currentState.classes],
         sections: [...currentState.sections],
         subjects: [...currentState.subjects],
         academicYears: [...currentState.academicYears],
-        systemNotifications: [...(currentState.systemNotifications || [])],
       });
       setActivityLogsRevision(db.getActivityLogsRevision());
     });
