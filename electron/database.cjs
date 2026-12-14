@@ -2066,7 +2066,6 @@ const dbActions = {
         !Array.isArray(subjects) || subjects.length > 5000) {
       throw new Error('بيانات نسخ الهيكل غير صالحة أو تتجاوز الحدود المسموحة.');
     }
-    const classIds = new Set(classes.map((item) => item?.id).filter(Boolean));
     for (const item of classes) {
       if (!item || typeof item.id !== 'string' || !item.id.trim() || typeof item.name !== 'string' || !item.name.trim()) {
         throw new Error('بيانات أحد الصفوف المنسوخة غير مكتملة.');
@@ -2082,7 +2081,7 @@ const dbActions = {
     for (const item of subjects) {
       if (!item || typeof item.id !== 'string' || !item.id.trim() ||
           typeof item.classId !== 'string' || !item.classId.trim() ||
-          typeof item.name !== 'string' || !item.name.trim() || !classIds.has(item.classId)) {
+          typeof item.name !== 'string' || !item.name.trim()) {
         throw new Error('بيانات إحدى المواد المنسوخة غير صالحة أو لا تتبع صفاً ضمن العملية.');
       }
     }
