@@ -176,6 +176,7 @@ export default function TeacherPortalApp({ previewMode = false }: { previewMode?
   const [selectedAssignmentId, setSelectedAssignmentId] = useState('');
   const [rosterLoading, setRosterLoading] = useState(false);
   const [rosterError, setRosterError] = useState('');
+  const [studentSearch, setStudentSearch] = useState('');
   const [saveNotice, setSaveNotice] = useState('');
   const [savingStudentId, setSavingStudentId] = useState('');
 
@@ -458,6 +459,13 @@ export default function TeacherPortalApp({ previewMode = false }: { previewMode?
   }
 
   const activeField = roster?.gradeEntryControl?.activeField || null;
+  const filteredRosterStudents = useMemo(() => {
+    const query = studentSearch.trim().toLocaleLowerCase('ar');
+    if (!query) return roster?.students || [];
+    return (roster?.students || []).filter((student) =>
+      student.name.toLocaleLowerCase('ar').includes(query)
+    );
+  }, [roster?.students, studentSearch]);
 
   return (
     <div dir="rtl" className={`min-h-screen ${rootClass}`}>
@@ -558,6 +566,25 @@ export default function TeacherPortalApp({ previewMode = false }: { previewMode?
             <div className="border-b border-slate-100 bg-slate-50 px-5 py-3 text-xs leading-6 text-slate-600 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-300">
               {activeField ? `يمكنك تعديل ${gradeLabels[activeField]} فقط. بقية الدرجات للمعاينة، والحفظ يتم مباشرة عند الخروج من خانة الدرجة.` : 'المدير لم يفتح فترة إدخال حالياً. يمكنك مراجعة الدرجات المسجلة دون تعديلها.'}
             </div>
+            <div className="border-b border-slate-100 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-800">
+              <div className="relative">
+                <input
+                  type="search"
+                  value={studentSearch}
+                  onChange={(event) => setStudentSearch(event.target.value)}
+                  placeholder="ابحث عن اسم الطالب..."
+                  aria-label="البحث عن طالب بالاسم"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pr-11 pl-10 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+                />
+                <UserRound size={17} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                {studentSearch && (
+                  <button type="button" onClick={() => setStudentSearch('')} aria-label="مسح البحث عن الطالب" className="absolute left-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer">
+                    ×
+                  </button>
+                )}
+              </div>
+              <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">{studentSearch.trim() ? `عدد النتائج: ${filteredRosterStudents.length} من ${roster.students.length}` : `عدد الطلاب: ${roster.students.length}`}</p>
+            </div>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[1100px] text-right text-sm">
                 <thead className="bg-slate-100 text-xs dark:bg-slate-900/70">
@@ -567,7 +594,7 @@ export default function TeacherPortalApp({ previewMode = false }: { previewMode?
                   </tr>
                 </thead>
                 <tbody>
-                  {roster.students.map((student, index) => (
+                  {filteredRosterStudents.map((student, index) => (
                     <tr key={student.id} className="border-t border-slate-100 dark:border-slate-700">
                       <td className="p-3 text-center text-slate-500">{index + 1}</td>
                       <td className="sticky right-0 z-10 bg-white p-3 font-bold dark:bg-slate-800">{student.name}</td>
@@ -597,7 +624,7 @@ export default function TeacherPortalApp({ previewMode = false }: { previewMode?
                       ))}
                     </tr>
                   ))}
-                  {roster.students.length === 0 && <tr><td colSpan={10} className="p-8 text-center text-slate-500">لا يوجد طلاب مسجلون في هذه الشعبة.</td></tr>}
+                  {filteredRosterStudents.length === 0 && <tr><td colSpan={10} className="p-8 text-center text-slate-500">{roster.students.length === 0 ? 'لا يوجد طلاب مسجلون في هذه الشعبة.' : 'لا توجد أسماء مطابقة للبحث.'}</td></tr>}
                 </tbody>
               </table>
             </div>

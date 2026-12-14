@@ -178,7 +178,10 @@ async function run() {
     await db.upsertClass({ id: 'class-lan', name: 'الخامس العلمي', stage: 'الخامس', order: 1, academicYearId: 'year-lan', classType: 'non_final' });
     await db.upsertSection({ id: 'section-lan-a', classId: 'class-lan', name: 'أ' });
     await db.upsertSubject({ id: 'subject-lan-math', classId: 'class-lan', name: 'الرياضيات', maxScore: 100, passScore: 50, order: 1 });
-    await db.upsertStudent({ id: 'student-lan-1', name: 'طالب تجريبي', seatNumber: 1, academicYearId: 'year-lan', classId: 'class-lan', sectionId: 'section-lan-a' });
+    // Deliberately make seat order differ from Arabic alphabetical order.
+    await db.upsertStudent({ id: 'student-lan-1', name: 'زيد تجريبي', seatNumber: 1, academicYearId: 'year-lan', classId: 'class-lan', sectionId: 'section-lan-a' });
+    await db.upsertStudent({ id: 'student-lan-2', name: 'أحمد تجريبي', seatNumber: 3, academicYearId: 'year-lan', classId: 'class-lan', sectionId: 'section-lan-a' });
+    await db.upsertStudent({ id: 'student-lan-3', name: 'محمد تجريبي', seatNumber: 2, academicYearId: 'year-lan', classId: 'class-lan', sectionId: 'section-lan-a' });
     await db.saveTeacherAssignments(teacherId, [{
       id: 'assignment-lan-1',
       teacherId,
@@ -197,8 +200,12 @@ async function run() {
     await db.setTeacherGradeEntryPermission(teacherId, true);
 
     const initialRoster = await db.getTeacherClassRoster(teacherId, 'assignment-lan-1');
-    assert.equal(initialRoster.students.length, 1);
-    assert.equal(initialRoster.students[0].name, 'طالب تجريبي');
+    assert.equal(initialRoster.students.length, 3);
+    assert.deepEqual(
+      initialRoster.students.map((student: { name: string }) => student.name),
+      ['أحمد تجريبي', 'زيد تجريبي', 'محمد تجريبي'],
+      'teacher roster must use Arabic alphabetical name order, not seat-number order',
+    );
     assert.equal(
       initialRoster.gradeEntryControl.activeField,
       'term1Score',
@@ -221,10 +228,12 @@ async function run() {
     assert.equal(saved.termYearlyScore, 87, 'annual pursuit score must be recalculated with the existing standard rounding rule');
 
     const refreshedRoster = await db.getTeacherClassRoster(teacherId, 'assignment-lan-1');
-    assert.equal(refreshedRoster.students[0].term1Score, 80);
-    assert.equal(refreshedRoster.students[0].midtermScore, 90);
-    assert.equal(refreshedRoster.students[0].term2Score, 91);
-    assert.equal(refreshedRoster.students[0].termYearlyScore, 87);
+    const updatedStudent = refreshedRoster.students.find((student: { id: string }) => student.id === 'student-lan-1');
+    assert.ok(updatedStudent, 'saved grades must remain attached to the correct student after alphabetical sorting');
+    assert.equal(updatedStudent.term1Score, 80);
+    assert.equal(updatedStudent.midtermScore, 90);
+    assert.equal(updatedStudent.term2Score, 91);
+    assert.equal(updatedStudent.termYearlyScore, 87);
 
     await db.saveTeacherGradeEntryControl('year-lan', null, teacherId);
     await assert.rejects(
