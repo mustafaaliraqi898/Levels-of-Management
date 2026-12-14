@@ -393,10 +393,11 @@ async function runBulkTransactionsIntegrationTests() {
 
   await test('7. Grade, removed decision grants, and activity log roll back together', async () => {
     const cls = { id: 'cls-grade-atomic', name: 'صف حفظ الدرجة الذري', stage: 'إعدادي', order: 90, academicYearId: 'ay-bulk-1', isArchived: false, classType: 'non_final' };
+    const section = { id: 'sec-grade-atomic', classId: cls.id, name: 'أ' };
     const subject = { id: 'sub-grade-atomic', classId: cls.id, name: 'مادة حفظ الدرجة', maxScore: 100, passScore: 50, order: 1 };
-    const student = { id: 'stu-grade-atomic', name: 'طالب حفظ الدرجة', academicYearId: 'ay-bulk-1', classId: cls.id, sectionId: '', seatNumber: 1, gender: 'male' };
-    const grade = { id: 'grade-atomic-write', academicYearId: 'ay-bulk-1', classId: cls.id, sectionId: '', subjectId: subject.id, studentId: student.id, term1Score: 75, midtermScore: null, term2Score: null, termYearlyScore: null, finalExamScore: null, finalScore: null, secondRoundScore: null, secondRoundFinalScore: null, secondRoundDate: null, lastUpdated: new Date().toISOString(), auditHistory: [], isIndividualExempt: false };
-    await sqliteDb.upsertClass(cls); await sqliteDb.upsertSubject(subject); await sqliteDb.upsertStudent(student);
+    const student = { id: 'stu-grade-atomic', name: 'طالب حفظ الدرجة', academicYearId: 'ay-bulk-1', classId: cls.id, sectionId: section.id, seatNumber: 1, gender: 'male' };
+    const grade = { id: 'grade-atomic-write', academicYearId: 'ay-bulk-1', classId: cls.id, sectionId: section.id, subjectId: subject.id, studentId: student.id, term1Score: 75, midtermScore: null, term2Score: null, termYearlyScore: null, finalExamScore: null, finalScore: null, secondRoundScore: null, secondRoundFinalScore: null, secondRoundDate: null, lastUpdated: new Date().toISOString(), auditHistory: [], isIndividualExempt: false };
+    await sqliteDb.upsertClass(cls); await sqliteDb.upsertSection(section); await sqliteDb.upsertSubject(subject); await sqliteDb.upsertStudent(student);
     sqliteDb.resetTransactionCount();
     await assert.rejects(sqliteDb.executeGradeSaveBatch(grade, [], { id: 'invalid-grade-log' }), /بيانات سجل النشاط غير مكتملة/);
     assert.strictEqual(sqliteDb.getTransactionCount(), 1);
@@ -406,13 +407,14 @@ async function runBulkTransactionsIntegrationTests() {
   await test('8. Student transfer and activity log roll back together', async () => {
     const sourceClass = { id: 'cls-transfer-source', name: 'صف مصدر النقل', stage: 'إعدادي', order: 91, academicYearId: 'ay-bulk-1', isArchived: false, classType: 'non_final' };
     const targetClass = { id: 'cls-transfer-target', name: 'صف هدف النقل', stage: 'إعدادي', order: 92, academicYearId: 'ay-bulk-1', isArchived: false, classType: 'non_final' };
+    const sourceSection = { id: 'sec-transfer-source', classId: sourceClass.id, name: 'أ' };
     const targetSection = { id: 'sec-transfer-target', classId: targetClass.id, name: 'أ' };
     const subject = { id: 'sub-transfer-test', classId: sourceClass.id, name: 'مادة النقل', maxScore: 100, passScore: 50, order: 1 };
-    const student = { id: 'stu-transfer-test', name: 'طالب اختبار النقل', academicYearId: 'ay-bulk-1', classId: sourceClass.id, sectionId: '', seatNumber: 1, gender: 'male' };
-    const oldGrade = { id: 'grade-transfer-old', academicYearId: 'ay-bulk-1', classId: sourceClass.id, sectionId: '', subjectId: subject.id, studentId: student.id, term1Score: 70, midtermScore: null, term2Score: null, termYearlyScore: null, finalExamScore: null, finalScore: null, secondRoundScore: null, secondRoundFinalScore: null, secondRoundDate: null, lastUpdated: new Date().toISOString(), auditHistory: [], isIndividualExempt: false };
+    const student = { id: 'stu-transfer-test', name: 'طالب اختبار النقل', academicYearId: 'ay-bulk-1', classId: sourceClass.id, sectionId: sourceSection.id, seatNumber: 1, gender: 'male' };
+    const oldGrade = { id: 'grade-transfer-old', academicYearId: 'ay-bulk-1', classId: sourceClass.id, sectionId: sourceSection.id, subjectId: subject.id, studentId: student.id, term1Score: 70, midtermScore: null, term2Score: null, termYearlyScore: null, finalExamScore: null, finalScore: null, secondRoundScore: null, secondRoundFinalScore: null, secondRoundDate: null, lastUpdated: new Date().toISOString(), auditHistory: [], isIndividualExempt: false };
     const movedGrade = { ...oldGrade, id: 'grade-transfer-new', classId: targetClass.id, sectionId: targetSection.id };
     await sqliteDb.upsertClass(sourceClass); await sqliteDb.upsertClass(targetClass);
-    await sqliteDb.upsertSection(targetSection); await sqliteDb.upsertSubject(subject);
+    await sqliteDb.upsertSection(sourceSection); await sqliteDb.upsertSection(targetSection); await sqliteDb.upsertSubject(subject);
     await sqliteDb.upsertStudent(student); await sqliteDb.upsertGrade(oldGrade);
     sqliteDb.resetTransactionCount();
     await assert.rejects(sqliteDb.executeStudentTransferBatch({ ...student, classId: targetClass.id, sectionId: targetSection.id }, [movedGrade], [oldGrade.id], { id: 'invalid-transfer-log' }), /بيانات سجل النشاط غير مكتملة/);
@@ -424,10 +426,11 @@ async function runBulkTransactionsIntegrationTests() {
 
   await test('9. Student cascade deletion and activity log roll back together', async () => {
     const cls = { id: 'cls-delete-student-atomic', name: 'صف حذف الطالب', stage: 'إعدادي', order: 93, academicYearId: 'ay-bulk-1', isArchived: false, classType: 'non_final' };
-    const student = { id: 'stu-delete-student-atomic', name: 'طالب حذف ذري', academicYearId: 'ay-bulk-1', classId: cls.id, sectionId: '', seatNumber: 1, gender: 'male' };
+    const section = { id: 'sec-delete-student-atomic', classId: cls.id, name: 'أ' };
+    const student = { id: 'stu-delete-student-atomic', name: 'طالب حذف ذري', academicYearId: 'ay-bulk-1', classId: cls.id, sectionId: section.id, seatNumber: 1, gender: 'male' };
     const subject = { id: 'sub-delete-student-atomic', classId: cls.id, name: 'مادة حذف الطالب', maxScore: 100, passScore: 50, order: 1 };
-    const grade = { id: 'grade-delete-student-atomic', academicYearId: 'ay-bulk-1', classId: cls.id, sectionId: '', subjectId: subject.id, studentId: student.id, term1Score: 60, midtermScore: null, term2Score: null, termYearlyScore: null, finalExamScore: null, finalScore: null, secondRoundScore: null, secondRoundFinalScore: null, secondRoundDate: null, lastUpdated: new Date().toISOString(), auditHistory: [], isIndividualExempt: false };
-    await sqliteDb.upsertClass(cls); await sqliteDb.upsertSubject(subject); await sqliteDb.upsertStudent(student); await sqliteDb.upsertGrade(grade);
+    const grade = { id: 'grade-delete-student-atomic', academicYearId: 'ay-bulk-1', classId: cls.id, sectionId: section.id, subjectId: subject.id, studentId: student.id, term1Score: 60, midtermScore: null, term2Score: null, termYearlyScore: null, finalExamScore: null, finalScore: null, secondRoundScore: null, secondRoundFinalScore: null, secondRoundDate: null, lastUpdated: new Date().toISOString(), auditHistory: [], isIndividualExempt: false };
+    await sqliteDb.upsertClass(cls); await sqliteDb.upsertSection(section); await sqliteDb.upsertSubject(subject); await sqliteDb.upsertStudent(student); await sqliteDb.upsertGrade(grade);
     sqliteDb.resetTransactionCount();
     await assert.rejects(sqliteDb.deleteStudentCascade(student.id, { id: 'invalid-student-delete-log' }), /بيانات سجل النشاط غير مكتملة/);
     assert.strictEqual(sqliteDb.getTransactionCount(), 1);
