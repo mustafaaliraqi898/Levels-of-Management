@@ -2108,39 +2108,16 @@ const dbActions = {
   upsertClass: (c) => run('INSERT OR REPLACE INTO classes (id, name, stage, "order", academicYearId, isArchived, classType) VALUES (?, ?, ?, ?, ?, ?, ?)', 
     [c.id, c.name, c.stage, c.order, c.academicYearId || null, c.isArchived ? 1 : 0, c.classType || null]),
 
-  deleteClassCascade: async (classId) => {
-    return new Promise((resolve, reject) => {
-      db.serialize(() => {
-        db.run('BEGIN TRANSACTION');
-        
-        let errorOccurred = false;
-        const errorHandler = (err) => {
-          if (err && !errorOccurred) {
-            errorOccurred = true;
-            db.run('ROLLBACK');
-            reject(err);
-          }
-        };
-
-        db.run('DELETE FROM grades WHERE classId = ?', [classId], errorHandler);
-        db.run('DELETE FROM decision_grants WHERE classId = ?', [classId], errorHandler);
-        db.run('DELETE FROM students WHERE classId = ?', [classId], errorHandler);
-        db.run('DELETE FROM subjects WHERE classId = ?', [classId], errorHandler);
-        db.run('DELETE FROM sections WHERE classId = ?', [classId], errorHandler);
-        db.run('DELETE FROM classes WHERE id = ?', [classId], function(err) {
-          if (err) return errorHandler(err);
-          
-          if (!errorOccurred) {
-            const changes = this.changes;
-            db.run('COMMIT', (commitErr) => {
-              if (commitErr) return reject(commitErr);
-              resolve({ success: true, changes });
-            });
-          }
-        });
-      });
-    });
-  },
+  deleteClassCascade: async (classId, activityLog) => dbActions.withTransaction(async (tx) => {
+    await tx.run('DELETE FROM grades WHERE classId = ?', [classId]);
+    await tx.run('DELETE FROM decision_grants WHERE classId = ?', [classId]);
+    await tx.run('DELETE FROM students WHERE classId = ?', [classId]);
+    await tx.run('DELETE FROM subjects WHERE classId = ?', [classId]);
+    await tx.run('DELETE FROM sections WHERE classId = ?', [classId]);
+    await tx.run('DELETE FROM classes WHERE id = ?', [classId]);
+    if (activityLog) await insertActivityLogInTransaction(tx, activityLog);
+    return { success: true };
+  }),
 
   upsertSection: (s) => run('INSERT OR REPLACE INTO sections (id, classId, name) VALUES (?, ?, ?)', [s.id, s.classId, s.name]),
 
@@ -2376,41 +2353,47 @@ const dbActions = {
     });
   },
 
-  deleteStudentCascade: async (studentId) => {
-    const release = await enterWriteSlot();
-    try {
-      return await new Promise((resolve, reject) => {
-        db.serialize(() => {
-          db.run('BEGIN TRANSACTION');
-          
-          let errorOccurred = false;
-          const errorHandler = (err) => {
-            if (err && !errorOccurred) {
-              errorOccurred = true;
-              db.run('ROLLBACK');
-              reject(err);
-            }
-          };
-
-          db.run('DELETE FROM grades WHERE studentId = ?', [studentId], errorHandler);
-          db.run('DELETE FROM decision_grants WHERE studentId = ?', [studentId], errorHandler);
-          db.run('DELETE FROM students WHERE id = ?', [studentId], function(err) {
-            if (err) return errorHandler(err);
-            
-            if (!errorOccurred) {
-              const changes = this.changes;
-              db.run('COMMIT', (commitErr) => {
-                if (commitErr) return reject(commitErr);
-                resolve({ success: true, changes });
-              });
-            }
-          });
-        });
-      });
-    } finally {
-      release();
+  executeStudentTransferBatch: async (student, updatedGrades = [], deletedGradeIds = [], activityLog) => {
+    if (!student || typeof student.id !== 'string' || !student.id.trim() ||
+        !Array.isArray(updatedGrades) || !Array.isArray(deletedGradeIds)) {
+      throw new Error('بيانات نقل الطالب غير صالحة.');
     }
+    for (const grade of updatedGrades) {
+      if (!grade || typeof grade.id !== 'string' || !grade.id.trim() || grade.studentId !== student.id) {
+        throw new Error('بيانات إحدى درجات الطالب المنقولة غير صالحة.');
+      }
+    }
+    return dbActions.withTransaction(async (tx) => {
+      await tx.run(`INSERT OR REPLACE INTO students (id, name, registrationNumber, fatherPhone, seatNumber, academicYearId, classId, sectionId, gender, notes, status, isGeneralExempt, individualExemptions)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [
+        student.id, student.name, student.registrationNumber ?? null, student.fatherPhone ?? null,
+        student.seatNumber ?? null, student.academicYearId || '', student.classId || '',
+        student.sectionId || '', student.gender || 'male', student.notes ?? null,
+        student.status || 'regular', student.isGeneralExempt ? 1 : 0,
+        JSON.stringify(student.individualExemptions || []),
+      ]);
+      for (const grade of updatedGrades) {
+        await tx.run(`INSERT OR REPLACE INTO grades (id, academicYearId, classId, sectionId, subjectId, studentId, term1Score, midtermScore, term2Score, termYearlyScore, finalExamScore, finalScore, secondRoundScore, secondRoundFinalScore, secondRoundDate, lastUpdated, auditHistory, isIndividualExempt)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [
+          grade.id, grade.academicYearId, grade.classId, grade.sectionId, grade.subjectId, grade.studentId,
+          grade.term1Score, grade.midtermScore, grade.term2Score, grade.termYearlyScore, grade.finalExamScore,
+          grade.finalScore, grade.secondRoundScore, grade.secondRoundFinalScore, grade.secondRoundDate,
+          grade.lastUpdated, JSON.stringify(grade.auditHistory || []), grade.isIndividualExempt ? 1 : 0,
+        ]);
+      }
+      for (const gradeId of deletedGradeIds) await tx.run('DELETE FROM grades WHERE id = ?', [gradeId]);
+      if (activityLog) await insertActivityLogInTransaction(tx, activityLog);
+      return { success: true, gradeCount: updatedGrades.length, deletedGradeCount: deletedGradeIds.length };
+    });
   },
+
+  deleteStudentCascade: async (studentId, activityLog) => dbActions.withTransaction(async (tx) => {
+    await tx.run('DELETE FROM grades WHERE studentId = ?', [studentId]);
+    await tx.run('DELETE FROM decision_grants WHERE studentId = ?', [studentId]);
+    await tx.run('DELETE FROM students WHERE id = ?', [studentId]);
+    if (activityLog) await insertActivityLogInTransaction(tx, activityLog);
+    return { success: true };
+  }),
 
   withTransaction: async (fn) => {
     if (typeof fn !== 'function') throw new TypeError('withTransaction requires a callback.');

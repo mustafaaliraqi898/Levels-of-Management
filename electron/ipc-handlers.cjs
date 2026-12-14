@@ -314,6 +314,7 @@ function registerIpcHandlers(ipcMain, dependencies) {
   ipcMain.handle('db:saveCertificateTemplate', (event, config, imageData) => { requireAdminRole(event); assertLicense(); return db.saveCertificateTemplate(config, imageData); });
   ipcMain.handle('db:upsertPromotionLog', (event, log) => { requireAdminRole(event); assertLicense(); return db.upsertPromotionLog(log); });
   ipcMain.handle('db:executeStudentPromotionBatch', (event, students, promotionLog, activityLog) => { requireAdminRole(event); assertLicense(); return db.executeStudentPromotionBatch(students, promotionLog, activityLog); });
+  ipcMain.handle('db:executeStudentTransferBatch', (event, student, updatedGrades, deletedGradeIds, activityLog) => { requireAdminRole(event); assertLicense(); return db.executeStudentTransferBatch(student, updatedGrades, deletedGradeIds, activityLog); });
   ipcMain.handle('db:insertActivityLog', (event, log) => { requireAdminRole(event); assertLicense(); return db.insertActivityLog(log); });
   ipcMain.handle('db:queryActivityLogs', (event, params) => {
     const session = requireAuth(event);
@@ -327,8 +328,8 @@ function registerIpcHandlers(ipcMain, dependencies) {
     return db.checkUserDeletion(id);
   });
   ipcMain.handle('db:deleteEntity', (event, table, id) => { requireAdminRole(event); assertLicense(); return db.deleteEntity(table, id); });
-  ipcMain.handle('db:deleteStudentCascade', (event, studentId) => { requireAdminRole(event); assertLicense(); return db.deleteStudentCascade(studentId); });
-  ipcMain.handle('db:deleteClassCascade', (event, classId) => { requireAdminRole(event); assertLicense(); return db.deleteClassCascade(classId); });
+  ipcMain.handle('db:deleteStudentCascade', (event, studentId, activityLog) => { requireAdminRole(event); assertLicense(); return db.deleteStudentCascade(studentId, activityLog); });
+  ipcMain.handle('db:deleteClassCascade', (event, classId, activityLog) => { requireAdminRole(event); assertLicense(); return db.deleteClassCascade(classId, activityLog); });
   
   ipcMain.handle('db:createBackup', (event) => {
     requireAdminRole(event);

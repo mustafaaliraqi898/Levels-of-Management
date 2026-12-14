@@ -1024,12 +1024,13 @@ declare global {
         saveCertificateTemplate: (config: CertificateTemplateConfig, imageData?: string) => Promise<any>;
         upsertPromotionLog: (log: StudentPromotionBatchLog) => Promise<any>;
         executeStudentPromotionBatch: (students: Student[], promotionLog?: StudentPromotionBatchLog, activityLog?: SystemActivityLog) => Promise<{ success: boolean; studentCount?: number; error?: string }>;
+        executeStudentTransferBatch: (student: Student, updatedGrades?: GradeRecord[], deletedGradeIds?: string[], activityLog?: SystemActivityLog) => Promise<{ success: boolean; gradeCount?: number; deletedGradeCount?: number; error?: string }>;
         insertActivityLog: (log: SystemActivityLog) => Promise<any>;
         queryActivityLogs: (params: ActivityLogQueryParams) => Promise<ActivityLogPageResult>;
         checkUserDeletion?: (id: string) => Promise<UserDeletionCheckResult>;
         deleteEntity: (table: string, id: string) => Promise<any>;
-        deleteStudentCascade: (studentId: string) => Promise<any>;
-        deleteClassCascade: (classId: string) => Promise<any>;
+        deleteStudentCascade: (studentId: string, activityLog?: SystemActivityLog) => Promise<any>;
+        deleteClassCascade: (classId: string, activityLog?: SystemActivityLog) => Promise<any>;
         createBackup: () => Promise<any>;
         getBackupsInfo: () => Promise<any>;
         exportSql: () => Promise<string>;

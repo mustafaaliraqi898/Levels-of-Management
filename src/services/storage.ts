@@ -838,23 +838,18 @@ export class LocalStorageEngine {
           return;
         }
 
-        case 'student_transfer':
-          await dbApi.upsertStudent(operation.student);
-          for (const g of operation.updatedGrades || []) {
-            await dbApi.upsertGrade(g);
+        case 'student_transfer': {
+          if (typeof dbApi.executeStudentTransferBatch !== 'function') {
+            throw new Error('واجهة نقل الطالب ودرجاته داخل معاملة واحدة غير متاحة؛ أُوقف النقل لمنع تحديث جزئي.');
           }
-          for (const oldGradeId of operation.deletedGradeIds || []) {
-            await dbApi.deleteEntity('grades', oldGradeId);
-          }
-          await this.insertActivityLogIfNeeded(operation.activityLog);
+          const result = await dbApi.executeStudentTransferBatch(operation.student, operation.updatedGrades || [], operation.deletedGradeIds || [], operation.activityLog);
+          if (!result || result.success !== true) throw new Error(result?.error || 'فشل نقل الطالب ودرجاته داخل معاملة SQLite.');
           return;
+        }
 
         case 'student_delete_cascade': {
-          const result = await dbApi.deleteStudentCascade(operation.studentId);
-          if (result && result.success === false) {
-            throw new Error('فشل تنفيذ حذف الطالب وسجلاته من قاعدة البيانات SQLite');
-          }
-          await this.insertActivityLogIfNeeded(operation.activityLog);
+          const result = await dbApi.deleteStudentCascade(operation.studentId, operation.activityLog);
+          if (!result || result.success !== true) throw new Error(result?.error || 'فشل تنفيذ حذف الطالب وسجلاته وسجل النشاط داخل معاملة SQLite');
           return;
         }
 
@@ -878,11 +873,8 @@ export class LocalStorageEngine {
           return;
 
         case 'class_delete_cascade': {
-          const res = await dbApi.deleteClassCascade(operation.classId);
-          if (res && res.success === false) {
-            throw new Error('فشل تنفيذ حذف الصف وسجلاته من SQLite');
-          }
-          await this.insertActivityLogIfNeeded(operation.activityLog);
+          const res = await dbApi.deleteClassCascade(operation.classId, operation.activityLog);
+          if (!res || res.success !== true) throw new Error(res?.error || 'فشل تنفيذ حذف الصف وسجلاته وسجل النشاط داخل معاملة SQLite');
           return;
         }
 
