@@ -994,12 +994,12 @@ export class LocalStorageEngine {
           }
           const dbRes = await dbApi.executeStudentPromotionBatch(
             operation.students,
-            operation.promotionLog
+            operation.promotionLog,
+            operation.activityLog
           );
           if (!dbRes || dbRes.success !== true) {
-            throw new Error(dbRes?.error || 'فشل حفظ دفعة الترحيل في قاعدة بيانات SQLite.');
+            throw new Error(dbRes?.error || 'فشل حفظ دفعة الترحيل وسجل النشاط داخل معاملة SQLite.');
           }
-          await this.insertActivityLogIfNeeded(operation.activityLog);
           return;
         }
 
