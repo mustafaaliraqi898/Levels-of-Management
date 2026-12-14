@@ -161,9 +161,17 @@ const electronApiMock = {
       recordCall('upsertPromotionLog', [log?.id]);
       return await sqliteDb.upsertPromotionLog(log);
     },
-    executeStudentPromotionBatch: async (students: any[], promotionLog: any) => {
+    executeStudentPromotionBatch: async (students: any[], promotionLog: any, activityLog?: any) => {
       recordCall('executeStudentPromotionBatch', [students?.length, promotionLog?.id]);
-      return await sqliteDb.executeStudentPromotionBatch(students, promotionLog);
+      return await sqliteDb.executeStudentPromotionBatch(students, promotionLog, activityLog);
+    },
+    executeGradeSaveBatch: async (grade: any, removedGrantIds: string[], activityLog?: any) => {
+      recordCall('executeGradeSaveBatch', [grade?.id, removedGrantIds?.length || 0]);
+      return await sqliteDb.executeGradeSaveBatch(grade, removedGrantIds, activityLog);
+    },
+    executeStudentTransferBatch: async (student: any, updatedGrades: any[], deletedGradeIds: string[], activityLog?: any) => {
+      recordCall('executeStudentTransferBatch', [student?.id, updatedGrades?.length || 0, deletedGradeIds?.length || 0]);
+      return await sqliteDb.executeStudentTransferBatch(student, updatedGrades, deletedGradeIds, activityLog);
     },
     executeStudentsBatch: async (students: any[], activityLog: any) => {
       recordCall('executeStudentsBatch', [students?.length]);
@@ -189,13 +197,13 @@ const electronApiMock = {
       recordCall('deleteEntity', [table, id]);
       return await sqliteDb.deleteEntity(table, id);
     },
-    deleteStudentCascade: async (studentId: string) => {
+    deleteStudentCascade: async (studentId: string, activityLog?: any) => {
       recordCall('deleteStudentCascade', [studentId]);
-      return await sqliteDb.deleteStudentCascade(studentId);
+      return await sqliteDb.deleteStudentCascade(studentId, activityLog);
     },
-    deleteClassCascade: async (classId: string) => {
+    deleteClassCascade: async (classId: string, activityLog?: any) => {
       recordCall('deleteClassCascade', [classId]);
-      return await sqliteDb.deleteClassCascade(classId);
+      return await sqliteDb.deleteClassCascade(classId, activityLog);
     },
     createBackup: async () => {
       recordCall('createBackup', []);
@@ -646,7 +654,7 @@ async function runDeltaPersistenceTests() {
     assert.strictEqual(grantsBeforeFail, 1);
 
     resetSpy();
-    failNextCall = { method: 'deleteEntity', message: 'Simulated grant delete failure' };
+    failNextCall = { method: 'executeGradeSaveBatch', message: 'Simulated grade transaction failure' };
     const failSave = await db.saveGradeField(
       'ay-delta-1',
       'cls-delta-1',
@@ -665,7 +673,7 @@ async function runDeltaPersistenceTests() {
     measurements.push({
       scenario: 'saveGradeField(+grant revoke)',
       beforeFullDumpCalls: beforeEstimate,
-      afterDeltaCalls: 3,
+      afterDeltaCalls: 1,
     });
   });
 
@@ -685,7 +693,8 @@ async function runDeltaPersistenceTests() {
     const tRes = db.transferStudent(createdStudentId, 'cls-delta-1', 'sec-delta-b', { isCorrection: false });
     assert.strictEqual(tRes.success, true);
     await db.flushPersistence();
-    assert.strictEqual(counts.upsertStudent || 0, 1);
+    assert.strictEqual(counts.executeStudentTransferBatch || 0, 1);
+    assert.strictEqual(counts.upsertStudent || 0, 0);
     assert.strictEqual(counts.upsertGrade || 0, 0);
 
     // Transfer with isCorrection=true across classes migrating grade record & deleting old grade row
@@ -702,10 +711,10 @@ async function runDeltaPersistenceTests() {
     const trCorrectionRes = db.transferStudent(trStu.id, createdClassWithSecsId, createdSectionIds[0], { isCorrection: true });
     assert.strictEqual(trCorrectionRes.success, true);
     await db.flushPersistence();
-    assert.strictEqual(counts.upsertStudent || 0, 1);
-    assert.strictEqual(counts.upsertGrade || 0, 1);
-    assert.strictEqual(counts.deleteEntity || 0, 1);
-    assert.strictEqual(ipcCalls.find((c) => c.method === 'deleteEntity')?.args[0], 'grades');
+    assert.strictEqual(counts.executeStudentTransferBatch || 0, 1);
+    assert.strictEqual(counts.upsertStudent || 0, 0);
+    assert.strictEqual(counts.upsertGrade || 0, 0);
+    assert.strictEqual(counts.deleteEntity || 0, 0);
     assert.ok(!db.getState().grades[oldTrGradeKey], 'Old grade key removed after correction transfer');
     assert.ok(db.getState().grades[newTrGradeKey], 'Migrated grade key exists after correction transfer');
     await db.deleteStudent(trStu.id);
@@ -770,7 +779,7 @@ async function runDeltaPersistenceTests() {
     const cascadeDel = await db.deleteStudent(createdBatchStudentId);
     assert.strictEqual(cascadeDel.success, true);
     assert.strictEqual(counts.deleteStudentCascade || 0, 1);
-    assert.strictEqual(counts.insertActivityLog || 0, 1);
+    assert.strictEqual(counts.insertActivityLog || 0, 0);
     assert.strictEqual(counts.upsertStudent || 0, 0);
   });
 
