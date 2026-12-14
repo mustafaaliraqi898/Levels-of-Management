@@ -239,6 +239,8 @@ export class LocalStorageEngine {
   private persistPendingCount = 0;
   private lastPersistenceError: string | null = null;
   private notificationFrameScheduled = false;
+  // Serialize grade writes per student so a failed earlier save cannot roll back a newer edit.
+  private gradeSaveQueues = new Map<string, Promise<unknown>>();
 
   constructor() {
     this.state = this.getInitialEmptyState();
@@ -1404,7 +1406,24 @@ export class LocalStorageEngine {
   }
 
   public getGradeRecord(key: string) { return this.state.grades[key]; }
-  public async saveGradeField(ay: string, cl: string, sec: string, sub: string, st: string, field: string, fieldAr: string, val: number | null, reason?: string) {
+  public saveGradeField(ay: string, cl: string, sec: string, sub: string, st: string, field: string, fieldAr: string, val: number | null, reason?: string) {
+    const queueKey = `${ay}_${cl}_${sec}_${st}`;
+    const previous = this.gradeSaveQueues.get(queueKey) || Promise.resolve();
+    const current = previous
+      .catch(() => undefined)
+      .then(() => this.saveGradeFieldNow(ay, cl, sec, sub, st, field, fieldAr, val, reason));
+
+    this.gradeSaveQueues.set(queueKey, current);
+    void current.finally(() => {
+      if (this.gradeSaveQueues.get(queueKey) === current) {
+        this.gradeSaveQueues.delete(queueKey);
+      }
+    }).catch(() => undefined);
+
+    return current;
+  }
+
+  private async saveGradeFieldNow(ay: string, cl: string, sec: string, sub: string, st: string, field: string, fieldAr: string, val: number | null, reason?: string) {
     const perm = this.checkWritePermission();
     if (!perm.allowed) return { success: false, error: perm.error };
 
