@@ -3,7 +3,7 @@ import { Student, StudentStatus, SchoolClass, Section, AcademicYear } from '../.
 import { StudentStatusBadge } from '../Common/StudentStatusBadge';
 import { db } from '../../services/storage';
 import { filterClassesByAcademicYear } from '../../utils/academicYearUtils';
-import { DEFAULT_STUDENT_PAGE_SIZE, areAllStudentIdsSelected, getStudentPageCount, getStudentPaginationRange, paginateStudents, toggleFilteredStudentSelection } from '../../utils/studentPagination';
+import { DEFAULT_STUDENT_PAGE_SIZE, areAllStudentIdsSelected, clampStudentPage, getStudentPageCount, getStudentPaginationRange, paginateStudents, toggleFilteredStudentSelection } from '../../utils/studentPagination';
 import { downloadStudentTemplate, parseStudentExcelFile, ParsedStudentRow, ExcelParseResult } from '../../services/excelService';
 import { formatDisplayNumber, formatNumeralString, getActiveNumeralStyle } from '../../utils/numberFormat';
 import {
@@ -260,7 +260,7 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
   }, [selectedYearId, filterClassId, filterSectionId, filterStatus, searchQuery, pageSize]);
 
   React.useEffect(() => {
-    setCurrentPage((page) => Math.min(page, totalPages));
+    setCurrentPage((page) => clampStudentPage(page, totalPages));
   }, [totalPages]);
 
   // Bulk select handlers
