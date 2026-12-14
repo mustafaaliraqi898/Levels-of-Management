@@ -332,7 +332,7 @@ app.whenReady().then(async () => {
     return cachedBundledZahraFontCss;
   }
 
-  async function renderHtmlToPrintWindow(htmlContent, landscape) {
+  async function renderHtmlToPrintWindow(htmlContent, landscape, showForSystemDialog = false) {
     if (!htmlContent || typeof htmlContent !== 'string') {
       throw new Error('محتوى المستند المراد طباعته غير متاح.');
     }
@@ -354,6 +354,8 @@ app.whenReady().then(async () => {
     });
 
     const printWin = new BrowserWindow({
+      // Windows print preview may not render for a fully hidden Electron window.
+      // Keep the isolated document visible (without stealing focus) only for the native system dialog.
       show: false,
       width: landscape ? 1400 : 1000,
       height: landscape ? 1000 : 1400,
@@ -450,6 +452,12 @@ app.whenReady().then(async () => {
       console.warn('Wait for fonts/images in printWin warning:', e);
     }
 
+    if (showForSystemDialog && !printWin.isDestroyed()) {
+      // The native Windows print dialog needs a visible document surface to render its preview.
+      // showInactive keeps the application dialog in front while leaving the print content available.
+      printWin.showInactive();
+    }
+
     return printWin;
   }
 
@@ -476,7 +484,11 @@ app.whenReady().then(async () => {
 
     try {
       if (options.html) {
-        tempWin = await renderHtmlToPrintWindow(options.html, Boolean(options.landscape));
+        tempWin = await renderHtmlToPrintWindow(
+          options.html,
+          Boolean(options.landscape),
+          !printOpts.silent
+        );
         targetWebContents = tempWin.webContents;
       }
 
