@@ -171,6 +171,7 @@ let db = sqlite3 ? new sqlite3.Database(dbPath) : null;
 const passwordHasher = require('./password-hasher.cjs');
 
 let transactionQueue = Promise.resolve();
+let sqliteTransactionCount = 0;
 let activeWriteCount = 0;
 let writesPaused = false;
 let writesPauseReject = false;
@@ -2407,6 +2408,7 @@ const dbActions = {
       try {
         await exec('BEGIN IMMEDIATE');
         began = true;
+        sqliteTransactionCount++;
         const tx = {
           run: exec,
           get: (sql, params = []) => new Promise((resolve, reject) => db.get(sql, params, (err, row) => err ? reject(err) : resolve(row || null))),
@@ -2432,6 +2434,8 @@ const dbActions = {
     return pending;
   },
 
+  getTransactionCount: () => sqliteTransactionCount,
+  resetTransactionCount: () => { sqliteTransactionCount = 0; },
   createBackup,
   getBackupsInfo: async () => {
     const backupsDir = await getBackupDir();
