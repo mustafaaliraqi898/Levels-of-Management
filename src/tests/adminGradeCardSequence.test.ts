@@ -39,6 +39,7 @@ const {
   resolveAdminSequenceGroups,
   compareStudentsWithinSection,
   getSectionStudentKey,
+  getAdminStudentSequence,
 } = await import('../utils/adminSequenceUtils');
 const {
   resolveStudentCardDynamicValue,
@@ -516,6 +517,61 @@ console.log('Scenario 10: Prevention of cross-class section ID collisions and or
   console.log('✓ Scenario 10 passed: No cross-class collisions, no jumps, clean orphan handling.');
 }
 
+// SCENARIO 11: Duplicate Student ID between two sections does not break sequence or drop students
+console.log('Scenario 11: Duplicate Student ID between sections does not break sequence or drop students...');
+{
+  const stuDupA: Student = {
+    id: 'dup-student-id',
+    name: 'أحمد علي',
+    classId: 'cls-4-sci',
+    sectionId: 'sec-4s-a',
+    academicYearId: 'y2026',
+    seatNumber: 10,
+  };
+  const stuDupB: Student = {
+    id: 'dup-student-id', // Exact same ID in another section
+    name: 'بلال حسن',
+    classId: 'cls-4-sci',
+    sectionId: 'sec-4s-b',
+    academicYearId: 'y2026',
+    seatNumber: 20,
+  };
+
+  const dupSeqMap = calculateAdminStudentSequences(
+    [stuDupA, stuDupB],
+    mockClasses,
+    mockSections,
+    'y2026'
+  );
+
+  const seqA = getAdminStudentSequence(dupSeqMap, stuDupA);
+  const seqB = getAdminStudentSequence(dupSeqMap, stuDupB);
+
+  assert.strictEqual(seqA, 1, 'First student with duplicate ID gets sequence 1');
+  assert.strictEqual(seqB, 2, 'Second student with duplicate ID gets sequence 2');
+  console.log('✓ Scenario 11 passed: Duplicate IDs do not collide or drop students.');
+}
+
+// IMMUTABILITY VERIFICATION: Zero mutations to student records or database state
+console.log('Verifying zero mutations to students or database...');
+{
+  const testStudentList = [
+    { id: 'imm-1', name: 'طالب أ', classId: 'cls-4-sci', sectionId: 'sec-4s-a', academicYearId: 'y2026', seatNumber: 50 },
+    { id: 'imm-2', name: 'طالب ب', classId: 'cls-4-sci', sectionId: 'sec-4s-b', academicYearId: 'y2026', seatNumber: 75 },
+  ];
+  const beforeSnapshot = JSON.stringify(testStudentList);
+
+  const seqMap = calculateAdminStudentSequences(testStudentList as any, mockClasses, mockSections, 'y2026');
+  assert.strictEqual(seqMap['imm-1'], 1);
+  assert.strictEqual(seqMap['imm-2'], 2);
+
+  const afterSnapshot = JSON.stringify(testStudentList);
+  assert.strictEqual(beforeSnapshot, afterSnapshot, 'Students array and objects must remain completely unmutated');
+  assert.strictEqual(testStudentList[0].seatNumber, 50, 'seatNumber must not be changed');
+  assert.strictEqual(testStudentList[1].seatNumber, 75, 'seatNumber must not be changed');
+  console.log('✓ Immutability check passed: Student records and database remain untouched.');
+}
+
 // STORAGE & TEMPLATE VERIFICATION
 console.log('Testing storage persistence & template token rules...');
 {
@@ -567,5 +623,5 @@ console.log('Testing storage persistence & template token rules...');
   console.log('✓ Storage persistence & template tokens passed.');
 }
 
-console.log('🎉 ALL 10 SCENARIOS AND PERSISTENCE CHECKS PASSED SUCCESSFULLY! 🎉');
+console.log('🎉 ALL 11 SCENARIOS AND PERSISTENCE CHECKS PASSED SUCCESSFULLY! 🎉');
 process.exit(0);

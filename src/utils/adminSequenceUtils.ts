@@ -39,18 +39,24 @@ export function getSectionStudentKey(classId: string, sectionId: string): string
   return `${classId}__${sectionId}`;
 }
 
-/** Stable per-student key for admin sequencing; prevents collisions when IDs repeat across sections/years. */
-export function getAdminStudentSequenceKey(student: Student): string {
-  return JSON.stringify([student.academicYearId || '', student.classId || '', student.sectionId || '', student.id || '']);
-}
-
-export function getAdminStudentSequence(sequences: Record<string, number>, student: Student): number | undefined {
-  return sequences[getAdminStudentSequenceKey(student)] ?? sequences[student.id];
-}
-
-function assignAdminStudentSequence(sequences: Record<string, number>, student: Student, value: number): void {
-  sequences[getAdminStudentSequenceKey(student)] = value;
-  if (!Object.prototype.hasOwnProperty.call(sequences, student.id)) sequences[student.id] = value;
+/**
+ * Retrieves the temporary admin sequence for a student.
+ * Supports direct lookup by student object (via internal WeakMap) or by student ID string.
+ */
+export function getAdminStudentSequence(
+  sequences: Record<string, number> | undefined | null,
+  student: Student | string | undefined | null
+): number | undefined {
+  if (!sequences || !student) return undefined;
+  if (typeof student === 'object') {
+    const refMap = (sequences as any).__studentRefs as WeakMap<Student, number> | undefined;
+    const fromRef = refMap?.get(student);
+    if (fromRef !== undefined) {
+      return fromRef;
+    }
+    return sequences[student.id];
+  }
+  return sequences[student];
 }
 
 export function normalizeArabicForSort(name?: string | null): string {
@@ -104,12 +110,11 @@ function reconcileOrderedGroup(
   }
 
   const bySectionId = new Map<string, AdminSequenceSectionEntry>();
-  const byCompositeKey = new Map<string, AdminSequenceSectionEntry>();
+  const bySectionKey = new Map<string, AdminSequenceSectionEntry>();
 
   defaultEntries.forEach((entry) => {
     bySectionId.set(entry.section.id, entry);
-    byCompositeKey.set(getSectionStudentKey(entry.schoolClass.id, entry.section.id), entry);
-    byCompositeKey.set(`${entry.schoolClass.id}::${entry.section.id}`, entry);
+    bySectionKey.set(getSectionStudentKey(entry.schoolClass.id, entry.section.id), entry);
   });
 
   const seenKeys = new Set<string>();
@@ -117,7 +122,7 @@ function reconcileOrderedGroup(
 
   for (const rawId of savedSectionIds) {
     if (!rawId) continue;
-    const match = byCompositeKey.get(rawId) || bySectionId.get(rawId);
+    const match = bySectionKey.get(rawId) || bySectionId.get(rawId);
     if (match) {
       const matchKey = getSectionStudentKey(match.schoolClass.id, match.section.id);
       if (!seenKeys.has(matchKey)) {
@@ -221,6 +226,15 @@ export function calculateAdminStudentSequences(
   defaultYearId?: string
 ): Record<string, number> {
   const sequenceMap: Record<string, number> = {};
+  const studentRefMap = new WeakMap<Student, number>();
+
+  Object.defineProperty(sequenceMap, '__studentRefs', {
+    value: studentRefMap,
+    enumerable: false,
+    writable: false,
+    configurable: true,
+  });
+
   if (!academicYearId) return sequenceMap;
 
   const yearStudents = students.filter(
@@ -245,7 +259,7 @@ export function calculateAdminStudentSequences(
     }
   });
 
-  // Sort each section's students strictly alphabetically
+  // Sort each section's students strictly alphabetically (Arabic names normalized without tashkeel)
   studentsBySectionKey.forEach((list) => {
     list.sort(compareStudentsWithinSection);
   });
@@ -258,8 +272,7 @@ export function calculateAdminStudentSequences(
     defaultYearId
   );
 
-  const assignedStudentKeys = new Set<string>();
-  const studentKey = (student: Student) => getAdminStudentSequenceKey(student);
+  const assignedStudents = new Set<Student>();
 
   // 1. Non-final group (starts strictly at 1, continuous across all non-final sections)
   let nonFinalCounter = 1;
@@ -267,9 +280,13 @@ export function calculateAdminStudentSequences(
     const key = getSectionStudentKey(schoolClass.id, section.id);
     const list = studentsBySectionKey.get(key) || [];
     list.forEach((stu) => {
-      if (!assignedStudentKeys.has(studentKey(stu))) {
-        assignAdminStudentSequence(sequenceMap, stu, nonFinalCounter++);
-        assignedStudentKeys.add(studentKey(stu));
+      if (!assignedStudents.has(stu)) {
+        const seq = nonFinalCounter++;
+        studentRefMap.set(stu, seq);
+        if (stu.id && !Object.prototype.hasOwnProperty.call(sequenceMap, stu.id)) {
+          sequenceMap[stu.id] = seq;
+        }
+        assignedStudents.add(stu);
       }
     });
   });
@@ -278,7 +295,7 @@ export function calculateAdminStudentSequences(
   const orphanNonFinal = yearStudents
     .filter(
       (stu) =>
-        !assignedStudentKeys.has(studentKey(stu)) && classMap.get(stu.classId)?.classType !== 'final'
+        !assignedStudents.has(stu) && classMap.get(stu.classId)?.classType !== 'final'
     )
     .sort((a, b) => {
       const clsA = classMap.get(a.classId);
@@ -288,9 +305,13 @@ export function calculateAdminStudentSequences(
       return compareStudentsWithinSection(a, b);
     });
   orphanNonFinal.forEach((stu) => {
-    if (!assignedStudentKeys.has(studentKey(stu))) {
-      assignAdminStudentSequence(sequenceMap, stu, nonFinalCounter++);
-      assignedStudentKeys.add(studentKey(stu));
+    if (!assignedStudents.has(stu)) {
+      const seq = nonFinalCounter++;
+      studentRefMap.set(stu, seq);
+      if (stu.id && !Object.prototype.hasOwnProperty.call(sequenceMap, stu.id)) {
+        sequenceMap[stu.id] = seq;
+      }
+      assignedStudents.add(stu);
     }
   });
 
@@ -300,9 +321,13 @@ export function calculateAdminStudentSequences(
     const key = getSectionStudentKey(schoolClass.id, section.id);
     const list = studentsBySectionKey.get(key) || [];
     list.forEach((stu) => {
-      if (!assignedStudentKeys.has(studentKey(stu))) {
-        assignAdminStudentSequence(sequenceMap, stu, finalCounter++);
-        assignedStudentKeys.add(studentKey(stu));
+      if (!assignedStudents.has(stu)) {
+        const seq = finalCounter++;
+        studentRefMap.set(stu, seq);
+        if (stu.id && !Object.prototype.hasOwnProperty.call(sequenceMap, stu.id)) {
+          sequenceMap[stu.id] = seq;
+        }
+        assignedStudents.add(stu);
       }
     });
   });
@@ -311,7 +336,7 @@ export function calculateAdminStudentSequences(
   const orphanFinal = yearStudents
     .filter(
       (stu) =>
-        !assignedStudentKeys.has(studentKey(stu)) && classMap.get(stu.classId)?.classType === 'final'
+        !assignedStudents.has(stu) && classMap.get(stu.classId)?.classType === 'final'
     )
     .sort((a, b) => {
       const clsA = classMap.get(a.classId);
@@ -321,9 +346,13 @@ export function calculateAdminStudentSequences(
       return compareStudentsWithinSection(a, b);
     });
   orphanFinal.forEach((stu) => {
-    if (!assignedStudentKeys.has(studentKey(stu))) {
-      assignAdminStudentSequence(sequenceMap, stu, finalCounter++);
-      assignedStudentKeys.add(studentKey(stu));
+    if (!assignedStudents.has(stu)) {
+      const seq = finalCounter++;
+      studentRefMap.set(stu, seq);
+      if (stu.id && !Object.prototype.hasOwnProperty.call(sequenceMap, stu.id)) {
+        sequenceMap[stu.id] = seq;
+      }
+      assignedStudents.add(stu);
     }
   });
 
