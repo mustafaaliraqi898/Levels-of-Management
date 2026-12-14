@@ -215,8 +215,8 @@ export const AdminStudentIndexPrintPreview: React.FC<Props> = ({
       subtitle={`العام الدراسي: ${academicYearName} • عدد الطلبة: ${totalStudents} • عدد الصفحات: ${pages.length}`}
       defaultOrientation="portrait"
       defaultPageSize="A4"
-      availablePageSizes={['A4']}
-      showPageSizeSelector={false}
+      availablePageSizes={['A5', 'A4', 'Letter', 'A3']}
+      showPageSizeSelector={true}
       isBatchMultiPage={true}
       suggestedFileName={`فهرست_أسماء_الطلبة_${groupTitle}_${academicYearName}`}
     >
