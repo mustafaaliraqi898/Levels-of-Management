@@ -2687,7 +2687,7 @@ export class LocalStorageEngine {
         name: cleanName,
         registrationNumber: s.registrationNumber !== undefined && s.registrationNumber !== null ? String(s.registrationNumber) : undefined,
         fatherPhone: s.fatherPhone ?? undefined,
-        seatNumber: s.seatNumber !== undefined && s.seatNumber !== null ? Number(s.seatNumber) : undefined,
+        seatNumber: s.seatNumber !== undefined && s.seatNumber !== null ? Number(s.seatNumber) : 0,
         academicYearId: s.academicYearId || '',
         classId: s.classId || '',
         sectionId: s.sectionId || '',
