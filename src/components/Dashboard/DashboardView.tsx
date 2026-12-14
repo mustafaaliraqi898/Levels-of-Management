@@ -189,6 +189,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   decisionGrants,
   ministerialEligibilitySettings,
   ministerialAssistanceGrants,
+  activityLogsRevision,
   onNavigate,
 }) => {
   const currentYear = academicYears.find((year) => year.isCurrent) || academicYears[0];
