@@ -208,27 +208,6 @@ export default function App() {
     setActiveNumeralStyle(dbState.settings.numeralStyle);
   }, [dbState.settings.numeralStyle]);
 
-  // Keep live system notifications synchronized with database changes without creating duplicates
-  useEffect(() => {
-    if (setupRequired === null || authSession?.user.role === 'teacher') return;
-    const timer = setTimeout(() => {
-      db.syncSystemNotifications(true);
-    }, 200);
-    return () => clearTimeout(timer);
-  }, [
-    setupRequired,
-    authSession?.user.role,
-    dbState.academicYears,
-    dbState.classes,
-    dbState.sections,
-    dbState.subjects,
-    dbState.students,
-    dbState.grades,
-    dbState.settings,
-    dbState.ministerialEligibilitySettings,
-    dbState.ministerialAssistanceGrants,
-  ]);
-
   // Refresh administrator data immediately when a teacher saves grades through the LAN portal.
   useEffect(() => {
     if (!authSession || authSession.user.role === 'teacher' || !window.electronAPI?.db?.onTeacherGradesUpdated) return;
@@ -517,9 +496,14 @@ export default function App() {
           currentYearName={currentYear?.name}
           onToggleMobileMenu={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
           onNavigate={(tab) => setActiveTab(tab)}
-          notifications={dbState.systemNotifications || []}
-          onMarkNotificationRead={(id) => db.markNotificationAsRead(id)}
-          onMarkAllNotificationsRead={() => db.markAllNotificationsAsRead()}
+          updateAvailable={Boolean(updaterState?.updateAvailable && !updaterState.isOfflineFallback)}
+          updateVersion={updaterState?.latestVersion}
+          updateMandatory={Boolean(updaterState?.mandatory)}
+          onOpenUpdate={() => {
+            if (updaterState?.updateAvailable && !updaterState.isOfflineFallback) {
+              setIsUpdateModalOpen(true);
+            }
+          }}
           theme={theme}
           onToggleTheme={handleToggleTheme}
           currentUser={authSession.user}
