@@ -269,7 +269,7 @@ export function calculateAdminStudentSequences(
     list.forEach((stu) => {
       if (!assignedStudentKeys.has(studentKey(stu))) {
         assignAdminStudentSequence(sequenceMap, stu, nonFinalCounter++);
-        assignedStudentKeys.add(stu.id);
+        assignedStudentKeys.add(studentKey(stu));
       }
     });
   });
@@ -278,7 +278,7 @@ export function calculateAdminStudentSequences(
   const orphanNonFinal = yearStudents
     .filter(
       (stu) =>
-        !assignedStudentKeys.has(stu.id) && classMap.get(stu.classId)?.classType !== 'final'
+        !assignedStudentKeys.has(studentKey(stu)) && classMap.get(stu.classId)?.classType !== 'final'
     )
     .sort((a, b) => {
       const clsA = classMap.get(a.classId);
@@ -290,7 +290,7 @@ export function calculateAdminStudentSequences(
   orphanNonFinal.forEach((stu) => {
     if (!assignedStudentKeys.has(studentKey(stu))) {
       assignAdminStudentSequence(sequenceMap, stu, nonFinalCounter++);
-      assignedStudentKeys.add(stu.id);
+      assignedStudentKeys.add(studentKey(stu));
     }
   });
 
@@ -302,7 +302,7 @@ export function calculateAdminStudentSequences(
     list.forEach((stu) => {
       if (!assignedStudentKeys.has(studentKey(stu))) {
         assignAdminStudentSequence(sequenceMap, stu, finalCounter++);
-        assignedStudentKeys.add(stu.id);
+        assignedStudentKeys.add(studentKey(stu));
       }
     });
   });
@@ -311,7 +311,7 @@ export function calculateAdminStudentSequences(
   const orphanFinal = yearStudents
     .filter(
       (stu) =>
-        !assignedStudentKeys.has(stu.id) && classMap.get(stu.classId)?.classType === 'final'
+        !assignedStudentKeys.has(studentKey(stu)) && classMap.get(stu.classId)?.classType === 'final'
     )
     .sort((a, b) => {
       const clsA = classMap.get(a.classId);
@@ -323,7 +323,7 @@ export function calculateAdminStudentSequences(
   orphanFinal.forEach((stu) => {
     if (!assignedStudentKeys.has(studentKey(stu))) {
       assignAdminStudentSequence(sequenceMap, stu, finalCounter++);
-      assignedStudentKeys.add(stu.id);
+      assignedStudentKeys.add(studentKey(stu));
     }
   });
 
