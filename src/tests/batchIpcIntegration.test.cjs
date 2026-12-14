@@ -129,12 +129,12 @@ async function run() {
   assert.equal(savedStudent?.id, student.id);
   assert.equal(savedStudent?.name, student.name);
 
-  await assert.rejects(
-    handlers.get('db:executeStudentsBatch')({ testUser: { role: 'teacher' } }, [student], null),
+  assert.throws(
+    () => handlers.get('db:executeStudentsBatch')({ testUser: { role: 'teacher' } }, [student], null),
     /Admin role required/
   );
-  await assert.rejects(
-    handlers.get('db:executeStudentsBatch')(adminEvent, [], null),
+  assert.throws(
+    () => handlers.get('db:executeStudentsBatch')(adminEvent, [], null),
     /قائمة الطلاب غير صالحة/
   );
 
