@@ -2337,84 +2337,43 @@ const dbActions = {
     };
   },
 
-  executeStudentPromotionBatch: async (students, promotionLog) => {
-    const release = await enterWriteSlot();
-    try {
-      return await new Promise((resolve, reject) => {
-        db.serialize(() => {
-          db.run('BEGIN TRANSACTION', (beginErr) => {
-            if (beginErr) return reject(beginErr);
-
-            let hasSettled = false;
-            const errorHandler = (err) => {
-              if (!hasSettled) {
-                hasSettled = true;
-                db.run('ROLLBACK', () => {
-                  reject(err);
-                });
-              }
-            };
-
-            const stuSql = `INSERT OR REPLACE INTO students (id, name, registrationNumber, fatherPhone, seatNumber, academicYearId, classId, sectionId, gender, notes, status, isGeneralExempt, individualExemptions) 
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
-
-            let pendingWrites = students.length + (promotionLog ? 1 : 0);
-            if (pendingWrites === 0) {
-              db.run('COMMIT', (commitErr) => {
-                if (commitErr) return errorHandler(commitErr);
-                if (!hasSettled) {
-                  hasSettled = true;
-                  return resolve({ success: true });
-                }
-              });
-              return;
-            }
-
-            const checkDone = () => {
-              pendingWrites--;
-              if (pendingWrites === 0 && !hasSettled) {
-                db.run('COMMIT', (commitErr) => {
-                  if (commitErr) return errorHandler(commitErr);
-                  if (!hasSettled) {
-                    hasSettled = true;
-                    resolve({ success: true });
-                  }
-                });
-              }
-            };
-
-            for (const s of students) {
-              if (hasSettled) break;
-              const regVal = (s.registrationNumber !== undefined && s.registrationNumber !== null) ? s.registrationNumber : null;
-              db.run(
-                stuSql,
-                [s.id, s.name, regVal, s.fatherPhone ?? null, s.seatNumber, s.academicYearId, s.classId, s.sectionId || '', s.gender || 'male', s.notes ?? null, s.status || 'regular', s.isGeneralExempt ? 1 : 0, JSON.stringify(s.individualExemptions || [])],
-                function(err) {
-                  if (err) return errorHandler(err);
-                  checkDone();
-                }
-              );
-            }
-
-            if (promotionLog && !hasSettled) {
-              const logSql = `INSERT OR REPLACE INTO promotion_logs (id, date, sourceYearId, sourceYearName, targetYearId, targetYearName, promotedCount, repeatingCount, graduatedCount, excludedCount, totalProcessedCount, executedBy) 
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
-              const l = promotionLog;
-              db.run(
-                logSql,
-                [l.id, l.date, l.sourceYearId, l.sourceYearName, l.targetYearId, l.targetYearName, l.promotedCount, l.repeatingCount, l.graduatedCount, l.excludedCount, l.totalProcessedCount, l.executedBy],
-                function(err) {
-                  if (err) return errorHandler(err);
-                  checkDone();
-                }
-              );
-            }
-          });
-        });
-      });
-    } finally {
-      release();
+  executeStudentPromotionBatch: async (students, promotionLog, activityLog) => {
+    if (!Array.isArray(students) || students.length > 5000) {
+      throw new Error('قائمة الطلاب المرحّلين غير صالحة أو تتجاوز الحد المسموح.');
     }
+    for (const student of students) {
+      if (!student || typeof student.id !== 'string' || !student.id.trim() ||
+          typeof student.name !== 'string' || !student.name.trim()) {
+        throw new Error('بيانات أحد الطلاب المرحّلين غير مكتملة.');
+      }
+    }
+    return dbActions.withTransaction(async (tx) => {
+      const stuSql = `INSERT OR REPLACE INTO students (id, name, registrationNumber, fatherPhone, seatNumber, academicYearId, classId, sectionId, gender, notes, status, isGeneralExempt, individualExemptions)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+      for (const student of students) {
+        const regVal = student.registrationNumber !== undefined && student.registrationNumber !== null
+          ? student.registrationNumber
+          : null;
+        await tx.run(stuSql, [
+          student.id, student.name, regVal, student.fatherPhone ?? null, student.seatNumber,
+          student.academicYearId, student.classId, student.sectionId || '', student.gender || 'male',
+          student.notes ?? null, student.status || 'regular', student.isGeneralExempt ? 1 : 0,
+          JSON.stringify(student.individualExemptions || []),
+        ]);
+      }
+      if (promotionLog) {
+        const logSql = `INSERT OR REPLACE INTO promotion_logs (id, date, sourceYearId, sourceYearName, targetYearId, targetYearName, promotedCount, repeatingCount, graduatedCount, excludedCount, totalProcessedCount, executedBy)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+        await tx.run(logSql, [
+          promotionLog.id, promotionLog.date, promotionLog.sourceYearId, promotionLog.sourceYearName,
+          promotionLog.targetYearId, promotionLog.targetYearName, promotionLog.promotedCount,
+          promotionLog.repeatingCount, promotionLog.graduatedCount, promotionLog.excludedCount,
+          promotionLog.totalProcessedCount, promotionLog.executedBy,
+        ]);
+      }
+      if (activityLog) await insertActivityLogInTransaction(tx, activityLog);
+      return { success: true, studentCount: students.length };
+    });
   },
 
   deleteStudentCascade: async (studentId) => {
