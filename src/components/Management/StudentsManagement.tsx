@@ -3,6 +3,7 @@ import { Student, StudentStatus, SchoolClass, Section, AcademicYear } from '../.
 import { StudentStatusBadge } from '../Common/StudentStatusBadge';
 import { db } from '../../services/storage';
 import { filterClassesByAcademicYear } from '../../utils/academicYearUtils';
+import { DEFAULT_STUDENT_PAGE_SIZE, areAllStudentIdsSelected, getStudentPageCount, getStudentPaginationRange, paginateStudents, toggleFilteredStudentSelection } from '../../utils/studentPagination';
 import { downloadStudentTemplate, parseStudentExcelFile, ParsedStudentRow, ExcelParseResult } from '../../services/excelService';
 import { formatDisplayNumber, formatNumeralString, getActiveNumeralStyle } from '../../utils/numberFormat';
 import {
@@ -61,7 +62,7 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
   const [filterStatus, setFilterStatus] = useState<'all' | 'regular' | 'affiliated'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(25);
+  const [pageSize, setPageSize] = useState(DEFAULT_STUDENT_PAGE_SIZE);
 
   // Reset or align filterClassId if selection is not in availableClasses
   React.useEffect(() => {
@@ -244,13 +245,15 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
       });
   }, [students, selectedYearId, filterClassId, filterSectionId, filterStatus, searchQuery]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredStudents.length / pageSize));
-  const paginatedStudents = useMemo(() => {
-    const start = (currentPage - 1) * pageSize;
-    return filteredStudents.slice(start, start + pageSize);
-  }, [filteredStudents, currentPage, pageSize]);
-  const allFilteredStudentsSelected = filteredStudents.length > 0 &&
-    filteredStudents.every((student) => selectedStudentIds.includes(student.id));
+  const totalPages = getStudentPageCount(filteredStudents.length, pageSize);
+  const paginatedStudents = useMemo(
+    () => paginateStudents(filteredStudents, currentPage, pageSize),
+    [filteredStudents, currentPage, pageSize]
+  );
+  const paginationRange = getStudentPaginationRange(filteredStudents.length, currentPage, pageSize);
+  const allFilteredStudentsSelected = areAllStudentIdsSelected(
+    filteredStudents.map((student) => student.id), selectedStudentIds
+  );
 
   React.useEffect(() => {
     setCurrentPage(1);
@@ -263,12 +266,7 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
   // Bulk select handlers
   const handleSelectAll = () => {
     const filteredIds = filteredStudents.map((student) => student.id);
-    if (allFilteredStudentsSelected) {
-      const filteredIdSet = new Set(filteredIds);
-      setSelectedStudentIds((previous) => previous.filter((id) => !filteredIdSet.has(id)));
-    } else {
-      setSelectedStudentIds((previous) => [...new Set([...previous, ...filteredIds])]);
-    }
+    setSelectedStudentIds((previous) => toggleFilteredStudentSelection(previous, filteredIds));
   };
 
   const handleSelectStudent = (id: string) => {
@@ -1001,11 +999,11 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
             <span>طالباً في الصفحة</span>
             <span className="mx-1">·</span>
             <span>
-              {formatDisplayNumber((currentPage - 1) * pageSize + 1, getActiveNumeralStyle())}
+              {formatDisplayNumber(paginationRange.from, getActiveNumeralStyle())}
               {' - '}
-              {formatDisplayNumber(Math.min(currentPage * pageSize, filteredStudents.length), getActiveNumeralStyle())}
+              {formatDisplayNumber(paginationRange.to, getActiveNumeralStyle())}
               {' من '}
-              {formatDisplayNumber(filteredStudents.length, getActiveNumeralStyle())}
+              {formatDisplayNumber(paginationRange.total, getActiveNumeralStyle())}
             </span>
           </div>
           <div className="flex items-center gap-1.5" dir="rtl">
