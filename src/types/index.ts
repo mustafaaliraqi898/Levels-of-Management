@@ -1023,7 +1023,7 @@ declare global {
         upsertDecisionGrant: (grant: DecisionGrantRecord) => Promise<any>;
         saveCertificateTemplate: (config: CertificateTemplateConfig, imageData?: string) => Promise<any>;
         upsertPromotionLog: (log: StudentPromotionBatchLog) => Promise<any>;
-        executeStudentPromotionBatch: (students: Student[], promotionLog?: StudentPromotionBatchLog) => Promise<any>;
+        executeStudentPromotionBatch: (students: Student[], promotionLog?: StudentPromotionBatchLog, activityLog?: SystemActivityLog) => Promise<{ success: boolean; studentCount?: number; error?: string }>;
         insertActivityLog: (log: SystemActivityLog) => Promise<any>;
         queryActivityLogs: (params: ActivityLogQueryParams) => Promise<ActivityLogPageResult>;
         checkUserDeletion?: (id: string) => Promise<UserDeletionCheckResult>;
