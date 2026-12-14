@@ -60,6 +60,8 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
   const [filterSectionId, setFilterSectionId] = useState<string>('all');
   const [filterStatus, setFilterStatus] = useState<'all' | 'regular' | 'affiliated'>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
 
   // Reset or align filterClassId if selection is not in availableClasses
   React.useEffect(() => {
@@ -242,12 +244,30 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
       });
   }, [students, selectedYearId, filterClassId, filterSectionId, filterStatus, searchQuery]);
 
+  const totalPages = Math.max(1, Math.ceil(filteredStudents.length / pageSize));
+  const paginatedStudents = useMemo(() => {
+    const start = (currentPage - 1) * pageSize;
+    return filteredStudents.slice(start, start + pageSize);
+  }, [filteredStudents, currentPage, pageSize]);
+  const allFilteredStudentsSelected = filteredStudents.length > 0 &&
+    filteredStudents.every((student) => selectedStudentIds.includes(student.id));
+
+  React.useEffect(() => {
+    setCurrentPage(1);
+  }, [selectedYearId, filterClassId, filterSectionId, filterStatus, searchQuery, pageSize]);
+
+  React.useEffect(() => {
+    if (currentPage > totalPages) setCurrentPage(totalPages);
+  }, [currentPage, totalPages]);
+
   // Bulk select handlers
   const handleSelectAll = () => {
-    if (selectedStudentIds.length === filteredStudents.length) {
-      setSelectedStudentIds([]);
+    const filteredIds = filteredStudents.map((student) => student.id);
+    if (allFilteredStudentsSelected) {
+      const filteredIdSet = new Set(filteredIds);
+      setSelectedStudentIds((previous) => previous.filter((id) => !filteredIdSet.has(id)));
     } else {
-      setSelectedStudentIds(filteredStudents.map((s) => s.id));
+      setSelectedStudentIds((previous) => [...new Set([...previous, ...filteredIds])]);
     }
   };
 
@@ -829,7 +849,7 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
               <th className="p-3 text-center w-12 border-l border-[#DCE3ED] dark:border-[#242424]">
                 <input
                   type="checkbox"
-                  checked={filteredStudents.length > 0 && selectedStudentIds.length === filteredStudents.length}
+                  checked={allFilteredStudentsSelected}
                   onChange={handleSelectAll}
                   className="w-4 h-4 rounded-sm border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#080808] accent-[#3156C9] dark:accent-[#00D878] focus:ring-0 cursor-pointer"
                 />
@@ -853,7 +873,7 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
                 </td>
               </tr>
             ) : (
-              filteredStudents.map((stu, idx) => {
+              paginatedStudents.map((stu, idx) => {
                 const studentClass = classes.find((c) => c.id === stu.classId);
                 const studentSection = sections.find((s) => s.id === stu.sectionId);
 
@@ -873,7 +893,7 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
 
                     {/* Index */}
                     <td className="p-3 text-center font-mono tabular-nums text-[#64748B] dark:text-[#A3A3A3] border-l border-[#DCE3ED] dark:border-[#242424]">
-                      {formatDisplayNumber(idx + 1, getActiveNumeralStyle())}
+                      {formatDisplayNumber((currentPage - 1) * pageSize + idx + 1, getActiveNumeralStyle())}
                     </td>
 
                     {/* Student Name */}
@@ -962,6 +982,73 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
           </tbody>
         </table>
       </div>
+
+      {/* Student table pagination */}
+      {filteredStudents.length > 0 && (
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-1 text-xs text-[#64748B] dark:text-[#A3A3A3]">
+          <div className="flex items-center gap-2">
+            <span>عرض</span>
+            <select
+              value={pageSize}
+              onChange={(event) => setPageSize(Number(event.target.value))}
+              className="h-8 px-2 rounded-lg border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#080808] text-[#1E293B] dark:text-[#FFFFFF] font-bold"
+              aria-label="عدد الطلاب في الصفحة"
+            >
+              <option value={25}>25</option>
+              <option value={50}>50</option>
+              <option value={100}>100</option>
+            </select>
+            <span>طالباً في الصفحة</span>
+            <span className="mx-1">·</span>
+            <span>
+              {formatDisplayNumber((currentPage - 1) * pageSize + 1, getActiveNumeralStyle())}
+              {' - '}
+              {formatDisplayNumber(Math.min(currentPage * pageSize, filteredStudents.length), getActiveNumeralStyle())}
+              {' من '}
+              {formatDisplayNumber(filteredStudents.length, getActiveNumeralStyle())}
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5" dir="rtl">
+            <button
+              type="button"
+              onClick={() => setCurrentPage(1)}
+              disabled={currentPage === 1}
+              className="h-8 px-2.5 rounded-lg border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#080808] text-[#1E293B] dark:text-[#FFFFFF] font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#EDF1F7] dark:hover:bg-[#151515]"
+            >
+              الأولى
+            </button>
+            <button
+              type="button"
+              onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
+              disabled={currentPage === 1}
+              aria-label="الصفحة السابقة"
+              className="h-8 px-3 rounded-lg border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#080808] text-[#1E293B] dark:text-[#FFFFFF] font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#EDF1F7] dark:hover:bg-[#151515]"
+            >
+              السابق
+            </button>
+            <span className="min-w-[90px] text-center font-bold text-[#1E293B] dark:text-[#FFFFFF]">
+              صفحة {formatDisplayNumber(currentPage, getActiveNumeralStyle())} من {formatDisplayNumber(totalPages, getActiveNumeralStyle())}
+            </span>
+            <button
+              type="button"
+              onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}
+              disabled={currentPage === totalPages}
+              aria-label="الصفحة التالية"
+              className="h-8 px-3 rounded-lg border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#080808] text-[#1E293B] dark:text-[#FFFFFF] font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#EDF1F7] dark:hover:bg-[#151515]"
+            >
+              التالي
+            </button>
+            <button
+              type="button"
+              onClick={() => setCurrentPage(totalPages)}
+              disabled={currentPage === totalPages}
+              className="h-8 px-2.5 rounded-lg border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#080808] text-[#1E293B] dark:text-[#FFFFFF] font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#EDF1F7] dark:hover:bg-[#151515]"
+            >
+              الأخيرة
+            </button>
+          </div>
+        </div>
+      )}
 
       <AnimatePresence>
       {/* =========================================================================
