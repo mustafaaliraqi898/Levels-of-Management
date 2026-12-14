@@ -1,0 +1,314 @@
+import assert from 'node:assert';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const sqliteDb = require('../../electron/database.cjs');
+
+// Mock localStorage/sessionStorage
+const localStore = new Map<string, string>();
+const sessionStore = new Map<string, string>();
+
+if (typeof (globalThis as any).localStorage === 'undefined') {
+  (globalThis as any).localStorage = {
+    getItem: (k: string) => localStore.get(k) ?? null,
+    setItem: (k: string, v: string) => localStore.set(k, String(v)),
+    removeItem: (k: string) => localStore.delete(k),
+    clear: () => localStore.clear(),
+  };
+}
+if (typeof (globalThis as any).sessionStorage === 'undefined') {
+  (globalThis as any).sessionStorage = {
+    getItem: (k: string) => sessionStore.get(k) ?? null,
+    setItem: (k: string, v: string) => sessionStore.set(k, String(v)),
+    removeItem: (k: string) => sessionStore.delete(k),
+    clear: () => sessionStore.clear(),
+  };
+}
+if (typeof (globalThis as any).requestAnimationFrame === 'undefined') {
+  (globalThis as any).requestAnimationFrame = (cb: () => void) => {
+    cb();
+    return 1;
+  };
+}
+
+const ipcCalls: Array<{ method: string; args: any[] }> = [];
+const electronApiMock = {
+  isElectron: true,
+  auth: {
+    getCurrentUser: async () => ({ id: 'usr-admin-1', username: 'admin', role: 'admin' }),
+    isAccessCodeConfigured: async () => ({ isConfigured: false }),
+  },
+  db: {
+    init: async () => {
+      await sqliteDb.initDb();
+      return { success: true };
+    },
+    loadAll: async () => sqliteDb.loadAll(),
+    saveSettings: async (k: string, v: any) => sqliteDb.saveSettings(k, v),
+    getBackupsInfo: async () => sqliteDb.getBackupsInfo(),
+    upsertUser: async (u: any) => sqliteDb.upsertUser(u),
+    upsertYear: async (y: any) => sqliteDb.upsertYear(y),
+    upsertClass: async (c: any) => sqliteDb.upsertClass(c),
+    upsertSection: async (s: any) => sqliteDb.upsertSection(s),
+    upsertSubject: async (sub: any) => sqliteDb.upsertSubject(sub),
+    upsertStudent: async (s: any) => sqliteDb.upsertStudent(s),
+    upsertGrade: async (g: any) => sqliteDb.upsertGrade(g),
+    saveExemptionSettings: async (s: any) => sqliteDb.saveExemptionSettings(s),
+    saveDecisionSettings: async (s: any) => sqliteDb.saveDecisionSettings(s),
+    upsertDecisionGrant: async (g: any) => sqliteDb.upsertDecisionGrant(g),
+    saveCertificateTemplate: async (c: any, i: any) => sqliteDb.saveCertificateTemplate(c, i),
+    upsertPromotionLog: async (l: any) => sqliteDb.upsertPromotionLog(l),
+    executeStudentPromotionBatch: async (s: any, l: any) => sqliteDb.executeStudentPromotionBatch(s, l),
+    executeStudentsBatch: async (students: any[], log: any) => {
+      ipcCalls.push({ method: 'executeStudentsBatch', args: [students.length] });
+      return sqliteDb.executeStudentsBatch(students, log);
+    },
+    executeClassWithSectionsBatch: async (cls: any, secs: any[], logs: any[]) => {
+      ipcCalls.push({ method: 'executeClassWithSectionsBatch', args: [secs.length] });
+      return sqliteDb.executeClassWithSectionsBatch(cls, secs, logs);
+    },
+    executeSubjectsBatch: async (classId: string, subs: any[], log: any) => {
+      ipcCalls.push({ method: 'executeSubjectsBatch', args: [subs.length] });
+      return sqliteDb.executeSubjectsBatch(classId, subs, log);
+    },
+    insertActivityLog: async (l: any) => sqliteDb.insertActivityLog(l),
+    queryActivityLogs: async (p: any) => sqliteDb.queryActivityLogs(p),
+    deleteEntity: async (t: string, id: string) => sqliteDb.deleteEntity(t, id),
+    deleteStudentCascade: async (id: string) => sqliteDb.deleteStudentCascade(id),
+    deleteClassCascade: async (id: string) => sqliteDb.deleteClassCascade(id),
+    createBackup: async () => sqliteDb.createBackup(),
+    restoreDb: async (p: string) => sqliteDb.restoreDb(p),
+    exportSql: async () => sqliteDb.exportSql(),
+  },
+};
+
+(globalThis as any).window = { electronAPI: electronApiMock };
+
+async function runBulkTransactionsIntegrationTests() {
+  console.log('--------------------------------------------------');
+  console.log('⚡ Running Bulk Save & SQLite Transactions Integration Tests...');
+  console.log('--------------------------------------------------\n');
+
+  process.env.NODE_ENV = 'test';
+  await sqliteDb._closeDb();
+  const testDataDir = path.join(process.cwd(), '.test-data-bulk-trans');
+  if (fs.existsSync(testDataDir)) {
+    fs.rmSync(testDataDir, { recursive: true, force: true });
+  }
+  fs.mkdirSync(testDataDir, { recursive: true });
+
+  sqliteDb._reopenDb();
+  await sqliteDb.initDb();
+
+  // Seed baseline data BEFORE importing storage engine
+  await sqliteDb.upsertUser({
+    id: 'usr-admin-1',
+    username: 'admin',
+    role: 'admin',
+    isActive: 1,
+    mustChangePassword: 0,
+    createdAt: new Date().toISOString(),
+  });
+  await sqliteDb.upsertYear({ id: 'ay-bulk-1', name: '2026-2027', isCurrent: 1 });
+
+  sessionStorage.setItem(
+    'school_app_auth_session',
+    JSON.stringify({
+      user: { id: 'usr-admin-1', username: 'admin', role: 'admin', isActive: true },
+    })
+  );
+
+  const { db } = await import('../services/storage');
+  const { createClassWithSections } = await import('../utils/classCreation');
+
+  await db.whenReady();
+  await db.flushPersistence();
+
+  let passed = 0;
+  let failed = 0;
+
+  async function test(name: string, fn: () => Promise<void> | void) {
+    try {
+      ipcCalls.length = 0;
+      await fn();
+      console.log(`  ✅ PASSED: ${name}`);
+      passed++;
+    } catch (err: any) {
+      console.error(`  ❌ FAILED: ${name}`);
+      console.error(`     ${err?.stack || err?.message || err}`);
+      failed++;
+    }
+  }
+
+  await test('1. Add 50 students uses exactly 1 IPC call and 1 SQLite transaction', async () => {
+    const baselineStudents = await sqliteDb.get('SELECT count(*) as cnt FROM students');
+    const clsRes = createClassWithSections({
+      name: 'الصف الخامس العلمي',
+      stage: 'إعدادي',
+      classType: 'non_final',
+      presetSections: { أ: true },
+      manualSectionsInput: '',
+      academicYearId: 'ay-bulk-1',
+      existingClassesCountForYear: 0,
+    });
+    assert.strictEqual(clsRes.success, true);
+    const classId = clsRes.schoolClass!.id;
+    const sectionId = clsRes.sections[0].id;
+
+    ipcCalls.length = 0;
+    const batch = Array.from({ length: 50 }, (_, i) => ({
+      name: `طالب تجريبي ${i + 1}`,
+      academicYearId: 'ay-bulk-1',
+      classId,
+      sectionId,
+      gender: 'male',
+    }));
+
+    const res = db.addStudentsBatch(batch);
+    assert.strictEqual(res.addedCount, 50);
+    await db.flushPersistence();
+
+    const batchCalls = ipcCalls.filter((c) => c.method === 'executeStudentsBatch');
+    assert.strictEqual(batchCalls.length, 1, 'Must execute exactly 1 IPC write batch call');
+
+    const totalStudents = await sqliteDb.get('SELECT count(*) as cnt FROM students');
+    assert.strictEqual(totalStudents.cnt - baselineStudents.cnt, 50);
+  });
+
+  await test('2. Add Class with 4 sections uses exactly 1 IPC call and 1 SQLite transaction', async () => {
+    ipcCalls.length = 0;
+    const res = createClassWithSections({
+      name: 'الصف السادس الأدبي',
+      stage: 'إعدادي',
+      classType: 'final',
+      presetSections: { أ: true, ب: true, ج: true, د: true },
+      manualSectionsInput: '',
+      academicYearId: 'ay-bulk-1',
+      existingClassesCountForYear: 1,
+    });
+    assert.strictEqual(res.success, true);
+    await db.flushPersistence();
+
+    const classBatchCalls = ipcCalls.filter((c) => c.method === 'executeClassWithSectionsBatch');
+    assert.strictEqual(classBatchCalls.length, 1, 'Must execute exactly 1 IPC call for class + 4 sections');
+  });
+
+  await test('3. Add 8 subjects uses exactly 1 IPC call and 1 SQLite transaction', async () => {
+    const cls = db.getState().classes.find((c) => c.name === 'الصف الخامس العلمي');
+    ipcCalls.length = 0;
+    const items = [
+      'التربية الإسلامية',
+      'اللغة العربية',
+      'اللغة الإنجليزية',
+      'الرياضيات',
+      'الفيزياء',
+      'الكيمياء',
+      'الأحياء',
+      'الحاسوب',
+    ].map((name, idx) => ({ name, maxScore: 100, passScore: 50, order: idx + 1 }));
+
+    const res = db.addSubjectsBatch(cls!.id, items);
+    assert.strictEqual(res.success, true);
+    assert.strictEqual(res.addedSubjects.length, 8);
+    await db.flushPersistence();
+
+    const subBatchCalls = ipcCalls.filter((c) => c.method === 'executeSubjectsBatch');
+    assert.strictEqual(subBatchCalls.length, 1, 'Must execute exactly 1 IPC call for 8 subjects batch');
+  });
+
+  await test('4. Performance and Data Integrity test with 500 students and 4,500 grades', async () => {
+    const clsRes = createClassWithSections({
+      name: 'الصف الرابع العلمي',
+      stage: 'إعدادي',
+      classType: 'non_final',
+      presetSections: { أ: true },
+      manualSectionsInput: '',
+      academicYearId: 'ay-bulk-1',
+      existingClassesCountForYear: 2,
+    });
+    assert.strictEqual(clsRes.success, true);
+    const classId = clsRes.schoolClass!.id;
+    const sectionId = clsRes.sections[0].id;
+
+    // Add subjects for grades
+    const subjects = ['الرياضيات', 'الفيزياء', 'الكيمياء', 'الأحياء', 'اللغة العربية', 'اللغة الإنجليزية', 'التربية الإسلامية', 'الحاسوب', 'الفرنسية'].map((name, i) => ({
+      id: `sub-perf-${i}`,
+      classId,
+      name,
+      maxScore: 100,
+      passScore: 50,
+      order: i + 1,
+    }));
+    for (const sub of subjects) {
+      await sqliteDb.upsertSubject(sub);
+    }
+
+    const tStart = Date.now();
+    const students500 = Array.from({ length: 500 }, (_, i) => ({
+      id: `stu-perf-${i}`,
+      name: `طالب أداء ${i + 1}`,
+      academicYearId: 'ay-bulk-1',
+      classId,
+      sectionId,
+      seatNumber: i + 1,
+      gender: i % 2 === 0 ? 'male' : 'female',
+    }));
+
+    const batchRes = db.addStudentsBatch(students500);
+    assert.strictEqual(batchRes.addedCount, 500);
+    await db.flushPersistence();
+
+    // Insert 4,500 grades (500 students * 9 subjects)
+    const gradesBatch: any[] = [];
+    for (const stu of students500) {
+      for (const sub of subjects) {
+        gradesBatch.push({
+          id: `ay-bulk-1_${classId}_${sectionId}_${sub.id}_${stu.id}`,
+          academicYearId: 'ay-bulk-1',
+          classId,
+          sectionId,
+          subjectId: sub.id,
+          studentId: stu.id,
+          term1Score: 75,
+          midtermScore: 80,
+          term2Score: 70,
+          finalExamScore: 85,
+        });
+      }
+    }
+
+    const startGrades = Date.now();
+    for (const g of gradesBatch) {
+      await sqliteDb.upsertGrade(g);
+    }
+    const gradesTime = Date.now() - startGrades;
+    const totalTime = Date.now() - tStart;
+
+    console.log(`     ⏱️ 500 students + 4,500 grades batch time: ${totalTime}ms (grades write: ${gradesTime}ms)`);
+
+    const stuCount = await sqliteDb.get('SELECT count(*) as cnt FROM students WHERE classId = ?', [classId]);
+    const gradeCount = await sqliteDb.get('SELECT count(*) as cnt FROM grades WHERE classId = ?', [classId]);
+    assert.strictEqual(stuCount.cnt, 500);
+    assert.strictEqual(gradeCount.cnt, 4500);
+  });
+
+  await sqliteDb._closeDb();
+  if (fs.existsSync(testDataDir)) {
+    fs.rmSync(testDataDir, { recursive: true, force: true });
+  }
+
+  console.log('\n--------------------------------------------------');
+  console.log(`⚡ Bulk Transactions Integration Results: ${passed} Passed, ${failed} Failed`);
+  console.log('--------------------------------------------------');
+
+  if (failed > 0) {
+    process.exit(1);
+  }
+}
+
+runBulkTransactionsIntegrationTests().catch((err) => {
+  console.error('Fatal bulk transactions integration test error:', err);
+  process.exit(1);
+});

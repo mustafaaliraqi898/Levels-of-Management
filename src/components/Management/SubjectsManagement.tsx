@@ -150,18 +150,29 @@ export const SubjectsManagement: React.FC<SubjectsManagementProps> = ({
     }
     const existingNames = new Set(subjects.filter((s) => s.classId === selectedClassId).map((s) => s.name.trim().toLocaleLowerCase()));
     const toAdd = selectedNewSubjects.filter((name) => !existingNames.has(name.trim().toLocaleLowerCase()));
-    toAdd.forEach((name, index) => {
-      const grade = bulkGrades[name] || { maxScore: 100, passScore: 50 };
-      db.addSubject({
-        classId: selectedClassId,
-        name,
-        maxScore: grade.maxScore,
-        passScore: grade.passScore,
-        order: classSubjects.length + index + 1,
-      });
-    });
-    setSaveSuccessNotification(toAdd.length
-      ? `تمت إضافة ${toAdd.length} مادة وحفظ ترتيبها بنجاح.`
+    const batchResult = toAdd.length > 0
+      ? db.addSubjectsBatch(
+          selectedClassId,
+          toAdd.map((name, index) => {
+            const grade = bulkGrades[name] || { maxScore: 100, passScore: 50 };
+            return {
+              name,
+              maxScore: grade.maxScore,
+              passScore: grade.passScore,
+              order: classSubjects.length + index + 1,
+            };
+          })
+        )
+      : { success: true, addedSubjects: [], skippedNames: [] };
+
+    if (!batchResult.success) {
+      setSaveSuccessNotification(batchResult.error || 'تعذر إضافة المواد المحددة.');
+      return;
+    }
+
+    const addedCount = batchResult.addedSubjects.length;
+    setSaveSuccessNotification(addedCount
+      ? `تمت إضافة ${addedCount} مادة وحفظ ترتيبها بنجاح.`
       : 'المواد المحددة موجودة مسبقاً لهذا الصف.');
     setIsAddPageOpen(false);
     setSelectedNewSubjects([]);

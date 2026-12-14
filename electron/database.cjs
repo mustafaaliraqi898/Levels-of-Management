@@ -285,8 +285,13 @@ async function initDb(options = {}) {
     throw new Error('Simulated initDb failure after file replacement');
   }
 
-  // Enforce foreign key constraints in SQLite
+  // Enforce WAL mode, normal synchronous, busy_timeout, and foreign key constraints in SQLite
+  await run('PRAGMA journal_mode = WAL;');
+  await run('PRAGMA synchronous = NORMAL;');
+  await run('PRAGMA busy_timeout = 5000;');
   await run('PRAGMA foreign_keys = ON;');
+  const journalModeRow = await get('PRAGMA journal_mode');
+  console.log('[SQLite] Journal mode active:', journalModeRow?.journal_mode);
 
   // 1. Create Core Tables
   await run(`CREATE TABLE IF NOT EXISTS users (
@@ -643,6 +648,10 @@ async function createBackup() {
 
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
   const backupPath = path.join(backupsDir, `backup-${timestamp}.db`);
+
+  try {
+    await get('PRAGMA wal_checkpoint(TRUNCATE)');
+  } catch {}
 
   return new Promise((resolve, reject) => {
     // Using VACUUM INTO for a consistent online backup
@@ -2315,6 +2324,56 @@ const dbActions = {
     } finally {
       release();
     }
+  },
+
+  withTransaction: async (fn) => {
+    const release = await enterWriteSlot();
+    return new Promise((resolve, reject) => {
+      db.serialize(async () => {
+        db.run('BEGIN IMMEDIATE', async (err) => {
+          if (err) {
+            release();
+            return reject(err);
+          }
+          let settled = false;
+          const rollbackAndReject = (e) => {
+            if (!settled) {
+              settled = true;
+              db.run('ROLLBACK', () => {
+                release();
+                reject(e);
+              });
+            }
+          };
+          try {
+            const result = await fn({
+              run: (sql, params = []) => new Promise((res, rej) => db.run(sql, params, function(err2) {
+                if (err2) rej(err2); else res({ id: this ? this.lastID : 0, changes: this ? this.changes : 0 });
+              })),
+              get: (sql, params = []) => new Promise((res, rej) => db.get(sql, params, (err2, row) => {
+                if (err2) rej(err2); else res(row || null);
+              })),
+              query: (sql, params = []) => new Promise((res, rej) => db.all(sql, params, (err2, rows) => {
+                if (err2) rej(err2); else res(rows || []);
+              }))
+            });
+            if (!settled) {
+              db.run('COMMIT', (commitErr) => {
+                release();
+                if (commitErr) {
+                  rollbackAndReject(commitErr);
+                } else {
+                  settled = true;
+                  resolve(result);
+                }
+              });
+            }
+          } catch (ex) {
+            rollbackAndReject(ex);
+          }
+        });
+      });
+    });
   },
 
   createBackup,

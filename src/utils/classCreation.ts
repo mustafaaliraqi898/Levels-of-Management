@@ -131,38 +131,28 @@ export function createClassWithSections(
     input.manualSectionsInput
   );
 
-  const newClass = db.addClass({
-    name: cleanName,
-    stage: input.stage,
-    classType: input.classType,
-    order: input.existingClassesCountForYear + 1,
-    academicYearId: input.academicYearId,
-  });
+  const result = db.addClassWithSections(
+    {
+      name: cleanName,
+      stage: input.stage,
+      classType: input.classType,
+      order: input.existingClassesCountForYear + 1,
+      academicYearId: input.academicYearId,
+    },
+    combinedSections
+  );
 
-  if (!newClass || !newClass.id) {
+  if (!result.success) {
     return {
       success: false,
-      error: (newClass as any)?.error || 'تعذر إضافة الصف الدراسي لعدم توفر الصلاحية.',
+      error: result.error || 'تعذر إضافة الصف الدراسي لعدم توفر الصلاحية.',
     };
-  }
-
-  const createdSections: Section[] = [];
-  for (const secName of combinedSections) {
-    if (!db.isSectionNameTaken(newClass.id, secName)) {
-      const createdSection = db.addSection({
-        classId: newClass.id,
-        name: secName,
-      });
-      if (createdSection && createdSection.id) {
-        createdSections.push(createdSection);
-      }
-    }
   }
 
   return {
     success: true,
-    schoolClass: newClass,
-    sections: createdSections,
-    message: `تمت إضافة الصف الدراسي «${cleanName}» (${input.stage} - ${getClassTypeLabel(input.classType)}) مع ${createdSections.length} شعبة بنجاح.`,
+    schoolClass: result.schoolClass,
+    sections: result.sections,
+    message: `تمت إضافة الصف الدراسي «${cleanName}» (${input.stage} - ${getClassTypeLabel(input.classType)}) مع ${result.sections.length} شعبة بنجاح.`,
   };
 }

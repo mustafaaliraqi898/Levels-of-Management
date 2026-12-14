@@ -153,6 +153,78 @@ export function buildDecisionKey(ay: string, cl: string, sec: string, st: string
   return `${ay}_${cl}_${sec}_${st}_${sub}_${rd}`;
 }
 
+let nextEntitySeq = 0;
+
+export type DeltaSettingsKey =
+  | 'app_settings'
+  | 'database_version'
+  | 'security_access_code'
+  | 'student_card_template'
+  | 'admin_card_template'
+  | 'teacher_grade_record_template'
+  | 'admin_card_sequence_order'
+  | 'ministerial_eligibility_settings'
+  | 'ministerial_assistance_grants'
+  | 'system_notifications';
+
+export type DeltaPersistenceOperation =
+  | { type: 'none' }
+  | { type: 'full_sync'; activityLogs?: SystemActivityLog[] }
+  | {
+      type: 'grade';
+      data: GradeRecord;
+      removedDecisionGrantIds?: string[];
+      activityLog?: SystemActivityLog;
+    }
+  | { type: 'student_upsert'; data: Student; activityLog?: SystemActivityLog }
+  | { type: 'students_batch'; data: Student[]; activityLog?: SystemActivityLog }
+  | {
+      type: 'student_transfer';
+      student: Student;
+      updatedGrades?: GradeRecord[];
+      deletedGradeIds?: string[];
+      activityLog?: SystemActivityLog;
+    }
+  | { type: 'student_delete_cascade'; studentId: string; activityLog?: SystemActivityLog }
+  | { type: 'class_upsert'; data: SchoolClass; activityLog?: SystemActivityLog }
+  | {
+      type: 'class_with_sections';
+      schoolClass: SchoolClass;
+      sections: Section[];
+      activityLogs?: SystemActivityLog[];
+    }
+  | { type: 'class_delete'; classId: string; activityLog?: SystemActivityLog }
+  | { type: 'class_delete_cascade'; classId: string; activityLog?: SystemActivityLog }
+  | { type: 'section_upsert'; data: Section; activityLog?: SystemActivityLog }
+  | { type: 'section_delete'; sectionId: string; activityLog?: SystemActivityLog }
+  | { type: 'subject_upsert'; data: Subject; activityLog?: SystemActivityLog }
+  | { type: 'subjects_batch'; data: Subject[]; activityLog?: SystemActivityLog }
+  | { type: 'subject_delete'; subjectId: string; activityLog?: SystemActivityLog }
+  | { type: 'academic_year_upsert'; data: AcademicYear[]; activityLog?: SystemActivityLog }
+  | { type: 'academic_year_delete'; yearId: string; activityLog?: SystemActivityLog }
+  | { type: 'user_upsert'; data: UserAccount; activityLog?: SystemActivityLog }
+  | { type: 'user_delete'; userId: string; activityLog?: SystemActivityLog }
+  | { type: 'settings'; keys: DeltaSettingsKey[]; activityLog?: SystemActivityLog }
+  | { type: 'exemption_settings'; data: ExemptionSettings; activityLog?: SystemActivityLog }
+  | { type: 'decision_settings'; data: AcademicYearDecisionSettings; activityLog?: SystemActivityLog }
+  | { type: 'decision_grant_upsert'; data: DecisionGrantRecord; activityLog?: SystemActivityLog }
+  | { type: 'decision_grants_delete'; ids: string[]; activityLog?: SystemActivityLog }
+  | { type: 'certificate_template'; data: CertificateTemplateConfig; activityLog?: SystemActivityLog }
+  | {
+      type: 'structure_copy';
+      classes: SchoolClass[];
+      sections: Section[];
+      subjects: Subject[];
+      activityLog?: SystemActivityLog;
+    }
+  | {
+      type: 'student_promotion_batch';
+      students: Student[];
+      promotionLog: StudentPromotionBatchLog;
+      activityLog?: SystemActivityLog;
+    }
+  | { type: 'activity_log_only'; activityLog?: SystemActivityLog };
+
 export class LocalStorageEngine {
   private state: DatabaseState;
   private listeners: Set<() => void> = new Set();
@@ -163,6 +235,9 @@ export class LocalStorageEngine {
   private activityLogsRevision = 0;
   private initPromise: Promise<void>;
   private dbError: string | null = null;
+  private persistQueue: Promise<void> = Promise.resolve();
+  private persistPendingCount = 0;
+  private lastPersistenceError: string | null = null;
 
   constructor() {
     this.state = this.getInitialEmptyState();
@@ -218,22 +293,22 @@ export class LocalStorageEngine {
         const img = await loadTemplateImageFromDB();
         if (img && this.state.certificateTemplate) {
           this.state.certificateTemplate.templateImage = img;
-          this.notify(false);
+          this.notifyListenersOnly();
         }
       } catch (e) {
         console.warn('Template image load error', e);
       }
     }
+    this.isReady = true;
     await this.migrateClassesToAcademicYears();
     setActiveNumeralStyle(this.state.settings.numeralStyle);
-    this.isReady = true;
     this.syncSystemNotifications(true);
-    this.notify(false);
+    this.notifyListenersOnly();
   }
 
   public clearAdminDataForTeacher(): void {
     this.state = this.getInitialEmptyState();
-    this.notify(false);
+    this.notifyListenersOnly();
   }
 
   public async reloadDataFromSqlite(): Promise<void> {
@@ -241,7 +316,7 @@ export class LocalStorageEngine {
     await this.loadFromSqlite();
     setActiveNumeralStyle(this.state.settings.numeralStyle);
     await this.syncBackupInfo();
-    this.notify(false);
+    this.notifyListenersOnly();
   }
 
   private async migrateClassesToAcademicYears() {
@@ -368,7 +443,7 @@ export class LocalStorageEngine {
     }
 
     if (needsFullNotify) {
-      await this.notify(true);
+      await this.notify({ type: 'full_sync' });
     }
   }
 
@@ -591,81 +666,353 @@ export class LocalStorageEngine {
     } catch (e) { console.error('Load from SQLite error', e); }
   }
 
+  private async insertActivityLogIfNeeded(actLog?: SystemActivityLog | null): Promise<void> {
+    if (!actLog || !this.isElectron || !this.isReady) return;
+    const dbApi = window.electronAPI!.db;
+    if (dbApi.insertActivityLog && !this.syncedActivityLogIds.has(actLog.id)) {
+      await dbApi.insertActivityLog(actLog);
+      this.syncedActivityLogIds.add(actLog.id);
+      if (this.state.activityLogs && this.state.activityLogs.length > 10) {
+        this.state.activityLogs = this.state.activityLogs.slice(0, 10);
+      }
+    }
+  }
+
+  private async persistSettingsKeysToSqlite(state: DatabaseState, keys: DeltaSettingsKey[]): Promise<void> {
+    const dbApi = window.electronAPI!.db;
+    for (const key of keys) {
+      switch (key) {
+        case 'app_settings':
+          await dbApi.saveSettings('app_settings', state.settings);
+          break;
+        case 'database_version':
+          await dbApi.saveSettings('database_version', state.version);
+          break;
+        case 'security_access_code':
+          if (state.settings.isAccessCodeConfigured) {
+            await dbApi.saveSettings('security_access_code', {
+              isConfigured: true,
+              hash: state.settings.accessCodeHash,
+              salt: state.settings.accessCodeSalt,
+              createdAt: state.settings.accessCodeCreatedAt,
+            });
+          }
+          break;
+        case 'student_card_template':
+          if (state.studentCardTemplate) {
+            await dbApi.saveSettings('student_card_template', state.studentCardTemplate);
+          }
+          break;
+        case 'admin_card_template':
+          if (state.adminCardTemplate) {
+            await dbApi.saveSettings('admin_card_template', state.adminCardTemplate);
+          }
+          break;
+        case 'teacher_grade_record_template':
+          if (state.teacherGradeRecordTemplate) {
+            await dbApi.saveSettings('teacher_grade_record_template', state.teacherGradeRecordTemplate);
+          }
+          break;
+        case 'admin_card_sequence_order':
+          await dbApi.saveSettings('admin_card_sequence_order', state.adminCardSequenceOrder || {});
+          break;
+        case 'ministerial_eligibility_settings':
+          if (state.ministerialEligibilitySettings) {
+            await dbApi.saveSettings('ministerial_eligibility_settings', state.ministerialEligibilitySettings);
+          }
+          break;
+        case 'ministerial_assistance_grants':
+          if (state.ministerialAssistanceGrants) {
+            await dbApi.saveSettings('ministerial_assistance_grants', state.ministerialAssistanceGrants);
+          }
+          break;
+        case 'system_notifications':
+          await dbApi.saveSettings('system_notifications', state.systemNotifications || []);
+          break;
+      }
+    }
+  }
+
+  private async persistFullDatabaseToSqlite(state: DatabaseState): Promise<void> {
+    const dbApi = window.electronAPI!.db;
+    await dbApi.saveSettings('app_settings', state.settings);
+    await dbApi.saveSettings('database_version', state.version);
+    if (state.settings.isAccessCodeConfigured) {
+      await dbApi.saveSettings('security_access_code', {
+        isConfigured: true,
+        hash: state.settings.accessCodeHash,
+        salt: state.settings.accessCodeSalt,
+        createdAt: state.settings.accessCodeCreatedAt,
+      });
+    }
+    for (const u of state.users || []) await dbApi.upsertUser(u);
+    for (const y of state.academicYears) await dbApi.upsertYear(y);
+    for (const c of state.classes) await dbApi.upsertClass(c);
+    for (const s of state.sections) await dbApi.upsertSection(s);
+    for (const sub of state.subjects) await dbApi.upsertSubject(sub);
+    for (const stu of state.students) await dbApi.upsertStudent(stu);
+    for (const g of Object.values(state.grades)) await dbApi.upsertGrade(g);
+    for (const s of Object.values(state.exemptionSettings || {})) await dbApi.saveExemptionSettings(s);
+    for (const s of Object.values(state.decisionSettings || {})) await dbApi.saveDecisionSettings(s);
+    for (const g of Object.values(state.decisionGrants || {})) await dbApi.upsertDecisionGrant(g);
+    if (state.certificateTemplate) {
+      const { templateImage, ...configOnly } = state.certificateTemplate;
+      await dbApi.saveCertificateTemplate(configOnly, templateImage);
+    }
+    if (state.studentCardTemplate) {
+      await dbApi.saveSettings('student_card_template', state.studentCardTemplate);
+    }
+    if (state.adminCardTemplate) {
+      await dbApi.saveSettings('admin_card_template', state.adminCardTemplate);
+    }
+    if (state.teacherGradeRecordTemplate) {
+      await dbApi.saveSettings('teacher_grade_record_template', state.teacherGradeRecordTemplate);
+    }
+    if (state.adminCardSequenceOrder) {
+      await dbApi.saveSettings('admin_card_sequence_order', state.adminCardSequenceOrder);
+    }
+    if (state.ministerialEligibilitySettings) {
+      await dbApi.saveSettings('ministerial_eligibility_settings', state.ministerialEligibilitySettings);
+    }
+    if (state.ministerialAssistanceGrants) {
+      await dbApi.saveSettings('ministerial_assistance_grants', state.ministerialAssistanceGrants);
+    }
+    if (state.systemNotifications) {
+      await dbApi.saveSettings('system_notifications', state.systemNotifications);
+    }
+    for (const l of state.promotionLogs || []) await dbApi.upsertPromotionLog(l);
+    if (typeof dbApi.insertActivityLog === 'function') {
+      for (const actLog of state.activityLogs || []) {
+        await this.insertActivityLogIfNeeded(actLog);
+      }
+    }
+  }
+
   private async persistToSqlite(
     state: DatabaseState,
-    updatedEntity?: { type: 'grade'; data: GradeRecord; activityLog?: SystemActivityLog }
-  ) {
+    operation: DeltaPersistenceOperation
+  ): Promise<void> {
     if (!this.isElectron || !this.isReady) return;
-    const db = window.electronAPI!.db;
-    try {
-      // OPTIMIZATION: If we have a specific entity to update, only update that one for performance
-      if (updatedEntity && updatedEntity.type === 'grade') {
-        await db.upsertGrade(updatedEntity.data);
-        if (updatedEntity.activityLog && db.insertActivityLog) {
-          await db.insertActivityLog(updatedEntity.activityLog);
-          this.syncedActivityLogIds.add(updatedEntity.activityLog.id);
-          if (this.state.activityLogs && this.state.activityLogs.length > 10) {
-            this.state.activityLogs = this.state.activityLogs.slice(0, 10);
-          }
-        }
-        return;
-      }
+    if (!operation || typeof operation !== 'object' || typeof (operation as any).type !== 'string') {
+      throw new Error('عملية حفظ غير صالحة: يجب تحديد نوع العملية التفاضلية صراحةً.');
+    }
 
-      await db.saveSettings('app_settings', state.settings);
-      await db.saveSettings('database_version', state.version);
-      if (state.settings.isAccessCodeConfigured) {
-        await db.saveSettings('security_access_code', {
-          isConfigured: true,
-          hash: state.settings.accessCodeHash,
-          salt: state.settings.accessCodeSalt,
-          createdAt: state.settings.accessCodeCreatedAt,
-        });
-      }
-      for (const u of state.users || []) await db.upsertUser(u);
-      for (const y of state.academicYears) await db.upsertYear(y);
-      for (const c of state.classes) await db.upsertClass(c);
-      for (const s of state.sections) await db.upsertSection(s);
-      for (const sub of state.subjects) await db.upsertSubject(sub);
-      for (const stu of state.students) await db.upsertStudent(stu);
-      for (const g of Object.values(state.grades)) await db.upsertGrade(g);
-      for (const s of Object.values(state.exemptionSettings || {})) await db.saveExemptionSettings(s);
-      for (const s of Object.values(state.decisionSettings || {})) await db.saveDecisionSettings(s);
-      for (const g of Object.values(state.decisionGrants || {})) await db.upsertDecisionGrant(g);
-      if (state.certificateTemplate) {
-        const { templateImage, ...configOnly } = state.certificateTemplate;
-        await db.saveCertificateTemplate(configOnly, templateImage);
-      }
-      if (state.studentCardTemplate) {
-        await db.saveSettings('student_card_template', state.studentCardTemplate);
-      }
-      if (state.adminCardTemplate) {
-        await db.saveSettings('admin_card_template', state.adminCardTemplate);
-      }
-      if (state.teacherGradeRecordTemplate) {
-        await db.saveSettings('teacher_grade_record_template', state.teacherGradeRecordTemplate);
-      }
-      if (state.adminCardSequenceOrder) {
-        await db.saveSettings('admin_card_sequence_order', state.adminCardSequenceOrder);
-      }
-      if (state.ministerialEligibilitySettings) {
-        await db.saveSettings('ministerial_eligibility_settings', state.ministerialEligibilitySettings);
-      }
-      if (state.ministerialAssistanceGrants) {
-        await db.saveSettings('ministerial_assistance_grants', state.ministerialAssistanceGrants);
-      }
-      if (state.systemNotifications) {
-        await db.saveSettings('system_notifications', state.systemNotifications);
-      }
-      for (const l of state.promotionLogs || []) await db.upsertPromotionLog(l);
-      if (db.insertActivityLog) {
-        for (const actLog of state.activityLogs || []) {
-          if (!this.syncedActivityLogIds.has(actLog.id)) {
-            await db.insertActivityLog(actLog);
-            this.syncedActivityLogIds.add(actLog.id);
+    const dbApi = window.electronAPI!.db;
+    console.log('PERSIST OPERATION:', operation.type);
+    try {
+      switch (operation.type) {
+        case 'none':
+          return;
+
+        case 'full_sync':
+          await this.persistFullDatabaseToSqlite(state);
+          if (operation.activityLogs) {
+            for (const actLog of operation.activityLogs) {
+              await this.insertActivityLogIfNeeded(actLog);
+            }
           }
+          return;
+
+        case 'grade':
+          await dbApi.upsertGrade(operation.data);
+          for (const grantId of operation.removedDecisionGrantIds || []) {
+            await dbApi.deleteEntity('decision_grants', grantId);
+          }
+          await this.insertActivityLogIfNeeded(operation.activityLog);
+          return;
+
+        case 'student_upsert':
+          await dbApi.upsertStudent(operation.data);
+          await this.insertActivityLogIfNeeded(operation.activityLog);
+          return;
+
+        case 'students_batch':
+          console.log('STUDENTS_BATCH PERSISTING:', operation.data?.length, typeof dbApi.executeStudentsBatch);
+          if (typeof dbApi.executeStudentsBatch === 'function') {
+            await dbApi.executeStudentsBatch(operation.data, operation.activityLog);
+          } else {
+            for (const stu of operation.data) {
+              await dbApi.upsertStudent(stu);
+            }
+            await this.insertActivityLogIfNeeded(operation.activityLog);
+          }
+          return;
+
+        case 'student_transfer':
+          await dbApi.upsertStudent(operation.student);
+          for (const g of operation.updatedGrades || []) {
+            await dbApi.upsertGrade(g);
+          }
+          for (const oldGradeId of operation.deletedGradeIds || []) {
+            await dbApi.deleteEntity('grades', oldGradeId);
+          }
+          await this.insertActivityLogIfNeeded(operation.activityLog);
+          return;
+
+        case 'student_delete_cascade': {
+          const result = await dbApi.deleteStudentCascade(operation.studentId);
+          if (result && result.success === false) {
+            throw new Error('فشل تنفيذ حذف الطالب وسجلاته من قاعدة البيانات SQLite');
+          }
+          await this.insertActivityLogIfNeeded(operation.activityLog);
+          return;
         }
-        if (this.state.activityLogs && this.state.activityLogs.length > 10) {
-          this.state.activityLogs = this.state.activityLogs.slice(0, 10);
+
+        case 'class_upsert':
+          await dbApi.upsertClass(operation.data);
+          await this.insertActivityLogIfNeeded(operation.activityLog);
+          return;
+
+        case 'class_with_sections':
+          if (typeof dbApi.executeClassWithSectionsBatch === 'function') {
+            await dbApi.executeClassWithSectionsBatch(operation.schoolClass, operation.sections, operation.activityLogs);
+          } else {
+            await dbApi.upsertClass(operation.schoolClass);
+            for (const sec of operation.sections) {
+              await dbApi.upsertSection(sec);
+            }
+            for (const actLog of operation.activityLogs || []) {
+              await this.insertActivityLogIfNeeded(actLog);
+            }
+          }
+          return;
+
+        case 'class_delete':
+          await dbApi.deleteEntity('classes', operation.classId);
+          await this.insertActivityLogIfNeeded(operation.activityLog);
+          return;
+
+        case 'class_delete_cascade': {
+          const res = await dbApi.deleteClassCascade(operation.classId);
+          if (res && res.success === false) {
+            throw new Error('فشل تنفيذ حذف الصف وسجلاته من SQLite');
+          }
+          await this.insertActivityLogIfNeeded(operation.activityLog);
+          return;
+        }
+
+        case 'section_upsert':
+          await dbApi.upsertSection(operation.data);
+          await this.insertActivityLogIfNeeded(operation.activityLog);
+          return;
+
+        case 'section_delete':
+          await dbApi.deleteEntity('sections', operation.sectionId);
+          await this.insertActivityLogIfNeeded(operation.activityLog);
+          return;
+
+        case 'subject_upsert':
+          await dbApi.upsertSubject(operation.data);
+          await this.insertActivityLogIfNeeded(operation.activityLog);
+          return;
+
+        case 'subjects_batch':
+          if (typeof dbApi.executeSubjectsBatch === 'function') {
+            const firstSub = operation.data[0];
+            await dbApi.executeSubjectsBatch(firstSub?.classId || '', operation.data, operation.activityLog);
+          } else {
+            for (const sub of operation.data) {
+              await dbApi.upsertSubject(sub);
+            }
+            await this.insertActivityLogIfNeeded(operation.activityLog);
+          }
+          return;
+
+        case 'subject_delete':
+          await dbApi.deleteEntity('subjects', operation.subjectId);
+          await this.insertActivityLogIfNeeded(operation.activityLog);
+          return;
+
+        case 'academic_year_upsert':
+          for (const yr of operation.data) {
+            await dbApi.upsertYear(yr);
+          }
+          await this.insertActivityLogIfNeeded(operation.activityLog);
+          return;
+
+        case 'academic_year_delete':
+          await dbApi.deleteEntity('academic_years', operation.yearId);
+          await this.insertActivityLogIfNeeded(operation.activityLog);
+          return;
+
+        case 'user_upsert':
+          await dbApi.upsertUser(operation.data);
+          await this.insertActivityLogIfNeeded(operation.activityLog);
+          return;
+
+        case 'user_delete':
+          await dbApi.deleteEntity('users', operation.userId);
+          await this.insertActivityLogIfNeeded(operation.activityLog);
+          return;
+
+        case 'settings':
+          await this.persistSettingsKeysToSqlite(state, operation.keys);
+          await this.insertActivityLogIfNeeded(operation.activityLog);
+          return;
+
+        case 'exemption_settings':
+          await dbApi.saveExemptionSettings(operation.data);
+          await this.insertActivityLogIfNeeded(operation.activityLog);
+          return;
+
+        case 'decision_settings':
+          await dbApi.saveDecisionSettings(operation.data);
+          await this.insertActivityLogIfNeeded(operation.activityLog);
+          return;
+
+        case 'decision_grant_upsert':
+          await dbApi.upsertDecisionGrant(operation.data);
+          await this.insertActivityLogIfNeeded(operation.activityLog);
+          return;
+
+        case 'decision_grants_delete':
+          for (const id of operation.ids) {
+            await dbApi.deleteEntity('decision_grants', id);
+          }
+          await this.insertActivityLogIfNeeded(operation.activityLog);
+          return;
+
+        case 'certificate_template': {
+          const { templateImage, ...configOnly } = operation.data;
+          await dbApi.saveCertificateTemplate(configOnly, templateImage);
+          await this.insertActivityLogIfNeeded(operation.activityLog);
+          return;
+        }
+
+        case 'structure_copy':
+          for (const c of operation.classes) {
+            await dbApi.upsertClass(c);
+          }
+          for (const sec of operation.sections) {
+            await dbApi.upsertSection(sec);
+          }
+          for (const sub of operation.subjects) {
+            await dbApi.upsertSubject(sub);
+          }
+          await this.insertActivityLogIfNeeded(operation.activityLog);
+          return;
+
+        case 'student_promotion_batch': {
+          if (dbApi.executeStudentPromotionBatch) {
+            const dbRes = await dbApi.executeStudentPromotionBatch(
+              operation.students,
+              operation.promotionLog
+            );
+            if (dbRes && (dbRes as any).success === false) {
+              throw new Error((dbRes as any).error || 'فشل حفظ دفعة الترحيل في قاعدة بيانات SQLite');
+            }
+          }
+          await this.insertActivityLogIfNeeded(operation.activityLog);
+          return;
+        }
+
+        case 'activity_log_only':
+          await this.insertActivityLogIfNeeded(operation.activityLog);
+          return;
+
+        default: {
+          const exhaustiveCheck: never = operation;
+          throw new Error(`نوع عملية الحفظ التفاضلية غير مدعوم: ${JSON.stringify(exhaustiveCheck)}`);
         }
       }
     } catch (e) {
@@ -716,26 +1063,92 @@ export class LocalStorageEngine {
     return empty;
   }
 
+  private notifyListenersOnly(): void {
+    requestAnimationFrame(() => this.listeners.forEach((cb) => cb()));
+  }
+
+  public async flushPersistence(): Promise<void> {
+    await this.persistQueue;
+  }
+
+  public getLastPersistenceError(): string | null {
+    return this.lastPersistenceError;
+  }
+
+  public clearPersistenceError(): void {
+    this.lastPersistenceError = null;
+  }
+
+  private enqueuePersistence(
+    operation: DeltaPersistenceOperation,
+    onRollback?: () => void
+  ): Promise<void> {
+    const task = async () => {
+      try {
+        await this.persistToDisk(this.state, operation);
+        this.lastPersistenceError = null;
+      } catch (err: any) {
+        const message = err instanceof Error ? err.message : 'فشل الحفظ في قاعدة البيانات';
+        this.lastPersistenceError = message;
+        if (onRollback) {
+          onRollback();
+          this.notifyListenersOnly();
+        }
+        throw err;
+      } finally {
+        this.persistPendingCount = Math.max(0, this.persistPendingCount - 1);
+      }
+    };
+
+    const isIdle = this.persistPendingCount === 0;
+    this.persistPendingCount++;
+    const resultPromise = isIdle ? task() : this.persistQueue.then(task, task);
+    this.persistQueue = resultPromise.catch(() => undefined);
+    return resultPromise;
+  }
+
   private async notify(
-    persistOrEntity: { type: 'grade'; data: GradeRecord; activityLog?: SystemActivityLog } | boolean = true
-  ) {
-    const shouldPersist = persistOrEntity !== false;
-    const entity = typeof persistOrEntity === 'object' ? persistOrEntity : undefined;
-    
-    if (shouldPersist) {
-      await this.persistToDisk(this.state, entity);
+    operation: DeltaPersistenceOperation,
+    onRollback?: () => void
+  ): Promise<void> {
+    if (!operation || typeof operation !== 'object' || typeof (operation as any).type !== 'string') {
+      throw new Error('عملية حفظ غير معروفة: يجب تحديد كائن DeltaPersistenceOperation صراحةً بدلاً من الحفظ الكامل التلقائي.');
     }
-    requestAnimationFrame(() => this.listeners.forEach(cb => cb()));
+
+    if (operation.type === 'none') {
+      this.notifyListenersOnly();
+      return;
+    }
+
+    await this.enqueuePersistence(operation, onRollback);
+    this.notifyListenersOnly();
+  }
+
+  private notifyQueued(
+    operation: DeltaPersistenceOperation,
+    onRollback?: () => void
+  ): void {
+    this.notify(operation, onRollback).catch((err) => {
+      console.error('Background delta persistence error:', err);
+    });
   }
 
   private async persistToDisk(
     state: DatabaseState,
-    updatedEntity?: { type: 'grade'; data: GradeRecord; activityLog?: SystemActivityLog }
+    operation: DeltaPersistenceOperation
   ) {
     if (this.isElectron) {
-      await this.persistToSqlite(state, updatedEntity);
-    } else {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, certificateTemplate: state.certificateTemplate ? { ...state.certificateTemplate, templateImage: undefined } : undefined }));
+      await this.persistToSqlite(state, operation);
+    } else if (operation.type !== 'none') {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          ...state,
+          certificateTemplate: state.certificateTemplate
+            ? { ...state.certificateTemplate, templateImage: undefined }
+            : undefined,
+        })
+      );
     }
   }
 
@@ -748,17 +1161,6 @@ export class LocalStorageEngine {
     this.state.activityLogs = [log, ...currentLogs];
     this.activityLogsRevision++;
     return log;
-  }
-
-  private async persistStandaloneActivityLogInElectron(log: SystemActivityLog | null): Promise<void> {
-    if (!log || !this.isElectron || !this.isReady) return;
-    if (window.electronAPI?.db?.insertActivityLog && !this.syncedActivityLogIds.has(log.id)) {
-      await window.electronAPI.db.insertActivityLog(log);
-      this.syncedActivityLogIds.add(log.id);
-      if (this.state.activityLogs && this.state.activityLogs.length > 10) {
-        this.state.activityLogs = this.state.activityLogs.slice(0, 10);
-      }
-    }
   }
 
   public getActivityLogsRevision(): number {
@@ -899,31 +1301,6 @@ export class LocalStorageEngine {
     return (this.state.systemNotifications || []).map((n) => ({ ...n }));
   }
 
-  private persistNotificationsOnly(): void {
-    const list = this.state.systemNotifications || [];
-    if (this.isElectron && this.isReady) {
-      if (window.electronAPI?.db?.saveSettings) {
-        window.electronAPI.db
-          .saveSettings('system_notifications', list)
-          .catch((e) => console.warn('Failed persisting system_notifications:', e));
-      }
-    } else if (typeof localStorage !== 'undefined') {
-      try {
-        localStorage.setItem(
-          STORAGE_KEY,
-          JSON.stringify({
-            ...this.state,
-            certificateTemplate: this.state.certificateTemplate
-              ? { ...this.state.certificateTemplate, templateImage: undefined }
-              : undefined,
-          })
-        );
-      } catch (e) {
-        console.warn('Failed saving systemNotifications to localStorage:', e);
-      }
-    }
-  }
-
   public syncSystemNotifications(persist = true): boolean {
     const candidates = generateLiveNotificationCandidates({
       academicYears: this.state.academicYears || [],
@@ -946,11 +1323,18 @@ export class LocalStorageEngine {
       return false;
     }
 
+    const prevNotifications = [...(this.state.systemNotifications || [])];
     this.state.systemNotifications = notifications;
     if (persist) {
-      this.persistNotificationsOnly();
+      this.notifyQueued(
+        { type: 'settings', keys: ['system_notifications'] },
+        () => {
+          this.state.systemNotifications = prevNotifications;
+        }
+      );
+    } else {
+      this.notifyListenersOnly();
     }
-    this.notify(false);
     return true;
   }
 
@@ -959,12 +1343,17 @@ export class LocalStorageEngine {
     const target = list.find((n) => n.id === notificationId);
     if (!target || target.isRead) return;
 
+    const prevNotifications = [...list];
     const nowIso = new Date().toISOString();
     this.state.systemNotifications = list.map((n) =>
       n.id === notificationId ? { ...n, isRead: true, readAt: n.readAt || nowIso } : n
     );
-    this.persistNotificationsOnly();
-    this.notify(false);
+    this.notifyQueued(
+      { type: 'settings', keys: ['system_notifications'] },
+      () => {
+        this.state.systemNotifications = prevNotifications;
+      }
+    );
   }
 
   public markAllNotificationsAsRead(): void {
@@ -972,12 +1361,17 @@ export class LocalStorageEngine {
     const hasUnread = list.some((n) => !n.isRead);
     if (!hasUnread) return;
 
+    const prevNotifications = [...list];
     const nowIso = new Date().toISOString();
     this.state.systemNotifications = list.map((n) =>
       n.isRead ? n : { ...n, isRead: true, readAt: n.readAt || nowIso }
     );
-    this.persistNotificationsOnly();
-    this.notify(false);
+    this.notifyQueued(
+      { type: 'settings', keys: ['system_notifications'] },
+      () => {
+        this.state.systemNotifications = prevNotifications;
+      }
+    );
   }
 
   public subscribe(cb: () => void) { this.listeners.add(cb); return () => this.listeners.delete(cb); }
@@ -1087,12 +1481,15 @@ export class LocalStorageEngine {
         ? `مسح درجة "${fieldAr}" للطالب "${studentName}" في مادة "${subjectName}" (كانت ${oldNorm})`
         : `تعديل درجة "${fieldAr}" للطالب "${studentName}" في مادة "${subjectName}" من ${oldNorm ?? 'فارغ'} إلى ${newNorm}`;
 
-    const prevState = { ...this.state.grades };
-    const prevActivityLogs = [...(this.state.activityLogs || [])];
+    const prevDecisionGrants = { ...(this.state.decisionGrants || {}) };
+    const removedDecisionGrantIds: string[] = [];
+    let activityLog: SystemActivityLog | null = null;
     try {
       this.state.grades = { ...this.state.grades, [key]: updated };
-      this.revalidateStudentDecisionGrants(st, ay);
-      const activityLog = this.appendActivityLog({
+      removedDecisionGrantIds.push(
+        ...this.revalidateStudentDecisionGrants(st, ay, { skipPersist: true })
+      );
+      activityLog = this.appendActivityLog({
         actionType,
         sectionKey: 'grades',
         entityType: 'grade',
@@ -1109,12 +1506,29 @@ export class LocalStorageEngine {
           gradeFieldLabel: fieldAr,
         },
       });
-      await this.notify({ type: 'grade', data: updated, activityLog: activityLog || undefined });
+      await this.notify({
+        type: 'grade',
+        data: updated,
+        removedDecisionGrantIds: removedDecisionGrantIds.length > 0 ? removedDecisionGrantIds : undefined,
+        activityLog: activityLog || undefined,
+      });
       return { success: true, record: updated };
     } catch (error) {
       // Rollback memory state if persistence fails
-      this.state.grades = prevState;
-      this.state.activityLogs = prevActivityLogs;
+      if (existedInState) {
+        this.state.grades[key] = existing;
+      } else {
+        delete this.state.grades[key];
+      }
+      for (const removedId of removedDecisionGrantIds) {
+        if (prevDecisionGrants[removedId]) {
+          if (!this.state.decisionGrants) this.state.decisionGrants = {};
+          this.state.decisionGrants[removedId] = prevDecisionGrants[removedId];
+        }
+      }
+      if (activityLog) {
+        this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== activityLog!.id);
+      }
       console.error('Failed to save grade:', error);
       return { 
         success: false, 
@@ -1156,8 +1570,9 @@ export class LocalStorageEngine {
     nextSettings.numeralStyle = normalizeNumeralStyle(nextSettings.numeralStyle);
     this.state.settings = nextSettings;
     setActiveNumeralStyle(nextSettings.numeralStyle);
+    let actLog: SystemActivityLog | null = null;
     if (changes.length > 0) {
-      this.appendActivityLog({
+      actLog = this.appendActivityLog({
         actionType: 'update',
         sectionKey: 'settings',
         entityType: 'system_settings',
@@ -1167,7 +1582,16 @@ export class LocalStorageEngine {
         changes,
       });
     }
-    this.notify();
+    this.notifyQueued(
+      { type: 'settings', keys: ['app_settings'], activityLog: actLog || undefined },
+      () => {
+        this.state.settings = prevSettings;
+        setActiveNumeralStyle(prevSettings.numeralStyle);
+        if (actLog) {
+          this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== actLog!.id);
+        }
+      }
+    );
     return { success: true };
   }
 
@@ -1189,7 +1613,7 @@ export class LocalStorageEngine {
     if (params.updatedPassword) {
       changes.push({ field: 'password_redacted', label: 'كلمة مرور التطبيق', oldValue: '••••••••', newValue: 'تم التحديث' });
     }
-    this.appendActivityLog({
+    const actLog = this.appendActivityLog({
       actionType: 'update',
       sectionKey: 'settings',
       entityType: 'smtp_config',
@@ -1198,7 +1622,14 @@ export class LocalStorageEngine {
       description: 'تحديث إعدادات خادم البريد الإلكتروني لاستعادة كلمات المرور',
       changes,
     });
-    this.notify();
+    this.notifyQueued(
+      { type: 'activity_log_only', activityLog: actLog || undefined },
+      () => {
+        if (actLog) {
+          this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== actLog.id);
+        }
+      }
+    );
     return { success: true };
   }
 
@@ -1254,7 +1685,7 @@ export class LocalStorageEngine {
             newValue: 'تم التحديث',
           });
         }
-        this.appendActivityLog({
+        const actLog = this.appendActivityLog({
           actionType: 'update',
           sectionKey: 'settings',
           entityType: 'access_code',
@@ -1263,7 +1694,11 @@ export class LocalStorageEngine {
           description: wasConfigured ? 'تحديث رمز الدخول الأمني للنظام' : 'تهيئة وتفعيل رمز الدخول الأمني للنظام',
           changes,
         });
-        this.notify(true);
+        await this.notify({
+          type: 'settings',
+          keys: ['app_settings'],
+          activityLog: actLog || undefined,
+        });
         return { success: true };
       }
 
@@ -1322,7 +1757,7 @@ export class LocalStorageEngine {
           newValue: 'تم التحديث',
         });
       }
-      this.appendActivityLog({
+      const actLog = this.appendActivityLog({
         actionType: 'update',
         sectionKey: 'settings',
         entityType: 'access_code',
@@ -1332,7 +1767,11 @@ export class LocalStorageEngine {
         changes,
       });
 
-      this.notify(true);
+      await this.notify({
+        type: 'settings',
+        keys: ['app_settings', 'security_access_code'],
+        activityLog: actLog || undefined,
+      });
       return { success: true };
     } catch (err: any) {
       console.error('Failed to save access code:', err);
@@ -1392,8 +1831,9 @@ export class LocalStorageEngine {
       { field: 'individualMinScore', label: 'درجة الإعفاء الفردي' },
     ]);
     this.state.exemptionSettings[s.academicYearId] = normalized;
+    let actLog: SystemActivityLog | null = null;
     if (!prev?.isConfigured || changes.length > 0) {
-      this.appendActivityLog({
+      actLog = this.appendActivityLog({
         actionType: prev?.isConfigured ? 'update' : 'create',
         sectionKey: 'exemption',
         entityType: 'exemption_settings',
@@ -1404,7 +1844,19 @@ export class LocalStorageEngine {
         metadata: { academicYearName: yearName },
       });
     }
-    this.notify();
+    this.notifyQueued(
+      { type: 'exemption_settings', data: normalized, activityLog: actLog || undefined },
+      () => {
+        if (prev) {
+          this.state.exemptionSettings![s.academicYearId] = prev;
+        } else {
+          delete this.state.exemptionSettings![s.academicYearId];
+        }
+        if (actLog) {
+          this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== actLog!.id);
+        }
+      }
+    );
   }
   public getDefaultExemptionSettings(ay: string): ExemptionSettings {
     return {
@@ -1445,6 +1897,9 @@ export class LocalStorageEngine {
     if (!this.state.ministerialEligibilitySettings) this.state.ministerialEligibilitySettings = {};
     const key = `${s.academicYearId}_${s.classId}`;
     const prev = this.state.ministerialEligibilitySettings[key];
+    const prevGrants = this.state.ministerialAssistanceGrants
+      ? { ...this.state.ministerialAssistanceGrants }
+      : undefined;
     const nextRecord: MinisterialEligibilitySettings = {
       ...s,
       assistanceMarks: (s.assistanceMarks || []).map((a) => ({ ...a })),
@@ -1482,8 +1937,9 @@ export class LocalStorageEngine {
       this.state.ministerialAssistanceGrants = updatedGrants;
     }
 
+    let actLog: SystemActivityLog | null = null;
     if (!prev || changes.length > 0) {
-      this.appendActivityLog({
+      actLog = this.appendActivityLog({
         actionType: prev ? 'update' : 'create',
         sectionKey: 'ministerial_eligibility',
         entityType: 'ministerial_settings',
@@ -1498,7 +1954,26 @@ export class LocalStorageEngine {
       });
     }
 
-    this.notify(true);
+    const keysToPersist: DeltaSettingsKey[] = this.state.ministerialAssistanceGrants
+      ? ['ministerial_eligibility_settings', 'ministerial_assistance_grants']
+      : ['ministerial_eligibility_settings'];
+
+    this.notifyQueued(
+      { type: 'settings', keys: keysToPersist, activityLog: actLog || undefined },
+      () => {
+        if (prev) {
+          this.state.ministerialEligibilitySettings![key] = prev;
+        } else {
+          delete this.state.ministerialEligibilitySettings![key];
+        }
+        if (prevGrants !== undefined) {
+          this.state.ministerialAssistanceGrants = prevGrants;
+        }
+        if (actLog) {
+          this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== actLog!.id);
+        }
+      }
+    );
     return { success: true };
   }
 
@@ -1614,7 +2089,7 @@ export class LocalStorageEngine {
     const studentName = this.state.students.find((s) => s.id === studentId)?.name || studentId;
     const subjectName = this.state.subjects.find((s) => s.id === subjectId)?.name || subjectId;
     const className = targetClass?.name || classId;
-    this.appendActivityLog({
+    const actLog = this.appendActivityLog({
       actionType: 'create',
       sectionKey: 'ministerial_eligibility',
       entityType: 'ministerial_grant',
@@ -1629,7 +2104,19 @@ export class LocalStorageEngine {
       metadata: { studentName, subjectName, className },
     });
 
-    this.notify(true);
+    this.notifyQueued(
+      { type: 'settings', keys: ['ministerial_assistance_grants'], activityLog: actLog || undefined },
+      () => {
+        if (this.state.ministerialAssistanceGrants) {
+          const reverted = { ...this.state.ministerialAssistanceGrants };
+          delete reverted[grantKey];
+          this.state.ministerialAssistanceGrants = reverted;
+        }
+        if (actLog) {
+          this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== actLog.id);
+        }
+      }
+    );
     return { success: true, grant: newGrant };
   }
 
@@ -1649,7 +2136,7 @@ export class LocalStorageEngine {
     const studentName = this.state.students.find((s) => s.id === grant.studentId)?.name || grant.studentId;
     const subjectName = this.state.subjects.find((s) => s.id === grant.subjectId)?.name || grant.subjectId;
     const className = this.state.classes.find((c) => c.id === grant.classId)?.name || grant.classId;
-    this.appendActivityLog({
+    const actLog = this.appendActivityLog({
       actionType: 'delete',
       sectionKey: 'ministerial_eligibility',
       entityType: 'ministerial_grant',
@@ -1662,7 +2149,18 @@ export class LocalStorageEngine {
       metadata: { studentName, subjectName, className },
     });
 
-    this.notify(true);
+    this.notifyQueued(
+      { type: 'settings', keys: ['ministerial_assistance_grants'], activityLog: actLog || undefined },
+      () => {
+        this.state.ministerialAssistanceGrants = {
+          ...(this.state.ministerialAssistanceGrants || {}),
+          [grantId]: grant,
+        };
+        if (actLog) {
+          this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== actLog.id);
+        }
+      }
+    );
     return { success: true };
   }
 
@@ -1681,8 +2179,9 @@ export class LocalStorageEngine {
       { field: 'notes', label: 'ملاحظات' },
     ]);
     this.state.decisionSettings[s.academicYearId] = nextRecord;
+    let actLog: SystemActivityLog | null = null;
     if (!prev || changes.length > 0) {
-      this.appendActivityLog({
+      actLog = this.appendActivityLog({
         actionType: prev ? 'update' : 'create',
         sectionKey: 'decision_marks',
         entityType: 'decision_settings',
@@ -1693,7 +2192,19 @@ export class LocalStorageEngine {
         metadata: { academicYearName: yearName },
       });
     }
-    this.notify();
+    this.notifyQueued(
+      { type: 'decision_settings', data: nextRecord, activityLog: actLog || undefined },
+      () => {
+        if (prev) {
+          this.state.decisionSettings![s.academicYearId] = prev;
+        } else {
+          delete this.state.decisionSettings![s.academicYearId];
+        }
+        if (actLog) {
+          this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== actLog!.id);
+        }
+      }
+    );
   }
   
   public getDecisionGrants(): Record<string, DecisionGrantRecord> { return this.state.decisionGrants || {}; }
@@ -1723,7 +2234,7 @@ export class LocalStorageEngine {
 
     const studentName = this.state.students.find((s) => s.id === p.studentId)?.name || p.studentId;
     const roundAr = p.round === 'round2' ? 'الدور الثاني' : 'الدور الأول';
-    this.appendActivityLog({
+    const actLog = this.appendActivityLog({
       actionType: 'create',
       sectionKey: 'decision_marks',
       entityType: 'decision_grant',
@@ -1738,7 +2249,20 @@ export class LocalStorageEngine {
       metadata: { studentName, subjectName: sub.name },
     });
 
-    this.notify(); return { success: true, grant: newGrant };
+    this.notifyQueued(
+      { type: 'decision_grant_upsert', data: newGrant, activityLog: actLog || undefined },
+      () => {
+        if (this.state.decisionGrants) {
+          const reverted = { ...this.state.decisionGrants };
+          delete reverted[key];
+          this.state.decisionGrants = reverted;
+        }
+        if (actLog) {
+          this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== actLog.id);
+        }
+      }
+    );
+    return { success: true, grant: newGrant };
   }
 
   public revokeDecision(ay: string, cl: string, sec: string, st: string, sub: string, rd: string) {
@@ -1749,12 +2273,11 @@ export class LocalStorageEngine {
     const existing = this.state.decisionGrants?.[key];
     if (!existing) return { success: false, message: 'القرار غير موجود' };
     if (this.state.decisionGrants) delete this.state.decisionGrants[key];
-    if (this.isElectron) window.electronAPI!.db.deleteEntity('decision_grants', key).catch(e => console.error(e));
 
     const studentName = this.state.students.find((s) => s.id === st)?.name || st;
     const subjectName = this.state.subjects.find((s) => s.id === sub)?.name || sub;
     const roundAr = rd === 'round2' ? 'الدور الثاني' : 'الدور الأول';
-    this.appendActivityLog({
+    const actLog = this.appendActivityLog({
       actionType: 'delete',
       sectionKey: 'decision_marks',
       entityType: 'decision_grant',
@@ -1768,23 +2291,52 @@ export class LocalStorageEngine {
       metadata: { studentName, subjectName },
     });
 
-    this.notify(); return { success: true, message: 'تم الإلغاء' };
+    this.notifyQueued(
+      { type: 'decision_grants_delete', ids: [key], activityLog: actLog || undefined },
+      () => {
+        this.state.decisionGrants = {
+          ...(this.state.decisionGrants || {}),
+          [key]: existing,
+        };
+        if (actLog) {
+          this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== actLog.id);
+        }
+      }
+    );
+    return { success: true, message: 'تم الإلغاء' };
   }
 
-  public revalidateStudentDecisionGrants(st: string, ay: string) {
-    if (!this.state.decisionGrants) return; let changed = false;
+  public revalidateStudentDecisionGrants(
+    st: string,
+    ay: string,
+    options?: { skipPersist?: boolean }
+  ): string[] {
+    if (!this.state.decisionGrants) return [];
+    const removedGrants: DecisionGrantRecord[] = [];
     Object.values(this.state.decisionGrants).forEach(g => {
       if (g.studentId === st && g.academicYearId === ay) {
         const grade = this.state.grades[buildGradeKey(ay, g.classId, g.sectionId, g.subjectId, st)];
         const score = g.round === 'round1' ? calculateFinalScore(grade?.termYearlyScore || 0, grade?.finalExamScore || 0, this.state.settings.roundingRule) : calculateSecondRoundFinalScore(grade?.termYearlyScore || 0, grade?.secondRoundScore || 0, this.state.settings.roundingRule);
         const pass = this.state.subjects.find(s => s.id === g.subjectId)?.passScore || 50;
         if (score === null || score >= pass) {
-          delete this.state.decisionGrants![g.id]; if (this.isElectron) window.electronAPI!.db.deleteEntity('decision_grants', g.id).catch(e => console.error(e));
-          changed = true;
+          removedGrants.push(g);
+          delete this.state.decisionGrants![g.id];
         }
       }
     });
-    if (changed) this.notify();
+    const removedIds = removedGrants.map(g => g.id);
+    if (removedIds.length > 0 && !options?.skipPersist) {
+      this.notifyQueued(
+        { type: 'decision_grants_delete', ids: removedIds },
+        () => {
+          if (!this.state.decisionGrants) this.state.decisionGrants = {};
+          for (const g of removedGrants) {
+            this.state.decisionGrants[g.id] = g;
+          }
+        }
+      );
+    }
+    return removedIds;
   }
 
   public addStudent(s: any, options?: { skipActivityLog?: boolean }) {
@@ -1796,7 +2348,7 @@ export class LocalStorageEngine {
       return { success: false, error: 'اسم الطالب مطلوب' };
     }
 
-    const id = s.id || `stu-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+    const id = s.id || `stu-${Date.now()}-${nextEntitySeq++}-${Math.floor(Math.random() * 1000)}`;
     const reg = s.registrationNumber ? String(s.registrationNumber).trim() : undefined;
     const phone = s.fatherPhone ? String(s.fatherPhone).trim() : undefined;
     const sec = s.sectionId ? String(s.sectionId).trim() : '';
@@ -1813,11 +2365,12 @@ export class LocalStorageEngine {
     };
     this.state.students.push(res);
 
+    let actLog: SystemActivityLog | null = null;
     if (!options?.skipActivityLog) {
       const className = this.state.classes.find((c) => c.id === res.classId)?.name || res.classId || '';
       const sectionName = sec ? (this.state.sections.find((x) => x.id === sec)?.name || sec) : '';
       const academicYearName = this.state.academicYears.find((y) => y.id === res.academicYearId)?.name || '';
-      this.appendActivityLog({
+      actLog = this.appendActivityLog({
         actionType: 'create',
         sectionKey: 'students',
         entityType: 'student',
@@ -1841,7 +2394,15 @@ export class LocalStorageEngine {
     }
 
     if (!options?.skipActivityLog) {
-      this.notify();
+      this.notifyQueued(
+        { type: 'student_upsert', data: res, activityLog: actLog || undefined },
+        () => {
+          this.state.students = this.state.students.filter((st) => st.id !== res.id);
+          if (actLog) {
+            this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== actLog!.id);
+          }
+        }
+      );
     }
     return res;
   }
@@ -1891,8 +2452,9 @@ export class LocalStorageEngine {
     ]);
 
     this.state.students = this.state.students.map(x => x.id === s.id ? cleanStudent : x);
+    let actLog: SystemActivityLog | null = null;
     if (changes.length > 0) {
-      this.appendActivityLog({
+      actLog = this.appendActivityLog({
         actionType: 'update',
         sectionKey: 'students',
         entityType: 'student',
@@ -1907,7 +2469,15 @@ export class LocalStorageEngine {
         },
       });
     }
-    this.notify();
+    this.notifyQueued(
+      { type: 'student_upsert', data: cleanStudent, activityLog: actLog || undefined },
+      () => {
+        this.state.students = this.state.students.map((x) => (x.id === s.id ? existing : x));
+        if (actLog) {
+          this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== actLog!.id);
+        }
+      }
+    );
     return { success: true };
   }
   public async deleteStudent(id: string) {
@@ -1935,25 +2505,17 @@ export class LocalStorageEngine {
     };
 
     try {
-      // 1. Persistence: atomic cascade delete in SQLite if running in Electron
-      if (this.isElectron) {
-        const result = await window.electronAPI!.db.deleteStudentCascade(id);
-        if (result && result.success === false) {
-          throw new Error('فشل تنفيذ حذف الطالب وسجلاته من قاعدة البيانات SQLite');
-        }
-      }
-
-      // 2. Memory update: remove student
+      // 1. Memory update: remove student
       this.state.students = this.state.students.filter(s => s.id !== id);
       
-      // 3. Memory update: remove linked grades
+      // 2. Memory update: remove linked grades
       const remainingGrades: Record<string, GradeRecord> = {};
       Object.entries(this.state.grades).forEach(([k, g]) => { 
         if (g.studentId !== id) remainingGrades[k] = g; 
       });
       this.state.grades = remainingGrades;
 
-      // 4. Memory update: remove linked decision grants
+      // 3. Memory update: remove linked decision grants
       const remainingGrants: Record<string, DecisionGrantRecord> = {};
       if (this.state.decisionGrants) {
         Object.entries(this.state.decisionGrants).forEach(([k, g]) => {
@@ -1962,7 +2524,7 @@ export class LocalStorageEngine {
         this.state.decisionGrants = remainingGrants;
       }
 
-      // 5. Memory update: remove linked ministerial assistance grants
+      // 4. Memory update: remove linked ministerial assistance grants
       if (this.state.ministerialAssistanceGrants) {
         const remainingMinGrants: Record<string, MinisterialAssistanceGrant> = {};
         Object.entries(this.state.ministerialAssistanceGrants).forEach(([k, g]) => {
@@ -1993,14 +2555,11 @@ export class LocalStorageEngine {
         },
       });
 
-      if (!this.isElectron) {
-        // LocalStorage fallback (notify will handle full persistence to localStorage)
-        await this.notify();
-      } else {
-        // Electron mode: persist standalone activity log to SQLite, then notify listeners
-        await this.persistStandaloneActivityLogInElectron(log);
-        this.notify(false);
-      }
+      await this.notify({
+        type: 'student_delete_cascade',
+        studentId: id,
+        activityLog: log || undefined,
+      });
 
       return { success: true };
     } catch (error) {
@@ -2010,6 +2569,7 @@ export class LocalStorageEngine {
       this.state.decisionGrants = prevState.decisionGrants;
       this.state.ministerialAssistanceGrants = prevState.ministerialAssistanceGrants;
       this.state.activityLogs = prevState.activityLogs;
+      this.notifyListenersOnly();
       console.error('Failed to delete student:', error);
       return { 
         success: false, 
@@ -2043,6 +2603,10 @@ export class LocalStorageEngine {
     const oldSecName = oldSectionId ? (this.state.sections.find((x) => x.id === oldSectionId)?.name || oldSectionId) : 'بدون شعبة';
     const newSecName = newSectionId ? (this.state.sections.find((x) => x.id === newSectionId)?.name || newSectionId) : 'بدون شعبة';
 
+    const prevGrades = options?.isCorrection && oldClassId !== cl ? { ...this.state.grades } : null;
+    const updatedGradesList: GradeRecord[] = [];
+    const deletedGradeIds: string[] = [];
+
     s.classId = cl;
     s.sectionId = newSectionId;
 
@@ -2051,12 +2615,17 @@ export class LocalStorageEngine {
       Object.entries(this.state.grades).forEach(([k, g]) => {
         if (g.studentId === id && g.classId === oldClassId && g.academicYearId === s.academicYearId) {
           const newKey = buildGradeKey(g.academicYearId, cl, newSectionId, g.subjectId, id);
-          updatedGrades[newKey] = {
+          const migrated: GradeRecord = {
             ...g,
             id: newKey,
             classId: cl,
             sectionId: newSectionId
           };
+          updatedGrades[newKey] = migrated;
+          updatedGradesList.push(migrated);
+          if (newKey !== k) {
+            deletedGradeIds.push(k);
+          }
         } else {
           updatedGrades[k] = g;
         }
@@ -2072,7 +2641,7 @@ export class LocalStorageEngine {
       changes.push({ field: 'sectionId', label: 'الشعبة', oldValue: oldSecName, newValue: newSecName });
     }
 
-    this.appendActivityLog({
+    const actLog = this.appendActivityLog({
       actionType: 'update',
       sectionKey: 'students',
       entityType: 'student_transfer',
@@ -2085,7 +2654,25 @@ export class LocalStorageEngine {
       metadata: { studentName: s.name, className: newClassName, sectionName: newSecName },
     });
 
-    this.notify(true);
+    this.notifyQueued(
+      {
+        type: 'student_transfer',
+        student: { ...s },
+        updatedGrades: updatedGradesList.length > 0 ? updatedGradesList : undefined,
+        deletedGradeIds: deletedGradeIds.length > 0 ? deletedGradeIds : undefined,
+        activityLog: actLog || undefined,
+      },
+      () => {
+        s.classId = oldClassId;
+        s.sectionId = oldSectionId;
+        if (prevGrades) {
+          this.state.grades = prevGrades;
+        }
+        if (actLog) {
+          this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== actLog!.id);
+        }
+      }
+    );
     return { success: true, message: 'تم النقل بنجاح' };
   }
 
@@ -2096,20 +2683,39 @@ export class LocalStorageEngine {
 
     const addedStudents: Student[] = [];
     const errors: string[] = [];
-    for (const s of list) {
-      const res: any = this.addStudent(s, { skipActivityLog: true });
-      if (res && res.id) {
-        addedStudents.push(res as Student);
-      } else {
-        errors.push(res?.error || 'تعذر إضافة طالب');
+    const now = Date.now();
+
+    for (let i = 0; i < list.length; i++) {
+      const s = list[i];
+      const cleanName = (s.name || '').trim();
+      if (!cleanName) {
+        errors.push('اسم الطالب مفقود');
+        continue;
       }
+      const student: Student = {
+        id: s.id || `stu-${now}-${i}-${Math.floor(Math.random() * 1000)}`,
+        name: cleanName,
+        registrationNumber: s.registrationNumber !== undefined && s.registrationNumber !== null ? String(s.registrationNumber) : undefined,
+        fatherPhone: s.fatherPhone ?? undefined,
+        seatNumber: s.seatNumber !== undefined && s.seatNumber !== null ? Number(s.seatNumber) : undefined,
+        academicYearId: s.academicYearId || '',
+        classId: s.classId || '',
+        sectionId: s.sectionId || '',
+        gender: s.gender === 'female' ? 'female' : 'male',
+        notes: s.notes || undefined,
+        status: s.status || 'regular',
+        isGeneralExempt: Boolean(s.isGeneralExempt),
+        individualExemptions: Array.isArray(s.individualExemptions) ? s.individualExemptions : [],
+      };
+      addedStudents.push(student);
     }
 
     if (addedStudents.length > 0) {
+      this.state.students.push(...addedStudents);
       const sampleNames = addedStudents.slice(0, 5).map((st) => st.name).join('، ');
       const extraSuffix = addedStudents.length > 5 ? ` و${addedStudents.length - 5} آخرين` : '';
       const firstClass = this.state.classes.find((c) => c.id === addedStudents[0].classId)?.name;
-      this.appendActivityLog({
+      const actLog = this.appendActivityLog({
         actionType: 'create',
         sectionKey: 'students',
         entityType: 'student_batch',
@@ -2122,7 +2728,16 @@ export class LocalStorageEngine {
         ],
         metadata: { batchCount: addedStudents.length, className: firstClass },
       });
-      this.notify(true);
+      const addedIds = new Set(addedStudents.map((st) => st.id));
+      this.notifyQueued(
+        { type: 'students_batch', data: addedStudents, activityLog: actLog || undefined },
+        () => {
+          this.state.students = this.state.students.filter((st) => !addedIds.has(st.id));
+          if (actLog) {
+            this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== actLog!.id);
+          }
+        }
+      );
     }
 
     return { addedCount: addedStudents.length, rejectedCount: errors.length, errors };
@@ -2147,7 +2762,7 @@ export class LocalStorageEngine {
     const yearName = this.state.academicYears.find(y => y.id === res.academicYearId)?.name || '';
     const classTypeLabel = res.classType === 'final' ? 'صف منتهي' : res.classType === 'non_final' ? 'صف غير منتهي' : 'غير محدد';
     this.state.classes.push(res);
-    this.appendActivityLog({
+    const actLog = this.appendActivityLog({
       actionType: 'create',
       sectionKey: 'classes',
       entityType: 'school_class',
@@ -2164,8 +2779,129 @@ export class LocalStorageEngine {
         academicYearName: yearName || undefined,
       },
     });
-    this.notify(true);
+    this.notifyQueued(
+      { type: 'class_upsert', data: res, activityLog: actLog || undefined },
+      () => {
+        this.state.classes = this.state.classes.filter((cls) => cls.id !== res.id);
+        if (actLog) {
+          this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== actLog!.id);
+        }
+      }
+    );
     return res;
+  }
+
+  public addClassWithSections(
+    c: Partial<SchoolClass>,
+    sectionNames: string[]
+  ): { success: true; schoolClass: SchoolClass; sections: Section[] } | { success: false; error: string } {
+    const perm = this.checkWritePermission();
+    if (!perm.allowed) {
+      return { success: false, error: perm.error || 'غير مصرح بالكتابة' };
+    }
+    const cleanClassName = (c.name || '').trim();
+    if (!cleanClassName) {
+      return { success: false, error: 'يرجى إدخال اسم الصف الدراسي.' };
+    }
+
+    const now = Date.now();
+    const currentYear = this.state.academicYears.find(y => y.isCurrent) || this.state.academicYears[0];
+    const newClass: SchoolClass = {
+      id: `cls-${now}-${Math.floor(Math.random() * 1000)}`,
+      name: cleanClassName,
+      stage: c.stage || 'إعدادي',
+      classType: c.classType === 'final' || c.classType === 'non_final' ? c.classType : undefined,
+      order: c.order || (this.state.classes.length + 1),
+      academicYearId: c.academicYearId || currentYear?.id || '',
+      isArchived: false,
+    };
+
+    const yearName = this.state.academicYears.find(y => y.id === newClass.academicYearId)?.name || '';
+    const classTypeLabel = newClass.classType === 'final' ? 'صف منتهي' : newClass.classType === 'non_final' ? 'صف غير منتهي' : 'غير محدد';
+
+    const seenSectionNames = new Set<string>();
+    const createdSections: Section[] = [];
+    sectionNames.forEach((rawName, idx) => {
+      const cleanSec = (rawName || '').trim();
+      const key = cleanSec.toLowerCase();
+      if (!cleanSec || seenSectionNames.has(key)) return;
+      seenSectionNames.add(key);
+      createdSections.push({
+        id: `sec-${now}-${idx}-${Math.floor(Math.random() * 1000)}`,
+        classId: newClass.id,
+        name: cleanSec,
+      });
+    });
+
+    this.state.classes.push(newClass);
+    if (createdSections.length > 0) {
+      this.state.sections.push(...createdSections);
+    }
+
+    const activityLogs: SystemActivityLog[] = [];
+    const classLog = this.appendActivityLog({
+      actionType: 'create',
+      sectionKey: 'classes',
+      entityType: 'school_class',
+      entityId: newClass.id,
+      entityName: newClass.name,
+      description: `إضافة صف دراسي جديد "${newClass.name}" (${newClass.stage} - ${classTypeLabel})`,
+      changes: [
+        { field: 'name', label: 'اسم الصف', oldValue: null, newValue: newClass.name },
+        { field: 'stage', label: 'المرحلة', oldValue: null, newValue: newClass.stage },
+        { field: 'classType', label: 'نوع الصف', oldValue: null, newValue: classTypeLabel },
+      ],
+      metadata: {
+        className: newClass.name,
+        academicYearName: yearName || undefined,
+      },
+    });
+    if (classLog) activityLogs.push(classLog);
+
+    for (const sec of createdSections) {
+      const secLog = this.appendActivityLog({
+        actionType: 'create',
+        sectionKey: 'sections',
+        entityType: 'section',
+        entityId: sec.id,
+        entityName: `${newClass.name} — شعبة ${sec.name}`,
+        description: `إضافة الشعبة "${sec.name}" إلى الصف "${newClass.name}"`,
+        changes: [
+          { field: 'name', label: 'اسم الشعبة', oldValue: null, newValue: sec.name },
+          { field: 'classId', label: 'الصف الدراسي', oldValue: null, newValue: newClass.name },
+        ],
+        metadata: {
+          sectionName: sec.name,
+          className: newClass.name,
+          academicYearName: yearName || undefined,
+        },
+      });
+      if (secLog) activityLogs.push(secLog);
+    }
+
+    const addedSectionIds = new Set(createdSections.map((sec) => sec.id));
+    const addedLogIds = new Set(activityLogs.map((l) => l.id));
+    this.notifyQueued(
+      {
+        type: 'class_with_sections',
+        schoolClass: newClass,
+        sections: createdSections,
+        activityLogs: activityLogs.length > 0 ? activityLogs : undefined,
+      },
+      () => {
+        this.state.classes = this.state.classes.filter((cls) => cls.id !== newClass.id);
+        this.state.sections = this.state.sections.filter((sec) => !addedSectionIds.has(sec.id));
+        if (addedLogIds.size > 0) {
+          this.state.activityLogs = (this.state.activityLogs || []).filter((l) => !addedLogIds.has(l.id));
+        }
+      }
+    );
+
+    return {
+      success: true,
+      schoolClass: newClass,
+      sections: createdSections,
+    };
   }
 
   public getClassesByAcademicYear(yearId?: string): SchoolClass[] {
@@ -2188,9 +2924,10 @@ export class LocalStorageEngine {
       { field: 'isArchived', label: 'الأرشفة' },
     ]);
     this.state.classes = this.state.classes.map(x => x.id === c.id ? c : x);
+    let actLog: SystemActivityLog | null = null;
     if (changes.length > 0) {
       const yearName = this.state.academicYears.find(y => y.id === c.academicYearId)?.name || '';
-      this.appendActivityLog({
+      actLog = this.appendActivityLog({
         actionType: 'update',
         sectionKey: 'classes',
         entityType: 'school_class',
@@ -2204,7 +2941,15 @@ export class LocalStorageEngine {
         },
       });
     }
-    this.notify(true);
+    this.notifyQueued(
+      { type: 'class_upsert', data: c, activityLog: actLog || undefined },
+      () => {
+        this.state.classes = this.state.classes.map((x) => (x.id === c.id ? existing : x));
+        if (actLog) {
+          this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== actLog!.id);
+        }
+      }
+    );
     return { success: true, message: 'تم التعديل' };
   }
 
@@ -2219,7 +2964,7 @@ export class LocalStorageEngine {
       }
       cls.isArchived = isArchived;
       const yearName = this.state.academicYears.find(y => y.id === cls.academicYearId)?.name || '';
-      this.appendActivityLog({
+      const actLog = this.appendActivityLog({
         actionType: 'update',
         sectionKey: 'classes',
         entityType: 'school_class',
@@ -2239,7 +2984,15 @@ export class LocalStorageEngine {
           academicYearName: yearName || undefined,
         },
       });
-      this.notify(true);
+      this.notifyQueued(
+        { type: 'class_upsert', data: { ...cls }, activityLog: actLog || undefined },
+        () => {
+          cls.isArchived = wasArchived;
+          if (actLog) {
+            this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== actLog!.id);
+          }
+        }
+      );
       return { success: true, message: isArchived ? 'تم أرشفة الصف وإغلاقه بنجاح' : 'تم تفعيل الصف' };
     }
     return { success: false, error: 'الصف غير موجود' };
@@ -2259,9 +3012,11 @@ export class LocalStorageEngine {
 
     const targetClasses = this.state.classes.filter(c => c.academicYearId === targetYearId);
 
-    let createdClassesCount = 0;
-    let createdSectionsCount = 0;
-    let createdSubjectsCount = 0;
+    const createdClasses: SchoolClass[] = [];
+    const createdSections: Section[] = [];
+    const createdSubjects: Subject[] = [];
+    const now = Date.now();
+    let seqCounter = 0;
 
     sourceClasses.forEach((srcClass) => {
       let targetClass = targetClasses.find(
@@ -2269,7 +3024,7 @@ export class LocalStorageEngine {
       );
 
       if (!targetClass) {
-        const newClassId = `cls-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
+        const newClassId = `cls-${now}-${seqCounter++}-${Math.floor(Math.random() * 10000)}`;
         targetClass = {
           id: newClassId,
           name: srcClass.name.trim(),
@@ -2281,7 +3036,7 @@ export class LocalStorageEngine {
         };
         this.state.classes.push(targetClass);
         targetClasses.push(targetClass);
-        createdClassesCount++;
+        createdClasses.push(targetClass);
       }
 
       const srcSections = this.state.sections.filter((s) => s.classId === srcClass.id);
@@ -2292,7 +3047,7 @@ export class LocalStorageEngine {
           (ts) => ts.name.trim().toLowerCase() === srcSec.name.trim().toLowerCase()
         );
         if (!secExists) {
-          const newSecId = `sec-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
+          const newSecId = `sec-${now}-${seqCounter++}-${Math.floor(Math.random() * 10000)}`;
           const newSec: Section = {
             id: newSecId,
             classId: targetClass!.id,
@@ -2300,7 +3055,7 @@ export class LocalStorageEngine {
           };
           this.state.sections.push(newSec);
           targetSections.push(newSec);
-          createdSectionsCount++;
+          createdSections.push(newSec);
         }
       });
 
@@ -2312,7 +3067,7 @@ export class LocalStorageEngine {
           (ts) => ts.name.trim().toLowerCase() === srcSub.name.trim().toLowerCase()
         );
         if (!subExists) {
-          const newSubId = `sub-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
+          const newSubId = `sub-${now}-${seqCounter++}-${Math.floor(Math.random() * 10000)}`;
           const newSub: Subject = {
             id: newSubId,
             classId: targetClass!.id,
@@ -2323,15 +3078,19 @@ export class LocalStorageEngine {
           };
           this.state.subjects.push(newSub);
           targetSubjects.push(newSub);
-          createdSubjectsCount++;
+          createdSubjects.push(newSub);
         }
       });
     });
 
+    const createdClassesCount = createdClasses.length;
+    const createdSectionsCount = createdSections.length;
+    const createdSubjectsCount = createdSubjects.length;
+
     if (createdClassesCount > 0 || createdSectionsCount > 0 || createdSubjectsCount > 0) {
       const srcYearName = this.state.academicYears.find(y => y.id === sourceYearId)?.name || sourceYearId;
       const tgtYearName = this.state.academicYears.find(y => y.id === targetYearId)?.name || targetYearId;
-      this.appendActivityLog({
+      const actLog = this.appendActivityLog({
         actionType: 'create',
         sectionKey: 'classes',
         entityType: 'class_structure_copy',
@@ -2348,7 +3107,26 @@ export class LocalStorageEngine {
           count: createdClassesCount + createdSectionsCount + createdSubjectsCount,
         },
       });
-      this.notify(true);
+      const addedClassIds = new Set(createdClasses.map((c) => c.id));
+      const addedSectionIds = new Set(createdSections.map((s) => s.id));
+      const addedSubjectIds = new Set(createdSubjects.map((sub) => sub.id));
+      this.notifyQueued(
+        {
+          type: 'structure_copy',
+          classes: createdClasses,
+          sections: createdSections,
+          subjects: createdSubjects,
+          activityLog: actLog || undefined,
+        },
+        () => {
+          this.state.classes = this.state.classes.filter((c) => !addedClassIds.has(c.id));
+          this.state.sections = this.state.sections.filter((s) => !addedSectionIds.has(s.id));
+          this.state.subjects = this.state.subjects.filter((sub) => !addedSubjectIds.has(sub.id));
+          if (actLog) {
+            this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== actLog!.id);
+          }
+        }
+      );
     }
 
     return {
@@ -2383,13 +3161,6 @@ export class LocalStorageEngine {
     };
 
     try {
-      if (this.isElectron) {
-        const res = await window.electronAPI!.db.deleteClassCascade(classId);
-        if (res && res.success === false) {
-          throw new Error('فشل تنفيذ حذف الصف وسجلاته من SQLite');
-        }
-      }
-
       this.state.classes = this.state.classes.filter(c => c.id !== classId);
       this.state.sections = this.state.sections.filter(s => s.classId !== classId);
       this.state.subjects = this.state.subjects.filter(s => s.classId !== classId);
@@ -2429,12 +3200,11 @@ export class LocalStorageEngine {
         },
       });
 
-      if (!this.isElectron) {
-        await this.notify(true);
-      } else {
-        await this.persistStandaloneActivityLogInElectron(actLog);
-        this.notify(false);
-      }
+      await this.notify({
+        type: 'class_delete_cascade',
+        classId,
+        activityLog: actLog || undefined,
+      });
 
       return { success: true };
     } catch (err) {
@@ -2445,6 +3215,7 @@ export class LocalStorageEngine {
       this.state.grades = prevState.grades;
       this.state.decisionGrants = prevState.decisionGrants;
       this.state.activityLogs = prevState.activityLogs;
+      this.notifyListenersOnly();
       return { success: false, error: err instanceof Error ? err.message : 'فشل حذف الصف' };
     }
   }
@@ -2467,11 +3238,21 @@ export class LocalStorageEngine {
       name: y.name.trim(),
       isCurrent: !!y.isCurrent,
     };
+    const changedYears: AcademicYear[] = [];
+    const prevCurrentIds = new Set<string>();
     if (newYear.isCurrent) {
-      this.state.academicYears.forEach(x => x.isCurrent = false);
+      this.state.academicYears.forEach((x) => {
+        if (x.isCurrent) {
+          prevCurrentIds.add(x.id);
+          x.isCurrent = false;
+          changedYears.push({ ...x });
+        }
+      });
     }
     this.state.academicYears.push(newYear);
-    this.appendActivityLog({
+    changedYears.push(newYear);
+
+    const actLog = this.appendActivityLog({
       actionType: 'create',
       sectionKey: 'academic_years',
       entityType: 'academic_year',
@@ -2484,7 +3265,18 @@ export class LocalStorageEngine {
       ],
       metadata: { academicYearName: newYear.name },
     });
-    this.notify(true);
+    this.notifyQueued(
+      { type: 'academic_year_upsert', data: changedYears, activityLog: actLog || undefined },
+      () => {
+        this.state.academicYears = this.state.academicYears.filter((yr) => yr.id !== newYear.id);
+        this.state.academicYears.forEach((yr) => {
+          if (prevCurrentIds.has(yr.id)) yr.isCurrent = true;
+        });
+        if (actLog) {
+          this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== actLog!.id);
+        }
+      }
+    );
     return { success: true, year: newYear, message: 'تمت إضافة العام الدراسي بنجاح' };
   }
 
@@ -2497,8 +3289,17 @@ export class LocalStorageEngine {
     if (prevCurrent?.id === id) {
       return { success: true, message: 'العام الدراسي هو العام الحالي بالفعل' };
     }
-    this.state.academicYears.forEach(x => x.isCurrent = x.id === id);
-    this.appendActivityLog({
+    const changedYears: AcademicYear[] = [];
+    const prevCurrentIds = new Set<string>();
+    this.state.academicYears.forEach((x) => {
+      const nextCurrent = x.id === id;
+      if (x.isCurrent !== nextCurrent) {
+        if (x.isCurrent) prevCurrentIds.add(x.id);
+        x.isCurrent = nextCurrent;
+        changedYears.push({ ...x });
+      }
+    });
+    const actLog = this.appendActivityLog({
       actionType: 'update',
       sectionKey: 'academic_years',
       entityType: 'academic_year',
@@ -2515,7 +3316,17 @@ export class LocalStorageEngine {
       ],
       metadata: { academicYearName: target.name },
     });
-    this.notify(true);
+    this.notifyQueued(
+      { type: 'academic_year_upsert', data: changedYears, activityLog: actLog || undefined },
+      () => {
+        this.state.academicYears.forEach((x) => {
+          x.isCurrent = prevCurrentIds.has(x.id);
+        });
+        if (actLog) {
+          this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== actLog!.id);
+        }
+      }
+    );
     return { success: true, message: 'تم تعيين العام الدراسي الحالي بنجاح' };
   }
 
@@ -2541,8 +3352,9 @@ export class LocalStorageEngine {
 
     this.state.academicYears = this.state.academicYears.map(x => x.id === yearId ? updatedYear : x);
 
+    let actLog: SystemActivityLog | null = null;
     if (changes.length > 0) {
-      this.appendActivityLog({
+      actLog = this.appendActivityLog({
         actionType: 'update',
         sectionKey: 'academic_years',
         entityType: 'academic_year',
@@ -2554,7 +3366,15 @@ export class LocalStorageEngine {
       });
     }
 
-    this.notify(true);
+    this.notifyQueued(
+      { type: 'academic_year_upsert', data: [updatedYear], activityLog: actLog || undefined },
+      () => {
+        this.state.academicYears = this.state.academicYears.map((x) => (x.id === yearId ? prevSnapshot : x));
+        if (actLog) {
+          this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== actLog!.id);
+        }
+      }
+    );
     return { success: true, message: 'تم تعديل العام الدراسي بنجاح' };
   }
 
@@ -2580,8 +3400,7 @@ export class LocalStorageEngine {
     const check = this.canDeleteAcademicYear(id);
     if (!check.allowed) return { success: false, message: check.reason };
     this.state.academicYears = this.state.academicYears.filter(x => x.id !== id);
-    if (this.isElectron) window.electronAPI!.db.deleteEntity('academic_years', id).catch(e => console.error(e));
-    this.appendActivityLog({
+    const actLog = this.appendActivityLog({
       actionType: 'delete',
       sectionKey: 'academic_years',
       entityType: 'academic_year',
@@ -2593,7 +3412,17 @@ export class LocalStorageEngine {
       ],
       metadata: { academicYearName: existing.name },
     });
-    this.notify(true);
+    this.notifyQueued(
+      { type: 'academic_year_delete', yearId: id, activityLog: actLog || undefined },
+      () => {
+        if (!this.state.academicYears.some((x) => x.id === existing.id)) {
+          this.state.academicYears = [...this.state.academicYears, existing];
+        }
+        if (actLog) {
+          this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== actLog!.id);
+        }
+      }
+    );
     return { success: true, message: 'تم حذف العام الدراسي بنجاح' };
   }
 
@@ -2614,8 +3443,7 @@ export class LocalStorageEngine {
 
     const yearName = this.state.academicYears.find(y => y.id === existing.academicYearId)?.name || '';
     this.state.classes = this.state.classes.filter(c => c.id !== classId);
-    if (this.isElectron) window.electronAPI!.db.deleteEntity('classes', classId).catch(e => console.error(e));
-    this.appendActivityLog({
+    const actLog = this.appendActivityLog({
       actionType: 'delete',
       sectionKey: 'classes',
       entityType: 'school_class',
@@ -2631,7 +3459,17 @@ export class LocalStorageEngine {
         academicYearName: yearName || undefined,
       },
     });
-    this.notify(true);
+    this.notifyQueued(
+      { type: 'class_delete', classId, activityLog: actLog || undefined },
+      () => {
+        if (!this.state.classes.some((c) => c.id === existing.id)) {
+          this.state.classes = [...this.state.classes, existing];
+        }
+        if (actLog) {
+          this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== actLog!.id);
+        }
+      }
+    );
     return { success: true };
   }
 
@@ -2656,7 +3494,7 @@ export class LocalStorageEngine {
     const parentClass = this.state.classes.find(c => c.id === s.classId);
     const yearName = parentClass ? (this.state.academicYears.find(y => y.id === parentClass.academicYearId)?.name || '') : '';
     this.state.sections.push(newSection);
-    this.appendActivityLog({
+    const actLog = this.appendActivityLog({
       actionType: 'create',
       sectionKey: 'sections',
       entityType: 'section',
@@ -2673,7 +3511,15 @@ export class LocalStorageEngine {
         academicYearName: yearName || undefined,
       },
     });
-    this.notify(true);
+    this.notifyQueued(
+      { type: 'section_upsert', data: newSection, activityLog: actLog || undefined },
+      () => {
+        this.state.sections = this.state.sections.filter((sec) => sec.id !== newSection.id);
+        if (actLog) {
+          this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== actLog!.id);
+        }
+      }
+    );
     return newSection;
   }
 
@@ -2684,10 +3530,11 @@ export class LocalStorageEngine {
     if (!existing) return { success: false, message: 'الشعبة غير موجودة' };
     const changes = diffObjectFields(existing, s, [{ field: 'name', label: 'اسم الشعبة' }]);
     this.state.sections = this.state.sections.map(x => x.id === s.id ? s : x);
+    let actLog: SystemActivityLog | null = null;
     if (changes.length > 0) {
       const parentClass = this.state.classes.find(c => c.id === s.classId);
       const yearName = parentClass ? (this.state.academicYears.find(y => y.id === parentClass.academicYearId)?.name || '') : '';
-      this.appendActivityLog({
+      actLog = this.appendActivityLog({
         actionType: 'update',
         sectionKey: 'sections',
         entityType: 'section',
@@ -2702,7 +3549,15 @@ export class LocalStorageEngine {
         },
       });
     }
-    this.notify(true);
+    this.notifyQueued(
+      { type: 'section_upsert', data: s, activityLog: actLog || undefined },
+      () => {
+        this.state.sections = this.state.sections.map((x) => (x.id === s.id ? existing : x));
+        if (actLog) {
+          this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== actLog!.id);
+        }
+      }
+    );
     return { success: true, message: 'تم تعديل اسم الشعبة' };
   }
 
@@ -2720,8 +3575,7 @@ export class LocalStorageEngine {
     const parentClass = this.state.classes.find(c => c.id === existing.classId);
     const yearName = parentClass ? (this.state.academicYears.find(y => y.id === parentClass.academicYearId)?.name || '') : '';
     this.state.sections = this.state.sections.filter(s => s.id !== sectionId);
-    if (this.isElectron) window.electronAPI!.db.deleteEntity('sections', sectionId).catch(e => console.error(e));
-    this.appendActivityLog({
+    const actLog = this.appendActivityLog({
       actionType: 'delete',
       sectionKey: 'sections',
       entityType: 'section',
@@ -2737,7 +3591,17 @@ export class LocalStorageEngine {
         academicYearName: yearName || undefined,
       },
     });
-    this.notify(true);
+    this.notifyQueued(
+      { type: 'section_delete', sectionId, activityLog: actLog || undefined },
+      () => {
+        if (!this.state.sections.some((sec) => sec.id === existing.id)) {
+          this.state.sections = [...this.state.sections, existing];
+        }
+        if (actLog) {
+          this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== actLog!.id);
+        }
+      }
+    );
     return { success: true };
   }
 
@@ -2757,7 +3621,7 @@ export class LocalStorageEngine {
     const parentClass = this.state.classes.find(c => c.id === s.classId);
     const yearName = parentClass ? (this.state.academicYears.find(y => y.id === parentClass.academicYearId)?.name || '') : '';
     this.state.subjects.push(newSubject);
-    this.appendActivityLog({
+    const actLog = this.appendActivityLog({
       actionType: 'create',
       sectionKey: 'subjects',
       entityType: 'subject',
@@ -2775,8 +3639,94 @@ export class LocalStorageEngine {
         academicYearName: yearName || undefined,
       },
     });
-    this.notify(true);
+    this.notifyQueued(
+      { type: 'subject_upsert', data: newSubject, activityLog: actLog || undefined },
+      () => {
+        this.state.subjects = this.state.subjects.filter((sub) => sub.id !== newSubject.id);
+        if (actLog) {
+          this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== actLog!.id);
+        }
+      }
+    );
     return newSubject;
+  }
+
+  public addSubjectsBatch(
+    classId: string,
+    items: Array<{ name: string; maxScore?: number; passScore?: number; order?: number }>
+  ): { success: boolean; addedSubjects: Subject[]; skippedNames: string[]; error?: string } {
+    const perm = this.checkWritePermission();
+    if (!perm.allowed) {
+      return { success: false, addedSubjects: [], skippedNames: [], error: perm.error };
+    }
+    if (!classId || !Array.isArray(items) || items.length === 0) {
+      return { success: true, addedSubjects: [], skippedNames: [] };
+    }
+
+    const existingNames = new Set(
+      this.state.subjects
+        .filter((sub) => sub.classId === classId)
+        .map((sub) => sub.name.trim().toLowerCase())
+    );
+    const baseOrder = this.state.subjects.filter((sub) => sub.classId === classId).length;
+    const now = Date.now();
+    const addedSubjects: Subject[] = [];
+    const skippedNames: string[] = [];
+
+    items.forEach((item, index) => {
+      const cleanName = (item.name || '').trim();
+      const key = cleanName.toLowerCase();
+      if (!cleanName || existingNames.has(key)) {
+        if (cleanName) skippedNames.push(cleanName);
+        return;
+      }
+      existingNames.add(key);
+      addedSubjects.push({
+        id: `sub-${now}-${index}-${Math.floor(Math.random() * 1000)}`,
+        classId,
+        name: cleanName,
+        maxScore: item.maxScore || 100,
+        passScore: item.passScore || 50,
+        order: item.order ?? (baseOrder + addedSubjects.length + 1),
+      });
+    });
+
+    if (addedSubjects.length > 0) {
+      const parentClass = this.state.classes.find((c) => c.id === classId);
+      const yearName = parentClass ? (this.state.academicYears.find((y) => y.id === parentClass.academicYearId)?.name || '') : '';
+      this.state.subjects.push(...addedSubjects);
+      const sampleNames = addedSubjects.slice(0, 5).map((sub) => sub.name).join('، ');
+      const extraSuffix = addedSubjects.length > 5 ? ` و${addedSubjects.length - 5} أخرى` : '';
+      const actLog = this.appendActivityLog({
+        actionType: 'create',
+        sectionKey: 'subjects',
+        entityType: 'subject_batch',
+        entityId: classId,
+        entityName: `إضافة ${addedSubjects.length} مادة إلى ${parentClass?.name || classId}`,
+        description: `إضافة ${addedSubjects.length} مادة دراسية دفعة واحدة إلى صف "${parentClass?.name || classId}" (${sampleNames}${extraSuffix})`,
+        changes: [
+          { field: 'batchCount', label: 'عدد المواد المضافة', oldValue: 0, newValue: addedSubjects.length },
+          { field: 'subjectsList', label: 'أسماء المواد', oldValue: 'غير مسجل', newValue: `${sampleNames}${extraSuffix}` },
+        ],
+        metadata: {
+          className: parentClass?.name || undefined,
+          academicYearName: yearName || undefined,
+          count: addedSubjects.length,
+        },
+      });
+      const addedIds = new Set(addedSubjects.map((sub) => sub.id));
+      this.notifyQueued(
+        { type: 'subjects_batch', data: addedSubjects, activityLog: actLog || undefined },
+        () => {
+          this.state.subjects = this.state.subjects.filter((sub) => !addedIds.has(sub.id));
+          if (actLog) {
+            this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== actLog!.id);
+          }
+        }
+      );
+    }
+
+    return { success: true, addedSubjects, skippedNames };
   }
 
   public updateSubject(s: Subject) {
@@ -2791,10 +3741,11 @@ export class LocalStorageEngine {
       { field: 'order', label: 'الترتيب' },
     ]);
     this.state.subjects = this.state.subjects.map(x => x.id === s.id ? s : x);
+    let actLog: SystemActivityLog | null = null;
     if (changes.length > 0) {
       const parentClass = this.state.classes.find(c => c.id === s.classId);
       const yearName = parentClass ? (this.state.academicYears.find(y => y.id === parentClass.academicYearId)?.name || '') : '';
-      this.appendActivityLog({
+      actLog = this.appendActivityLog({
         actionType: 'update',
         sectionKey: 'subjects',
         entityType: 'subject',
@@ -2809,7 +3760,15 @@ export class LocalStorageEngine {
         },
       });
     }
-    this.notify(true);
+    this.notifyQueued(
+      { type: 'subject_upsert', data: s, activityLog: actLog || undefined },
+      () => {
+        this.state.subjects = this.state.subjects.map((x) => (x.id === s.id ? existing : x));
+        if (actLog) {
+          this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== actLog!.id);
+        }
+      }
+    );
     return { success: true, message: 'تم تعديل المادة' };
   }
 
@@ -2831,8 +3790,7 @@ export class LocalStorageEngine {
     const parentClass = this.state.classes.find(c => c.id === existing.classId);
     const yearName = parentClass ? (this.state.academicYears.find(y => y.id === parentClass.academicYearId)?.name || '') : '';
     this.state.subjects = this.state.subjects.filter(s => s.id !== subjectId);
-    if (this.isElectron) window.electronAPI!.db.deleteEntity('subjects', subjectId).catch(e => console.error(e));
-    this.appendActivityLog({
+    const actLog = this.appendActivityLog({
       actionType: 'delete',
       sectionKey: 'subjects',
       entityType: 'subject',
@@ -2849,7 +3807,17 @@ export class LocalStorageEngine {
         academicYearName: yearName || undefined,
       },
     });
-    this.notify(true);
+    this.notifyQueued(
+      { type: 'subject_delete', subjectId, activityLog: actLog || undefined },
+      () => {
+        if (!this.state.subjects.some((sub) => sub.id === existing.id)) {
+          this.state.subjects = [...this.state.subjects, existing];
+        }
+        if (actLog) {
+          this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== actLog!.id);
+        }
+      }
+    );
     return { success: true };
   }
 
@@ -2860,21 +3828,23 @@ export class LocalStorageEngine {
       .filter(s => s.classId === classId)
       .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
       .map(s => s.name);
-    let anyChanged = false;
+    const prevOrders = new Map<string, number>();
+    const changedSubjects: Subject[] = [];
     orderedSubjectIds.forEach((id, index) => {
       const sub = this.state.subjects.find(s => s.id === id);
       if (sub && sub.order !== index + 1) {
+        prevOrders.set(sub.id, sub.order ?? 0);
         sub.order = index + 1;
-        anyChanged = true;
+        changedSubjects.push({ ...sub });
       }
     });
-    if (anyChanged) {
+    if (changedSubjects.length > 0) {
       const parentClass = this.state.classes.find(c => c.id === classId);
       const yearName = parentClass ? (this.state.academicYears.find(y => y.id === parentClass.academicYearId)?.name || '') : '';
       const newOrderNames = orderedSubjectIds
         .map(id => this.state.subjects.find(s => s.id === id)?.name)
         .filter(Boolean);
-      this.appendActivityLog({
+      const actLog = this.appendActivityLog({
         actionType: 'update',
         sectionKey: 'subjects',
         entityType: 'subject_order',
@@ -2895,7 +3865,18 @@ export class LocalStorageEngine {
           count: orderedSubjectIds.length,
         },
       });
-      this.notify(true);
+      this.notifyQueued(
+        { type: 'subjects_batch', data: changedSubjects, activityLog: actLog || undefined },
+        () => {
+          prevOrders.forEach((oldOrder, subId) => {
+            const sub = this.state.subjects.find((item) => item.id === subId);
+            if (sub) sub.order = oldOrder;
+          });
+          if (actLog) {
+            this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== actLog!.id);
+          }
+        }
+      );
     }
     return { success: true };
   }
@@ -2908,14 +3889,16 @@ export class LocalStorageEngine {
       return { success: false, message: 'لا توجد صفوف مسجلة في العام المصدر لنقلها.' };
     }
 
-    let addedClassesCount = 0;
-    let addedSectionsCount = 0;
-    let addedSubjectsCount = 0;
+    const addedClasses: SchoolClass[] = [];
+    const addedSections: Section[] = [];
+    const addedSubjects: Subject[] = [];
+    const now = Date.now();
+    let seqCounter = 0;
 
     sourceClasses.forEach(sClass => {
       let targetClass = this.state.classes.find(c => c.academicYearId === targetYearId && c.name === sClass.name);
       if (!targetClass) {
-        const newClassId = `cls-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+        const newClassId = `cls-${now}-${seqCounter++}-${Math.floor(Math.random() * 1000)}`;
         targetClass = {
           id: newClassId,
           name: sClass.name,
@@ -2926,7 +3909,7 @@ export class LocalStorageEngine {
           isArchived: false,
         };
         this.state.classes.push(targetClass);
-        addedClassesCount++;
+        addedClasses.push(targetClass);
       }
 
       // Copy sections
@@ -2934,12 +3917,14 @@ export class LocalStorageEngine {
       const targetSections = this.state.sections.filter(s => s.classId === targetClass!.id);
       sourceSections.forEach(sSec => {
         if (!targetSections.some(ts => ts.name === sSec.name)) {
-          this.state.sections.push({
-            id: `sec-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+          const newSec: Section = {
+            id: `sec-${now}-${seqCounter++}-${Math.floor(Math.random() * 1000)}`,
             classId: targetClass!.id,
             name: sSec.name,
-          });
-          addedSectionsCount++;
+          };
+          this.state.sections.push(newSec);
+          targetSections.push(newSec);
+          addedSections.push(newSec);
         }
       });
 
@@ -2948,23 +3933,29 @@ export class LocalStorageEngine {
       const targetSubjects = this.state.subjects.filter(s => s.classId === targetClass!.id);
       sourceSubjects.forEach(sSub => {
         if (!targetSubjects.some(ts => ts.name === sSub.name)) {
-          this.state.subjects.push({
-            id: `sub-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+          const newSub: Subject = {
+            id: `sub-${now}-${seqCounter++}-${Math.floor(Math.random() * 1000)}`,
             classId: targetClass!.id,
             name: sSub.name,
             maxScore: sSub.maxScore,
             passScore: sSub.passScore,
             order: sSub.order,
-          });
-          addedSubjectsCount++;
+          };
+          this.state.subjects.push(newSub);
+          targetSubjects.push(newSub);
+          addedSubjects.push(newSub);
         }
       });
     });
 
+    const addedClassesCount = addedClasses.length;
+    const addedSectionsCount = addedSections.length;
+    const addedSubjectsCount = addedSubjects.length;
+
     if (addedClassesCount > 0 || addedSectionsCount > 0 || addedSubjectsCount > 0) {
       const srcYearName = this.state.academicYears.find(y => y.id === sourceYearId)?.name || sourceYearId;
       const tgtYearName = this.state.academicYears.find(y => y.id === targetYearId)?.name || targetYearId;
-      this.appendActivityLog({
+      const actLog = this.appendActivityLog({
         actionType: 'create',
         sectionKey: 'classes',
         entityType: 'class_structure_copy',
@@ -2981,7 +3972,26 @@ export class LocalStorageEngine {
           count: addedClassesCount + addedSectionsCount + addedSubjectsCount,
         },
       });
-      this.notify(true);
+      const addedClassIds = new Set(addedClasses.map((c) => c.id));
+      const addedSectionIds = new Set(addedSections.map((s) => s.id));
+      const addedSubjectIds = new Set(addedSubjects.map((sub) => sub.id));
+      this.notifyQueued(
+        {
+          type: 'structure_copy',
+          classes: addedClasses,
+          sections: addedSections,
+          subjects: addedSubjects,
+          activityLog: actLog || undefined,
+        },
+        () => {
+          this.state.classes = this.state.classes.filter((c) => !addedClassIds.has(c.id));
+          this.state.sections = this.state.sections.filter((s) => !addedSectionIds.has(s.id));
+          this.state.subjects = this.state.subjects.filter((sub) => !addedSubjectIds.has(sub.id));
+          if (actLog) {
+            this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== actLog!.id);
+          }
+        }
+      );
     }
 
     return {
@@ -3229,19 +4239,17 @@ export class LocalStorageEngine {
 
       // 3. Atomic Persistence to Storage/Database
       try {
-        if (this.isElectron && window.electronAPI?.db?.executeStudentPromotionBatch) {
-          const dbRes = await window.electronAPI.db.executeStudentPromotionBatch(newStudentsAdded, newLog);
-          if (dbRes && (dbRes as any).success === false) {
-            throw new Error((dbRes as any).error || 'فشل حفظ دفعة الترحيل في قاعدة بيانات SQLite');
-          }
-          await this.persistStandaloneActivityLogInElectron(actLog);
-        } else {
-          await this.persistToDisk(this.state);
-        }
+        await this.notify({
+          type: 'student_promotion_batch',
+          students: newStudentsAdded,
+          promotionLog: newLog,
+          activityLog: actLog || undefined,
+        });
       } catch (err: any) {
         this.state.students = prevStudents;
         this.state.promotionLogs = prevLogs;
         this.state.activityLogs = prevActivityLogs;
+        this.notifyListenersOnly();
         console.error('Promotion persistence error:', err);
         return {
           success: false,
@@ -3249,8 +4257,6 @@ export class LocalStorageEngine {
           error: err?.message,
         };
       }
-
-      this.notify(false);
 
       return {
         success: true,
@@ -3286,9 +4292,8 @@ export class LocalStorageEngine {
     u.id = u.id || `usr-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
     u.createdAt = u.createdAt || new Date().toISOString();
     this.state.users = [...(this.state.users || []), u];
-    if (this.isElectron) window.electronAPI!.db.upsertUser(u).catch(e => console.error('User persistence failed', e));
     const roleLabel = u.role === 'admin' ? 'مدير نظام' : u.role === 'teacher' ? 'مدرس' : 'مستخدم معاينة';
-    this.appendActivityLog({
+    const actLog = this.appendActivityLog({
       actionType: 'create',
       sectionKey: 'users',
       entityType: 'user',
@@ -3302,7 +4307,15 @@ export class LocalStorageEngine {
         { field: 'isActive', label: 'الحالة', oldValue: null, newValue: u.isActive !== false ? 'مفعّل' : 'معطّل' },
       ],
     });
-    this.notify();
+    this.notifyQueued(
+      { type: 'user_upsert', data: u, activityLog: actLog || undefined },
+      () => {
+        this.state.users = (this.state.users || []).filter((usr) => usr.id !== u.id);
+        if (actLog) {
+          this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== actLog!.id);
+        }
+      }
+    );
     return { success: true, user: u, error: undefined };
   }
   public updateUser(id: string, updates: any) {
@@ -3337,9 +4350,9 @@ export class LocalStorageEngine {
       });
     }
     this.state.users = this.state.users?.map(u => u.id === id ? nextUser : u);
-    if (this.isElectron) window.electronAPI!.db.upsertUser(nextUser).catch(e => console.error('User update failed', e));
+    let actLog: SystemActivityLog | null = null;
     if (changes.length > 0) {
-      this.appendActivityLog({
+      actLog = this.appendActivityLog({
         actionType: 'update',
         sectionKey: 'users',
         entityType: 'user',
@@ -3349,7 +4362,15 @@ export class LocalStorageEngine {
         changes,
       });
     }
-    this.notify();
+    this.notifyQueued(
+      { type: 'user_upsert', data: nextUser, activityLog: actLog || undefined },
+      () => {
+        this.state.users = this.state.users?.map((u) => (u.id === id ? existing : u));
+        if (actLog) {
+          this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== actLog!.id);
+        }
+      }
+    );
     return { success: true, error: undefined };
   }
   public deleteUser(id: string) {
@@ -3359,8 +4380,7 @@ export class LocalStorageEngine {
     if (!existing) return { success: false, error: 'المستخدم غير موجود' };
     const roleLabel = existing.role === 'admin' ? 'مدير نظام' : existing.role === 'teacher' ? 'مدرس' : 'مستخدم معاينة';
     this.state.users = this.state.users?.filter(u => u.id !== id);
-    if (this.isElectron) window.electronAPI!.db.deleteEntity('users', id).catch(e => console.error(e));
-    this.appendActivityLog({
+    const actLog = this.appendActivityLog({
       actionType: 'delete',
       sectionKey: 'users',
       entityType: 'user',
@@ -3372,7 +4392,17 @@ export class LocalStorageEngine {
         { field: 'role', label: 'الصلاحية', oldValue: roleLabel, newValue: 'محذوف' },
       ],
     });
-    this.notify();
+    this.notifyQueued(
+      { type: 'user_delete', userId: id, activityLog: actLog || undefined },
+      () => {
+        if (!this.state.users?.some((u) => u.id === existing.id)) {
+          this.state.users = [...(this.state.users || []), existing];
+        }
+        if (actLog) {
+          this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== actLog!.id);
+        }
+      }
+    );
     return { success: true, error: undefined };
   }
   public toggleUserStatus(id: string) {
@@ -3380,9 +4410,10 @@ export class LocalStorageEngine {
     if (!perm.allowed) return { success: false, error: perm.error };
     const u = this.getUserById(id);
     if (!u) return { success: false, error: 'المستخدم غير موجود' };
+    const prevIsActive = u.isActive;
     const wasActive = u.isActive !== false;
     u.isActive = !wasActive;
-    this.appendActivityLog({
+    const actLog = this.appendActivityLog({
       actionType: 'update',
       sectionKey: 'users',
       entityType: 'user',
@@ -3398,12 +4429,32 @@ export class LocalStorageEngine {
         },
       ],
     });
-    this.notify();
+    this.notifyQueued(
+      { type: 'user_upsert', data: { ...u }, activityLog: actLog || undefined },
+      () => {
+        u.isActive = prevIsActive;
+        if (actLog) {
+          this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== actLog!.id);
+        }
+      }
+    );
     return { success: true, newStatus: u?.isActive, error: undefined };
   }
   public getActiveAdminsCount() { return this.state.users?.filter(u => u.role === 'admin' && u.isActive).length || 0; }
   public canDeleteUser(id: string) { return { allowed: true, reason: undefined }; }
-  public updateUserLastLogin(id: string) { const u = this.getUserById(id); if (u) { u.lastLogin = new Date().toISOString(); this.notify(); } }
+  public updateUserLastLogin(id: string) {
+    const u = this.getUserById(id);
+    if (u) {
+      const prevLastLogin = u.lastLogin;
+      u.lastLogin = new Date().toISOString();
+      this.notifyQueued(
+        { type: 'user_upsert', data: { ...u } },
+        () => {
+          u.lastLogin = prevLastLogin;
+        }
+      );
+    }
+  }
 
   public getPromotionLogs() { return this.state.promotionLogs || []; }
   public getCertificateTemplate() { if (!this.state.certificateTemplate) this.state.certificateTemplate = JSON.parse(JSON.stringify(DEFAULT_CERTIFICATE_CONFIG)); return this.state.certificateTemplate!; }
@@ -3415,8 +4466,9 @@ export class LocalStorageEngine {
     const prevComparable = prev ? { ...prev, lastUpdated: undefined, templateImage: prev.templateImage ? 'attached' : 'none' } : null;
     const nextComparable = { ...next, lastUpdated: undefined, templateImage: next.templateImage ? 'attached' : 'none' };
     this.state.certificateTemplate = next;
+    let actLog: SystemActivityLog | null = null;
     if (JSON.stringify(prevComparable) !== JSON.stringify(nextComparable)) {
-      this.appendActivityLog({
+      actLog = this.appendActivityLog({
         actionType: 'update',
         sectionKey: 'templates',
         entityType: 'certificate_template',
@@ -3439,13 +4491,23 @@ export class LocalStorageEngine {
         ],
       });
     }
-    this.notify();
+    this.notifyQueued(
+      { type: 'certificate_template', data: next, activityLog: actLog || undefined },
+      () => {
+        this.state.certificateTemplate = prev;
+        if (actLog) {
+          this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== actLog!.id);
+        }
+      }
+    );
   }
   public resetCertificateTemplate() {
     const perm = this.checkWritePermission();
     if (!perm.allowed) return this.getCertificateTemplate();
-    this.state.certificateTemplate = { ...JSON.parse(JSON.stringify(DEFAULT_CERTIFICATE_CONFIG)), templateImage: this.state.certificateTemplate?.templateImage };
-    this.appendActivityLog({
+    const prev = this.state.certificateTemplate;
+    const next = { ...JSON.parse(JSON.stringify(DEFAULT_CERTIFICATE_CONFIG)), templateImage: this.state.certificateTemplate?.templateImage };
+    this.state.certificateTemplate = next;
+    const actLog = this.appendActivityLog({
       actionType: 'update',
       sectionKey: 'templates',
       entityType: 'certificate_template',
@@ -3453,7 +4515,15 @@ export class LocalStorageEngine {
       entityName: 'قالب الشهادة التكريمية',
       description: 'إعادة ضبط قالب الشهادة التكريمية إلى الإعدادات الافتراضية',
     });
-    this.notify();
+    this.notifyQueued(
+      { type: 'certificate_template', data: next, activityLog: actLog || undefined },
+      () => {
+        this.state.certificateTemplate = prev;
+        if (actLog) {
+          this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== actLog!.id);
+        }
+      }
+    );
     return this.state.certificateTemplate!;
   }
 
@@ -3558,8 +4628,9 @@ export class LocalStorageEngine {
     const hasChanged = stripMeta(prev) !== stripMeta(cleanConfig);
     this.state.studentCardTemplate = cleanConfig;
     try {
+      let actLog: SystemActivityLog | null = null;
       if (hasChanged) {
-        this.appendActivityLog({
+        actLog = this.appendActivityLog({
           actionType: 'update',
           sectionKey: 'templates',
           entityType: 'student_card_template',
@@ -3582,7 +4653,11 @@ export class LocalStorageEngine {
           ],
         });
       }
-      await this.notify(true);
+      await this.notify({
+        type: 'settings',
+        keys: ['student_card_template'],
+        activityLog: actLog || undefined,
+      });
       return { success: true };
     } catch (err: any) {
       this.state.studentCardTemplate = prev;
@@ -3594,9 +4669,10 @@ export class LocalStorageEngine {
   public async resetStudentCardTemplate(): Promise<StudentCardTemplateConfig> {
     const perm = this.checkWritePermission();
     if (!perm.allowed) return this.getStudentCardTemplate();
+    const prev = this.state.studentCardTemplate;
     const empty: StudentCardTemplateConfig = JSON.parse(JSON.stringify(DEFAULT_STUDENT_CARD_TEMPLATE));
     this.state.studentCardTemplate = empty;
-    this.appendActivityLog({
+    const actLog = this.appendActivityLog({
       actionType: 'update',
       sectionKey: 'templates',
       entityType: 'student_card_template',
@@ -3604,7 +4680,19 @@ export class LocalStorageEngine {
       entityName: 'قالب بطاقة درجات الطالب',
       description: 'إعادة ضبط تصميم بطاقة درجات الطالب الفردية إلى الوضع الافتراضي',
     });
-    await this.notify(true);
+    await this.notify(
+      {
+        type: 'settings',
+        keys: ['student_card_template'],
+        activityLog: actLog || undefined,
+      },
+      () => {
+        this.state.studentCardTemplate = prev;
+        if (actLog) {
+          this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== actLog!.id);
+        }
+      }
+    );
     return JSON.parse(JSON.stringify(empty));
   }
 
@@ -3705,8 +4793,9 @@ export class LocalStorageEngine {
     const hasChanged = stripMeta(prev) !== stripMeta(cleanConfig);
     this.state.adminCardTemplate = cleanConfig;
     try {
+      let actLog: SystemActivityLog | null = null;
       if (hasChanged) {
-        this.appendActivityLog({
+        actLog = this.appendActivityLog({
           actionType: 'update',
           sectionKey: 'templates',
           entityType: 'admin_card_template',
@@ -3729,7 +4818,11 @@ export class LocalStorageEngine {
           ],
         });
       }
-      await this.notify(true);
+      await this.notify({
+        type: 'settings',
+        keys: ['admin_card_template'],
+        activityLog: actLog || undefined,
+      });
       return { success: true };
     } catch (err: any) {
       this.state.adminCardTemplate = prev;
@@ -3741,9 +4834,10 @@ export class LocalStorageEngine {
   public async resetAdminCardTemplate(): Promise<StudentCardTemplateConfig> {
     const perm = this.checkWritePermission();
     if (!perm.allowed) return this.getAdminCardTemplate();
+    const prev = this.state.adminCardTemplate;
     const empty: StudentCardTemplateConfig = JSON.parse(JSON.stringify(DEFAULT_ADMIN_CARD_TEMPLATE));
     this.state.adminCardTemplate = empty;
-    this.appendActivityLog({
+    const actLog = this.appendActivityLog({
       actionType: 'update',
       sectionKey: 'templates',
       entityType: 'admin_card_template',
@@ -3751,7 +4845,19 @@ export class LocalStorageEngine {
       entityName: 'قالب بطاقة درجات الإدارة',
       description: 'إعادة ضبط تصميم بطاقة درجات الإدارة إلى الوضع الافتراضي',
     });
-    await this.notify(true);
+    await this.notify(
+      {
+        type: 'settings',
+        keys: ['admin_card_template'],
+        activityLog: actLog || undefined,
+      },
+      () => {
+        this.state.adminCardTemplate = prev;
+        if (actLog) {
+          this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== actLog!.id);
+        }
+      }
+    );
     return JSON.parse(JSON.stringify(empty));
   }
 
@@ -3791,11 +4897,12 @@ export class LocalStorageEngine {
     this.state.teacherGradeRecordTemplate = cleanConfig;
 
     try {
+      let actLog: SystemActivityLog | null = null;
       if (hasChanged) {
         const visibleColsCount = Object.values(
           cleanConfig.tableConfig?.visibleGradeColumns || {}
         ).filter(Boolean).length;
-        this.appendActivityLog({
+        actLog = this.appendActivityLog({
           actionType: 'update',
           sectionKey: 'templates',
           entityType: 'teacher_grade_record_template',
@@ -3818,7 +4925,11 @@ export class LocalStorageEngine {
           ],
         });
       }
-      await this.notify(true);
+      await this.notify({
+        type: 'settings',
+        keys: ['teacher_grade_record_template'],
+        activityLog: actLog || undefined,
+      });
       return { success: true };
     } catch (err: any) {
       this.state.teacherGradeRecordTemplate = prev;
@@ -3833,9 +4944,10 @@ export class LocalStorageEngine {
   public async resetTeacherGradeRecordTemplate(): Promise<TeacherGradeRecordTemplateConfig> {
     const perm = this.checkWritePermission();
     if (!perm.allowed) return this.getTeacherGradeRecordTemplate();
+    const prev = this.state.teacherGradeRecordTemplate;
     const empty = normalizeTeacherGradeRecordTemplate(DEFAULT_TEACHER_GRADE_RECORD_TEMPLATE);
     this.state.teacherGradeRecordTemplate = empty;
-    this.appendActivityLog({
+    const actLog = this.appendActivityLog({
       actionType: 'update',
       sectionKey: 'templates',
       entityType: 'teacher_grade_record_template',
@@ -3843,7 +4955,19 @@ export class LocalStorageEngine {
       entityName: 'قالب سجل درجات المدرسين',
       description: 'إعادة ضبط تصميم وإعدادات سجل درجات المدرسين إلى الوضع الافتراضي',
     });
-    await this.notify(true);
+    await this.notify(
+      {
+        type: 'settings',
+        keys: ['teacher_grade_record_template'],
+        activityLog: actLog || undefined,
+      },
+      () => {
+        this.state.teacherGradeRecordTemplate = prev;
+        if (actLog) {
+          this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== actLog!.id);
+        }
+      }
+    );
     return normalizeTeacherGradeRecordTemplate(empty);
   }
 
@@ -3907,8 +5031,9 @@ export class LocalStorageEngine {
     };
 
     try {
+      let actLog: SystemActivityLog | null = null;
       if (hasChanged || !prevEntry) {
-        this.appendActivityLog({
+        actLog = this.appendActivityLog({
           actionType: 'update',
           sectionKey: 'templates',
           entityType: 'admin_card_sequence_order',
@@ -3917,7 +5042,11 @@ export class LocalStorageEngine {
           description: `تحديث وحفظ ترتيب تسلسل الصفوف والشعب لبطاقة درجات الإدارة (${cleanConfig.nonFinalSectionIds.length} شعبة غير منتهية، ${cleanConfig.finalSectionIds.length} شعبة منتهية)`,
         });
       }
-      await this.notify(true);
+      await this.notify({
+        type: 'settings',
+        keys: ['admin_card_sequence_order'],
+        activityLog: actLog || undefined,
+      });
       return { success: true, data: JSON.parse(JSON.stringify(cleanConfig)) };
     } catch (err: any) {
       this.state.adminCardSequenceOrder = prevMap;
@@ -3945,7 +5074,7 @@ export class LocalStorageEngine {
     this.state.adminCardSequenceOrder = nextMap;
 
     try {
-      this.appendActivityLog({
+      const actLog = this.appendActivityLog({
         actionType: 'update',
         sectionKey: 'templates',
         entityType: 'admin_card_sequence_order',
@@ -3953,7 +5082,11 @@ export class LocalStorageEngine {
         entityName: 'ترتيب تسلسل بطاقة درجات الإدارة',
         description: 'إعادة ضبط ترتيب تسلسل بطاقة درجات الإدارة إلى الترتيب الافتراضي للصفوف والشعب',
       });
-      await this.notify(true);
+      await this.notify({
+        type: 'settings',
+        keys: ['admin_card_sequence_order'],
+        activityLog: actLog || undefined,
+      });
       return { success: true };
     } catch (err: any) {
       this.state.adminCardSequenceOrder = prevMap;
@@ -3966,7 +5099,7 @@ export class LocalStorageEngine {
     if (!this.isElectron) return { success: false, error: 'Not Electron' };
     const res = await window.electronAPI!.db.createBackup();
     await this.syncBackupInfo();
-    this.notify(false);
+    this.notifyListenersOnly();
     return res;
   }
 
@@ -4131,7 +5264,7 @@ export class LocalStorageEngine {
         lastBackupDate: new Date().toISOString()
       };
 
-      this.appendActivityLog({
+      const actLog = this.appendActivityLog({
         actionType: 'update',
         sectionKey: 'backup',
         entityType: 'json_import',
@@ -4147,10 +5280,14 @@ export class LocalStorageEngine {
       });
 
       try {
-        await this.notify(true); // Persist cleanly to SQLite
+        await this.notify({
+          type: 'full_sync',
+          activityLogs: actLog ? [actLog] : undefined,
+        }); // Explicit full sync only on JSON import
         return { success: true, message: 'تم استيراد البيانات وتحديث النظام بنجاح دون المساس بحسابات وأسرار المستخدمين.' }; 
       } catch (persistErr: any) {
         this.state = prevState;
+        this.notifyListenersOnly();
         return { success: false, message: `فشلت عملية حفظ البيانات المستوردة: ${persistErr.message || 'خطأ في قاعدة البيانات'}` };
       }
     } catch(e: any) { 
@@ -4181,8 +5318,10 @@ export class LocalStorageEngine {
         entityName: 'استعادة قاعدة بيانات SQLite',
         description: 'استعادة قاعدة البيانات الكاملة من ملف نسخة احتياطية',
       });
-      await this.persistStandaloneActivityLogInElectron(actLog);
-      this.notify(false);
+      await this.notify({
+        type: 'activity_log_only',
+        activityLog: actLog || undefined,
+      });
     }
     return res;
   }
