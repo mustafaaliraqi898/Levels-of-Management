@@ -284,6 +284,24 @@ function registerIpcHandlers(ipcMain, dependencies) {
   ipcMain.handle('db:upsertSection', (event, sec) => { requireAdminRole(event); assertLicense(); return db.upsertSection(sec); });
   ipcMain.handle('db:upsertSubject', (event, sub) => { requireAdminRole(event); assertLicense(); return db.upsertSubject(sub); });
   ipcMain.handle('db:upsertStudent', (event, stu) => { requireAdminRole(event); assertLicense(); return db.upsertStudent(stu); });
+  ipcMain.handle('db:executeStudentsBatch', (event, students, activityLog) => {
+    requireAdminRole(event);
+    assertLicense();
+    if (!Array.isArray(students) || students.length < 1 || students.length > 5000) throw new Error('قائمة الطلاب غير صالحة.');
+    return db.executeStudentsBatch(students, activityLog);
+  });
+  ipcMain.handle('db:executeClassWithSectionsBatch', (event, schoolClass, sections, activityLogs) => {
+    requireAdminRole(event);
+    assertLicense();
+    if (!Array.isArray(sections) || sections.length > 500) throw new Error('قائمة الشعب غير صالحة.');
+    return db.executeClassWithSectionsBatch(schoolClass, sections, activityLogs);
+  });
+  ipcMain.handle('db:executeSubjectsBatch', (event, classId, subjects, activityLog) => {
+    requireAdminRole(event);
+    assertLicense();
+    if (!Array.isArray(subjects) || subjects.length > 500) throw new Error('قائمة المواد غير صالحة.');
+    return db.executeSubjectsBatch(classId, subjects, activityLog);
+  });
   ipcMain.handle('db:upsertGrade', (event, grade) => { requireAdminRole(event); assertLicense(); return db.upsertGrade(grade); });
   ipcMain.handle('db:saveExemptionSettings', (event, settings) => { requireAdminRole(event); assertLicense(); return db.saveExemptionSettings(settings); });
   ipcMain.handle('db:saveDecisionSettings', (event, settings) => { requireAdminRole(event); assertLicense(); return db.saveDecisionSettings(settings); });
