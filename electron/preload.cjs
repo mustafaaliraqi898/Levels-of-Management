@@ -65,6 +65,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     executeStudentsBatch: (students, activityLog) => ipcRenderer.invoke('db:executeStudentsBatch', students, activityLog),
     executeClassWithSectionsBatch: (schoolClass, sections, activityLogs) => ipcRenderer.invoke('db:executeClassWithSectionsBatch', schoolClass, sections, activityLogs),
     executeSubjectsBatch: (classId, subjects, activityLog) => ipcRenderer.invoke('db:executeSubjectsBatch', classId, subjects, activityLog),
+    executeStructureCopyBatch: (classes, sections, subjects, activityLog) => ipcRenderer.invoke('db:executeStructureCopyBatch', classes, sections, subjects, activityLog),
     upsertGrade: (grade) => ipcRenderer.invoke('db:upsertGrade', grade),
     saveExemptionSettings: (settings) => ipcRenderer.invoke('db:saveExemptionSettings', settings),
     saveDecisionSettings: (settings) => ipcRenderer.invoke('db:saveDecisionSettings', settings),
