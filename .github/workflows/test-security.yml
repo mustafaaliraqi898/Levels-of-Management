@@ -30,5 +30,7 @@ jobs:
         run: npm run test:integration
       - name: Run TypeScript & ESLint Verification
         run: npm run lint
+      - name: Production Renderer Build
+        run: npm run build
       - name: Full Test Suite
         run: npm run test:all
