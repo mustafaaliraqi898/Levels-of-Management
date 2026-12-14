@@ -280,7 +280,56 @@ async function runBulkTransactionsIntegrationTests() {
     assert.strictEqual(partialRows.length, 0, 'No partial student rows may survive a failed batch');
   });
 
-  await test('5. Performance and Data Integrity test with 500 students and 4,500 grades', async () => {
+  await test('5. Structure copy uses one SQLite transaction and rolls back every inserted entity on failure', async () => {
+    const copiedClass = {
+      id: 'cls-structure-atomic-test',
+      name: 'صف اختبار النسخ الذري',
+      stage: 'إعدادي',
+      order: 99,
+      academicYearId: 'ay-bulk-1',
+      isArchived: false,
+      classType: 'non_final',
+    };
+    const copiedSection = {
+      id: 'sec-structure-atomic-test',
+      classId: copiedClass.id,
+      name: 'أ',
+    };
+    const copiedSubject = {
+      id: 'sub-structure-atomic-test',
+      classId: copiedClass.id,
+      name: 'مادة اختبار النسخ',
+      maxScore: 100,
+      passScore: 50,
+      order: 1,
+    };
+
+    sqliteDb.resetTransactionCount();
+    await assert.rejects(
+      sqliteDb.executeStructureCopyBatch(
+        [copiedClass],
+        [copiedSection],
+        [copiedSubject],
+        {
+          id: 'activity-invalid-structure-copy',
+          actorUsername: 'admin',
+          actionType: 'create',
+          timestamp: new Date().toISOString(),
+        } as any
+      ),
+      /بيانات سجل النشاط غير مكتملة/
+    );
+
+    assert.strictEqual(sqliteDb.getTransactionCount(), 1, 'Structure copy must execute in exactly one transaction');
+    const classRow = await sqliteDb.get('SELECT id FROM classes WHERE id = ?', [copiedClass.id]);
+    const sectionRow = await sqliteDb.get('SELECT id FROM sections WHERE id = ?', [copiedSection.id]);
+    const subjectRow = await sqliteDb.get('SELECT id FROM subjects WHERE id = ?', [copiedSubject.id]);
+    assert.strictEqual(classRow, undefined, 'Class insert must roll back');
+    assert.strictEqual(sectionRow, undefined, 'Section insert must roll back');
+    assert.strictEqual(subjectRow, undefined, 'Subject insert must roll back');
+  });
+
+  await test('6. Performance and Data Integrity test with 500 students and 4,500 grades', async () => {
     const clsRes = createClassWithSections({
       name: 'الصف الرابع العلمي',
       stage: 'إعدادي',
