@@ -237,7 +237,31 @@ async function runBulkTransactionsIntegrationTests() {
     assert.strictEqual(savedSubjects.length, 8, 'All eight subjects must be committed');
   });
 
-  await test('4. Performance and Data Integrity test with 500 students and 4,500 grades', async () => {
+  await test('4. Batch transaction rolls back every inserted student when activity log fails', async () => {
+    const before = await sqliteDb.get('SELECT count(*) as cnt FROM students');
+    const rollbackStudents = [
+      { id: 'stu-rollback-batch-1', name: 'طالب تراجع 1', academicYearId: 'ay-bulk-1', classId: 'cls-rollback', sectionId: 'sec-rollback', gender: 'male' },
+      { id: 'stu-rollback-batch-2', name: 'طالب تراجع 2', academicYearId: 'ay-bulk-1', classId: 'cls-rollback', sectionId: 'sec-rollback', gender: 'male' },
+    ];
+    sqliteDb.resetTransactionCount();
+    await assert.rejects(
+      sqliteDb.executeStudentsBatch(rollbackStudents, {
+        id: 'activity-invalid-batch',
+        actorUsername: 'admin',
+        actionType: 'create',
+        // sectionKey intentionally omitted to force a failure AFTER student inserts.
+        timestamp: new Date().toISOString(),
+      }),
+      /بيانات سجل النشاط غير مكتملة/
+    );
+    assert.strictEqual(sqliteDb.getTransactionCount(), 1, 'Failed batch must use one transaction');
+    const after = await sqliteDb.get('SELECT count(*) as cnt FROM students');
+    assert.strictEqual(after.cnt, before.cnt, 'All student inserts must be rolled back when the activity log fails');
+    const partialRows = await sqliteDb.query('SELECT id FROM students WHERE id IN (?, ?)', ['stu-rollback-batch-1', 'stu-rollback-batch-2']);
+    assert.strictEqual(partialRows.length, 0, 'No partial student rows may survive a failed batch');
+  });
+
+  await test('5. Performance and Data Integrity test with 500 students and 4,500 grades', async () => {
     const clsRes = createClassWithSections({
       name: 'الصف الرابع العلمي',
       stage: 'إعدادي',
