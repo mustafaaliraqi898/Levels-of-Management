@@ -5,7 +5,7 @@ const Module = require('node:module');
 
 async function run() {
   process.env.NODE_ENV = 'test';
-  const dataDir = path.join(process.cwd(), '.test-data-ipc-batch');
+  const dataDir = path.join(process.cwd(), '.test-data');
   if (fs.existsSync(dataDir)) fs.rmSync(dataDir, { recursive: true, force: true });
 
   const sqliteDb = require('../../electron/database.cjs');
