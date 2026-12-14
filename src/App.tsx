@@ -496,7 +496,7 @@ export default function App() {
           currentYearName={currentYear?.name}
           onToggleMobileMenu={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
           updateAvailable={Boolean(updaterState?.updateAvailable && !updaterState.isOfflineFallback)}
-          updateVersion={updaterState?.latestVersion}
+          updateVersion={updaterState?.latestVersion ?? undefined}
           updateMandatory={Boolean(updaterState?.mandatory)}
           onOpenUpdate={() => {
             if (updaterState?.updateAvailable && !updaterState.isOfflineFallback) {
