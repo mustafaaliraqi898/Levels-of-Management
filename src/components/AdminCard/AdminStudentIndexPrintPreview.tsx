@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { Student, SchoolClass, Section } from '../../types';
+import { getAdminStudentSequence } from '../../utils/adminSequenceUtils';
 import { PrintPreviewModal } from '../Common/PrintPreviewModal';
 
 export interface IndexSectionGroup {
@@ -135,7 +136,7 @@ const IndexTable: React.FC<{
             {group.students.map((student) => (
               <tr key={student.id}>
                 <td className="border border-slate-300 px-1 py-[3px] text-center tabular-nums">
-                  {studentSequences[student.id] ?? ''}
+                  {getAdminStudentSequence(studentSequences, student) ?? ''}
                 </td>
                 <td className="border border-slate-300 px-1 py-[3px] text-right font-medium">
                   {student.name}
@@ -252,7 +253,7 @@ export const AdminStudentIndexPrintPreview: React.FC<Props> = ({
                 </tr></thead>
                 <tbody>{group.students.map((student) => (
                   <tr key={student.id}>
-                    <td className="border border-slate-300 px-1 py-[3px] text-center tabular-nums">{studentSequences[student.id] ?? ''}</td>
+                    <td className="border border-slate-300 px-1 py-[3px] text-center tabular-nums">{getAdminStudentSequence(studentSequences, student) ?? ''}</td>
                     <td className="border border-slate-300 px-1 py-[3px] text-right font-medium">{student.name}</td>
                     <td className="border border-slate-300 px-1 py-[3px] text-center tabular-nums">{student.registrationNumber || ''}</td>
                   </tr>
