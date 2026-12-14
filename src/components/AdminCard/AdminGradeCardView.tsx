@@ -18,6 +18,7 @@ import {
   calculateAdminStudentSequences,
   compareStudentsWithinSection,
   getSectionStudentKey,
+  getAdminStudentSequence,
   resolveAdminSequenceGroups,
 } from '../../utils/adminSequenceUtils';
 import { evaluateStudentAcademicYearDecisions } from '../../services/calculations';
@@ -274,8 +275,8 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
       )
       .slice()
       .sort((a, b) => {
-        const seqA = adminStudentSequenceMap[a.id];
-        const seqB = adminStudentSequenceMap[b.id];
+        const seqA = getAdminStudentSequence(adminStudentSequenceMap, a);
+        const seqB = getAdminStudentSequence(adminStudentSequenceMap, b);
         if (seqA !== undefined && seqB !== undefined && seqA !== seqB) {
           return seqA - seqB;
         }
@@ -327,8 +328,8 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
           const list = (studentsByClassAndSection.get(key) || [])
             .slice()
             .sort((a, b) => {
-              const seqA = adminStudentSequenceMap[a.id];
-              const seqB = adminStudentSequenceMap[b.id];
+              const seqA = getAdminStudentSequence(adminStudentSequenceMap, a);
+              const seqB = getAdminStudentSequence(adminStudentSequenceMap, b);
               if (seqA !== undefined && seqB !== undefined && seqA !== seqB) {
                 return seqA - seqB;
               }
@@ -406,8 +407,8 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
       .filter((s) => s.classId === selectedClassId && s.academicYearId === selectedYearId)
       .slice()
       .sort((a, b) => {
-        const seqA = adminStudentSequenceMap[a.id];
-        const seqB = adminStudentSequenceMap[b.id];
+        const seqA = getAdminStudentSequence(adminStudentSequenceMap, a);
+        const seqB = getAdminStudentSequence(adminStudentSequenceMap, b);
         if (seqA !== undefined && seqB !== undefined && seqA !== seqB) {
           return seqA - seqB;
         }
@@ -542,8 +543,8 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
       const latestState = refreshGradesBeforeExport ? db.getState() : undefined;
 
       const sortedSelectedStudents = selectedStudents.slice().sort((a, b) => {
-        const seqA = adminStudentSequenceMap[a.id];
-        const seqB = adminStudentSequenceMap[b.id];
+        const seqA = getAdminStudentSequence(adminStudentSequenceMap, a);
+        const seqB = getAdminStudentSequence(adminStudentSequenceMap, b);
         if (seqA !== undefined && seqB !== undefined && seqA !== seqB) {
           return seqA - seqB;
         }
@@ -659,7 +660,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
         paperSize={adminCardPaperSize}
         orientation={adminCardOrientation}
         templateConfig={adminCardMode === 'designer' ? liveDesignerConfig : adminCardTemplate}
-        adminStudentSequence={targetStudent ? adminStudentSequenceMap[targetStudent.id] : undefined}
+        adminStudentSequence={targetStudent ? getAdminStudentSequence(adminStudentSequenceMap, targetStudent) : undefined}
         showResultRows={true}
       />
     );
@@ -884,8 +885,8 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
                 ) : (
                   sectionStudents.map((s) => (
                     <option key={s.id} value={s.id}>
-                      #{adminStudentSequenceMap[s.id] !== undefined
-                        ? formatDisplayNumber(adminStudentSequenceMap[s.id], settings.numeralStyle)
+                      #{getAdminStudentSequence(adminStudentSequenceMap, s) !== undefined
+                        ? formatDisplayNumber(getAdminStudentSequence(adminStudentSequenceMap, s), settings.numeralStyle)
                         : '—'} - {s.name}
                       {s.status === 'affiliated' ? ' (انتساب)' : ''}
                     </option>
@@ -941,7 +942,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
           onFetchGrades={handleFetchAdminCardGrades}
           onClearFetchedGrades={handleClearAdminCardGrades}
           finalStatusSummary={activeCardGradesSnapshot?.finalStatusSummary}
-          adminStudentSequence={targetStudent ? adminStudentSequenceMap[targetStudent.id] : undefined}
+          adminStudentSequence={targetStudent ? getAdminStudentSequence(adminStudentSequenceMap, targetStudent) : undefined}
           onSaved={(saved) => {
             setAdminCardTemplate(saved);
             setLiveDesignerConfig(saved);
@@ -1177,7 +1178,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
                 templateConfig={
                   adminCardMode === 'designer' ? liveDesignerConfig : adminCardTemplate
                 }
-                adminStudentSequence={adminStudentSequenceMap[entry.student.id]}
+                adminStudentSequence={getAdminStudentSequence(adminStudentSequenceMap, entry.student)}
                 showResultRows={true}
               />
             </div>
