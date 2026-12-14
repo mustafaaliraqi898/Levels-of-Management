@@ -972,28 +972,32 @@ export class LocalStorageEngine {
           return;
         }
 
-        case 'structure_copy':
-          for (const c of operation.classes) {
-            await dbApi.upsertClass(c);
+        case 'structure_copy': {
+          if (typeof dbApi.executeStructureCopyBatch !== 'function') {
+            throw new Error('واجهة نسخ الهيكل داخل معاملة واحدة غير متاحة؛ أُوقف الحفظ لمنع إنشاء هيكل جزئي.');
           }
-          for (const sec of operation.sections) {
-            await dbApi.upsertSection(sec);
+          const result = await dbApi.executeStructureCopyBatch(
+            operation.classes,
+            operation.sections,
+            operation.subjects,
+            operation.activityLog
+          );
+          if (!result || result.success !== true) {
+            throw new Error(result?.error || 'فشل نسخ هيكل الصفوف والشعب والمواد داخل معاملة SQLite.');
           }
-          for (const sub of operation.subjects) {
-            await dbApi.upsertSubject(sub);
-          }
-          await this.insertActivityLogIfNeeded(operation.activityLog);
           return;
+        }
 
         case 'student_promotion_batch': {
-          if (dbApi.executeStudentPromotionBatch) {
-            const dbRes = await dbApi.executeStudentPromotionBatch(
-              operation.students,
-              operation.promotionLog
-            );
-            if (dbRes && (dbRes as any).success === false) {
-              throw new Error((dbRes as any).error || 'فشل حفظ دفعة الترحيل في قاعدة بيانات SQLite');
-            }
+          if (typeof dbApi.executeStudentPromotionBatch !== 'function') {
+            throw new Error('واجهة ترحيل الطلاب داخل معاملة واحدة غير متاحة؛ أُوقف الحفظ لمنع ترحيل جزئي.');
+          }
+          const dbRes = await dbApi.executeStudentPromotionBatch(
+            operation.students,
+            operation.promotionLog
+          );
+          if (!dbRes || dbRes.success !== true) {
+            throw new Error(dbRes?.error || 'فشل حفظ دفعة الترحيل في قاعدة بيانات SQLite.');
           }
           await this.insertActivityLogIfNeeded(operation.activityLog);
           return;
