@@ -2075,7 +2075,7 @@ const dbActions = {
     for (const item of sections) {
       if (!item || typeof item.id !== 'string' || !item.id.trim() ||
           typeof item.classId !== 'string' || !item.classId.trim() ||
-          typeof item.name !== 'string' || !item.name.trim() || !classIds.has(item.classId)) {
+          typeof item.name !== 'string' || !item.name.trim()) {
         throw new Error('بيانات إحدى الشعب المنسوخة غير صالحة أو لا تتبع صفاً ضمن العملية.');
       }
     }
