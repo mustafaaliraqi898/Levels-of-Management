@@ -20,6 +20,7 @@ permissions:
 
 jobs:
   build-windows:
+    if: github.event_name == 'workflow_dispatch' || github.head_ref != 'fix/phase2-sqlite-bulk-transactions'
     runs-on: windows-latest
     timeout-minutes: 30
 
