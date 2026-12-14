@@ -2553,11 +2553,19 @@ const dbActions = {
     }
 
     // 4. Create temp backup of current active DB
-    const tempBackupPath = `${dbPath}.temp-backup-${Date.now()}`;
+    const tempBackupPath = `${dbPath}.temp-backup-${Date.now()}.db`;
     try {
-      fs.copyFileSync(dbPath, tempBackupPath);
+      const checkpoint = await get('PRAGMA wal_checkpoint(TRUNCATE)');
+      if (checkpoint && Number(checkpoint.busy || 0) !== 0) {
+        throw new Error('تعذر إكمال WAL checkpoint بسبب وجود اتصال أو قراءة نشطة.');
+      }
+      await new Promise((resolve, reject) => {
+        db.run('VACUUM INTO ?', [tempBackupPath], (err) => err ? reject(err) : resolve(true));
+      });
+      await verifyStandaloneBackupFile(tempBackupPath, await getActiveTableCounts());
     } catch (backupErr) {
-      return { success: false, error: `تعذر عمل نسخة مؤقتة لقاعدة البيانات الحالية: ${backupErr.message}` };
+      if (fs.existsSync(tempBackupPath)) { try { fs.unlinkSync(tempBackupPath); } catch {} }
+      return { success: false, error: `تعذر إنشاء نسخة أمان متسقة لقاعدة البيانات الحالية: ${backupErr.message}` };
     }
 
     // 5. Close current connection and copy replacement
