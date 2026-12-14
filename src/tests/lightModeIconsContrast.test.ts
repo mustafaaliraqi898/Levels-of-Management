@@ -230,10 +230,8 @@ console.log('Test 4: Render core navigation, cards, notifications, settings, and
         settings: settingsForStep,
         currentYearName: '2026-2027',
         onToggleMobileMenu: () => {},
-        onNavigate: () => {},
-        notifications: sampleNotifications,
-        onMarkNotificationRead: () => {},
-        onMarkAllNotificationsRead: () => {},
+        updateAvailable: false,
+        onOpenUpdate: () => {},
         theme: step.theme,
         onToggleTheme: () => {},
         currentUser: { id: 'admin-1', username: 'admin', role: 'admin' },
@@ -245,13 +243,11 @@ console.log('Test 4: Render core navigation, cards, notifications, settings, and
 
     const bellHtml = ReactDOMServer.renderToStaticMarkup(
       React.createElement(NotificationBell, {
-        notifications: sampleNotifications,
-        onMarkAsRead: () => {},
-        onMarkAllAsRead: () => {},
-        onNavigate: () => {},
+        updateAvailable: false,
+        onOpenUpdate: () => {},
       })
     );
-    assert.ok(bellHtml.includes('text-[#1E293B] dark:text-[#FFFFFF]'));
+    assert.ok(bellHtml.includes('text-[#94A3B8] dark:text-[#525252]'));
     assert.ok(bellHtml.includes('bg-[#EDF1F7] dark:bg-[#080808]'));
 
     const settingsHtml = ReactDOMServer.renderToStaticMarkup(
