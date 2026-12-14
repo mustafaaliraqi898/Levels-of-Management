@@ -189,6 +189,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   decisionGrants,
   ministerialEligibilitySettings,
   ministerialAssistanceGrants,
+  activityLogsRevision,
   onNavigate,
 }) => {
   const currentYear = academicYears.find((year) => year.isCurrent) || academicYears[0];
@@ -256,6 +257,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const [selectedStage, setSelectedStage] = useState<GradeStage>('term1');
   const [completionView, setCompletionView] = useState<'classes' | 'teachers'>('classes');
   const [teacherAssignments, setTeacherAssignments] = useState<TeacherAssignment[]>([]);
+  const [teacherAssignmentsLoadError, setTeacherAssignmentsLoadError] = useState(false);
+  const [teacherAssignmentsRetry, setTeacherAssignmentsRetry] = useState(0);
   const [expandedTeacherIds, setExpandedTeacherIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
@@ -263,19 +266,24 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     const loadAssignments = async () => {
       if (!window.electronAPI?.db?.getTeacherAssignments) {
         setTeacherAssignments([]);
+        setTeacherAssignmentsLoadError(false);
         return;
       }
       try {
         const assignments = await window.electronAPI.db.getTeacherAssignments();
-        if (!cancelled) setTeacherAssignments(Array.isArray(assignments) ? assignments : []);
+        if (!cancelled) {
+          setTeacherAssignments(Array.isArray(assignments) ? assignments : []);
+          setTeacherAssignmentsLoadError(false);
+        }
       } catch (error) {
         console.error('Failed to load teacher assignments for dashboard:', error);
-        if (!cancelled) setTeacherAssignments([]);
+        // Keep the last successful snapshot. A temporary IPC failure is not an empty assignment list.
+        if (!cancelled) setTeacherAssignmentsLoadError(true);
       }
     };
     void loadAssignments();
     return () => { cancelled = true; };
-  }, [users, effectiveYearId]);
+  }, [users, effectiveYearId, teacherAssignmentsRetry]);
 
   const toggleTeacher = (teacherId: string) => {
     setExpandedTeacherIds((previous) => {
@@ -518,13 +526,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   );
 
   // Performance summary + term comparison chart data synchronized with Dashboard filters
+  // Settings are read from the storage service, not props. Invalidate these snapshots
+  // when persisted activity changes so analytics cannot keep an outdated decision/exemption rule.
   const decisionSettings = useMemo(
     () => db.getDecisionSettings(effectiveYearId),
-    [effectiveYearId]
+    [effectiveYearId, activityLogsRevision]
   );
   const exemptionSettings = useMemo(
     () => db.getExemptionSettings(effectiveYearId),
-    [effectiveYearId]
+    [effectiveYearId, activityLogsRevision]
   );
 
   const performanceSummary = useMemo(
@@ -1144,8 +1154,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <div className="rounded-xl border border-[#D6E5FC] bg-[#EEF5FF] p-3 dark:border-[#242424] dark:bg-[#080808]"><div className="text-[10px] font-bold text-[#476496] dark:text-[#A3A3A3]">مدرسون مكتملون</div><div className="mt-1 text-2xl font-black text-[#1A4196] dark:text-[#FFFFFF]">{formatDisplayNumber(teacherCompletionSummary.completed, settings.numeralStyle)}</div></div>
               <div className="rounded-xl border border-[#F1CCD9] bg-[#FCECF1] p-3 dark:border-[#242424] dark:bg-[#080808]"><div className="text-[10px] font-bold text-[#992A4F] dark:text-[#A3A3A3]">مدرسون لديهم نواقص</div><div className="mt-1 text-2xl font-black text-[#992A4F] dark:text-rose-400">{formatDisplayNumber(teacherCompletionSummary.pending, settings.numeralStyle)}</div></div>
             </div>
+            {teacherAssignmentsLoadError && (
+              <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
+                <div>تعذر تحديث تكليفات المدرسين. {teacherCompletionStats.length > 0 ? 'يتم عرض آخر بيانات تم تحميلها بنجاح.' : 'لم نتمكن من التحقق من وجود تكليفات حالياً.'}</div>
+                <button type="button" onClick={() => setTeacherAssignmentsRetry((value) => value + 1)} className="mt-2 rounded-lg border border-current px-3 py-1.5 font-bold">إعادة المحاولة</button>
+              </div>
+            )}
             {teacherCompletionStats.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-[#DCE3ED] p-8 text-center text-xs text-[#64748B] dark:border-[#242424] dark:text-[#A3A3A3]">لا توجد تكليفات مدرسين مسجلة لهذا العام الدراسي.</div>
+              teacherAssignmentsLoadError ? null : (
+                <div className="rounded-xl border border-dashed border-[#DCE3ED] p-8 text-center text-xs text-[#64748B] dark:border-[#242424] dark:text-[#A3A3A3]">لا توجد تكليفات مدرسين مسجلة لهذا العام الدراسي.</div>
+              )
             ) : (
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 {teacherCompletionStats.map((item) => {

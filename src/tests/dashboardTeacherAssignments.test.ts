@@ -643,6 +643,43 @@ async function run() {
     assert.ok(htmlComplete.includes('100%'), 'Dashboard UI must auto-update to 100%');
     assert.ok(htmlComplete.includes('مكتمل'), 'Dashboard UI must show مكتمل once all grades entered');
 
+    // A transient IPC failure must not be presented as a genuine empty assignment list.
+    const originalGetAssignments = (dom.window as any).electronAPI.db.getTeacherAssignments;
+    (dom.window as any).electronAPI.db.getTeacherAssignments = async () => {
+      throw new Error('temporary IPC failure');
+    };
+    await act(async () => {
+      root!.render(
+        React.createElement(DashboardView, {
+          academicYears: afterComplete.academicYears,
+          classes: afterComplete.classes,
+          sections: afterComplete.sections,
+          subjects: afterComplete.subjects,
+          students: afterComplete.students,
+          grades: afterComplete.grades,
+          users: [...afterComplete.users],
+          settings,
+          onNavigate: () => {},
+        })
+      );
+    });
+    await flushEffects();
+    const failedLoadText = container.textContent || '';
+    assert.ok(failedLoadText.includes('تعذر تحديث تكليفات المدرسين'), 'Dashboard must expose assignment refresh failures');
+    assert.ok(!failedLoadText.includes('لا توجد تكليفات مدرسين مسجلة لهذا العام الدراسي'), 'A failed request must not be shown as a confirmed empty list');
+    assert.ok(failedLoadText.includes('مدرس الرياضيات'), 'Last successful assignment data must remain visible after a transient failure');
+
+    (dom.window as any).electronAPI.db.getTeacherAssignments = originalGetAssignments;
+    const retryBtn = Array.from(container.querySelectorAll('button')).find((button) => button.textContent?.includes('إعادة المحاولة'));
+    assert.ok(retryBtn, 'Dashboard must offer retry after assignment loading fails');
+    await act(async () => {
+      retryBtn!.click();
+    });
+    await flushEffects();
+    const retriedText = container.textContent || '';
+    assert.ok(!retriedText.includes('تعذر تحديث تكليفات المدرسين'), 'Successful retry must clear the load error');
+    assert.ok(retriedText.includes('مدرس الرياضيات'), 'Successful retry must restore the current assignment view');
+
     console.log('✅ All Dashboard Teacher Assignments & Completion Tracking Tests PASSED!');
   } finally {
     process.env.NODE_ENV = prevEnv;
