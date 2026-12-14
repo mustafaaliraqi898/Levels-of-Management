@@ -73,6 +73,10 @@ const electronApiMock = {
       ipcCalls.push({ method: 'executeSubjectsBatch', args: [subs.length] });
       return sqliteDb.executeSubjectsBatch(classId, subs, log);
     },
+    executeStructureCopyBatch: async (classes: any[], sections: any[], subjects: any[], log: any) => {
+      ipcCalls.push({ method: 'executeStructureCopyBatch', args: [classes.length, sections.length, subjects.length] });
+      return sqliteDb.executeStructureCopyBatch(classes, sections, subjects, log);
+    },
     insertActivityLog: async (l: any) => sqliteDb.insertActivityLog(l),
     queryActivityLogs: async (p: any) => sqliteDb.queryActivityLogs(p),
     deleteEntity: async (t: string, id: string) => sqliteDb.deleteEntity(t, id),
