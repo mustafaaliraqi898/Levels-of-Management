@@ -18,7 +18,6 @@ interface HeaderProps {
   settings: AppSettings;
   currentYearName?: string;
   onToggleMobileMenu: () => void;
-  onNavigate: (tab: ActiveTab) => void;
   updateAvailable: boolean;
   updateVersion?: string;
   updateMandatory?: boolean;
@@ -34,7 +33,6 @@ export const Header: React.FC<HeaderProps> = ({
   activeTab,
   settings,
   onToggleMobileMenu,
-  onNavigate,
   updateAvailable,
   updateVersion,
   updateMandatory,
