@@ -495,7 +495,6 @@ export default function App() {
           settings={dbState.settings}
           currentYearName={currentYear?.name}
           onToggleMobileMenu={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-          onNavigate={(tab) => setActiveTab(tab)}
           updateAvailable={Boolean(updaterState?.updateAvailable && !updaterState.isOfflineFallback)}
           updateVersion={updaterState?.latestVersion}
           updateMandatory={Boolean(updaterState?.mandatory)}
