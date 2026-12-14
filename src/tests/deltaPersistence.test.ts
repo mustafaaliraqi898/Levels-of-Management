@@ -616,14 +616,15 @@ async function runDeltaPersistenceTests() {
     assert.strictEqual(saveRes.success, true);
     assert.strictEqual(Object.keys(db.getState().decisionGrants || {}).length, 0);
 
-    assert.strictEqual(counts.upsertGrade || 0, 1);
-    assert.strictEqual(counts.deleteEntity || 0, 1);
-    const delCall = ipcCalls.find((c) => c.method === 'deleteEntity');
-    assert.strictEqual(delCall?.args[0], 'decision_grants');
-    assert.strictEqual(counts.insertActivityLog || 0, 1);
+    assert.strictEqual(counts.executeGradeSaveBatch || 0, 1);
+    assert.strictEqual(counts.upsertGrade || 0, 0);
+    assert.strictEqual(counts.deleteEntity || 0, 0);
+    const gradeBatchCall = ipcCalls.find((c) => c.method === 'executeGradeSaveBatch');
+    assert.strictEqual(gradeBatchCall?.args[1], 1, 'The invalidated decision grant must be removed in the same grade transaction');
+    assert.strictEqual(counts.insertActivityLog || 0, 0);
     assert.strictEqual(counts.upsertStudent || 0, 0);
     assert.strictEqual(counts.saveSettings || 0, 0);
-    assert.strictEqual(countWriteCalls(), 3);
+    assert.strictEqual(countWriteCalls(), 1);
 
     // Verify grant is also gone from SQLite
     const persistedAfter = await sqliteDb.loadAll();
