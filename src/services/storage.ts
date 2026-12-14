@@ -826,17 +826,14 @@ export class LocalStorageEngine {
           await this.insertActivityLogIfNeeded(operation.activityLog);
           return;
 
-        case 'students_batch':
-          console.log('STUDENTS_BATCH PERSISTING:', operation.data?.length, typeof dbApi.executeStudentsBatch);
-          if (typeof dbApi.executeStudentsBatch === 'function') {
-            await dbApi.executeStudentsBatch(operation.data, operation.activityLog);
-          } else {
-            for (const stu of operation.data) {
-              await dbApi.upsertStudent(stu);
-            }
-            await this.insertActivityLogIfNeeded(operation.activityLog);
+        case 'students_batch': {
+          if (typeof dbApi.executeStudentsBatch !== 'function') {
+            throw new Error('واجهة الحفظ الجماعي للطلاب غير متاحة؛ أُوقف الحفظ لمنع الكتابة خارج المعاملة.');
           }
+          const result = await dbApi.executeStudentsBatch(operation.data, operation.activityLog);
+          if (!result || result.success !== true) throw new Error(result?.error || 'فشل حفظ مجموعة الطلاب داخل معاملة SQLite.');
           return;
+        }
 
         case 'student_transfer':
           await dbApi.upsertStudent(operation.student);
@@ -863,19 +860,14 @@ export class LocalStorageEngine {
           await this.insertActivityLogIfNeeded(operation.activityLog);
           return;
 
-        case 'class_with_sections':
-          if (typeof dbApi.executeClassWithSectionsBatch === 'function') {
-            await dbApi.executeClassWithSectionsBatch(operation.schoolClass, operation.sections, operation.activityLogs);
-          } else {
-            await dbApi.upsertClass(operation.schoolClass);
-            for (const sec of operation.sections) {
-              await dbApi.upsertSection(sec);
-            }
-            for (const actLog of operation.activityLogs || []) {
-              await this.insertActivityLogIfNeeded(actLog);
-            }
+        case 'class_with_sections': {
+          if (typeof dbApi.executeClassWithSectionsBatch !== 'function') {
+            throw new Error('واجهة حفظ الصف والشعب داخل معاملة واحدة غير متاحة.');
           }
+          const result = await dbApi.executeClassWithSectionsBatch(operation.schoolClass, operation.sections, operation.activityLogs);
+          if (!result || result.success !== true) throw new Error(result?.error || 'فشل حفظ الصف والشعب داخل معاملة SQLite.');
           return;
+        }
 
         case 'class_delete':
           await dbApi.deleteEntity('classes', operation.classId);
@@ -906,17 +898,15 @@ export class LocalStorageEngine {
           await this.insertActivityLogIfNeeded(operation.activityLog);
           return;
 
-        case 'subjects_batch':
-          if (typeof dbApi.executeSubjectsBatch === 'function') {
-            const firstSub = operation.data[0];
-            await dbApi.executeSubjectsBatch(firstSub?.classId || '', operation.data, operation.activityLog);
-          } else {
-            for (const sub of operation.data) {
-              await dbApi.upsertSubject(sub);
-            }
-            await this.insertActivityLogIfNeeded(operation.activityLog);
+        case 'subjects_batch': {
+          if (typeof dbApi.executeSubjectsBatch !== 'function') {
+            throw new Error('واجهة الحفظ الجماعي للمواد غير متاحة؛ أُوقف الحفظ لمنع الكتابة خارج المعاملة.');
           }
+          const firstSub = operation.data[0];
+          const result = await dbApi.executeSubjectsBatch(firstSub?.classId || '', operation.data, operation.activityLog);
+          if (!result || result.success !== true) throw new Error(result?.error || 'فشل حفظ المواد داخل معاملة SQLite.');
           return;
+        }
 
         case 'subject_delete':
           await dbApi.deleteEntity('subjects', operation.subjectId);
@@ -2697,7 +2687,7 @@ export class LocalStorageEngine {
         name: cleanName,
         registrationNumber: s.registrationNumber !== undefined && s.registrationNumber !== null ? String(s.registrationNumber) : undefined,
         fatherPhone: s.fatherPhone ?? undefined,
-        seatNumber: s.seatNumber !== undefined && s.seatNumber !== null ? Number(s.seatNumber) : undefined,
+        seatNumber: s.seatNumber !== undefined && s.seatNumber !== null ? Number(s.seatNumber) : 0,
         academicYearId: s.academicYearId || '',
         classId: s.classId || '',
         sectionId: s.sectionId || '',

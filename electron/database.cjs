@@ -170,6 +170,8 @@ let db = sqlite3 ? new sqlite3.Database(dbPath) : null;
 
 const passwordHasher = require('./password-hasher.cjs');
 
+let transactionQueue = Promise.resolve();
+let sqliteTransactionCount = 0;
 let activeWriteCount = 0;
 let writesPaused = false;
 let writesPauseReject = false;
@@ -264,6 +266,7 @@ function get(sql, params = []) {
 
 async function run(sql, params = [], options = {}) {
   if (!db) return { id: 0, changes: 0 };
+  if (!options.transactionInternal) await transactionQueue;
   const release = isMutatingStatement(sql) ? await enterWriteSlot(options) : null;
   try {
     return await new Promise((resolve, reject) => {
@@ -291,7 +294,17 @@ async function initDb(options = {}) {
   await run('PRAGMA busy_timeout = 5000;');
   await run('PRAGMA foreign_keys = ON;');
   const journalModeRow = await get('PRAGMA journal_mode');
-  console.log('[SQLite] Journal mode active:', journalModeRow?.journal_mode);
+  const activeJournalMode = String(journalModeRow?.journal_mode || '').toLowerCase();
+  if (activeJournalMode !== 'wal') {
+    throw new Error(`تعذر تفعيل SQLite WAL؛ الوضع الفعلي هو "${activeJournalMode || 'unknown'}".`);
+  }
+  const synchronousRow = await get('PRAGMA synchronous');
+  const busyTimeoutRow = await get('PRAGMA busy_timeout');
+  const foreignKeysRow = await get('PRAGMA foreign_keys');
+  if (Number(synchronousRow?.synchronous) !== 1) throw new Error('تعذر ضبط SQLite synchronous=NORMAL.');
+  if (Number(busyTimeoutRow?.timeout) !== 5000) throw new Error('تعذر ضبط SQLite busy_timeout=5000.');
+  if (Number(foreignKeysRow?.foreign_keys) !== 1) throw new Error('تعذر تفعيل SQLite foreign_keys.');
+  console.log('[SQLite] Verified pragmas:', { journalMode: activeJournalMode, synchronous: 1, busyTimeout: 5000, foreignKeys: 1 });
 
   // 1. Create Core Tables
   await run(`CREATE TABLE IF NOT EXISTS users (
@@ -650,8 +663,13 @@ async function createBackup() {
   const backupPath = path.join(backupsDir, `backup-${timestamp}.db`);
 
   try {
-    await get('PRAGMA wal_checkpoint(TRUNCATE)');
-  } catch {}
+    const checkpoint = await get('PRAGMA wal_checkpoint(TRUNCATE)');
+    if (checkpoint && Number(checkpoint.busy || 0) !== 0) {
+      return { success: false, error: 'تعذر إكمال WAL checkpoint بسبب وجود اتصال قراءة نشط؛ لم يتم إنشاء نسخة احتياطية.' };
+    }
+  } catch (checkpointError) {
+    return { success: false, error: `فشل WAL checkpoint قبل النسخ الاحتياطي: ${checkpointError.message}` };
+  }
 
   return new Promise((resolve, reject) => {
     // Using VACUUM INTO for a consistent online backup
@@ -1127,6 +1145,15 @@ function _resetAccessCodeRateLimitState() {
 }
 
 // Domain-specific methods for safety
+async function insertActivityLogInTransaction(tx, log) {
+  if (!log || !log.id || !log.actorUsername || !log.actionType || !log.sectionKey || !log.timestamp) {
+    throw new Error('بيانات سجل النشاط غير مكتملة');
+  }
+  return tx.run(`INSERT OR IGNORE INTO activity_logs (id, actorId, actorUsername, actorRole, actionType, sectionKey, sectionLabel, entityType, entityId, entityName, description, timestamp, changes, metadata) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [
+    log.id, log.actorId || null, log.actorUsername, log.actorRole || null, log.actionType, log.sectionKey, log.sectionLabel || null, log.entityType || null, log.entityId || null, log.entityName || null, log.description || null, log.timestamp, log.changes ? JSON.stringify(log.changes) : null, log.metadata ? JSON.stringify(log.metadata) : null
+  ]);
+}
+
 const dbActions = {
   loadAll: async () => {
     const data = {};
@@ -1976,6 +2003,62 @@ const dbActions = {
     }
   },
 
+  executeStudentsBatch: async (students, activityLog) => {
+    if (!Array.isArray(students) || students.length < 1 || students.length > 5000) {
+      throw new Error('قائمة الطلاب غير صالحة أو تتجاوز الحد المسموح.');
+    }
+    for (const student of students) {
+      if (!student || typeof student.id !== 'string' || !student.id.trim() || typeof student.name !== 'string' || !student.name.trim()) {
+        throw new Error('بيانات أحد الطلاب غير مكتملة.');
+      }
+    }
+    return dbActions.withTransaction(async (tx) => {
+      const sql = `INSERT OR REPLACE INTO students (id, name, registrationNumber, fatherPhone, seatNumber, academicYearId, classId, sectionId, gender, notes, status, isGeneralExempt, individualExemptions) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+      for (const s of students) {
+        await tx.run(sql, [s.id, s.name.trim(), s.registrationNumber ?? null, s.fatherPhone ?? null, s.seatNumber ?? null, s.academicYearId || '', s.classId || '', s.sectionId || '', s.gender || 'male', s.notes ?? null, s.status || 'regular', s.isGeneralExempt ? 1 : 0, JSON.stringify(s.individualExemptions || [])]);
+      }
+      if (activityLog) await insertActivityLogInTransaction(tx, activityLog);
+      return { success: true, count: students.length };
+    });
+  },
+
+  executeClassWithSectionsBatch: async (schoolClass, sections, activityLogs = []) => {
+    if (!schoolClass || typeof schoolClass.id !== 'string' || !schoolClass.id.trim() || !Array.isArray(sections) || sections.length > 500) {
+      throw new Error('بيانات الصف أو الشعب غير صالحة.');
+    }
+    for (const section of sections) {
+      if (!section || typeof section.id !== 'string' || !section.id.trim() || section.classId !== schoolClass.id || typeof section.name !== 'string' || !section.name.trim()) {
+        throw new Error('بيانات إحدى الشعب غير صالحة أو لا تتبع الصف المحدد.');
+      }
+    }
+    return dbActions.withTransaction(async (tx) => {
+      await tx.run('INSERT OR REPLACE INTO classes (id, name, stage, "order", academicYearId, isArchived, classType) VALUES (?, ?, ?, ?, ?, ?, ?)', [schoolClass.id, schoolClass.name, schoolClass.stage, schoolClass.order, schoolClass.academicYearId || null, schoolClass.isArchived ? 1 : 0, schoolClass.classType || null]);
+      for (const section of sections) {
+        await tx.run('INSERT OR REPLACE INTO sections (id, classId, name) VALUES (?, ?, ?)', [section.id, section.classId, section.name]);
+      }
+      for (const log of activityLogs || []) if (log) await insertActivityLogInTransaction(tx, log);
+      return { success: true, sectionCount: sections.length };
+    });
+  },
+
+  executeSubjectsBatch: async (classId, subjects, activityLog) => {
+    if (typeof classId !== 'string' || !classId.trim() || !Array.isArray(subjects) || subjects.length > 500) {
+      throw new Error('بيانات المواد غير صالحة.');
+    }
+    for (const subject of subjects) {
+      if (!subject || subject.classId !== classId || typeof subject.id !== 'string' || !subject.id.trim() || typeof subject.name !== 'string' || !subject.name.trim()) {
+        throw new Error('بيانات إحدى المواد غير صالحة أو لا تتبع الصف المحدد.');
+      }
+    }
+    return dbActions.withTransaction(async (tx) => {
+      for (const s of subjects) {
+        await tx.run('INSERT OR REPLACE INTO subjects (id, classId, name, maxScore, passScore, "order") VALUES (?, ?, ?, ?, ?, ?)', [s.id, classId, s.name.trim(), s.maxScore ?? 100, s.passScore ?? 50, s.order ?? null]);
+      }
+      if (activityLog) await insertActivityLogInTransaction(tx, activityLog);
+      return { success: true, count: subjects.length };
+    });
+  },
+
   upsertYear: (y) => run('INSERT OR REPLACE INTO academic_years (id, name, isCurrent) VALUES (?, ?, ?)', [y.id, y.name, y.isCurrent ? 1 : 0]),
 
   upsertClass: (c) => run('INSERT OR REPLACE INTO classes (id, name, stage, "order", academicYearId, isArchived, classType) VALUES (?, ?, ?, ?, ?, ?, ?)', 
@@ -2327,55 +2410,47 @@ const dbActions = {
   },
 
   withTransaction: async (fn) => {
-    const release = await enterWriteSlot();
-    return new Promise((resolve, reject) => {
-      db.serialize(async () => {
-        db.run('BEGIN IMMEDIATE', async (err) => {
-          if (err) {
-            release();
-            return reject(err);
-          }
-          let settled = false;
-          const rollbackAndReject = (e) => {
-            if (!settled) {
-              settled = true;
-              db.run('ROLLBACK', () => {
-                release();
-                reject(e);
-              });
-            }
-          };
-          try {
-            const result = await fn({
-              run: (sql, params = []) => new Promise((res, rej) => db.run(sql, params, function(err2) {
-                if (err2) rej(err2); else res({ id: this ? this.lastID : 0, changes: this ? this.changes : 0 });
-              })),
-              get: (sql, params = []) => new Promise((res, rej) => db.get(sql, params, (err2, row) => {
-                if (err2) rej(err2); else res(row || null);
-              })),
-              query: (sql, params = []) => new Promise((res, rej) => db.all(sql, params, (err2, rows) => {
-                if (err2) rej(err2); else res(rows || []);
-              }))
-            });
-            if (!settled) {
-              db.run('COMMIT', (commitErr) => {
-                release();
-                if (commitErr) {
-                  rollbackAndReject(commitErr);
-                } else {
-                  settled = true;
-                  resolve(result);
-                }
-              });
-            }
-          } catch (ex) {
-            rollbackAndReject(ex);
-          }
+    if (typeof fn !== 'function') throw new TypeError('withTransaction requires a callback.');
+    const execute = async () => {
+      const release = await enterWriteSlot();
+      let began = false;
+      const exec = (sql, params = []) => new Promise((resolve, reject) => {
+        db.run(sql, params, function(err) {
+          if (err) reject(err);
+          else resolve({ id: this ? this.lastID : 0, changes: this ? this.changes : 0 });
         });
       });
-    });
+      try {
+        await exec('BEGIN IMMEDIATE');
+        began = true;
+        sqliteTransactionCount++;
+        const tx = {
+          run: exec,
+          get: (sql, params = []) => new Promise((resolve, reject) => db.get(sql, params, (err, row) => err ? reject(err) : resolve(row || null))),
+          query: (sql, params = []) => new Promise((resolve, reject) => db.all(sql, params, (err, rows) => err ? reject(err) : resolve(rows || []))),
+        };
+        const result = await fn(tx);
+        await exec('COMMIT');
+        began = false;
+        return result;
+      } catch (error) {
+        if (began) {
+          try { await exec('ROLLBACK'); } catch (rollbackError) {
+            error.rollbackError = rollbackError;
+          }
+        }
+        throw error;
+      } finally {
+        release();
+      }
+    };
+    const pending = transactionQueue.then(execute, execute);
+    transactionQueue = pending.catch(() => undefined);
+    return pending;
   },
 
+  getTransactionCount: () => sqliteTransactionCount,
+  resetTransactionCount: () => { sqliteTransactionCount = 0; },
   createBackup,
   getBackupsInfo: async () => {
     const backupsDir = await getBackupDir();
@@ -2497,11 +2572,19 @@ const dbActions = {
     }
 
     // 4. Create temp backup of current active DB
-    const tempBackupPath = `${dbPath}.temp-backup-${Date.now()}`;
+    const tempBackupPath = `${dbPath}.temp-backup-${Date.now()}.db`;
     try {
-      fs.copyFileSync(dbPath, tempBackupPath);
+      const checkpoint = await get('PRAGMA wal_checkpoint(TRUNCATE)');
+      if (checkpoint && Number(checkpoint.busy || 0) !== 0) {
+        throw new Error('تعذر إكمال WAL checkpoint بسبب وجود اتصال أو قراءة نشطة.');
+      }
+      await new Promise((resolve, reject) => {
+        db.run('VACUUM INTO ?', [tempBackupPath], (err) => err ? reject(err) : resolve(true));
+      });
+      await verifyStandaloneBackupFile(tempBackupPath, await getActiveTableCounts());
     } catch (backupErr) {
-      return { success: false, error: `تعذر عمل نسخة مؤقتة لقاعدة البيانات الحالية: ${backupErr.message}` };
+      if (fs.existsSync(tempBackupPath)) { try { fs.unlinkSync(tempBackupPath); } catch {} }
+      return { success: false, error: `تعذر إنشاء نسخة أمان متسقة لقاعدة البيانات الحالية: ${backupErr.message}` };
     }
 
     // 5. Close current connection and copy replacement

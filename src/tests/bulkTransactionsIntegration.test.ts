@@ -157,7 +157,15 @@ async function runBulkTransactionsIntegrationTests() {
     const classId = clsRes.schoolClass!.id;
     const sectionId = clsRes.sections[0].id;
 
+    // Finish the prerequisite class/section write before measuring the student batch.
+    await db.flushPersistence();
+    const persistedClass = await sqliteDb.get('SELECT id FROM classes WHERE id = ?', [classId]);
+    const persistedSection = await sqliteDb.get('SELECT id FROM sections WHERE id = ?', [sectionId]);
+    assert.ok(persistedClass, 'Prerequisite class must be persisted before measuring student batch transactions');
+    assert.ok(persistedSection, 'Prerequisite section must be persisted before measuring student batch transactions');
+
     ipcCalls.length = 0;
+    sqliteDb.resetTransactionCount();
     const batch = Array.from({ length: 50 }, (_, i) => ({
       name: `طالب تجريبي ${i + 1}`,
       academicYearId: 'ay-bulk-1',
@@ -172,6 +180,7 @@ async function runBulkTransactionsIntegrationTests() {
 
     const batchCalls = ipcCalls.filter((c) => c.method === 'executeStudentsBatch');
     assert.strictEqual(batchCalls.length, 1, 'Must execute exactly 1 IPC write batch call');
+    assert.strictEqual(sqliteDb.getTransactionCount(), 1, 'Must execute exactly 1 BEGIN IMMEDIATE transaction');
 
     const totalStudents = await sqliteDb.get('SELECT count(*) as cnt FROM students');
     assert.strictEqual(totalStudents.cnt - baselineStudents.cnt, 50);
@@ -179,6 +188,7 @@ async function runBulkTransactionsIntegrationTests() {
 
   await test('2. Add Class with 4 sections uses exactly 1 IPC call and 1 SQLite transaction', async () => {
     ipcCalls.length = 0;
+    sqliteDb.resetTransactionCount();
     const res = createClassWithSections({
       name: 'الصف السادس الأدبي',
       stage: 'إعدادي',
@@ -193,11 +203,17 @@ async function runBulkTransactionsIntegrationTests() {
 
     const classBatchCalls = ipcCalls.filter((c) => c.method === 'executeClassWithSectionsBatch');
     assert.strictEqual(classBatchCalls.length, 1, 'Must execute exactly 1 IPC call for class + 4 sections');
+    assert.strictEqual(sqliteDb.getTransactionCount(), 1, 'Class and sections must share exactly 1 SQLite transaction');
+    const classRow = await sqliteDb.get('SELECT id FROM classes WHERE id = ?', [res.schoolClass!.id]);
+    const sectionRows = await sqliteDb.query('SELECT id FROM sections WHERE classId = ?', [res.schoolClass!.id]);
+    assert.ok(classRow, 'Class must be committed');
+    assert.strictEqual(sectionRows.length, 4, 'All four sections must be committed');
   });
 
   await test('3. Add 8 subjects uses exactly 1 IPC call and 1 SQLite transaction', async () => {
     const cls = db.getState().classes.find((c) => c.name === 'الصف الخامس العلمي');
     ipcCalls.length = 0;
+    sqliteDb.resetTransactionCount();
     const items = [
       'التربية الإسلامية',
       'اللغة العربية',
@@ -216,9 +232,51 @@ async function runBulkTransactionsIntegrationTests() {
 
     const subBatchCalls = ipcCalls.filter((c) => c.method === 'executeSubjectsBatch');
     assert.strictEqual(subBatchCalls.length, 1, 'Must execute exactly 1 IPC call for 8 subjects batch');
+    assert.strictEqual(sqliteDb.getTransactionCount(), 1, 'All eight subjects must share exactly 1 SQLite transaction');
+    const savedSubjects = await sqliteDb.query('SELECT id FROM subjects WHERE classId = ?', [cls!.id]);
+    assert.strictEqual(savedSubjects.length, 8, 'All eight subjects must be committed');
   });
 
-  await test('4. Performance and Data Integrity test with 500 students and 4,500 grades', async () => {
+  await test('4. Batch transaction rolls back every inserted student when activity log fails', async () => {
+    // Seed valid parent records so the students are inserted before the activity-log validation fails.
+    await sqliteDb.upsertClass({
+      id: 'cls-rollback',
+      name: 'صف اختبار التراجع',
+      stage: 'إعدادي',
+      order: 99,
+      academicYearId: 'ay-bulk-1',
+      isArchived: false,
+      classType: 'non_final',
+    });
+    await sqliteDb.upsertSection({
+      id: 'sec-rollback',
+      classId: 'cls-rollback',
+      name: 'أ',
+    });
+    const before = await sqliteDb.get('SELECT count(*) as cnt FROM students');
+    const rollbackStudents = [
+      { id: 'stu-rollback-batch-1', name: 'طالب تراجع 1', academicYearId: 'ay-bulk-1', classId: 'cls-rollback', sectionId: 'sec-rollback', gender: 'male' },
+      { id: 'stu-rollback-batch-2', name: 'طالب تراجع 2', academicYearId: 'ay-bulk-1', classId: 'cls-rollback', sectionId: 'sec-rollback', gender: 'male' },
+    ];
+    sqliteDb.resetTransactionCount();
+    await assert.rejects(
+      sqliteDb.executeStudentsBatch(rollbackStudents, {
+        id: 'activity-invalid-batch',
+        actorUsername: 'admin',
+        actionType: 'create',
+        // sectionKey intentionally omitted to force a failure AFTER student inserts.
+        timestamp: new Date().toISOString(),
+      }),
+      /بيانات سجل النشاط غير مكتملة/
+    );
+    assert.strictEqual(sqliteDb.getTransactionCount(), 1, 'Failed batch must use one transaction');
+    const after = await sqliteDb.get('SELECT count(*) as cnt FROM students');
+    assert.strictEqual(after.cnt, before.cnt, 'All student inserts must be rolled back when the activity log fails');
+    const partialRows = await sqliteDb.query('SELECT id FROM students WHERE id IN (?, ?)', ['stu-rollback-batch-1', 'stu-rollback-batch-2']);
+    assert.strictEqual(partialRows.length, 0, 'No partial student rows may survive a failed batch');
+  });
+
+  await test('5. Performance and Data Integrity test with 500 students and 4,500 grades', async () => {
     const clsRes = createClassWithSections({
       name: 'الصف الرابع العلمي',
       stage: 'إعدادي',

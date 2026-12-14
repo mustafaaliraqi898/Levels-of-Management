@@ -174,7 +174,7 @@ const electronApiMock = {
       return await sqliteDb.executeClassWithSectionsBatch(schoolClass, sections, activityLogs);
     },
     executeSubjectsBatch: async (classId: string, subjects: any[], activityLog: any) => {
-      recordCall('executeSubjectsBatch', [subjects?.length]);
+      recordCall('executeSubjectsBatch', [classId, subjects?.length, activityLog?.id]);
       return await sqliteDb.executeSubjectsBatch(classId, subjects, activityLog);
     },
     insertActivityLog: async (log: any) => {
@@ -470,7 +470,7 @@ async function runDeltaPersistenceTests() {
 
   let addedBatchSubjectId = '';
 
-  await test('5. addSubjectsBatch(8) saves 8 subjects + 1 log (vs 8 full dumps previously)', async () => {
+  await test('5. addSubjectsBatch(8) persists 8 subjects + activity log in ONE SQLite batch transaction', async () => {
     const beforeEstimate = estimatePrePhase1FullDumpCalls();
     const items = [
       'التربية الإسلامية',
@@ -489,8 +489,15 @@ async function runDeltaPersistenceTests() {
     addedBatchSubjectId = res.addedSubjects[0].id;
     await db.flushPersistence();
 
-    assert.strictEqual(counts.upsertSubject || 0, 8);
-    assert.strictEqual(counts.insertActivityLog || 0, 1);
+    assert.strictEqual(counts.executeSubjectsBatch || 0, 1, 'All eight subjects must use one batch IPC/database operation');
+    assert.strictEqual(counts.upsertSubject || 0, 0, 'Batch subject persistence must not fall back to individual upserts');
+    assert.strictEqual(counts.insertActivityLog || 0, 0, 'Activity log must be committed inside the same batch transaction');
+    const batchCall = ipcCalls.find((call) => call.method === 'executeSubjectsBatch');
+    assert.strictEqual(batchCall?.args[0], createdClassWithSecsId, 'Batch must target the selected class');
+    assert.strictEqual(batchCall?.args[1], 8, 'Batch must contain all eight subjects');
+    assert.ok(batchCall?.args[2], 'Activity log must be included in the atomic batch');
+    const savedBatchSubjects = await sqliteDb.query('SELECT id FROM subjects WHERE classId = ?', [createdClassWithSecsId]);
+    assert.strictEqual(savedBatchSubjects.length, 8, 'All eight subjects must be persisted in the real SQLite database');
     assert.strictEqual(counts.upsertStudent || 0, 0);
     assert.strictEqual(counts.upsertGrade || 0, 0);
     assert.strictEqual(counts.saveSettings || 0, 0);

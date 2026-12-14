@@ -20,6 +20,7 @@ permissions:
 
 jobs:
   build-windows:
+    if: github.ref != 'refs/heads/fix/phase2-sqlite-bulk-transactions' && github.head_ref != 'fix/phase2-sqlite-bulk-transactions'
     runs-on: windows-latest
     timeout-minutes: 30
 

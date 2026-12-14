@@ -1013,6 +1013,9 @@ declare global {
         upsertSection: (sec: Section) => Promise<any>;
         upsertSubject: (sub: Subject) => Promise<any>;
         upsertStudent: (stu: Student) => Promise<any>;
+        executeStudentsBatch: (students: Student[], activityLog?: SystemActivityLog) => Promise<{ success: boolean; count?: number; error?: string }>;
+        executeClassWithSectionsBatch: (schoolClass: SchoolClass, sections: Section[], activityLogs?: SystemActivityLog[]) => Promise<{ success: boolean; sectionCount?: number; error?: string }>;
+        executeSubjectsBatch: (classId: string, subjects: Subject[], activityLog?: SystemActivityLog) => Promise<{ success: boolean; count?: number; error?: string }>;
         upsertGrade: (grade: GradeRecord) => Promise<any>;
         saveExemptionSettings: (settings: ExemptionSettings) => Promise<any>;
         saveDecisionSettings: (settings: AcademicYearDecisionSettings) => Promise<any>;
