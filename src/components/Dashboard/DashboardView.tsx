@@ -525,13 +525,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   );
 
   // Performance summary + term comparison chart data synchronized with Dashboard filters
+  // Settings are read from the storage service, not props. Invalidate these snapshots
+  // when persisted activity changes so analytics cannot keep an outdated decision/exemption rule.
   const decisionSettings = useMemo(
     () => db.getDecisionSettings(effectiveYearId),
-    [effectiveYearId]
+    [effectiveYearId, activityLogsRevision]
   );
   const exemptionSettings = useMemo(
     () => db.getExemptionSettings(effectiveYearId),
-    [effectiveYearId]
+    [effectiveYearId, activityLogsRevision]
   );
 
   const performanceSummary = useMemo(
