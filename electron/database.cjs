@@ -1754,11 +1754,13 @@ const dbActions = {
        WHERE s.academicYearId = ?
          AND s.classId = ?
          AND COALESCE(s.sectionId, '') = ?
-       ORDER BY s.seatNumber ASC, s.name COLLATE NOCASE ASC`,
+       ORDER BY s.name COLLATE NOCASE ASC`,
       [assignment.subjectId, assignment.academicYearId, assignment.classId, assignment.sectionId || '']
     );
     const storedControl = await dbActions.getTeacherGradeEntryControl(assignment.academicYearId);
     const gradeEntryControl = { activeField: storedControl.activeField || null, updatedAt: storedControl.updatedAt || null };
+    // Match the Arabic alphabetical ordering used by the teacher-facing student lists.
+    students.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ar'));
     return { assignment, students, gradeEntryControl };
   },
 
