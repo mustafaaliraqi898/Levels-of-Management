@@ -39,6 +39,20 @@ export function getSectionStudentKey(classId: string, sectionId: string): string
   return `${classId}__${sectionId}`;
 }
 
+/** Stable per-student key for admin sequencing; prevents collisions when IDs repeat across sections/years. */
+export function getAdminStudentSequenceKey(student: Student): string {
+  return JSON.stringify([student.academicYearId || '', student.classId || '', student.sectionId || '', student.id || '']);
+}
+
+export function getAdminStudentSequence(sequences: Record<string, number>, student: Student): number | undefined {
+  return sequences[getAdminStudentSequenceKey(student)] ?? sequences[student.id];
+}
+
+function assignAdminStudentSequence(sequences: Record<string, number>, student: Student, value: number): void {
+  sequences[getAdminStudentSequenceKey(student)] = value;
+  if (!Object.prototype.hasOwnProperty.call(sequences, student.id)) sequences[student.id] = value;
+}
+
 export function normalizeArabicForSort(name?: string | null): string {
   if (!name) return '';
   return name
@@ -244,7 +258,8 @@ export function calculateAdminStudentSequences(
     defaultYearId
   );
 
-  const assignedStudentIds = new Set<string>();
+  const assignedStudentKeys = new Set<string>();
+  const studentKey = (student: Student) => getAdminStudentSequenceKey(student);
 
   // 1. Non-final group (starts strictly at 1, continuous across all non-final sections)
   let nonFinalCounter = 1;
@@ -252,9 +267,9 @@ export function calculateAdminStudentSequences(
     const key = getSectionStudentKey(schoolClass.id, section.id);
     const list = studentsBySectionKey.get(key) || [];
     list.forEach((stu) => {
-      if (!assignedStudentIds.has(stu.id)) {
-        sequenceMap[stu.id] = nonFinalCounter++;
-        assignedStudentIds.add(stu.id);
+      if (!assignedStudentKeys.has(studentKey(stu))) {
+        assignAdminStudentSequence(sequenceMap, stu, nonFinalCounter++);
+        assignedStudentKeys.add(stu.id);
       }
     });
   });
@@ -263,7 +278,7 @@ export function calculateAdminStudentSequences(
   const orphanNonFinal = yearStudents
     .filter(
       (stu) =>
-        !assignedStudentIds.has(stu.id) && classMap.get(stu.classId)?.classType !== 'final'
+        !assignedStudentKeys.has(stu.id) && classMap.get(stu.classId)?.classType !== 'final'
     )
     .sort((a, b) => {
       const clsA = classMap.get(a.classId);
@@ -273,9 +288,9 @@ export function calculateAdminStudentSequences(
       return compareStudentsWithinSection(a, b);
     });
   orphanNonFinal.forEach((stu) => {
-    if (!assignedStudentIds.has(stu.id)) {
-      sequenceMap[stu.id] = nonFinalCounter++;
-      assignedStudentIds.add(stu.id);
+    if (!assignedStudentKeys.has(studentKey(stu))) {
+      assignAdminStudentSequence(sequenceMap, stu, nonFinalCounter++);
+      assignedStudentKeys.add(stu.id);
     }
   });
 
@@ -285,9 +300,9 @@ export function calculateAdminStudentSequences(
     const key = getSectionStudentKey(schoolClass.id, section.id);
     const list = studentsBySectionKey.get(key) || [];
     list.forEach((stu) => {
-      if (!assignedStudentIds.has(stu.id)) {
-        sequenceMap[stu.id] = finalCounter++;
-        assignedStudentIds.add(stu.id);
+      if (!assignedStudentKeys.has(studentKey(stu))) {
+        assignAdminStudentSequence(sequenceMap, stu, finalCounter++);
+        assignedStudentKeys.add(stu.id);
       }
     });
   });
@@ -296,7 +311,7 @@ export function calculateAdminStudentSequences(
   const orphanFinal = yearStudents
     .filter(
       (stu) =>
-        !assignedStudentIds.has(stu.id) && classMap.get(stu.classId)?.classType === 'final'
+        !assignedStudentKeys.has(stu.id) && classMap.get(stu.classId)?.classType === 'final'
     )
     .sort((a, b) => {
       const clsA = classMap.get(a.classId);
@@ -306,9 +321,9 @@ export function calculateAdminStudentSequences(
       return compareStudentsWithinSection(a, b);
     });
   orphanFinal.forEach((stu) => {
-    if (!assignedStudentIds.has(stu.id)) {
-      sequenceMap[stu.id] = finalCounter++;
-      assignedStudentIds.add(stu.id);
+    if (!assignedStudentKeys.has(studentKey(stu))) {
+      assignAdminStudentSequence(sequenceMap, stu, finalCounter++);
+      assignedStudentKeys.add(stu.id);
     }
   });
 
