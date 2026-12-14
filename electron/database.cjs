@@ -294,7 +294,17 @@ async function initDb(options = {}) {
   await run('PRAGMA busy_timeout = 5000;');
   await run('PRAGMA foreign_keys = ON;');
   const journalModeRow = await get('PRAGMA journal_mode');
-  console.log('[SQLite] Journal mode active:', journalModeRow?.journal_mode);
+  const activeJournalMode = String(journalModeRow?.journal_mode || '').toLowerCase();
+  if (activeJournalMode !== 'wal') {
+    throw new Error(`تعذر تفعيل SQLite WAL؛ الوضع الفعلي هو "${activeJournalMode || 'unknown'}".`);
+  }
+  const synchronousRow = await get('PRAGMA synchronous');
+  const busyTimeoutRow = await get('PRAGMA busy_timeout');
+  const foreignKeysRow = await get('PRAGMA foreign_keys');
+  if (Number(synchronousRow?.synchronous) !== 1) throw new Error('تعذر ضبط SQLite synchronous=NORMAL.');
+  if (Number(busyTimeoutRow?.timeout) !== 5000) throw new Error('تعذر ضبط SQLite busy_timeout=5000.');
+  if (Number(foreignKeysRow?.foreign_keys) !== 1) throw new Error('تعذر تفعيل SQLite foreign_keys.');
+  console.log('[SQLite] Verified pragmas:', { journalMode: activeJournalMode, synchronous: 1, busyTimeout: 5000, foreignKeys: 1 });
 
   // 1. Create Core Tables
   await run(`CREATE TABLE IF NOT EXISTS users (
@@ -653,8 +663,13 @@ async function createBackup() {
   const backupPath = path.join(backupsDir, `backup-${timestamp}.db`);
 
   try {
-    await get('PRAGMA wal_checkpoint(TRUNCATE)');
-  } catch {}
+    const checkpoint = await get('PRAGMA wal_checkpoint(TRUNCATE)');
+    if (checkpoint && Number(checkpoint.busy || 0) !== 0) {
+      return { success: false, error: 'تعذر إكمال WAL checkpoint بسبب وجود اتصال قراءة نشط؛ لم يتم إنشاء نسخة احتياطية.' };
+    }
+  } catch (checkpointError) {
+    return { success: false, error: `فشل WAL checkpoint قبل النسخ الاحتياطي: ${checkpointError.message}` };
+  }
 
   return new Promise((resolve, reject) => {
     // Using VACUUM INTO for a consistent online backup
