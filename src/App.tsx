@@ -36,6 +36,7 @@ import { SubjectPassRatesView } from './components/Analytics/SubjectPassRatesVie
 import { TermComparisonView } from './components/Analytics/TermComparisonView';
 import { TeacherWorkspaceView } from './components/Teacher/TeacherWorkspaceView';
 import { UpdateNotificationModal } from './components/Updates/UpdateNotificationModal';
+import { shouldShowUpdateNotification } from './utils/updateNotificationVisibility';
 
 export default function App() {
   // Database reactive state
@@ -260,7 +261,7 @@ export default function App() {
     void updaterApi.getState().then((initialState) => {
       if (initialState) {
         setUpdaterState(initialState);
-        if (initialState.updateAvailable && !initialState.sessionDismissed && initialState.mandatory && initialState.graceExpired) {
+        if (initialState.updateAvailable && !initialState.sessionDismissed && !initialState.isOfflineFallback && initialState.mandatory && initialState.graceExpired) {
           setIsUpdateModalOpen(true);
         }
       }
@@ -495,11 +496,11 @@ export default function App() {
           settings={dbState.settings}
           currentYearName={currentYear?.name}
           onToggleMobileMenu={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-          updateAvailable={Boolean(updaterState?.updateAvailable && !updaterState.isOfflineFallback)}
+          updateAvailable={shouldShowUpdateNotification(updaterState)}
           updateVersion={updaterState?.latestVersion ?? undefined}
           updateMandatory={Boolean(updaterState?.mandatory)}
           onOpenUpdate={() => {
-            if (updaterState?.updateAvailable && !updaterState.isOfflineFallback) {
+            if (shouldShowUpdateNotification(updaterState)) {
               setIsUpdateModalOpen(true);
             }
           }}
