@@ -238,6 +238,21 @@ async function runBulkTransactionsIntegrationTests() {
   });
 
   await test('4. Batch transaction rolls back every inserted student when activity log fails', async () => {
+    // Seed valid parent records so the students are inserted before the activity-log validation fails.
+    await sqliteDb.upsertClass({
+      id: 'cls-rollback',
+      name: 'صف اختبار التراجع',
+      stage: 'إعدادي',
+      order: 99,
+      academicYearId: 'ay-bulk-1',
+      isArchived: false,
+      classType: 'non_final',
+    });
+    await sqliteDb.upsertSection({
+      id: 'sec-rollback',
+      classId: 'cls-rollback',
+      name: 'أ',
+    });
     const before = await sqliteDb.get('SELECT count(*) as cnt FROM students');
     const rollbackStudents = [
       { id: 'stu-rollback-batch-1', name: 'طالب تراجع 1', academicYearId: 'ay-bulk-1', classId: 'cls-rollback', sectionId: 'sec-rollback', gender: 'male' },
