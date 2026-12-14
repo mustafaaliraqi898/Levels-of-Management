@@ -157,6 +157,13 @@ async function runBulkTransactionsIntegrationTests() {
     const classId = clsRes.schoolClass!.id;
     const sectionId = clsRes.sections[0].id;
 
+    // Finish the prerequisite class/section write before measuring the student batch.
+    await db.flushPersistence();
+    const persistedClass = await sqliteDb.get('SELECT id FROM classes WHERE id = ?', [classId]);
+    const persistedSection = await sqliteDb.get('SELECT id FROM sections WHERE id = ?', [sectionId]);
+    assert.ok(persistedClass, 'Prerequisite class must be persisted before measuring student batch transactions');
+    assert.ok(persistedSection, 'Prerequisite section must be persisted before measuring student batch transactions');
+
     ipcCalls.length = 0;
     sqliteDb.resetTransactionCount();
     const batch = Array.from({ length: 50 }, (_, i) => ({
