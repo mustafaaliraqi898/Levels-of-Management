@@ -302,6 +302,11 @@ function registerIpcHandlers(ipcMain, dependencies) {
     if (!Array.isArray(subjects) || subjects.length > 500) throw new Error('قائمة المواد غير صالحة.');
     return db.executeSubjectsBatch(classId, subjects, activityLog);
   });
+  ipcMain.handle('db:executeStructureCopyBatch', (event, classes, sections, subjects, activityLog) => {
+    requireAdminRole(event);
+    assertLicense();
+    return db.executeStructureCopyBatch(classes, sections, subjects, activityLog);
+  });
   ipcMain.handle('db:upsertGrade', (event, grade) => { requireAdminRole(event); assertLicense(); return db.upsertGrade(grade); });
   ipcMain.handle('db:saveExemptionSettings', (event, settings) => { requireAdminRole(event); assertLicense(); return db.saveExemptionSettings(settings); });
   ipcMain.handle('db:saveDecisionSettings', (event, settings) => { requireAdminRole(event); assertLicense(); return db.saveDecisionSettings(settings); });
