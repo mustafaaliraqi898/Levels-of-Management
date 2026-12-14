@@ -238,6 +238,7 @@ export class LocalStorageEngine {
   private persistQueue: Promise<void> = Promise.resolve();
   private persistPendingCount = 0;
   private lastPersistenceError: string | null = null;
+  private notificationFrameScheduled = false;
 
   constructor() {
     this.state = this.getInitialEmptyState();
@@ -1054,7 +1055,14 @@ export class LocalStorageEngine {
   }
 
   private notifyListenersOnly(): void {
-    requestAnimationFrame(() => this.listeners.forEach((cb) => cb()));
+    // Coalesce multiple synchronous persistence/state changes into one React notification per frame.
+    if (this.notificationFrameScheduled) return;
+    this.notificationFrameScheduled = true;
+
+    requestAnimationFrame(() => {
+      this.notificationFrameScheduled = false;
+      this.listeners.forEach((cb) => cb());
+    });
   }
 
   public async flushPersistence(): Promise<void> {
