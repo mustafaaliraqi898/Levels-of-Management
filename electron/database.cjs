@@ -2059,6 +2059,51 @@ const dbActions = {
     });
   },
 
+
+  executeStructureCopyBatch: async (classes, sections, subjects, activityLog) => {
+    if (!Array.isArray(classes) || classes.length > 500 ||
+        !Array.isArray(sections) || sections.length > 2000 ||
+        !Array.isArray(subjects) || subjects.length > 5000) {
+      throw new Error('بيانات نسخ الهيكل غير صالحة أو تتجاوز الحدود المسموحة.');
+    }
+    const classIds = new Set(classes.map((item) => item?.id).filter(Boolean));
+    for (const item of classes) {
+      if (!item || typeof item.id !== 'string' || !item.id.trim() || typeof item.name !== 'string' || !item.name.trim()) {
+        throw new Error('بيانات أحد الصفوف المنسوخة غير مكتملة.');
+      }
+    }
+    for (const item of sections) {
+      if (!item || typeof item.id !== 'string' || !item.id.trim() ||
+          typeof item.classId !== 'string' || !item.classId.trim() ||
+          typeof item.name !== 'string' || !item.name.trim() || !classIds.has(item.classId)) {
+        throw new Error('بيانات إحدى الشعب المنسوخة غير صالحة أو لا تتبع صفاً ضمن العملية.');
+      }
+    }
+    for (const item of subjects) {
+      if (!item || typeof item.id !== 'string' || !item.id.trim() ||
+          typeof item.classId !== 'string' || !item.classId.trim() ||
+          typeof item.name !== 'string' || !item.name.trim() || !classIds.has(item.classId)) {
+        throw new Error('بيانات إحدى المواد المنسوخة غير صالحة أو لا تتبع صفاً ضمن العملية.');
+      }
+    }
+    return dbActions.withTransaction(async (tx) => {
+      for (const c of classes) {
+        await tx.run('INSERT OR REPLACE INTO classes (id, name, stage, "order", academicYearId, isArchived, classType) VALUES (?, ?, ?, ?, ?, ?, ?)',
+          [c.id, c.name.trim(), c.stage, c.order, c.academicYearId || null, c.isArchived ? 1 : 0, c.classType || null]);
+      }
+      for (const section of sections) {
+        await tx.run('INSERT OR REPLACE INTO sections (id, classId, name) VALUES (?, ?, ?)',
+          [section.id, section.classId, section.name.trim()]);
+      }
+      for (const subject of subjects) {
+        await tx.run('INSERT OR REPLACE INTO subjects (id, classId, name, maxScore, passScore, "order") VALUES (?, ?, ?, ?, ?, ?)',
+          [subject.id, subject.classId, subject.name.trim(), subject.maxScore ?? 100, subject.passScore ?? 50, subject.order ?? null]);
+      }
+      if (activityLog) await insertActivityLogInTransaction(tx, activityLog);
+      return { success: true, classCount: classes.length, sectionCount: sections.length, subjectCount: subjects.length };
+    });
+  },
+
   upsertYear: (y) => run('INSERT OR REPLACE INTO academic_years (id, name, isCurrent) VALUES (?, ?, ?)', [y.id, y.name, y.isCurrent ? 1 : 0]),
 
   upsertClass: (c) => run('INSERT OR REPLACE INTO classes (id, name, stage, "order", academicYearId, isArchived, classType) VALUES (?, ?, ?, ?, ?, ?, ?)', 
