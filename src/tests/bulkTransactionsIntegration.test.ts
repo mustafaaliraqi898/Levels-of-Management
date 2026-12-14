@@ -60,7 +60,7 @@ const electronApiMock = {
     upsertDecisionGrant: async (g: any) => sqliteDb.upsertDecisionGrant(g),
     saveCertificateTemplate: async (c: any, i: any) => sqliteDb.saveCertificateTemplate(c, i),
     upsertPromotionLog: async (l: any) => sqliteDb.upsertPromotionLog(l),
-    executeStudentPromotionBatch: async (s: any, l: any) => sqliteDb.executeStudentPromotionBatch(s, l),
+    executeStudentPromotionBatch: async (s: any, l: any, activityLog: any) => sqliteDb.executeStudentPromotionBatch(s, l, activityLog),
     executeStudentsBatch: async (students: any[], log: any) => {
       ipcCalls.push({ method: 'executeStudentsBatch', args: [students.length] });
       return sqliteDb.executeStudentsBatch(students, log);
@@ -329,7 +329,52 @@ async function runBulkTransactionsIntegrationTests() {
     assert.strictEqual(subjectRow, null, 'Subject insert must roll back');
   });
 
-  await test('6. Performance and Data Integrity test with 500 students and 4,500 grades', async () => {
+  await test('6. Student promotion and activity log roll back together on failure', async () => {
+    const promotedStudent = {
+      id: 'stu-promotion-atomic-test',
+      name: 'طالب اختبار الترحيل الذري',
+      academicYearId: 'ay-bulk-1',
+      classId: '',
+      sectionId: '',
+      seatNumber: 1,
+      gender: 'male',
+    };
+    const promotionLog = {
+      id: 'promotion-atomic-test',
+      date: new Date().toISOString(),
+      sourceYearId: 'ay-bulk-1',
+      sourceYearName: '2026-2027',
+      targetYearId: 'ay-bulk-1',
+      targetYearName: '2026-2027',
+      promotedCount: 1,
+      repeatingCount: 0,
+      graduatedCount: 0,
+      excludedCount: 0,
+      totalProcessedCount: 1,
+      executedBy: 'admin',
+    };
+
+    sqliteDb.resetTransactionCount();
+    await assert.rejects(
+      sqliteDb.executeStudentPromotionBatch(
+        [promotedStudent],
+        promotionLog,
+        {
+          id: 'activity-invalid-promotion',
+          actorUsername: 'admin',
+          actionType: 'create',
+          timestamp: new Date().toISOString(),
+        } as any
+      ),
+      /بيانات سجل النشاط غير مكتملة/
+    );
+
+    assert.strictEqual(sqliteDb.getTransactionCount(), 1, 'Promotion must execute in exactly one transaction');
+    assert.strictEqual(await sqliteDb.get('SELECT id FROM students WHERE id = ?', [promotedStudent.id]), null);
+    assert.strictEqual(await sqliteDb.get('SELECT id FROM promotion_logs WHERE id = ?', [promotionLog.id]), null);
+  });
+
+  await test('7. Performance and Data Integrity test with 500 students and 4,500 grades', async () => {
     const clsRes = createClassWithSections({
       name: 'الصف الرابع العلمي',
       stage: 'إعدادي',
