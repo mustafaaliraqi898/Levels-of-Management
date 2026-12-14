@@ -72,7 +72,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     upsertDecisionGrant: (grant) => ipcRenderer.invoke('db:upsertDecisionGrant', grant),
     saveCertificateTemplate: (config, imageData) => ipcRenderer.invoke('db:saveCertificateTemplate', config, imageData),
     upsertPromotionLog: (log) => ipcRenderer.invoke('db:upsertPromotionLog', log),
-    executeStudentPromotionBatch: (students, promotionLog) => ipcRenderer.invoke('db:executeStudentPromotionBatch', students, promotionLog),
+    executeStudentPromotionBatch: (students, promotionLog, activityLog) => ipcRenderer.invoke('db:executeStudentPromotionBatch', students, promotionLog, activityLog),
     insertActivityLog: (log) => ipcRenderer.invoke('db:insertActivityLog', log),
     queryActivityLogs: (params) => ipcRenderer.invoke('db:queryActivityLogs', params),
     checkUserDeletion: (id) => ipcRenderer.invoke('db:checkUserDeletion', id),
