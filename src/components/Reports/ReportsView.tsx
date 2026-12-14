@@ -10,11 +10,14 @@ import {
   PaperSize,
   StudentCardTemplateConfig,
   StudentComprehensiveEvaluation,
-  AdminCardSequenceOrderConfig,
 } from '../../types';
 import { buildGradeKey, db } from '../../services/storage';
 import { filterClassesByAcademicYear } from '../../utils/academicYearUtils';
-import { calculateAdminStudentSequences } from '../../utils/adminSequenceUtils';
+import {
+  calculateStudentCardSectionSequences,
+  getStudentCardSectionSequence,
+  compareStudentsAlphabetical,
+} from '../../utils/studentCardSequenceUtils';
 import { evaluateStudentAcademicYearDecisions } from '../../services/calculations';
 import { getStudentReportFinalStatus, getSubjectReportDisplay } from '../../utils/exemptionUtils';
 import { getPaperDimensionsMm, PAPER_SIZE_SPECS } from '../../services/printService';
@@ -225,10 +228,12 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
         (s) =>
           s.classId === selectedClassId &&
           s.sectionId === selectedSectionId &&
-          s.academicYearId === effectiveYearId
+          (s.academicYearId === effectiveYearId ||
+            (!s.academicYearId && Boolean(currentYear?.id && effectiveYearId === currentYear.id)))
       )
-      .sort((a, b) => a.seatNumber - b.seatNumber);
-  }, [students, selectedClassId, selectedSectionId, effectiveYearId]);
+      .slice()
+      .sort(compareStudentsAlphabetical);
+  }, [students, selectedClassId, selectedSectionId, effectiveYearId, currentYear?.id]);
 
   const [activeReport, setActiveReport] = useState<ReportType>('master_sheet');
   const [selectedStudentId, setSelectedStudentId] = useState<string>(
@@ -250,32 +255,13 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
   const activeYear = academicYears.find((y) => y.id === effectiveYearId);
   const targetStudent = sectionStudents.find((s) => s.id === selectedStudentId);
 
-  const [adminSequenceOrderConfig, setAdminSequenceOrderConfig] =
-    useState<AdminCardSequenceOrderConfig | null>(() =>
-      db.getAdminCardSequenceOrder(effectiveYearId)
-    );
-
-  React.useEffect(() => {
-    const syncOrder = () => {
-      setAdminSequenceOrderConfig(db.getAdminCardSequenceOrder(effectiveYearId));
-    };
-    syncOrder();
-    const unsub = db.subscribe(syncOrder);
-    return () => {
-      unsub();
-    };
-  }, [effectiveYearId]);
-
-  const adminStudentSequenceMap = useMemo(() => {
-    return calculateAdminStudentSequences(
+  const studentCardSequenceMap = useMemo(() => {
+    return calculateStudentCardSectionSequences(
       students,
-      classes,
-      sections,
       effectiveYearId,
-      adminSequenceOrderConfig,
       currentYear?.id
     );
-  }, [students, classes, sections, effectiveYearId, adminSequenceOrderConfig, currentYear?.id]);
+  }, [students, effectiveYearId, currentYear?.id]);
 
   const decisionSettings = useMemo(() => {
     return db.getDecisionSettings(selectedYearId);
@@ -319,7 +305,10 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
   const allClassStudents = useMemo(() => {
     return students
       .filter(
-        (s) => s.classId === selectedClassId && s.academicYearId === selectedYearId
+        (s) =>
+          s.classId === selectedClassId &&
+          (s.academicYearId === effectiveYearId ||
+            (!s.academicYearId && Boolean(currentYear?.id && effectiveYearId === currentYear.id)))
       )
       .slice()
       .sort((a, b) => {
@@ -328,9 +317,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           const secB = sectionsById[b.sectionId]?.name || '';
           if (secA !== secB) return secA.localeCompare(secB, 'ar');
         }
-        return a.seatNumber - b.seatNumber;
+        return compareStudentsAlphabetical(a, b);
       });
-  }, [students, selectedClassId, selectedYearId, sectionsById]);
+  }, [students, selectedClassId, effectiveYearId, currentYear?.id, sectionsById]);
 
   // Read-only explicit user-fetched snapshots per student (starts empty on open — zero auto-fetch)
   const [cardFetchedSnapshotsByKey, setCardFetchedSnapshotsByKey] = useState<
@@ -453,7 +442,16 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
       // Strictly read-only: only query db.getState() if user explicitly opted into refreshGradesBeforeExport
       const latestState = refreshGradesBeforeExport ? db.getState() : undefined;
 
-      const entries = selectedStudents.map((stu) => {
+      const sortedStudents = selectedStudents.slice().sort((a, b) => {
+        if (a.sectionId !== b.sectionId) {
+          const secA = sectionsById[a.sectionId]?.name || '';
+          const secB = sectionsById[b.sectionId]?.name || '';
+          if (secA !== secB) return secA.localeCompare(secB, 'ar');
+        }
+        return compareStudentsAlphabetical(a, b);
+      });
+
+      const entries = sortedStudents.map((stu) => {
         const stuSectionName = sectionsById[stu.sectionId]?.name;
         if (refreshGradesBeforeExport) {
           const freshSnapshot = fetchReadOnlyStudentCardSnapshot(stu, latestState);
@@ -534,7 +532,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           gradesLoaded={Boolean(activeCardGradesSnapshot)}
           finalStatusSummary={activeCardGradesSnapshot?.finalStatusSummary}
           settings={settings}
-          adminStudentSequence={targetStudent ? adminStudentSequenceMap[targetStudent.id] : undefined}
+          adminStudentSequence={targetStudent ? (getStudentCardSectionSequence(studentCardSequenceMap, targetStudent) ?? studentCardSequenceMap[targetStudent.id]) : undefined}
           paperSize={studentCardPaperSize}
           orientation={studentCardOrientation}
           templateConfig={studentCardMode === 'designer' ? liveDesignerConfig : studentCardTemplate}
@@ -1082,11 +1080,14 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                     {sectionStudents.length === 0 ? (
                       <option value="">(لا يوجد طلاب في هذه الشعبة)</option>
                     ) : (
-                      sectionStudents.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          #{formatDisplayNumber(s.seatNumber, settings.numeralStyle)} - {s.name}{s.status === 'affiliated' ? ' (انتساب)' : ''}
-                        </option>
-                      ))
+                      sectionStudents.map((s, idx) => {
+                        const seq = getStudentCardSectionSequence(studentCardSequenceMap, s) ?? (idx + 1);
+                        return (
+                          <option key={s.id} value={s.id}>
+                            #{formatDisplayNumber(seq, settings.numeralStyle)} - {s.name}{s.status === 'affiliated' ? ' (انتساب)' : ''}
+                          </option>
+                        );
+                      })
                     )}
                   </select>
                   <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#A3A3A3] absolute left-2.5 top-2.5 pointer-events-none" />
@@ -1146,7 +1147,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
             academicYearName={activeYear?.name}
             className={activeClass?.name}
             sectionName={activeSection?.name}
-            adminStudentSequence={targetStudent ? adminStudentSequenceMap[targetStudent.id] : undefined}
+            adminStudentSequence={targetStudent ? (getStudentCardSectionSequence(studentCardSequenceMap, targetStudent) ?? studentCardSequenceMap[targetStudent.id]) : undefined}
             settings={settings}
             paperSize={studentCardPaperSize}
             orientation={studentCardOrientation}
@@ -1334,7 +1335,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
         orientation={studentCardOrientation}
         onOrientationChange={setStudentCardOrientation}
         onGenerateExport={handleGenerateBatchCardsExport}
-        adminStudentSequences={adminStudentSequenceMap}
+        adminStudentSequences={studentCardSequenceMap}
       />
 
       {/* Batch Multi-Page Print / PDF Preview Modal */}
@@ -1362,9 +1363,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           className="student-grade-card-batch flex flex-col gap-6 print:gap-0 print:block w-full"
           dir="rtl"
         >
-          {(batchExportSession?.entries || []).map((entry) => (
+          {(batchExportSession?.entries || []).map((entry, idx) => (
             <div
-              key={entry.student.id}
+              key={`${entry.student.classId || ''}-${entry.student.sectionId || ''}-${entry.student.id}-${idx}`}
               style={{
                 width: '100%',
                 height: `${activeStudentCardDims.heightMm}mm`,
@@ -1388,7 +1389,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                 gradesLoaded={Boolean(entry.snapshot)}
                 finalStatusSummary={entry.snapshot?.finalStatusSummary}
                 settings={settings}
-                adminStudentSequence={adminStudentSequenceMap[entry.student.id]}
+                adminStudentSequence={getStudentCardSectionSequence(studentCardSequenceMap, entry.student) ?? studentCardSequenceMap[entry.student.id]}
                 paperSize={studentCardPaperSize}
                 orientation={studentCardOrientation}
                 templateConfig={

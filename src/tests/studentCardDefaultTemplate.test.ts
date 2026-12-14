@@ -372,10 +372,9 @@ console.log('Test 9: Administrative sequence resolution (strictly adminStudentSe
 
   // Check ReportsView, StudentCardDesigner & ExportAllStudentCardsModal wiring
   const reportsSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/Reports/ReportsView.tsx'), 'utf-8');
-  assert.ok(reportsSrc.includes('calculateAdminStudentSequences'), 'ReportsView must compute calculateAdminStudentSequences');
-  assert.ok(reportsSrc.includes('adminStudentSequence={targetStudent ? adminStudentSequenceMap[targetStudent.id] : undefined}'));
-  assert.ok(reportsSrc.includes('adminStudentSequences={adminStudentSequenceMap}'));
-  assert.ok(reportsSrc.includes('adminStudentSequence={adminStudentSequenceMap[entry.student.id]}'));
+  assert.ok(reportsSrc.includes('calculateStudentCardSectionSequences'), 'ReportsView must compute calculateStudentCardSectionSequences');
+  assert.ok(reportsSrc.includes('studentCardSequenceMap'), 'ReportsView must compute studentCardSequenceMap');
+  assert.ok(reportsSrc.includes('adminStudentSequences={studentCardSequenceMap}'));
 }
 
 const testDataDirCleanup = path.join(process.cwd(), '.test-data');

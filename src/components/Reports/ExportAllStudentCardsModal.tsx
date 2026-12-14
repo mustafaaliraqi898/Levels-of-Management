@@ -352,13 +352,17 @@ export const ExportAllStudentCardsModal: React.FC<ExportAllStudentCardsModalProp
               </div>
             ) : (
               <div className="max-h-60 overflow-y-auto divide-y divide-[#DCE3ED]/70 dark:divide-[#242424]">
-                {candidateStudents.map((stu) => {
+                {candidateStudents.map((stu, idx) => {
                   const checked = selectedIds.includes(stu.id);
                   const fetched = hasFetchedSnapshot(stu);
                   const stuSecName = sectionsById[stu.sectionId]?.name;
+                  const stuSequence = adminStudentSequences
+                    ? (((adminStudentSequences as any).__studentRefs as WeakMap<Student, number> | undefined)?.get(stu) ??
+                      adminStudentSequences[stu.id])
+                    : undefined;
                   return (
                     <label
-                      key={stu.id}
+                      key={`${stu.classId || ''}-${stu.sectionId || ''}-${stu.id}-${idx}`}
                       className={`px-3.5 py-2 flex items-center justify-between gap-3 cursor-pointer transition-colors ${
                         checked
                           ? 'bg-[#3156C9]/4 dark:bg-[#00D878]/8'
@@ -383,8 +387,8 @@ export const ExportAllStudentCardsModal: React.FC<ExportAllStudentCardsModalProp
                         />
                         <span className="text-[11px] font-mono font-bold text-[#64748B] dark:text-[#A3A3A3] shrink-0">
                           #{adminStudentSequences
-                            ? adminStudentSequences[stu.id] !== undefined
-                              ? formatDisplayNumber(adminStudentSequences[stu.id], getActiveNumeralStyle())
+                            ? stuSequence !== undefined
+                              ? formatDisplayNumber(stuSequence, getActiveNumeralStyle())
                               : '—'
                             : formatDisplayNumber(stu.seatNumber, getActiveNumeralStyle())}
                         </span>
