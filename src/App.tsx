@@ -36,6 +36,7 @@ import { SubjectPassRatesView } from './components/Analytics/SubjectPassRatesVie
 import { TermComparisonView } from './components/Analytics/TermComparisonView';
 import { TeacherWorkspaceView } from './components/Teacher/TeacherWorkspaceView';
 import { UpdateNotificationModal } from './components/Updates/UpdateNotificationModal';
+import { shouldShowUpdateNotification } from './utils/updateNotificationVisibility';
 
 export default function App() {
   // Database reactive state
@@ -188,15 +189,15 @@ export default function App() {
   useEffect(() => {
     const unsubscribe = db.subscribe(() => {
       const currentState = db.getState();
+      // getState() already returns defensive copies for grades and systemNotifications.
+      // Clone the remaining collections once here so React consumers cannot mutate engine state.
       setDbState({
         ...currentState,
-        grades: { ...currentState.grades },
         students: [...currentState.students],
         classes: [...currentState.classes],
         sections: [...currentState.sections],
         subjects: [...currentState.subjects],
         academicYears: [...currentState.academicYears],
-        systemNotifications: [...(currentState.systemNotifications || [])],
       });
       setActivityLogsRevision(db.getActivityLogsRevision());
     });
@@ -207,27 +208,6 @@ export default function App() {
   useEffect(() => {
     setActiveNumeralStyle(dbState.settings.numeralStyle);
   }, [dbState.settings.numeralStyle]);
-
-  // Keep live system notifications synchronized with database changes without creating duplicates
-  useEffect(() => {
-    if (setupRequired === null || authSession?.user.role === 'teacher') return;
-    const timer = setTimeout(() => {
-      db.syncSystemNotifications(true);
-    }, 200);
-    return () => clearTimeout(timer);
-  }, [
-    setupRequired,
-    authSession?.user.role,
-    dbState.academicYears,
-    dbState.classes,
-    dbState.sections,
-    dbState.subjects,
-    dbState.students,
-    dbState.grades,
-    dbState.settings,
-    dbState.ministerialEligibilitySettings,
-    dbState.ministerialAssistanceGrants,
-  ]);
 
   // Refresh administrator data immediately when a teacher saves grades through the LAN portal.
   useEffect(() => {
@@ -281,7 +261,7 @@ export default function App() {
     void updaterApi.getState().then((initialState) => {
       if (initialState) {
         setUpdaterState(initialState);
-        if (initialState.updateAvailable && !initialState.sessionDismissed && initialState.mandatory && initialState.graceExpired) {
+        if (initialState.updateAvailable && !initialState.sessionDismissed && !initialState.isOfflineFallback && initialState.mandatory && initialState.graceExpired) {
           setIsUpdateModalOpen(true);
         }
       }
@@ -516,10 +496,14 @@ export default function App() {
           settings={dbState.settings}
           currentYearName={currentYear?.name}
           onToggleMobileMenu={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-          onNavigate={(tab) => setActiveTab(tab)}
-          notifications={dbState.systemNotifications || []}
-          onMarkNotificationRead={(id) => db.markNotificationAsRead(id)}
-          onMarkAllNotificationsRead={() => db.markAllNotificationsAsRead()}
+          updateAvailable={shouldShowUpdateNotification(updaterState)}
+          updateVersion={updaterState?.latestVersion ?? undefined}
+          updateMandatory={Boolean(updaterState?.mandatory)}
+          onOpenUpdate={() => {
+            if (shouldShowUpdateNotification(updaterState)) {
+              setIsUpdateModalOpen(true);
+            }
+          }}
           theme={theme}
           onToggleTheme={handleToggleTheme}
           currentUser={authSession.user}

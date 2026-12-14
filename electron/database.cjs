@@ -2059,44 +2059,65 @@ const dbActions = {
     });
   },
 
+
+  executeStructureCopyBatch: async (classes, sections, subjects, activityLog) => {
+    if (!Array.isArray(classes) || classes.length > 500 ||
+        !Array.isArray(sections) || sections.length > 2000 ||
+        !Array.isArray(subjects) || subjects.length > 5000) {
+      throw new Error('بيانات نسخ الهيكل غير صالحة أو تتجاوز الحدود المسموحة.');
+    }
+    for (const item of classes) {
+      if (!item || typeof item.id !== 'string' || !item.id.trim() || typeof item.name !== 'string' || !item.name.trim()) {
+        throw new Error('بيانات أحد الصفوف المنسوخة غير مكتملة.');
+      }
+    }
+    for (const item of sections) {
+      if (!item || typeof item.id !== 'string' || !item.id.trim() ||
+          typeof item.classId !== 'string' || !item.classId.trim() ||
+          typeof item.name !== 'string' || !item.name.trim()) {
+        throw new Error('بيانات إحدى الشعب المنسوخة غير صالحة أو لا تتبع صفاً ضمن العملية.');
+      }
+    }
+    for (const item of subjects) {
+      if (!item || typeof item.id !== 'string' || !item.id.trim() ||
+          typeof item.classId !== 'string' || !item.classId.trim() ||
+          typeof item.name !== 'string' || !item.name.trim()) {
+        throw new Error('بيانات إحدى المواد المنسوخة غير صالحة أو لا تتبع صفاً ضمن العملية.');
+      }
+    }
+    return dbActions.withTransaction(async (tx) => {
+      for (const c of classes) {
+        await tx.run('INSERT OR REPLACE INTO classes (id, name, stage, "order", academicYearId, isArchived, classType) VALUES (?, ?, ?, ?, ?, ?, ?)',
+          [c.id, c.name.trim(), c.stage, c.order, c.academicYearId || null, c.isArchived ? 1 : 0, c.classType || null]);
+      }
+      for (const section of sections) {
+        await tx.run('INSERT OR REPLACE INTO sections (id, classId, name) VALUES (?, ?, ?)',
+          [section.id, section.classId, section.name.trim()]);
+      }
+      for (const subject of subjects) {
+        await tx.run('INSERT OR REPLACE INTO subjects (id, classId, name, maxScore, passScore, "order") VALUES (?, ?, ?, ?, ?, ?)',
+          [subject.id, subject.classId, subject.name.trim(), subject.maxScore ?? 100, subject.passScore ?? 50, subject.order ?? null]);
+      }
+      if (activityLog) await insertActivityLogInTransaction(tx, activityLog);
+      return { success: true, classCount: classes.length, sectionCount: sections.length, subjectCount: subjects.length };
+    });
+  },
+
   upsertYear: (y) => run('INSERT OR REPLACE INTO academic_years (id, name, isCurrent) VALUES (?, ?, ?)', [y.id, y.name, y.isCurrent ? 1 : 0]),
 
   upsertClass: (c) => run('INSERT OR REPLACE INTO classes (id, name, stage, "order", academicYearId, isArchived, classType) VALUES (?, ?, ?, ?, ?, ?, ?)', 
     [c.id, c.name, c.stage, c.order, c.academicYearId || null, c.isArchived ? 1 : 0, c.classType || null]),
 
-  deleteClassCascade: async (classId) => {
-    return new Promise((resolve, reject) => {
-      db.serialize(() => {
-        db.run('BEGIN TRANSACTION');
-        
-        let errorOccurred = false;
-        const errorHandler = (err) => {
-          if (err && !errorOccurred) {
-            errorOccurred = true;
-            db.run('ROLLBACK');
-            reject(err);
-          }
-        };
-
-        db.run('DELETE FROM grades WHERE classId = ?', [classId], errorHandler);
-        db.run('DELETE FROM decision_grants WHERE classId = ?', [classId], errorHandler);
-        db.run('DELETE FROM students WHERE classId = ?', [classId], errorHandler);
-        db.run('DELETE FROM subjects WHERE classId = ?', [classId], errorHandler);
-        db.run('DELETE FROM sections WHERE classId = ?', [classId], errorHandler);
-        db.run('DELETE FROM classes WHERE id = ?', [classId], function(err) {
-          if (err) return errorHandler(err);
-          
-          if (!errorOccurred) {
-            const changes = this.changes;
-            db.run('COMMIT', (commitErr) => {
-              if (commitErr) return reject(commitErr);
-              resolve({ success: true, changes });
-            });
-          }
-        });
-      });
-    });
-  },
+  deleteClassCascade: async (classId, activityLog) => dbActions.withTransaction(async (tx) => {
+    await tx.run('DELETE FROM grades WHERE classId = ?', [classId]);
+    await tx.run('DELETE FROM decision_grants WHERE classId = ?', [classId]);
+    await tx.run('DELETE FROM students WHERE classId = ?', [classId]);
+    await tx.run('DELETE FROM subjects WHERE classId = ?', [classId]);
+    await tx.run('DELETE FROM sections WHERE classId = ?', [classId]);
+    await tx.run('DELETE FROM classes WHERE id = ?', [classId]);
+    if (activityLog) await insertActivityLogInTransaction(tx, activityLog);
+    return { success: true };
+  }),
 
   upsertSection: (s) => run('INSERT OR REPLACE INTO sections (id, classId, name) VALUES (?, ?, ?)', [s.id, s.classId, s.name]),
 
@@ -2293,121 +2314,108 @@ const dbActions = {
     };
   },
 
-  executeStudentPromotionBatch: async (students, promotionLog) => {
-    const release = await enterWriteSlot();
-    try {
-      return await new Promise((resolve, reject) => {
-        db.serialize(() => {
-          db.run('BEGIN TRANSACTION', (beginErr) => {
-            if (beginErr) return reject(beginErr);
-
-            let hasSettled = false;
-            const errorHandler = (err) => {
-              if (!hasSettled) {
-                hasSettled = true;
-                db.run('ROLLBACK', () => {
-                  reject(err);
-                });
-              }
-            };
-
-            const stuSql = `INSERT OR REPLACE INTO students (id, name, registrationNumber, fatherPhone, seatNumber, academicYearId, classId, sectionId, gender, notes, status, isGeneralExempt, individualExemptions) 
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
-
-            let pendingWrites = students.length + (promotionLog ? 1 : 0);
-            if (pendingWrites === 0) {
-              db.run('COMMIT', (commitErr) => {
-                if (commitErr) return errorHandler(commitErr);
-                if (!hasSettled) {
-                  hasSettled = true;
-                  return resolve({ success: true });
-                }
-              });
-              return;
-            }
-
-            const checkDone = () => {
-              pendingWrites--;
-              if (pendingWrites === 0 && !hasSettled) {
-                db.run('COMMIT', (commitErr) => {
-                  if (commitErr) return errorHandler(commitErr);
-                  if (!hasSettled) {
-                    hasSettled = true;
-                    resolve({ success: true });
-                  }
-                });
-              }
-            };
-
-            for (const s of students) {
-              if (hasSettled) break;
-              const regVal = (s.registrationNumber !== undefined && s.registrationNumber !== null) ? s.registrationNumber : null;
-              db.run(
-                stuSql,
-                [s.id, s.name, regVal, s.fatherPhone ?? null, s.seatNumber, s.academicYearId, s.classId, s.sectionId || '', s.gender || 'male', s.notes ?? null, s.status || 'regular', s.isGeneralExempt ? 1 : 0, JSON.stringify(s.individualExemptions || [])],
-                function(err) {
-                  if (err) return errorHandler(err);
-                  checkDone();
-                }
-              );
-            }
-
-            if (promotionLog && !hasSettled) {
-              const logSql = `INSERT OR REPLACE INTO promotion_logs (id, date, sourceYearId, sourceYearName, targetYearId, targetYearName, promotedCount, repeatingCount, graduatedCount, excludedCount, totalProcessedCount, executedBy) 
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
-              const l = promotionLog;
-              db.run(
-                logSql,
-                [l.id, l.date, l.sourceYearId, l.sourceYearName, l.targetYearId, l.targetYearName, l.promotedCount, l.repeatingCount, l.graduatedCount, l.excludedCount, l.totalProcessedCount, l.executedBy],
-                function(err) {
-                  if (err) return errorHandler(err);
-                  checkDone();
-                }
-              );
-            }
-          });
-        });
-      });
-    } finally {
-      release();
+  executeStudentPromotionBatch: async (students, promotionLog, activityLog) => {
+    if (!Array.isArray(students) || students.length > 5000) {
+      throw new Error('قائمة الطلاب المرحّلين غير صالحة أو تتجاوز الحد المسموح.');
     }
+    for (const student of students) {
+      if (!student || typeof student.id !== 'string' || !student.id.trim() ||
+          typeof student.name !== 'string' || !student.name.trim()) {
+        throw new Error('بيانات أحد الطلاب المرحّلين غير مكتملة.');
+      }
+    }
+    return dbActions.withTransaction(async (tx) => {
+      const stuSql = `INSERT OR REPLACE INTO students (id, name, registrationNumber, fatherPhone, seatNumber, academicYearId, classId, sectionId, gender, notes, status, isGeneralExempt, individualExemptions)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+      for (const student of students) {
+        const regVal = student.registrationNumber !== undefined && student.registrationNumber !== null
+          ? student.registrationNumber
+          : null;
+        await tx.run(stuSql, [
+          student.id, student.name, regVal, student.fatherPhone ?? null, student.seatNumber,
+          student.academicYearId, student.classId, student.sectionId || '', student.gender || 'male',
+          student.notes ?? null, student.status || 'regular', student.isGeneralExempt ? 1 : 0,
+          JSON.stringify(student.individualExemptions || []),
+        ]);
+      }
+      if (promotionLog) {
+        const logSql = `INSERT OR REPLACE INTO promotion_logs (id, date, sourceYearId, sourceYearName, targetYearId, targetYearName, promotedCount, repeatingCount, graduatedCount, excludedCount, totalProcessedCount, executedBy)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+        await tx.run(logSql, [
+          promotionLog.id, promotionLog.date, promotionLog.sourceYearId, promotionLog.sourceYearName,
+          promotionLog.targetYearId, promotionLog.targetYearName, promotionLog.promotedCount,
+          promotionLog.repeatingCount, promotionLog.graduatedCount, promotionLog.excludedCount,
+          promotionLog.totalProcessedCount, promotionLog.executedBy,
+        ]);
+      }
+      if (activityLog) await insertActivityLogInTransaction(tx, activityLog);
+      return { success: true, studentCount: students.length };
+    });
   },
 
-  deleteStudentCascade: async (studentId) => {
-    const release = await enterWriteSlot();
-    try {
-      return await new Promise((resolve, reject) => {
-        db.serialize(() => {
-          db.run('BEGIN TRANSACTION');
-          
-          let errorOccurred = false;
-          const errorHandler = (err) => {
-            if (err && !errorOccurred) {
-              errorOccurred = true;
-              db.run('ROLLBACK');
-              reject(err);
-            }
-          };
-
-          db.run('DELETE FROM grades WHERE studentId = ?', [studentId], errorHandler);
-          db.run('DELETE FROM decision_grants WHERE studentId = ?', [studentId], errorHandler);
-          db.run('DELETE FROM students WHERE id = ?', [studentId], function(err) {
-            if (err) return errorHandler(err);
-            
-            if (!errorOccurred) {
-              const changes = this.changes;
-              db.run('COMMIT', (commitErr) => {
-                if (commitErr) return reject(commitErr);
-                resolve({ success: true, changes });
-              });
-            }
-          });
-        });
-      });
-    } finally {
-      release();
+  executeGradeSaveBatch: async (grade, removedDecisionGrantIds = [], activityLog) => {
+    if (!grade || typeof grade.id !== 'string' || !grade.id.trim() ||
+        typeof grade.studentId !== 'string' || !grade.studentId.trim() ||
+        !Array.isArray(removedDecisionGrantIds)) {
+      throw new Error('بيانات حفظ الدرجة غير صالحة.');
     }
+    return dbActions.withTransaction(async (tx) => {
+      await tx.run(`INSERT OR REPLACE INTO grades (id, academicYearId, classId, sectionId, subjectId, studentId, term1Score, midtermScore, term2Score, termYearlyScore, finalExamScore, finalScore, secondRoundScore, secondRoundFinalScore, secondRoundDate, lastUpdated, auditHistory, isIndividualExempt)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [
+        grade.id, grade.academicYearId, grade.classId, grade.sectionId, grade.subjectId, grade.studentId,
+        grade.term1Score, grade.midtermScore, grade.term2Score, grade.termYearlyScore, grade.finalExamScore,
+        grade.finalScore, grade.secondRoundScore, grade.secondRoundFinalScore, grade.secondRoundDate,
+        grade.lastUpdated, JSON.stringify(grade.auditHistory || []), grade.isIndividualExempt ? 1 : 0,
+      ]);
+      for (const grantId of removedDecisionGrantIds) {
+        await tx.run('DELETE FROM decision_grants WHERE id = ?', [grantId]);
+      }
+      if (activityLog) await insertActivityLogInTransaction(tx, activityLog);
+      return { success: true, removedGrantCount: removedDecisionGrantIds.length };
+    });
   },
+
+  executeStudentTransferBatch: async (student, updatedGrades = [], deletedGradeIds = [], activityLog) => {
+    if (!student || typeof student.id !== 'string' || !student.id.trim() ||
+        !Array.isArray(updatedGrades) || !Array.isArray(deletedGradeIds)) {
+      throw new Error('بيانات نقل الطالب غير صالحة.');
+    }
+    for (const grade of updatedGrades) {
+      if (!grade || typeof grade.id !== 'string' || !grade.id.trim() || grade.studentId !== student.id) {
+        throw new Error('بيانات إحدى درجات الطالب المنقولة غير صالحة.');
+      }
+    }
+    return dbActions.withTransaction(async (tx) => {
+      await tx.run(`INSERT OR REPLACE INTO students (id, name, registrationNumber, fatherPhone, seatNumber, academicYearId, classId, sectionId, gender, notes, status, isGeneralExempt, individualExemptions)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [
+        student.id, student.name, student.registrationNumber ?? null, student.fatherPhone ?? null,
+        student.seatNumber ?? null, student.academicYearId || '', student.classId || '',
+        student.sectionId || '', student.gender || 'male', student.notes ?? null,
+        student.status || 'regular', student.isGeneralExempt ? 1 : 0,
+        JSON.stringify(student.individualExemptions || []),
+      ]);
+      for (const grade of updatedGrades) {
+        await tx.run(`INSERT OR REPLACE INTO grades (id, academicYearId, classId, sectionId, subjectId, studentId, term1Score, midtermScore, term2Score, termYearlyScore, finalExamScore, finalScore, secondRoundScore, secondRoundFinalScore, secondRoundDate, lastUpdated, auditHistory, isIndividualExempt)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [
+          grade.id, grade.academicYearId, grade.classId, grade.sectionId, grade.subjectId, grade.studentId,
+          grade.term1Score, grade.midtermScore, grade.term2Score, grade.termYearlyScore, grade.finalExamScore,
+          grade.finalScore, grade.secondRoundScore, grade.secondRoundFinalScore, grade.secondRoundDate,
+          grade.lastUpdated, JSON.stringify(grade.auditHistory || []), grade.isIndividualExempt ? 1 : 0,
+        ]);
+      }
+      for (const gradeId of deletedGradeIds) await tx.run('DELETE FROM grades WHERE id = ?', [gradeId]);
+      if (activityLog) await insertActivityLogInTransaction(tx, activityLog);
+      return { success: true, gradeCount: updatedGrades.length, deletedGradeCount: deletedGradeIds.length };
+    });
+  },
+
+  deleteStudentCascade: async (studentId, activityLog) => dbActions.withTransaction(async (tx) => {
+    await tx.run('DELETE FROM grades WHERE studentId = ?', [studentId]);
+    await tx.run('DELETE FROM decision_grants WHERE studentId = ?', [studentId]);
+    await tx.run('DELETE FROM students WHERE id = ?', [studentId]);
+    if (activityLog) await insertActivityLogInTransaction(tx, activityLog);
+    return { success: true };
+  }),
 
   withTransaction: async (fn) => {
     if (typeof fn !== 'function') throw new TypeError('withTransaction requires a callback.');

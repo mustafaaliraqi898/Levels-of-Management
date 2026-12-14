@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ActiveTab, AppSettings, SystemNotification } from '../types';
+import { ActiveTab, AppSettings } from '../types';
 import { EASE_OUT_EXPO } from '../motion/tokens';
 import { NotificationBell } from './Common/NotificationBell';
 import {
@@ -18,10 +18,10 @@ interface HeaderProps {
   settings: AppSettings;
   currentYearName?: string;
   onToggleMobileMenu: () => void;
-  onNavigate: (tab: ActiveTab) => void;
-  notifications: SystemNotification[];
-  onMarkNotificationRead: (id: string) => void;
-  onMarkAllNotificationsRead: () => void;
+  updateAvailable: boolean;
+  updateVersion?: string;
+  updateMandatory?: boolean;
+  onOpenUpdate: () => void;
   theme: 'dark' | 'light';
   onToggleTheme: () => void;
   currentUser?: { id: string; username: string; role: 'admin' | 'user' | 'teacher' };
@@ -33,10 +33,10 @@ export const Header: React.FC<HeaderProps> = ({
   activeTab,
   settings,
   onToggleMobileMenu,
-  onNavigate,
-  notifications,
-  onMarkNotificationRead,
-  onMarkAllNotificationsRead,
+  updateAvailable,
+  updateVersion,
+  updateMandatory,
+  onOpenUpdate,
   theme,
   onToggleTheme,
   currentUser,
@@ -138,10 +138,10 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Notification Bell */}
         <NotificationBell
-          notifications={notifications}
-          onMarkAsRead={onMarkNotificationRead}
-          onMarkAllAsRead={onMarkAllNotificationsRead}
-          onNavigate={onNavigate}
+          updateAvailable={updateAvailable}
+          updateVersion={updateVersion}
+          updateMandatory={updateMandatory}
+          onOpenUpdate={onOpenUpdate}
         />
 
         {/* Theme Toggle Button */}

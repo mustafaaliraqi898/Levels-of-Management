@@ -238,6 +238,9 @@ export class LocalStorageEngine {
   private persistQueue: Promise<void> = Promise.resolve();
   private persistPendingCount = 0;
   private lastPersistenceError: string | null = null;
+  private notificationFrameScheduled = false;
+  // Serialize grade writes per student so a failed earlier save cannot roll back a newer edit.
+  private gradeSaveQueues = new Map<string, Promise<unknown>>();
 
   constructor() {
     this.state = this.getInitialEmptyState();
@@ -302,7 +305,7 @@ export class LocalStorageEngine {
     this.isReady = true;
     await this.migrateClassesToAcademicYears();
     setActiveNumeralStyle(this.state.settings.numeralStyle);
-    this.syncSystemNotifications(true);
+    // General data-change notifications are disabled; the header bell is reserved for app updates.
     this.notifyListenersOnly();
   }
 
@@ -813,13 +816,14 @@ export class LocalStorageEngine {
           }
           return;
 
-        case 'grade':
-          await dbApi.upsertGrade(operation.data);
-          for (const grantId of operation.removedDecisionGrantIds || []) {
-            await dbApi.deleteEntity('decision_grants', grantId);
+        case 'grade': {
+          if (typeof dbApi.executeGradeSaveBatch !== 'function') {
+            throw new Error('واجهة حفظ الدرجة وسجلات القرار داخل معاملة واحدة غير متاحة؛ أُوقف الحفظ لمنع عدم الاتساق.');
           }
-          await this.insertActivityLogIfNeeded(operation.activityLog);
+          const result = await dbApi.executeGradeSaveBatch(operation.data, operation.removedDecisionGrantIds || [], operation.activityLog);
+          if (!result || result.success !== true) throw new Error(result?.error || 'فشل حفظ الدرجة وسجلات القرار داخل معاملة SQLite.');
           return;
+        }
 
         case 'student_upsert':
           await dbApi.upsertStudent(operation.data);
@@ -835,23 +839,18 @@ export class LocalStorageEngine {
           return;
         }
 
-        case 'student_transfer':
-          await dbApi.upsertStudent(operation.student);
-          for (const g of operation.updatedGrades || []) {
-            await dbApi.upsertGrade(g);
+        case 'student_transfer': {
+          if (typeof dbApi.executeStudentTransferBatch !== 'function') {
+            throw new Error('واجهة نقل الطالب ودرجاته داخل معاملة واحدة غير متاحة؛ أُوقف النقل لمنع تحديث جزئي.');
           }
-          for (const oldGradeId of operation.deletedGradeIds || []) {
-            await dbApi.deleteEntity('grades', oldGradeId);
-          }
-          await this.insertActivityLogIfNeeded(operation.activityLog);
+          const result = await dbApi.executeStudentTransferBatch(operation.student, operation.updatedGrades || [], operation.deletedGradeIds || [], operation.activityLog);
+          if (!result || result.success !== true) throw new Error(result?.error || 'فشل نقل الطالب ودرجاته داخل معاملة SQLite.');
           return;
+        }
 
         case 'student_delete_cascade': {
-          const result = await dbApi.deleteStudentCascade(operation.studentId);
-          if (result && result.success === false) {
-            throw new Error('فشل تنفيذ حذف الطالب وسجلاته من قاعدة البيانات SQLite');
-          }
-          await this.insertActivityLogIfNeeded(operation.activityLog);
+          const result = await dbApi.deleteStudentCascade(operation.studentId, operation.activityLog);
+          if (!result || result.success !== true) throw new Error(result?.error || 'فشل تنفيذ حذف الطالب وسجلاته وسجل النشاط داخل معاملة SQLite');
           return;
         }
 
@@ -875,11 +874,8 @@ export class LocalStorageEngine {
           return;
 
         case 'class_delete_cascade': {
-          const res = await dbApi.deleteClassCascade(operation.classId);
-          if (res && res.success === false) {
-            throw new Error('فشل تنفيذ حذف الصف وسجلاته من SQLite');
-          }
-          await this.insertActivityLogIfNeeded(operation.activityLog);
+          const res = await dbApi.deleteClassCascade(operation.classId, operation.activityLog);
+          if (!res || res.success !== true) throw new Error(res?.error || 'فشل تنفيذ حذف الصف وسجلاته وسجل النشاط داخل معاملة SQLite');
           return;
         }
 
@@ -969,30 +965,34 @@ export class LocalStorageEngine {
           return;
         }
 
-        case 'structure_copy':
-          for (const c of operation.classes) {
-            await dbApi.upsertClass(c);
+        case 'structure_copy': {
+          if (typeof dbApi.executeStructureCopyBatch !== 'function') {
+            throw new Error('واجهة نسخ الهيكل داخل معاملة واحدة غير متاحة؛ أُوقف الحفظ لمنع إنشاء هيكل جزئي.');
           }
-          for (const sec of operation.sections) {
-            await dbApi.upsertSection(sec);
+          const result = await dbApi.executeStructureCopyBatch(
+            operation.classes,
+            operation.sections,
+            operation.subjects,
+            operation.activityLog
+          );
+          if (!result || result.success !== true) {
+            throw new Error(result?.error || 'فشل نسخ هيكل الصفوف والشعب والمواد داخل معاملة SQLite.');
           }
-          for (const sub of operation.subjects) {
-            await dbApi.upsertSubject(sub);
-          }
-          await this.insertActivityLogIfNeeded(operation.activityLog);
           return;
+        }
 
         case 'student_promotion_batch': {
-          if (dbApi.executeStudentPromotionBatch) {
-            const dbRes = await dbApi.executeStudentPromotionBatch(
-              operation.students,
-              operation.promotionLog
-            );
-            if (dbRes && (dbRes as any).success === false) {
-              throw new Error((dbRes as any).error || 'فشل حفظ دفعة الترحيل في قاعدة بيانات SQLite');
-            }
+          if (typeof dbApi.executeStudentPromotionBatch !== 'function') {
+            throw new Error('واجهة ترحيل الطلاب داخل معاملة واحدة غير متاحة؛ أُوقف الحفظ لمنع ترحيل جزئي.');
           }
-          await this.insertActivityLogIfNeeded(operation.activityLog);
+          const dbRes = await dbApi.executeStudentPromotionBatch(
+            operation.students,
+            operation.promotionLog,
+            operation.activityLog
+          );
+          if (!dbRes || dbRes.success !== true) {
+            throw new Error(dbRes?.error || 'فشل حفظ دفعة الترحيل وسجل النشاط داخل معاملة SQLite.');
+          }
           return;
         }
 
@@ -1054,7 +1054,14 @@ export class LocalStorageEngine {
   }
 
   private notifyListenersOnly(): void {
-    requestAnimationFrame(() => this.listeners.forEach((cb) => cb()));
+    // Coalesce multiple synchronous persistence/state changes into one React notification per frame.
+    if (this.notificationFrameScheduled) return;
+    this.notificationFrameScheduled = true;
+
+    requestAnimationFrame(() => {
+      this.notificationFrameScheduled = false;
+      this.listeners.forEach((cb) => cb());
+    });
   }
 
   public async flushPersistence(): Promise<void> {
@@ -1396,7 +1403,24 @@ export class LocalStorageEngine {
   }
 
   public getGradeRecord(key: string) { return this.state.grades[key]; }
-  public async saveGradeField(ay: string, cl: string, sec: string, sub: string, st: string, field: string, fieldAr: string, val: number | null, reason?: string) {
+  public saveGradeField(ay: string, cl: string, sec: string, sub: string, st: string, field: string, fieldAr: string, val: number | null, reason?: string) {
+    const queueKey = `${ay}_${cl}_${sec}_${st}`;
+    const previous = this.gradeSaveQueues.get(queueKey) || Promise.resolve();
+    const current = previous
+      .catch(() => undefined)
+      .then(() => this.saveGradeFieldNow(ay, cl, sec, sub, st, field, fieldAr, val, reason));
+
+    this.gradeSaveQueues.set(queueKey, current);
+    void current.finally(() => {
+      if (this.gradeSaveQueues.get(queueKey) === current) {
+        this.gradeSaveQueues.delete(queueKey);
+      }
+    }).catch(() => undefined);
+
+    return current;
+  }
+
+  private async saveGradeFieldNow(ay: string, cl: string, sec: string, sub: string, st: string, field: string, fieldAr: string, val: number | null, reason?: string) {
     const perm = this.checkWritePermission();
     if (!perm.allowed) return { success: false, error: perm.error };
 

@@ -60,7 +60,8 @@ const electronApiMock = {
     upsertDecisionGrant: async (g: any) => sqliteDb.upsertDecisionGrant(g),
     saveCertificateTemplate: async (c: any, i: any) => sqliteDb.saveCertificateTemplate(c, i),
     upsertPromotionLog: async (l: any) => sqliteDb.upsertPromotionLog(l),
-    executeStudentPromotionBatch: async (s: any, l: any) => sqliteDb.executeStudentPromotionBatch(s, l),
+    executeStudentPromotionBatch: async (s: any, l: any, activityLog: any) => sqliteDb.executeStudentPromotionBatch(s, l, activityLog),
+    executeStudentTransferBatch: async (student: any, grades: any[], deletedIds: string[], log: any) => sqliteDb.executeStudentTransferBatch(student, grades, deletedIds, log),
     executeStudentsBatch: async (students: any[], log: any) => {
       ipcCalls.push({ method: 'executeStudentsBatch', args: [students.length] });
       return sqliteDb.executeStudentsBatch(students, log);
@@ -73,11 +74,15 @@ const electronApiMock = {
       ipcCalls.push({ method: 'executeSubjectsBatch', args: [subs.length] });
       return sqliteDb.executeSubjectsBatch(classId, subs, log);
     },
+    executeStructureCopyBatch: async (classes: any[], sections: any[], subjects: any[], log: any) => {
+      ipcCalls.push({ method: 'executeStructureCopyBatch', args: [classes.length, sections.length, subjects.length] });
+      return sqliteDb.executeStructureCopyBatch(classes, sections, subjects, log);
+    },
     insertActivityLog: async (l: any) => sqliteDb.insertActivityLog(l),
     queryActivityLogs: async (p: any) => sqliteDb.queryActivityLogs(p),
     deleteEntity: async (t: string, id: string) => sqliteDb.deleteEntity(t, id),
-    deleteStudentCascade: async (id: string) => sqliteDb.deleteStudentCascade(id),
-    deleteClassCascade: async (id: string) => sqliteDb.deleteClassCascade(id),
+    deleteStudentCascade: async (id: string, log?: any) => sqliteDb.deleteStudentCascade(id, log),
+    deleteClassCascade: async (id: string, log?: any) => sqliteDb.deleteClassCascade(id, log),
     createBackup: async () => sqliteDb.createBackup(),
     restoreDb: async (p: string) => sqliteDb.restoreDb(p),
     exportSql: async () => sqliteDb.exportSql(),
@@ -276,7 +281,182 @@ async function runBulkTransactionsIntegrationTests() {
     assert.strictEqual(partialRows.length, 0, 'No partial student rows may survive a failed batch');
   });
 
-  await test('5. Performance and Data Integrity test with 500 students and 4,500 grades', async () => {
+  await test('5. Structure copy uses one SQLite transaction and rolls back every inserted entity on failure', async () => {
+    const copiedClass = {
+      id: 'cls-structure-atomic-test',
+      name: 'صف اختبار النسخ الذري',
+      stage: 'إعدادي',
+      order: 99,
+      academicYearId: 'ay-bulk-1',
+      isArchived: false,
+      classType: 'non_final',
+    };
+    const copiedSection = {
+      id: 'sec-structure-atomic-test',
+      classId: copiedClass.id,
+      name: 'أ',
+    };
+    const copiedSubject = {
+      id: 'sub-structure-atomic-test',
+      classId: copiedClass.id,
+      name: 'مادة اختبار النسخ',
+      maxScore: 100,
+      passScore: 50,
+      order: 1,
+    };
+
+    sqliteDb.resetTransactionCount();
+    await assert.rejects(
+      sqliteDb.executeStructureCopyBatch(
+        [copiedClass],
+        [copiedSection],
+        [copiedSubject],
+        {
+          id: 'activity-invalid-structure-copy',
+          actorUsername: 'admin',
+          actionType: 'create',
+          timestamp: new Date().toISOString(),
+        } as any
+      ),
+      /بيانات سجل النشاط غير مكتملة/
+    );
+
+    assert.strictEqual(sqliteDb.getTransactionCount(), 1, 'Structure copy must execute in exactly one transaction');
+    const classRow = await sqliteDb.get('SELECT id FROM classes WHERE id = ?', [copiedClass.id]);
+    const sectionRow = await sqliteDb.get('SELECT id FROM sections WHERE id = ?', [copiedSection.id]);
+    const subjectRow = await sqliteDb.get('SELECT id FROM subjects WHERE id = ?', [copiedSubject.id]);
+    assert.strictEqual(classRow, null, 'Class insert must roll back');
+    assert.strictEqual(sectionRow, null, 'Section insert must roll back');
+    assert.strictEqual(subjectRow, null, 'Subject insert must roll back');
+  });
+
+  await test('6. Student promotion and activity log roll back together on failure', async () => {
+    const targetClass = {
+      id: 'cls-promotion-atomic-test',
+      name: 'صف اختبار الترحيل',
+      stage: 'إعدادي',
+      order: 98,
+      academicYearId: 'ay-bulk-1',
+      isArchived: false,
+      classType: 'non_final',
+    };
+    const targetSection = {
+      id: 'sec-promotion-atomic-test',
+      classId: targetClass.id,
+      name: 'أ',
+    };
+    await sqliteDb.upsertClass(targetClass);
+    await sqliteDb.upsertSection(targetSection);
+    const promotedStudent = {
+      id: 'stu-promotion-atomic-test',
+      name: 'طالب اختبار الترحيل الذري',
+      academicYearId: 'ay-bulk-1',
+      classId: targetClass.id,
+      sectionId: targetSection.id,
+      seatNumber: 1,
+      gender: 'male',
+    };
+    const promotionLog = {
+      id: 'promotion-atomic-test',
+      date: new Date().toISOString(),
+      sourceYearId: 'ay-bulk-1',
+      sourceYearName: '2026-2027',
+      targetYearId: 'ay-bulk-1',
+      targetYearName: '2026-2027',
+      promotedCount: 1,
+      repeatingCount: 0,
+      graduatedCount: 0,
+      excludedCount: 0,
+      totalProcessedCount: 1,
+      executedBy: 'admin',
+    };
+
+    sqliteDb.resetTransactionCount();
+    await assert.rejects(
+      sqliteDb.executeStudentPromotionBatch(
+        [promotedStudent],
+        promotionLog,
+        {
+          id: 'activity-invalid-promotion',
+          actorUsername: 'admin',
+          actionType: 'create',
+          timestamp: new Date().toISOString(),
+        } as any
+      ),
+      /بيانات سجل النشاط غير مكتملة/
+    );
+
+    assert.strictEqual(sqliteDb.getTransactionCount(), 1, 'Promotion must execute in exactly one transaction');
+    assert.strictEqual(await sqliteDb.get('SELECT id FROM students WHERE id = ?', [promotedStudent.id]), null);
+    assert.strictEqual(await sqliteDb.get('SELECT id FROM promotion_logs WHERE id = ?', [promotionLog.id]), null);
+  });
+
+  await test('7. Grade, removed decision grants, and activity log roll back together', async () => {
+    const cls = { id: 'cls-grade-atomic', name: 'صف حفظ الدرجة الذري', stage: 'إعدادي', order: 90, academicYearId: 'ay-bulk-1', isArchived: false, classType: 'non_final' };
+    const section = { id: 'sec-grade-atomic', classId: cls.id, name: 'أ' };
+    const subject = { id: 'sub-grade-atomic', classId: cls.id, name: 'مادة حفظ الدرجة', maxScore: 100, passScore: 50, order: 1 };
+    const student = { id: 'stu-grade-atomic', name: 'طالب حفظ الدرجة', academicYearId: 'ay-bulk-1', classId: cls.id, sectionId: section.id, seatNumber: 1, gender: 'male' };
+    const grade = { id: 'grade-atomic-write', academicYearId: 'ay-bulk-1', classId: cls.id, sectionId: section.id, subjectId: subject.id, studentId: student.id, term1Score: 75, midtermScore: null, term2Score: null, termYearlyScore: null, finalExamScore: null, finalScore: null, secondRoundScore: null, secondRoundFinalScore: null, secondRoundDate: null, lastUpdated: new Date().toISOString(), auditHistory: [], isIndividualExempt: false };
+    await sqliteDb.upsertClass(cls); await sqliteDb.upsertSection(section); await sqliteDb.upsertSubject(subject); await sqliteDb.upsertStudent(student);
+    sqliteDb.resetTransactionCount();
+    await assert.rejects(sqliteDb.executeGradeSaveBatch(grade, [], { id: 'invalid-grade-log' }), /بيانات سجل النشاط غير مكتملة/);
+    assert.strictEqual(sqliteDb.getTransactionCount(), 1);
+    assert.strictEqual(await sqliteDb.get('SELECT id FROM grades WHERE id = ?', [grade.id]), null, 'grade write must roll back when activity logging fails');
+  });
+
+  await test('8. Student transfer and activity log roll back together', async () => {
+    const sourceClass = { id: 'cls-transfer-source', name: 'صف مصدر النقل', stage: 'إعدادي', order: 91, academicYearId: 'ay-bulk-1', isArchived: false, classType: 'non_final' };
+    const targetClass = { id: 'cls-transfer-target', name: 'صف هدف النقل', stage: 'إعدادي', order: 92, academicYearId: 'ay-bulk-1', isArchived: false, classType: 'non_final' };
+    const sourceSection = { id: 'sec-transfer-source', classId: sourceClass.id, name: 'أ' };
+    const targetSection = { id: 'sec-transfer-target', classId: targetClass.id, name: 'أ' };
+    const subject = { id: 'sub-transfer-test', classId: sourceClass.id, name: 'مادة النقل', maxScore: 100, passScore: 50, order: 1 };
+    const student = { id: 'stu-transfer-test', name: 'طالب اختبار النقل', academicYearId: 'ay-bulk-1', classId: sourceClass.id, sectionId: sourceSection.id, seatNumber: 1, gender: 'male' };
+    const oldGrade = { id: 'grade-transfer-old', academicYearId: 'ay-bulk-1', classId: sourceClass.id, sectionId: sourceSection.id, subjectId: subject.id, studentId: student.id, term1Score: 70, midtermScore: null, term2Score: null, termYearlyScore: null, finalExamScore: null, finalScore: null, secondRoundScore: null, secondRoundFinalScore: null, secondRoundDate: null, lastUpdated: new Date().toISOString(), auditHistory: [], isIndividualExempt: false };
+    const movedGrade = { ...oldGrade, id: 'grade-transfer-new', classId: targetClass.id, sectionId: targetSection.id };
+    await sqliteDb.upsertClass(sourceClass); await sqliteDb.upsertClass(targetClass);
+    await sqliteDb.upsertSection(sourceSection); await sqliteDb.upsertSection(targetSection); await sqliteDb.upsertSubject(subject);
+    await sqliteDb.upsertStudent(student); await sqliteDb.upsertGrade(oldGrade);
+    sqliteDb.resetTransactionCount();
+    await assert.rejects(sqliteDb.executeStudentTransferBatch({ ...student, classId: targetClass.id, sectionId: targetSection.id }, [movedGrade], [oldGrade.id], { id: 'invalid-transfer-log' }), /بيانات سجل النشاط غير مكتملة/);
+    assert.strictEqual(sqliteDb.getTransactionCount(), 1);
+    assert.strictEqual((await sqliteDb.get('SELECT classId FROM students WHERE id = ?', [student.id])).classId, sourceClass.id);
+    assert.ok(await sqliteDb.get('SELECT id FROM grades WHERE id = ?', [oldGrade.id]));
+    assert.strictEqual(await sqliteDb.get('SELECT id FROM grades WHERE id = ?', [movedGrade.id]), null);
+  });
+
+  await test('9. Student cascade deletion and activity log roll back together', async () => {
+    const cls = { id: 'cls-delete-student-atomic', name: 'صف حذف الطالب', stage: 'إعدادي', order: 93, academicYearId: 'ay-bulk-1', isArchived: false, classType: 'non_final' };
+    const section = { id: 'sec-delete-student-atomic', classId: cls.id, name: 'أ' };
+    const student = { id: 'stu-delete-student-atomic', name: 'طالب حذف ذري', academicYearId: 'ay-bulk-1', classId: cls.id, sectionId: section.id, seatNumber: 1, gender: 'male' };
+    const subject = { id: 'sub-delete-student-atomic', classId: cls.id, name: 'مادة حذف الطالب', maxScore: 100, passScore: 50, order: 1 };
+    const grade = { id: 'grade-delete-student-atomic', academicYearId: 'ay-bulk-1', classId: cls.id, sectionId: section.id, subjectId: subject.id, studentId: student.id, term1Score: 60, midtermScore: null, term2Score: null, termYearlyScore: null, finalExamScore: null, finalScore: null, secondRoundScore: null, secondRoundFinalScore: null, secondRoundDate: null, lastUpdated: new Date().toISOString(), auditHistory: [], isIndividualExempt: false };
+    await sqliteDb.upsertClass(cls); await sqliteDb.upsertSection(section); await sqliteDb.upsertSubject(subject); await sqliteDb.upsertStudent(student); await sqliteDb.upsertGrade(grade);
+    sqliteDb.resetTransactionCount();
+    await assert.rejects(sqliteDb.deleteStudentCascade(student.id, { id: 'invalid-student-delete-log' }), /بيانات سجل النشاط غير مكتملة/);
+    assert.strictEqual(sqliteDb.getTransactionCount(), 1);
+    assert.ok(await sqliteDb.get('SELECT id FROM students WHERE id = ?', [student.id]));
+    assert.ok(await sqliteDb.get('SELECT id FROM grades WHERE id = ?', [grade.id]));
+  });
+
+  await test('10. Class cascade deletion and activity log roll back together', async () => {
+    const cls = { id: 'cls-delete-class-atomic', name: 'صف حذف ذري', stage: 'إعدادي', order: 94, academicYearId: 'ay-bulk-1', isArchived: false, classType: 'non_final' };
+    const section = { id: 'sec-delete-class-atomic', classId: cls.id, name: 'أ' };
+    const subject = { id: 'sub-delete-class-atomic', classId: cls.id, name: 'مادة حذف ذري', maxScore: 100, passScore: 50, order: 1 };
+    const student = { id: 'stu-delete-class-atomic', name: 'طالب حذف الصف', academicYearId: 'ay-bulk-1', classId: cls.id, sectionId: section.id, seatNumber: 1, gender: 'male' };
+    const grade = { id: 'grade-delete-class-atomic', academicYearId: 'ay-bulk-1', classId: cls.id, sectionId: section.id, subjectId: subject.id, studentId: student.id, term1Score: 60, midtermScore: null, term2Score: null, termYearlyScore: null, finalExamScore: null, finalScore: null, secondRoundScore: null, secondRoundFinalScore: null, secondRoundDate: null, lastUpdated: new Date().toISOString(), auditHistory: [], isIndividualExempt: false };
+    await sqliteDb.upsertClass(cls); await sqliteDb.upsertSection(section); await sqliteDb.upsertSubject(subject);
+    await sqliteDb.upsertStudent(student); await sqliteDb.upsertGrade(grade);
+    sqliteDb.resetTransactionCount();
+    await assert.rejects(sqliteDb.deleteClassCascade(cls.id, { id: 'invalid-class-delete-log' }), /بيانات سجل النشاط غير مكتملة/);
+    assert.strictEqual(sqliteDb.getTransactionCount(), 1);
+    assert.ok(await sqliteDb.get('SELECT id FROM classes WHERE id = ?', [cls.id]));
+    assert.ok(await sqliteDb.get('SELECT id FROM sections WHERE id = ?', [section.id]));
+    assert.ok(await sqliteDb.get('SELECT id FROM subjects WHERE id = ?', [subject.id]));
+    assert.ok(await sqliteDb.get('SELECT id FROM students WHERE id = ?', [student.id]));
+    assert.ok(await sqliteDb.get('SELECT id FROM grades WHERE id = ?', [grade.id]));
+  });
+
+  await test('11. Performance and Data Integrity test with 500 students and 4,500 grades', async () => {
     const clsRes = createClassWithSections({
       name: 'الصف الرابع العلمي',
       stage: 'إعدادي',
