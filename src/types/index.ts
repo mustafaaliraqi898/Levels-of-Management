@@ -1016,6 +1016,7 @@ declare global {
         executeStudentsBatch: (students: Student[], activityLog?: SystemActivityLog) => Promise<{ success: boolean; count?: number; error?: string }>;
         executeClassWithSectionsBatch: (schoolClass: SchoolClass, sections: Section[], activityLogs?: SystemActivityLog[]) => Promise<{ success: boolean; sectionCount?: number; error?: string }>;
         executeSubjectsBatch: (classId: string, subjects: Subject[], activityLog?: SystemActivityLog) => Promise<{ success: boolean; count?: number; error?: string }>;
+        executeStructureCopyBatch: (classes: SchoolClass[], sections: Section[], subjects: Subject[], activityLog?: SystemActivityLog) => Promise<{ success: boolean; classCount?: number; sectionCount?: number; subjectCount?: number; error?: string }>;
         upsertGrade: (grade: GradeRecord) => Promise<any>;
         saveExemptionSettings: (settings: ExemptionSettings) => Promise<any>;
         saveDecisionSettings: (settings: AcademicYearDecisionSettings) => Promise<any>;
