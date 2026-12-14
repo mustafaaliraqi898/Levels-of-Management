@@ -158,6 +158,7 @@ async function runBulkTransactionsIntegrationTests() {
     const sectionId = clsRes.sections[0].id;
 
     ipcCalls.length = 0;
+    sqliteDb.resetTransactionCount();
     const batch = Array.from({ length: 50 }, (_, i) => ({
       name: `طالب تجريبي ${i + 1}`,
       academicYearId: 'ay-bulk-1',
@@ -172,6 +173,7 @@ async function runBulkTransactionsIntegrationTests() {
 
     const batchCalls = ipcCalls.filter((c) => c.method === 'executeStudentsBatch');
     assert.strictEqual(batchCalls.length, 1, 'Must execute exactly 1 IPC write batch call');
+    assert.strictEqual(sqliteDb.getTransactionCount(), 1, 'Must execute exactly 1 BEGIN IMMEDIATE transaction');
 
     const totalStudents = await sqliteDb.get('SELECT count(*) as cnt FROM students');
     assert.strictEqual(totalStudents.cnt - baselineStudents.cnt, 50);
@@ -179,6 +181,7 @@ async function runBulkTransactionsIntegrationTests() {
 
   await test('2. Add Class with 4 sections uses exactly 1 IPC call and 1 SQLite transaction', async () => {
     ipcCalls.length = 0;
+    sqliteDb.resetTransactionCount();
     const res = createClassWithSections({
       name: 'الصف السادس الأدبي',
       stage: 'إعدادي',
@@ -193,11 +196,17 @@ async function runBulkTransactionsIntegrationTests() {
 
     const classBatchCalls = ipcCalls.filter((c) => c.method === 'executeClassWithSectionsBatch');
     assert.strictEqual(classBatchCalls.length, 1, 'Must execute exactly 1 IPC call for class + 4 sections');
+    assert.strictEqual(sqliteDb.getTransactionCount(), 1, 'Class and sections must share exactly 1 SQLite transaction');
+    const classRow = await sqliteDb.get('SELECT id FROM classes WHERE id = ?', [res.schoolClass!.id]);
+    const sectionRows = await sqliteDb.query('SELECT id FROM sections WHERE classId = ?', [res.schoolClass!.id]);
+    assert.ok(classRow, 'Class must be committed');
+    assert.strictEqual(sectionRows.length, 4, 'All four sections must be committed');
   });
 
   await test('3. Add 8 subjects uses exactly 1 IPC call and 1 SQLite transaction', async () => {
     const cls = db.getState().classes.find((c) => c.name === 'الصف الخامس العلمي');
     ipcCalls.length = 0;
+    sqliteDb.resetTransactionCount();
     const items = [
       'التربية الإسلامية',
       'اللغة العربية',
@@ -216,6 +225,9 @@ async function runBulkTransactionsIntegrationTests() {
 
     const subBatchCalls = ipcCalls.filter((c) => c.method === 'executeSubjectsBatch');
     assert.strictEqual(subBatchCalls.length, 1, 'Must execute exactly 1 IPC call for 8 subjects batch');
+    assert.strictEqual(sqliteDb.getTransactionCount(), 1, 'All eight subjects must share exactly 1 SQLite transaction');
+    const savedSubjects = await sqliteDb.query('SELECT id FROM subjects WHERE classId = ?', [cls!.id]);
+    assert.strictEqual(savedSubjects.length, 8, 'All eight subjects must be committed');
   });
 
   await test('4. Performance and Data Integrity test with 500 students and 4,500 grades', async () => {
