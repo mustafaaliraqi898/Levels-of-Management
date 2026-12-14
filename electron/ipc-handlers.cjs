@@ -313,7 +313,7 @@ function registerIpcHandlers(ipcMain, dependencies) {
   ipcMain.handle('db:upsertDecisionGrant', (event, grant) => { requireAdminRole(event); assertLicense(); return db.upsertDecisionGrant(grant); });
   ipcMain.handle('db:saveCertificateTemplate', (event, config, imageData) => { requireAdminRole(event); assertLicense(); return db.saveCertificateTemplate(config, imageData); });
   ipcMain.handle('db:upsertPromotionLog', (event, log) => { requireAdminRole(event); assertLicense(); return db.upsertPromotionLog(log); });
-  ipcMain.handle('db:executeStudentPromotionBatch', (event, students, promotionLog) => { requireAdminRole(event); assertLicense(); return db.executeStudentPromotionBatch(students, promotionLog); });
+  ipcMain.handle('db:executeStudentPromotionBatch', (event, students, promotionLog, activityLog) => { requireAdminRole(event); assertLicense(); return db.executeStudentPromotionBatch(students, promotionLog, activityLog); });
   ipcMain.handle('db:insertActivityLog', (event, log) => { requireAdminRole(event); assertLicense(); return db.insertActivityLog(log); });
   ipcMain.handle('db:queryActivityLogs', (event, params) => {
     const session = requireAuth(event);
