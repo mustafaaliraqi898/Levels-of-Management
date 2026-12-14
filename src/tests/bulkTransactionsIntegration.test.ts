@@ -330,16 +330,27 @@ async function runBulkTransactionsIntegrationTests() {
   });
 
   await test('6. Student promotion and activity log roll back together on failure', async () => {
-    const targetSection = await sqliteDb.get(
-      'SELECT id, classId FROM sections WHERE classId = (SELECT id FROM classes WHERE academicYearId = ? LIMIT 1) LIMIT 1',
-      ['ay-bulk-1']
-    );
-    assert.ok(targetSection, 'Promotion rollback test requires an existing target section');
+    const targetClass = {
+      id: 'cls-promotion-atomic-test',
+      name: 'صف اختبار الترحيل',
+      stage: 'إعدادي',
+      order: 98,
+      academicYearId: 'ay-bulk-1',
+      isArchived: false,
+      classType: 'non_final',
+    };
+    const targetSection = {
+      id: 'sec-promotion-atomic-test',
+      classId: targetClass.id,
+      name: 'أ',
+    };
+    await sqliteDb.upsertClass(targetClass);
+    await sqliteDb.upsertSection(targetSection);
     const promotedStudent = {
       id: 'stu-promotion-atomic-test',
       name: 'طالب اختبار الترحيل الذري',
       academicYearId: 'ay-bulk-1',
-      classId: targetSection.classId,
+      classId: targetClass.id,
       sectionId: targetSection.id,
       seatNumber: 1,
       gender: 'male',
