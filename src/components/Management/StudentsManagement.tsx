@@ -260,8 +260,8 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
   }, [selectedYearId, filterClassId, filterSectionId, filterStatus, searchQuery, pageSize]);
 
   React.useEffect(() => {
-    if (currentPage > totalPages) setCurrentPage(totalPages);
-  }, [currentPage, totalPages]);
+    setCurrentPage((page) => Math.min(page, totalPages));
+  }, [totalPages]);
 
   // Bulk select handlers
   const handleSelectAll = () => {
