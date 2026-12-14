@@ -391,7 +391,19 @@ async function runBulkTransactionsIntegrationTests() {
     assert.strictEqual(await sqliteDb.get('SELECT id FROM promotion_logs WHERE id = ?', [promotionLog.id]), null);
   });
 
-  await test('7. Student transfer and activity log roll back together', async () => {
+  await test('7. Grade, removed decision grants, and activity log roll back together', async () => {
+    const cls = { id: 'cls-grade-atomic', name: 'صف حفظ الدرجة الذري', stage: 'إعدادي', order: 90, academicYearId: 'ay-bulk-1', isArchived: false, classType: 'non_final' };
+    const subject = { id: 'sub-grade-atomic', classId: cls.id, name: 'مادة حفظ الدرجة', maxScore: 100, passScore: 50, order: 1 };
+    const student = { id: 'stu-grade-atomic', name: 'طالب حفظ الدرجة', academicYearId: 'ay-bulk-1', classId: cls.id, sectionId: '', seatNumber: 1, gender: 'male' };
+    const grade = { id: 'grade-atomic-write', academicYearId: 'ay-bulk-1', classId: cls.id, sectionId: '', subjectId: subject.id, studentId: student.id, term1Score: 75, midtermScore: null, term2Score: null, termYearlyScore: null, finalExamScore: null, finalScore: null, secondRoundScore: null, secondRoundFinalScore: null, secondRoundDate: null, lastUpdated: new Date().toISOString(), auditHistory: [], isIndividualExempt: false };
+    await sqliteDb.upsertClass(cls); await sqliteDb.upsertSubject(subject); await sqliteDb.upsertStudent(student);
+    sqliteDb.resetTransactionCount();
+    await assert.rejects(sqliteDb.executeGradeSaveBatch(grade, [], { id: 'invalid-grade-log' }), /بيانات سجل النشاط غير مكتملة/);
+    assert.strictEqual(sqliteDb.getTransactionCount(), 1);
+    assert.strictEqual(await sqliteDb.get('SELECT id FROM grades WHERE id = ?', [grade.id]), null, 'grade write must roll back when activity logging fails');
+  });
+
+  await test('8. Student transfer and activity log roll back together', async () => {
     const sourceClass = { id: 'cls-transfer-source', name: 'صف مصدر النقل', stage: 'إعدادي', order: 91, academicYearId: 'ay-bulk-1', isArchived: false, classType: 'non_final' };
     const targetClass = { id: 'cls-transfer-target', name: 'صف هدف النقل', stage: 'إعدادي', order: 92, academicYearId: 'ay-bulk-1', isArchived: false, classType: 'non_final' };
     const targetSection = { id: 'sec-transfer-target', classId: targetClass.id, name: 'أ' };
@@ -410,7 +422,7 @@ async function runBulkTransactionsIntegrationTests() {
     assert.strictEqual(await sqliteDb.get('SELECT id FROM grades WHERE id = ?', [movedGrade.id]), null);
   });
 
-  await test('8. Student cascade deletion and activity log roll back together', async () => {
+  await test('9. Student cascade deletion and activity log roll back together', async () => {
     const cls = { id: 'cls-delete-student-atomic', name: 'صف حذف الطالب', stage: 'إعدادي', order: 93, academicYearId: 'ay-bulk-1', isArchived: false, classType: 'non_final' };
     const student = { id: 'stu-delete-student-atomic', name: 'طالب حذف ذري', academicYearId: 'ay-bulk-1', classId: cls.id, sectionId: '', seatNumber: 1, gender: 'male' };
     const subject = { id: 'sub-delete-student-atomic', classId: cls.id, name: 'مادة حذف الطالب', maxScore: 100, passScore: 50, order: 1 };
@@ -423,7 +435,7 @@ async function runBulkTransactionsIntegrationTests() {
     assert.ok(await sqliteDb.get('SELECT id FROM grades WHERE id = ?', [grade.id]));
   });
 
-  await test('9. Class cascade deletion and activity log roll back together', async () => {
+  await test('10. Class cascade deletion and activity log roll back together', async () => {
     const cls = { id: 'cls-delete-class-atomic', name: 'صف حذف ذري', stage: 'إعدادي', order: 94, academicYearId: 'ay-bulk-1', isArchived: false, classType: 'non_final' };
     const section = { id: 'sec-delete-class-atomic', classId: cls.id, name: 'أ' };
     const subject = { id: 'sub-delete-class-atomic', classId: cls.id, name: 'مادة حذف ذري', maxScore: 100, passScore: 50, order: 1 };
@@ -441,7 +453,7 @@ async function runBulkTransactionsIntegrationTests() {
     assert.ok(await sqliteDb.get('SELECT id FROM grades WHERE id = ?', [grade.id]));
   });
 
-  await test('10. Performance and Data Integrity test with 500 students and 4,500 grades', async () => {
+  await test('11. Performance and Data Integrity test with 500 students and 4,500 grades', async () => {
     const clsRes = createClassWithSections({
       name: 'الصف الرابع العلمي',
       stage: 'إعدادي',

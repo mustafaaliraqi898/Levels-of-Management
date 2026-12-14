@@ -1025,6 +1025,7 @@ declare global {
         upsertPromotionLog: (log: StudentPromotionBatchLog) => Promise<any>;
         executeStudentPromotionBatch: (students: Student[], promotionLog?: StudentPromotionBatchLog, activityLog?: SystemActivityLog) => Promise<{ success: boolean; studentCount?: number; error?: string }>;
         executeStudentTransferBatch: (student: Student, updatedGrades?: GradeRecord[], deletedGradeIds?: string[], activityLog?: SystemActivityLog) => Promise<{ success: boolean; gradeCount?: number; deletedGradeCount?: number; error?: string }>;
+        executeGradeSaveBatch: (grade: GradeRecord, removedGrantIds?: string[], activityLog?: SystemActivityLog) => Promise<{ success: boolean; removedGrantCount?: number; error?: string }>;
         insertActivityLog: (log: SystemActivityLog) => Promise<any>;
         queryActivityLogs: (params: ActivityLogQueryParams) => Promise<ActivityLogPageResult>;
         checkUserDeletion?: (id: string) => Promise<UserDeletionCheckResult>;

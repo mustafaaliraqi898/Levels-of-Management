@@ -2353,6 +2353,28 @@ const dbActions = {
     });
   },
 
+  executeGradeSaveBatch: async (grade, removedDecisionGrantIds = [], activityLog) => {
+    if (!grade || typeof grade.id !== 'string' || !grade.id.trim() ||
+        typeof grade.studentId !== 'string' || !grade.studentId.trim() ||
+        !Array.isArray(removedDecisionGrantIds)) {
+      throw new Error('بيانات حفظ الدرجة غير صالحة.');
+    }
+    return dbActions.withTransaction(async (tx) => {
+      await tx.run(`INSERT OR REPLACE INTO grades (id, academicYearId, classId, sectionId, subjectId, studentId, term1Score, midtermScore, term2Score, termYearlyScore, finalExamScore, finalScore, secondRoundScore, secondRoundFinalScore, secondRoundDate, lastUpdated, auditHistory, isIndividualExempt)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [
+        grade.id, grade.academicYearId, grade.classId, grade.sectionId, grade.subjectId, grade.studentId,
+        grade.term1Score, grade.midtermScore, grade.term2Score, grade.termYearlyScore, grade.finalExamScore,
+        grade.finalScore, grade.secondRoundScore, grade.secondRoundFinalScore, grade.secondRoundDate,
+        grade.lastUpdated, JSON.stringify(grade.auditHistory || []), grade.isIndividualExempt ? 1 : 0,
+      ]);
+      for (const grantId of removedDecisionGrantIds) {
+        await tx.run('DELETE FROM decision_grants WHERE id = ?', [grantId]);
+      }
+      if (activityLog) await insertActivityLogInTransaction(tx, activityLog);
+      return { success: true, removedGrantCount: removedDecisionGrantIds.length };
+    });
+  },
+
   executeStudentTransferBatch: async (student, updatedGrades = [], deletedGradeIds = [], activityLog) => {
     if (!student || typeof student.id !== 'string' || !student.id.trim() ||
         !Array.isArray(updatedGrades) || !Array.isArray(deletedGradeIds)) {

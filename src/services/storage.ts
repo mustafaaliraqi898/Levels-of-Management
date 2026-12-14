@@ -816,13 +816,14 @@ export class LocalStorageEngine {
           }
           return;
 
-        case 'grade':
-          await dbApi.upsertGrade(operation.data);
-          for (const grantId of operation.removedDecisionGrantIds || []) {
-            await dbApi.deleteEntity('decision_grants', grantId);
+        case 'grade': {
+          if (typeof dbApi.executeGradeSaveBatch !== 'function') {
+            throw new Error('واجهة حفظ الدرجة وسجلات القرار داخل معاملة واحدة غير متاحة؛ أُوقف الحفظ لمنع عدم الاتساق.');
           }
-          await this.insertActivityLogIfNeeded(operation.activityLog);
+          const result = await dbApi.executeGradeSaveBatch(operation.data, operation.removedDecisionGrantIds || [], operation.activityLog);
+          if (!result || result.success !== true) throw new Error(result?.error || 'فشل حفظ الدرجة وسجلات القرار داخل معاملة SQLite.');
           return;
+        }
 
         case 'student_upsert':
           await dbApi.upsertStudent(operation.data);

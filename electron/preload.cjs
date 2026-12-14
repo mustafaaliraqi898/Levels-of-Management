@@ -74,6 +74,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     upsertPromotionLog: (log) => ipcRenderer.invoke('db:upsertPromotionLog', log),
     executeStudentPromotionBatch: (students, promotionLog, activityLog) => ipcRenderer.invoke('db:executeStudentPromotionBatch', students, promotionLog, activityLog),
     executeStudentTransferBatch: (student, updatedGrades, deletedGradeIds, activityLog) => ipcRenderer.invoke('db:executeStudentTransferBatch', student, updatedGrades, deletedGradeIds, activityLog),
+    executeGradeSaveBatch: (grade, removedGrantIds, activityLog) => ipcRenderer.invoke('db:executeGradeSaveBatch', grade, removedGrantIds, activityLog),
     insertActivityLog: (log) => ipcRenderer.invoke('db:insertActivityLog', log),
     queryActivityLogs: (params) => ipcRenderer.invoke('db:queryActivityLogs', params),
     checkUserDeletion: (id) => ipcRenderer.invoke('db:checkUserDeletion', id),

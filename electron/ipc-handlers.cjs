@@ -315,6 +315,7 @@ function registerIpcHandlers(ipcMain, dependencies) {
   ipcMain.handle('db:upsertPromotionLog', (event, log) => { requireAdminRole(event); assertLicense(); return db.upsertPromotionLog(log); });
   ipcMain.handle('db:executeStudentPromotionBatch', (event, students, promotionLog, activityLog) => { requireAdminRole(event); assertLicense(); return db.executeStudentPromotionBatch(students, promotionLog, activityLog); });
   ipcMain.handle('db:executeStudentTransferBatch', (event, student, updatedGrades, deletedGradeIds, activityLog) => { requireAdminRole(event); assertLicense(); return db.executeStudentTransferBatch(student, updatedGrades, deletedGradeIds, activityLog); });
+  ipcMain.handle('db:executeGradeSaveBatch', (event, grade, removedGrantIds, activityLog) => { requireAdminRole(event); assertLicense(); return db.executeGradeSaveBatch(grade, removedGrantIds, activityLog); });
   ipcMain.handle('db:insertActivityLog', (event, log) => { requireAdminRole(event); assertLicense(); return db.insertActivityLog(log); });
   ipcMain.handle('db:queryActivityLogs', (event, params) => {
     const session = requireAuth(event);
