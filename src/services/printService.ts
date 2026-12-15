@@ -372,6 +372,13 @@ export function buildIsolatedReportHtml(
       element.classList?.contains?.('student-grade-card-sheet') ||
         sheetNodes.length === 1
     );
+  // The administrative student index is already paginated into physical A4 sheets
+  // by AdminStudentIndexPrintPreview. Preserve those sheets instead of applying
+  // the generic printable-area margins used by flowing reports.
+  const isStudentIndex = Boolean(
+    element.classList?.contains?.('index-print-page') ||
+      element.querySelector?.('.index-print-page')
+  );
 
   const firstCardSheet = element.classList?.contains?.('student-grade-card-sheet')
     ? element
@@ -390,10 +397,10 @@ export function buildIsolatedReportHtml(
       typeof (firstCardSheet as HTMLElement).getAttribute === 'function' &&
       (firstCardSheet as HTMLElement).getAttribute('data-margin-top-mm') !== null
   );
-  const pageMarginTopMm = hasCustomCardMargins ? parseSheetMarginMm('data-margin-top-mm', 0) : marginMm;
-  const pageMarginRightMm = hasCustomCardMargins ? parseSheetMarginMm('data-margin-right-mm', 0) : marginMm;
-  const pageMarginBottomMm = hasCustomCardMargins ? parseSheetMarginMm('data-margin-bottom-mm', 0) : marginMm;
-  const pageMarginLeftMm = hasCustomCardMargins ? parseSheetMarginMm('data-margin-left-mm', 0) : marginMm;
+  const pageMarginTopMm = isStudentIndex ? 0 : hasCustomCardMargins ? parseSheetMarginMm('data-margin-top-mm', 0) : marginMm;
+  const pageMarginRightMm = isStudentIndex ? 0 : hasCustomCardMargins ? parseSheetMarginMm('data-margin-right-mm', 0) : marginMm;
+  const pageMarginBottomMm = isStudentIndex ? 0 : hasCustomCardMargins ? parseSheetMarginMm('data-margin-bottom-mm', 0) : marginMm;
+  const pageMarginLeftMm = isStudentIndex ? 0 : hasCustomCardMargins ? parseSheetMarginMm('data-margin-left-mm', 0) : marginMm;
 
   const { heightMm } = getPaperDimensionsMm(pageSize, landscape);
   const printablePageHeightMm = Math.max(
@@ -593,6 +600,60 @@ export function buildIsolatedReportHtml(
     `
     : '';
 
+  // Each index-print-page is a complete A4 page with its own internal padding.
+  // @page therefore has zero external margins; otherwise Chromium shrinks or
+  // overflows the 297mm preview sheet and can create extra/duplicated pages.
+  const studentIndexCss = isStudentIndex
+    ? `
+    @page {
+      size: A4 portrait !important;
+      margin: 0 !important;
+    }
+    html, body {
+      width: 210mm !important;
+      min-width: 210mm !important;
+      max-width: 210mm !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow: visible !important;
+    }
+    .print-isolated-sheet {
+      width: 210mm !important;
+      min-width: 210mm !important;
+      max-width: 210mm !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+    .print-isolated-sheet div:has(> .index-print-page) {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 0 !important;
+    }
+    .index-print-page {
+      box-sizing: border-box !important;
+      display: flex !important;
+      width: 210mm !important;
+      min-width: 210mm !important;
+      max-width: 210mm !important;
+      height: 297mm !important;
+      min-height: 297mm !important;
+      max-height: 297mm !important;
+      margin: 0 !important;
+      padding: 10mm 20mm !important;
+      overflow: hidden !important;
+      break-inside: avoid !important;
+      page-break-inside: avoid !important;
+      break-after: page !important;
+      page-break-after: always !important;
+      box-shadow: none !important;
+    }
+    .index-print-page:last-child {
+      break-after: auto !important;
+      page-break-after: auto !important;
+    }
+    `
+    : '';
+
   return `<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -640,6 +701,7 @@ export function buildIsolatedReportHtml(
       transform: none !important;
     }
     ${fullPageSheetCss}
+    ${studentIndexCss}
     table {
       border-collapse: collapse !important;
       width: 100% !important;
