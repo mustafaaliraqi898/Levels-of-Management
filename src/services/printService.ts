@@ -398,24 +398,24 @@ export function buildIsolatedReportHtml(
   const sheetNodes = element.querySelectorAll
     ? Array.from(element.querySelectorAll('.student-grade-card-sheet'))
     : [];
-  const isBatchCards = Boolean(
+  // The administrative student index is already divided into complete A4 pages.
+  // It must use its dedicated index stylesheet only; applying the generic batch-card
+  // rules at the same time strips the page padding and changes the preview layout.
+  const isStudentIndex = Boolean(
+    element.classList?.contains?.('index-print-page') ||
+      element.querySelector?.('.index-print-page')
+  );
+  const isBatchCards = !isStudentIndex && Boolean(
     element.classList?.contains?.('student-grade-card-batch') ||
       (element.querySelector && element.querySelector('.student-grade-card-batch')) ||
       sheetNodes.length > 1
   );
   const isFullPageSheet =
-    !isBatchCards &&
+    !isStudentIndex && !isBatchCards &&
     Boolean(
       element.classList?.contains?.('student-grade-card-sheet') ||
         sheetNodes.length === 1
     );
-  // The administrative student index is already paginated into physical A4 sheets
-  // by AdminStudentIndexPrintPreview. Preserve those sheets instead of applying
-  // the generic printable-area margins used by flowing reports.
-  const isStudentIndex = Boolean(
-    element.classList?.contains?.('index-print-page') ||
-      element.querySelector?.('.index-print-page')
-  );
 
   const firstCardSheet = element.classList?.contains?.('student-grade-card-sheet')
     ? element
