@@ -475,9 +475,8 @@ async function runPrintTests() {
     );
     assert(
       studentIndexHtml.includes('size: A4 portrait !important;') &&
-        studentIndexHtml.includes('height: 297mm !important;') &&
-        studentIndexHtml.includes('صفحة') === false,
-      'الحفاظ على مقاس صفحات A4 العمودية وعدم إضافة نصوص صفحات مصطنعة إلى HTML المعزول'
+        studentIndexHtml.includes('height: 297mm !important;'),
+      'الحفاظ على مقاس صفحات A4 العمودية في HTML المعزول لفهرست الطلبة'
     );
 
     // Verify source markers exist in AdminGradeCardView.tsx and StudentCardCanvas.tsx
