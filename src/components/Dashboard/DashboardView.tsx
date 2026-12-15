@@ -131,11 +131,20 @@ export function computeTeacherCompletionStats(params: {
         const subject = subjects.find((item) => item.id === assignment.subjectId && item.classId === assignment.classId);
         const normalizedSectionId = assignment.sectionId || '';
         const section = activeSections.find((item) => item.id === normalizedSectionId);
-        const roster = activeStudents.filter(
-          (student) =>
+        // Student IDs are globally unique. Defensive de-duplication protects
+        // dashboard lists and completion totals if the upstream state contains
+        // the same student more than once.
+        const rosterById = new Map<string, Student>();
+        activeStudents.forEach((student) => {
+          if (
             student.classId === assignment.classId &&
-            (student.sectionId || '') === normalizedSectionId
-        );
+            (student.sectionId || '') === normalizedSectionId &&
+            !rosterById.has(student.id)
+          ) {
+            rosterById.set(student.id, student);
+          }
+        });
+        const roster = Array.from(rosterById.values());
         const missingStudents = roster.filter((student) => {
           const record = grades[buildGradeKey(effectiveYearId, assignment.classId, normalizedSectionId, assignment.subjectId, student.id)];
           return !isEnteredGradeScore(record?.[gradeField]);
@@ -212,10 +221,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     () => filterSectionsByClassIds(sections, activeClassIdSet),
     [sections, activeClassIdSet]
   );
-  const activeStudents = useMemo(
-    () => filterStudentsByAcademicYear(students, effectiveYearId),
-    [students, effectiveYearId]
-  );
+  const activeStudents = useMemo(() => {
+    // Guard dashboard analytics and React lists against duplicate student
+    // records that may already exist in a long-lived in-memory session.
+    const uniqueStudents = new Map<string, Student>();
+    filterStudentsByAcademicYear(students, effectiveYearId).forEach((student) => {
+      if (!uniqueStudents.has(student.id)) uniqueStudents.set(student.id, student);
+    });
+    return Array.from(uniqueStudents.values());
+  }, [students, effectiveYearId]);
 
   // Analytics Filters (Class & Section inside selected Academic Year)
   const sortedActiveClasses = useMemo(

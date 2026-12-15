@@ -54,6 +54,8 @@ import {
   ExportAllStudentCardsModal,
 } from './ExportAllStudentCardsModal';
 import { AddClassModal } from '../Management/AddClassModal';
+import { calculateHonorRollStudents } from '../../utils/honorRollUtils';
+import { HonorRollPrintDocument } from './HonorRollPrintDocument';
 
 interface ReportsViewProps {
   academicYears: AcademicYear[];
@@ -267,6 +269,10 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
     return db.getDecisionSettings(selectedYearId);
   }, [selectedYearId]);
 
+  const honorRollDecisionSettings = useMemo(() => {
+    return db.getDecisionSettings(effectiveYearId);
+  }, [effectiveYearId]);
+
   const [showPrintPreview, setShowPrintPreview] = useState(false);
   const [studentCardPaperSize, setStudentCardPaperSize] = useState<PaperSize>('A5');
   const [studentCardOrientation, setStudentCardOrientation] = useState<'portrait' | 'landscape'>('portrait');
@@ -293,6 +299,40 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
   const exemptionSettings = useMemo(() => {
     return db.getExemptionSettings(selectedYearId);
   }, [selectedYearId]);
+
+  const honorRollExemptionSettings = useMemo(() => {
+    return db.getExemptionSettings(effectiveYearId);
+  }, [effectiveYearId]);
+
+  const honorRollResult = useMemo(() => {
+    return calculateHonorRollStudents({
+      academicYearId: effectiveYearId,
+      defaultAcademicYearId: currentYear?.id,
+      schoolClass: activeClass,
+      classId: selectedClassId,
+      sections,
+      subjects,
+      students,
+      grades,
+      decisionSettings: honorRollDecisionSettings,
+      roundingRule: settings.roundingRule,
+      decisionGrants: db.getDecisionGrants(),
+      exemptionSettings: honorRollExemptionSettings,
+      buildGradeKeyFn: buildGradeKey,
+    });
+  }, [
+    effectiveYearId,
+    currentYear?.id,
+    activeClass,
+    selectedClassId,
+    sections,
+    subjects,
+    students,
+    grades,
+    honorRollDecisionSettings,
+    settings.roundingRule,
+    honorRollExemptionSettings,
+  ]);
 
   const sectionsById = useMemo(() => {
     const map: Record<string, Section> = {};
@@ -540,6 +580,21 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
       );
     }
 
+    if (activeReport === 'honor_roll') {
+      return (
+        <HonorRollPrintDocument
+          schoolName={settings.schoolName}
+          schoolLogo={settings.schoolLogo}
+          academicYearName={activeYear?.name || ''}
+          className={activeClass?.name || ''}
+          directorName={settings.directorName}
+          numeralStyle={settings.numeralStyle}
+          topThree={honorRollResult.topThree}
+          remaining={honorRollResult.remaining}
+        />
+      );
+    }
+
     return (
       <>
         {/* Official Header */}
@@ -584,7 +639,6 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
         <div className="text-center mt-3 pt-2 border-t border-slate-300">
           <h1 className="text-lg font-black text-slate-900">
             {activeReport === 'master_sheet' && 'شيت الدرجات الرسمي العام'}
-            {activeReport === 'honor_roll' && `لوحة الشرف والتفوق الدراسي — الصف: ${activeClass?.name}`}
           </h1>
           {activeReport === 'master_sheet' && (
             <p className="text-xs font-bold text-slate-700 mt-1">
@@ -774,38 +828,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
         </div>
       )}
 
-      {/* Student Individual Grade Card handled via dedicated StudentGradeCard component */}
-
-      {/* Honor Roll Content */}
-      {activeReport === 'honor_roll' && (
-        <div className="py-4">
-          <p className="text-center text-sm font-semibold text-slate-700 mb-6">
-            تعلن إدارة {settings.schoolName} عن أسماء الطلبة المتفوقين تقديراً لجهودهم ومثابرتهم العلمية المتميزة
-          </p>
-
-          <div className="grid grid-cols-2 gap-4">
-            {sectionStudents.slice(0, 10).map((stu, idx) => (
-              <div key={stu.id} className="border-2 border-slate-800 p-3 rounded-lg flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <span className="w-8 h-8 rounded-full bg-slate-900 text-white font-black text-sm flex items-center justify-center font-mono">
-                    {formatDisplayNumber(idx + 1, settings.numeralStyle)}
-                  </span>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h4 className="font-bold text-sm text-slate-900">{stu.name}</h4>
-                      <StudentStatusBadge status={stu.status} />
-                    </div>
-                    <span className="text-xs text-slate-500">#{formatDisplayNumber(stu.seatNumber, settings.numeralStyle)}</span>
-                  </div>
-                </div>
-                <span className="text-xs font-bold px-2 py-1 bg-amber-100 border border-amber-300 rounded text-amber-900">
-                  طالب متفوق
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      {/* Student Individual Grade Card & Honor Roll handled via dedicated components */}
 
       {/* Official Signature Section (Left Side Only) */}
       <div className="mt-12 pt-6 border-t border-slate-800 flex justify-end text-right text-xs font-bold text-slate-800">
@@ -1042,25 +1065,33 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           <div>
             <label className="block text-[11px] font-bold text-[#64748B] dark:text-[#A3A3A3] mb-1">الشعبة</label>
             <div className="relative">
-              <select
-                value={selectedSectionId}
-                disabled={availableSections.length === 0}
-                onChange={(e) => setSelectedSectionId(e.target.value)}
-                className={`w-full h-9 px-3 text-xs bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-[10px] text-[#1E293B] dark:text-[#FFFFFF] font-bold focus:outline-hidden focus:border-[#2785F5] dark:focus:border-[#00D878] appearance-none cursor-pointer ${
-                  availableSections.length === 0 ? 'opacity-60 cursor-not-allowed' : ''
-                }`}
-              >
-                {availableSections.length === 0 ? (
-                  <option value="">(الصف لا يحتوي على شُعب)</option>
-                ) : (
-                  availableSections.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      الشعبة {s.name}
-                    </option>
-                  ))
-                )}
-              </select>
-              <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#A3A3A3] absolute left-2.5 top-2.5 pointer-events-none" />
+              {activeReport === 'honor_roll' ? (
+                <div className="w-full h-9 px-3 text-xs bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-[10px] text-[#3156C9] dark:text-[#00D878] font-bold flex items-center opacity-85 select-none">
+                  <span className="truncate">جميع الشُعب مجتمعة (على مستوى الصف)</span>
+                </div>
+              ) : (
+                <>
+                  <select
+                    value={selectedSectionId}
+                    disabled={availableSections.length === 0}
+                    onChange={(e) => setSelectedSectionId(e.target.value)}
+                    className={`w-full h-9 px-3 text-xs bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-[10px] text-[#1E293B] dark:text-[#FFFFFF] font-bold focus:outline-hidden focus:border-[#2785F5] dark:focus:border-[#00D878] appearance-none cursor-pointer ${
+                      availableSections.length === 0 ? 'opacity-60 cursor-not-allowed' : ''
+                    }`}
+                  >
+                    {availableSections.length === 0 ? (
+                      <option value="">(الصف لا يحتوي على شُعب)</option>
+                    ) : (
+                      availableSections.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          الشعبة {s.name}
+                        </option>
+                      ))
+                    )}
+                  </select>
+                  <ChevronDown className="w-4 h-4 text-[#64748B] dark:text-[#A3A3A3] absolute left-2.5 top-2.5 pointer-events-none" />
+                </>
+              )}
             </div>
           </div>
 
@@ -1272,6 +1303,12 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
             </InlineScaledPaperPreview>
           </div>
         )
+      ) : activeReport === 'honor_roll' ? (
+        <div className="w-full overflow-x-auto py-2" dir="rtl">
+          <div className="mx-auto w-fit">
+            {renderPrintableReportDocument()}
+          </div>
+        </div>
       ) : (
         <div className="bg-white text-slate-950 p-8 md:p-12 rounded-xl shadow-lg border border-slate-200 dark:border-slate-800 max-w-6xl mx-auto w-full printable-card font-sans" dir="rtl">
           {renderPrintableReportDocument()}
@@ -1283,19 +1320,39 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
         isOpen={showPrintPreview}
         onClose={() => setShowPrintPreview(false)}
         title={reportTitle}
-        subtitle={`الصف: ${activeClass?.name || '—'} • الشعبة: ${activeSection?.name || '—'} • العام الدراسي: ${activeYear?.name || '—'}`}
+        subtitle={
+          activeReport === 'honor_roll'
+            ? `الصف: ${activeClass?.name || '—'} • العام الدراسي: ${activeYear?.name || '—'}`
+            : `الصف: ${activeClass?.name || '—'} • الشعبة: ${activeSection?.name || '—'} • العام الدراسي: ${activeYear?.name || '—'}`
+        }
         defaultOrientation={activeReport === 'master_sheet' ? 'landscape' : 'portrait'}
-        orientation={activeReport === 'student_card' ? studentCardOrientation : undefined}
+        orientation={
+          activeReport === 'student_card'
+            ? studentCardOrientation
+            : activeReport === 'honor_roll'
+            ? 'portrait'
+            : undefined
+        }
         onOrientationChange={activeReport === 'student_card' ? setStudentCardOrientation : undefined}
         defaultPageSize={activeReport === 'student_card' ? 'A5' : 'A4'}
-        pageSize={activeReport === 'student_card' ? studentCardPaperSize : undefined}
+        pageSize={
+          activeReport === 'student_card'
+            ? studentCardPaperSize
+            : activeReport === 'honor_roll'
+            ? 'A4'
+            : undefined
+        }
         onPageSizeChange={activeReport === 'student_card' ? setStudentCardPaperSize : undefined}
         availablePageSizes={activeReport === 'student_card' ? ['A5', 'A4'] : ['A4', 'A5']}
         showPageSizeSelector={activeReport === 'student_card'}
+        showOrientationSelector={activeReport !== 'honor_roll'}
+        isBatchMultiPage={activeReport === 'honor_roll'}
         customPaddingMm={activeReport === 'student_card' ? activeCardDesignMargins : undefined}
         suggestedFileName={
           activeReport === 'student_card'
             ? `بطاقة_درجات_${targetStudent?.name || 'طالب'}_${activeClass?.name || ''}`
+            : activeReport === 'honor_roll'
+            ? `لوحة_الشرف_${activeClass?.name || 'الصف'}_${activeYear?.name || ''}`
             : `تقرير_${activeClass?.name || 'الصف'}_شعبة_${activeSection?.name || 'الشعبة'}`
         }
       >
@@ -1304,19 +1361,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
             {renderPrintableReportDocument()}
           </div>
         ) : activeReport === 'honor_roll' ? (
-          <div
-            className="student-grade-card-sheet bg-white text-slate-950 p-6 md:p-8 rounded-lg font-sans w-full flex-1 min-h-0 flex flex-col"
-            dir="rtl"
-            data-paper-size="A4"
-            data-orientation="portrait"
-            data-margin-top-mm="0"
-            data-margin-right-mm="0"
-            data-margin-bottom-mm="0"
-            data-margin-left-mm="0"
-            style={{ boxSizing: 'border-box', border: 'none', borderRadius: 0, boxShadow: 'none' }}
-          >
-            {renderPrintableReportDocument()}
-          </div>
+          renderPrintableReportDocument()
         ) : (
           <div className="bg-white text-slate-950 p-6 md:p-8 rounded-lg font-sans w-full" dir="rtl">
             {renderPrintableReportDocument()}

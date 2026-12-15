@@ -589,18 +589,21 @@ app.whenReady().then(async () => {
     if (!mainWindow || mainWindow.isDestroyed() || mainWindow.webContents.isDestroyed()) {
       return { success: false, error: 'النافذة الرئيسية غير متاحة' };
     }
-    if (typeof options.html !== 'string' || !options.html.includes('index-print-page')) {
-      return { success: false, error: 'محتوى صفحات الفهرست غير متاح للتصدير كصور.' };
+    const hasIndexPages = typeof options.html === 'string' && options.html.includes('index-print-page');
+    const hasHonorPages = typeof options.html === 'string' && options.html.includes('honor-print-page');
+    if (!hasIndexPages && !hasHonorPages) {
+      return { success: false, error: 'محتوى صفحات المعاينة غير متاح للتصدير كصور.' };
     }
 
     const folderResult = await dialog.showOpenDialog(mainWindow, {
-      title: 'اختيار مجلد حفظ صور الفهرست',
+      title: hasHonorPages ? 'اختيار مجلد حفظ صور لوحة المتفوقين' : 'اختيار مجلد حفظ صور الفهرست',
       properties: ['openDirectory', 'createDirectory'],
     });
     if (folderResult.canceled || !folderResult.filePaths?.[0]) {
       return { success: false, canceled: true };
     }
 
+    const pageSelector = hasHonorPages ? '.honor-print-page' : '.index-print-page';
     let imageWindow = null;
     try {
       imageWindow = await renderHtmlToPrintWindow(options.html, false, false, {
@@ -616,7 +619,7 @@ app.whenReady().then(async () => {
           styleEl.textContent = 'html, body { scrollbar-width: none !important; } html::-webkit-scrollbar, body::-webkit-scrollbar { display: none !important; }';
           document.head.appendChild(styleEl);
 
-          const pages = Array.from(document.querySelectorAll('.index-print-page')).filter(
+          const pages = Array.from(document.querySelectorAll('${pageSelector}')).filter(
             (el) => !el.closest('.no-print') && !el.hasAttribute('data-measure-page')
           );
           if (!pages.length) {
@@ -635,7 +638,7 @@ app.whenReady().then(async () => {
       `);
 
       if (!pageMeta.count) {
-        throw new Error('لم يتم العثور على صفحات الفهرست داخل المستند.');
+        throw new Error(hasHonorPages ? 'لم يتم العثور على صفحات لوحة المتفوقين داخل المستند.' : 'لم يتم العثور على صفحات الفهرست داخل المستند.');
       }
 
       const targetWidth = Math.max(900, pageMeta.maxWidth + 40);
@@ -646,13 +649,14 @@ app.whenReady().then(async () => {
       `);
 
       const folderPath = folderResult.filePaths[0];
-      const safeTitle = String(options.title || 'فهرست_الطلبة').replace(/[\\/:*?"<>|]/g, '_').trim();
+      const defaultTitle = hasHonorPages ? 'لوحة_المتفوقين' : 'فهرست_الطلبة';
+      const safeTitle = String(options.title || defaultTitle).replace(/[\\/:*?"<>|]/g, '_').trim();
       const savedFiles = [];
 
       for (let index = 0; index < pageMeta.count; index += 1) {
         const rect = await imageWindow.webContents.executeJavaScript(`
           (async () => {
-            const pages = Array.from(document.querySelectorAll('.index-print-page')).filter(
+            const pages = Array.from(document.querySelectorAll('${pageSelector}')).filter(
               (el) => !el.closest('.no-print') && !el.hasAttribute('data-measure-page')
             );
             const target = pages[${index}];

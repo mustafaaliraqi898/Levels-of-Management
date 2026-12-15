@@ -252,7 +252,7 @@ export const AdminStudentIndexPrintPreview: React.FC<Props> = ({
                   <th className="w-[23%] border border-slate-400 px-1 py-1 text-center">رقم القيد</th>
                 </tr></thead>
                 <tbody>{group.students.map((student) => (
-                  <tr key={student.id}>
+                  <tr key={`meas-${student.id}`}>
                     <td className="border border-slate-300 px-1 py-[3px] text-center tabular-nums">{getAdminStudentSequence(studentSequences, student) ?? ''}</td>
                     <td className="border border-slate-300 px-1 py-[3px] text-right font-medium">{student.name}</td>
                     <td className="border border-slate-300 px-1 py-[3px] text-center tabular-nums">{student.registrationNumber || ''}</td>

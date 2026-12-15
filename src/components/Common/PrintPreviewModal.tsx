@@ -41,6 +41,7 @@ interface PrintPreviewModalProps {
   onPageSizeChange?: (pageSize: PaperSize) => void;
   availablePageSizes?: PaperSize[];
   showPageSizeSelector?: boolean;
+  showOrientationSelector?: boolean;
   suggestedFileName?: string;
   isBatchMultiPage?: boolean;
   customPaddingMm?: { top: number; right: number; bottom: number; left: number };
@@ -60,6 +61,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
   onPageSizeChange,
   availablePageSizes = ['A5', 'A4'],
   showPageSizeSelector = true,
+  showOrientationSelector = true,
   suggestedFileName,
   isBatchMultiPage = false,
   customPaddingMm,
@@ -349,32 +351,34 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
           )}
 
           {/* Orientation Toggle */}
-          <div className="flex items-center bg-[#EDF1F7] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl p-1 text-xs">
-            <button
-              type="button"
-              onClick={() => handleSetOrientation('landscape')}
-              className={`px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
-                orientation === 'landscape'
-                  ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black shadow-sm'
-                  : 'text-[#64748B] dark:text-[#A3A3A3] hover:text-[#1E293B] dark:hover:text-[#FFFFFF]'
-              }`}
-              title={`تنسيق ورقة ${activePageSize} بالعرض (Landscape)`}
-            >
-              <span>أفقي (عرضي)</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSetOrientation('portrait')}
-              className={`px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
-                orientation === 'portrait'
-                  ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black shadow-sm'
-                  : 'text-[#64748B] dark:text-[#A3A3A3] hover:text-[#1E293B] dark:hover:text-[#FFFFFF]'
-              }`}
-              title={`تنسيق ورقة ${activePageSize} بالطول (Portrait)`}
-            >
-              <span>عمودي (طولي)</span>
-            </button>
-          </div>
+          {showOrientationSelector && (
+            <div className="flex items-center bg-[#EDF1F7] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl p-1 text-xs">
+              <button
+                type="button"
+                onClick={() => handleSetOrientation('landscape')}
+                className={`px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                  orientation === 'landscape'
+                    ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black shadow-sm'
+                    : 'text-[#64748B] dark:text-[#A3A3A3] hover:text-[#1E293B] dark:hover:text-[#FFFFFF]'
+                }`}
+                title={`تنسيق ورقة ${activePageSize} بالعرض (Landscape)`}
+              >
+                <span>أفقي (عرضي)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSetOrientation('portrait')}
+                className={`px-3 py-1.5 rounded-lg font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                  orientation === 'portrait'
+                    ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black shadow-sm'
+                    : 'text-[#64748B] dark:text-[#A3A3A3] hover:text-[#1E293B] dark:hover:text-[#FFFFFF]'
+                }`}
+                title={`تنسيق ورقة ${activePageSize} بالطول (Portrait)`}
+              >
+                <span>عمودي (طولي)</span>
+              </button>
+            </div>
+          )}
 
           {/* Zoom & Auto-Fit Controls */}
           <div className="flex items-center bg-[#EDF1F7] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl p-1 text-xs text-[#1E293B] dark:text-[#FFFFFF]">

@@ -478,6 +478,29 @@ async function run() {
     assert.equal(mathInitial!.missing, 3);
     assert.equal(mathInitial!.percent, 0);
 
+    // A duplicated upstream student record must not duplicate the dashboard
+    // missing-students list or inflate completion totals.
+    const duplicateRosterStats = computeTeacherCompletionStats({
+      teacherAssignments: initialData.assignments,
+      users: initialData.users,
+      effectiveYearId: 'ay-2026',
+      activeClasses: initialData.classes,
+      activeSections: initialData.sections,
+      activeStudents: [...initialData.students, initialData.students[0]],
+      subjects: initialData.subjects,
+      grades: initialData.grades,
+      selectedStage: 'term1',
+    });
+    const mathWithDuplicate = duplicateRosterStats.find((item) => item.teacher.id === mathTeacher.id);
+    assert.ok(mathWithDuplicate, 'Math teacher stats should remain available with duplicate source rows');
+    assert.equal(mathWithDuplicate!.expected, 3, 'Duplicate student IDs must not inflate expected totals');
+    assert.equal(mathWithDuplicate!.missing, 3, 'Duplicate student IDs must not inflate missing totals');
+    assert.equal(
+      new Set(mathWithDuplicate!.details[0].missingStudents.map((student) => student.id)).size,
+      mathWithDuplicate!.details[0].missingStudents.length,
+      'Missing student list must contain unique student IDs'
+    );
+
     const physInitial = zeroStats.find((item) => item.teacher.id === physTeacher.id);
     assert.ok(physInitial, 'Physics teacher assignment (including no-section class) MUST appear');
     assert.equal(physInitial!.expected, 4); // 3 in cls-4-sci + 1 in cls-5-nosec

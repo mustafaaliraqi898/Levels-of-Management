@@ -314,7 +314,11 @@ export function buildIsolatedReportHtml(
     element.classList?.contains?.('index-print-page') ||
       element.querySelector?.('.index-print-page')
   );
-  const preserveModernTailwindAndAlmarai = isAdminGradeCard || isStudentIndex;
+  const isHonorRoll = Boolean(
+    element.classList?.contains?.('honor-print-page') ||
+      element.querySelector?.('.honor-print-page')
+  );
+  const preserveModernTailwindAndAlmarai = isAdminGradeCard || isStudentIndex || isHonorRoll;
 
   // 1. Gather and inline all CSS rules from document.styleSheets
   // This guarantees Tailwind classes and custom table styles are 100% self-contained
@@ -403,16 +407,16 @@ export function buildIsolatedReportHtml(
   const sheetNodes = element.querySelectorAll
     ? Array.from(element.querySelectorAll('.student-grade-card-sheet'))
     : [];
-  // The administrative student index is already divided into complete A4 pages.
-  // It must use its dedicated index stylesheet only; applying the generic batch-card
-  // rules at the same time strips the page padding and changes the preview layout.
-  const isBatchCards = !isStudentIndex && Boolean(
+  // The administrative student index and honor roll are already divided into complete A4 pages.
+  // They must use their dedicated stylesheets only; applying the generic batch-card
+  // or full-page sheet rules strips the page padding or clips multi-page ties.
+  const isBatchCards = !isStudentIndex && !isHonorRoll && Boolean(
     element.classList?.contains?.('student-grade-card-batch') ||
       (element.querySelector && element.querySelector('.student-grade-card-batch')) ||
       sheetNodes.length > 1
   );
   const isFullPageSheet =
-    !isStudentIndex && !isBatchCards &&
+    !isStudentIndex && !isHonorRoll && !isBatchCards &&
     Boolean(
       element.classList?.contains?.('student-grade-card-sheet') ||
         sheetNodes.length === 1
@@ -435,10 +439,11 @@ export function buildIsolatedReportHtml(
       typeof (firstCardSheet as HTMLElement).getAttribute === 'function' &&
       (firstCardSheet as HTMLElement).getAttribute('data-margin-top-mm') !== null
   );
-  const pageMarginTopMm = isStudentIndex ? 0 : hasCustomCardMargins ? parseSheetMarginMm('data-margin-top-mm', 0) : marginMm;
-  const pageMarginRightMm = isStudentIndex ? 0 : hasCustomCardMargins ? parseSheetMarginMm('data-margin-right-mm', 0) : marginMm;
-  const pageMarginBottomMm = isStudentIndex ? 0 : hasCustomCardMargins ? parseSheetMarginMm('data-margin-bottom-mm', 0) : marginMm;
-  const pageMarginLeftMm = isStudentIndex ? 0 : hasCustomCardMargins ? parseSheetMarginMm('data-margin-left-mm', 0) : marginMm;
+  const isFixedA4ZeroMarginDoc = isStudentIndex || isHonorRoll;
+  const pageMarginTopMm = isFixedA4ZeroMarginDoc ? 0 : hasCustomCardMargins ? parseSheetMarginMm('data-margin-top-mm', 0) : marginMm;
+  const pageMarginRightMm = isFixedA4ZeroMarginDoc ? 0 : hasCustomCardMargins ? parseSheetMarginMm('data-margin-right-mm', 0) : marginMm;
+  const pageMarginBottomMm = isFixedA4ZeroMarginDoc ? 0 : hasCustomCardMargins ? parseSheetMarginMm('data-margin-bottom-mm', 0) : marginMm;
+  const pageMarginLeftMm = isFixedA4ZeroMarginDoc ? 0 : hasCustomCardMargins ? parseSheetMarginMm('data-margin-left-mm', 0) : marginMm;
 
   const { heightMm } = getPaperDimensionsMm(pageSize, landscape);
   const printablePageHeightMm = Math.max(
@@ -473,13 +478,6 @@ export function buildIsolatedReportHtml(
     clone.style.minHeight = 'auto';
   }
   clone.classList.remove('shadow-[0_20px_50px_rgba(0,0,0,0.6)]', 'border', 'border-slate-300');
-
-  if (isStudentIndex && typeof clone.querySelectorAll === 'function') {
-    const excludedNodes = Array.from(clone.querySelectorAll('.no-print, [data-measure-page]'));
-    excludedNodes.forEach((node) => {
-      node?.parentNode?.removeChild?.(node);
-    });
-  }
 
   // Convert any <canvas> elements to <img> data URLs
   const origCanvases = element.querySelectorAll<HTMLCanvasElement>('canvas');
@@ -526,6 +524,14 @@ export function buildIsolatedReportHtml(
       }
     }
   });
+
+  // Remove hidden measurement / .no-print blocks ONLY after 1:1 canvas & image mapping
+  if (isFixedA4ZeroMarginDoc && typeof clone.querySelectorAll === 'function') {
+    const excludedNodes = Array.from(clone.querySelectorAll('.no-print, [data-measure-page]'));
+    excludedNodes.forEach((node) => {
+      node?.parentNode?.removeChild?.(node);
+    });
+  }
 
   const fullPageSheetCss = isBatchCards
     ? `
@@ -753,6 +759,105 @@ export function buildIsolatedReportHtml(
     `
     : '';
 
+  const honorRollCss = isHonorRoll
+    ? `
+    @page {
+      size: A4 portrait !important;
+      margin: 0 !important;
+    }
+    html, body {
+      width: 210mm !important;
+      min-width: 210mm !important;
+      max-width: 210mm !important;
+      font-size: 16px !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow: visible !important;
+    }
+    @media screen {
+      html, body {
+        width: 100% !important;
+        min-width: 210mm !important;
+        max-width: none !important;
+      }
+      .print-isolated-sheet {
+        margin: 0 auto !important;
+      }
+    }
+    @media print {
+      html, body {
+        width: 210mm !important;
+        min-width: 210mm !important;
+        max-width: 210mm !important;
+        height: auto !important;
+        font-size: 16px !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+      }
+    }
+    .print-isolated-sheet {
+      width: 210mm !important;
+      min-width: 210mm !important;
+      max-width: 210mm !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+    .honor-roll-print-root > div {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 0 !important;
+    }
+    .honor-print-page {
+      box-sizing: border-box !important;
+      display: flex !important;
+      flex-direction: column !important;
+      width: 210mm !important;
+      min-width: 210mm !important;
+      max-width: 210mm !important;
+      height: 297mm !important;
+      min-height: 297mm !important;
+      max-height: 297mm !important;
+      margin: 0 !important;
+      padding: 9mm !important;
+      overflow: hidden !important;
+      break-inside: avoid !important;
+      page-break-inside: avoid !important;
+      break-after: page !important;
+      page-break-after: always !important;
+      box-shadow: none !important;
+    }
+    .honor-print-page:last-child {
+      break-after: auto !important;
+      page-break-after: auto !important;
+    }
+    .honor-print-page .honor-page-header {
+      display: grid !important;
+      grid-template-columns: 1fr auto 1fr !important;
+      align-items: center !important;
+      gap: 0.75rem !important;
+      width: 100% !important;
+    }
+    .honor-print-page .honor-podium-pair {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 0.75rem !important;
+      width: 100% !important;
+    }
+    .honor-print-page .honor-roll-table {
+      width: 100% !important;
+      border-collapse: collapse !important;
+    }
+    .honor-print-page .honor-roll-table thead {
+      display: table-header-group !important;
+    }
+    .honor-print-page .honor-roll-table tr {
+      break-inside: avoid !important;
+      page-break-inside: avoid !important;
+    }
+    `
+    : '';
+
   const adminCardPrintCss = isAdminGradeCard
     ? `
     @media print {
@@ -846,7 +951,7 @@ export function buildIsolatedReportHtml(
       transform: none !important;
     }
     ${
-      isAdminGradeCard
+      isAdminGradeCard || isHonorRoll
         ? ''
         : `.print-isolated-sheet * {
       transform: none !important;
@@ -854,6 +959,7 @@ export function buildIsolatedReportHtml(
     }
     ${fullPageSheetCss}
     ${studentIndexCss}
+    ${honorRollCss}
     ${adminCardPrintCss}
     table {
       border-collapse: collapse !important;
@@ -991,14 +1097,20 @@ export async function executePrint(
       (options.element.classList?.contains?.('index-print-page') ||
         options.element.querySelector?.('.index-print-page'))
   );
-  const landscape = isStudentIndex ? false : options.landscape !== false;
-  const pageSize: PaperSize = isStudentIndex ? 'A4' : options.pageSize || 'A4';
+  const isHonorRoll = Boolean(
+    options.element &&
+      (options.element.classList?.contains?.('honor-print-page') ||
+        options.element.querySelector?.('.honor-print-page'))
+  );
+  const isFixedA4Portrait = isStudentIndex || isHonorRoll;
+  const landscape = isFixedA4Portrait ? false : options.landscape !== false;
+  const pageSize: PaperSize = isFixedA4Portrait ? 'A4' : options.pageSize || 'A4';
 
   // 1. Ensure fonts & images are ready
   await waitForFontsAndImages(options.element);
 
   // 2. Set dynamic orientation & page size
-  if (!isStudentIndex) {
+  if (!isFixedA4Portrait) {
     applyPrintPageOrientation(landscape, pageSize);
   }
 
@@ -1028,7 +1140,7 @@ export async function executePrint(
         pageSize,
         copies: options.copies || 1,
         margins: {
-          marginType: hasCustomCardMargins || isStudentIndex ? 'none' : 'printableArea',
+          marginType: hasCustomCardMargins || isFixedA4Portrait ? 'none' : 'printableArea',
         },
         html: isolatedHtml,
       });
@@ -1067,14 +1179,20 @@ export async function exportToPdf(
       (options.element.classList?.contains?.('index-print-page') ||
         options.element.querySelector?.('.index-print-page'))
   );
-  const landscape = isStudentIndex ? false : options.landscape !== false;
-  const pageSize: PaperSize = isStudentIndex ? 'A4' : options.pageSize || 'A4';
+  const isHonorRoll = Boolean(
+    options.element &&
+      (options.element.classList?.contains?.('honor-print-page') ||
+        options.element.querySelector?.('.honor-print-page'))
+  );
+  const isFixedA4Portrait = isStudentIndex || isHonorRoll;
+  const landscape = isFixedA4Portrait ? false : options.landscape !== false;
+  const pageSize: PaperSize = isFixedA4Portrait ? 'A4' : options.pageSize || 'A4';
 
   // 1. Ensure fonts & images are ready
   await waitForFontsAndImages(options.element);
 
   // 2. Apply page orientation & page size
-  if (!isStudentIndex) {
+  if (!isFixedA4Portrait) {
     applyPrintPageOrientation(landscape, pageSize);
   }
 
@@ -1097,7 +1215,7 @@ export async function exportToPdf(
         landscape,
         printBackground: true,
         pageSize,
-        ...(isAdminGradeCard || isStudentIndex ? { margins: { top: 0, bottom: 0, left: 0, right: 0 } } : {}),
+        ...(isAdminGradeCard || isFixedA4Portrait ? { margins: { top: 0, bottom: 0, left: 0, right: 0 } } : {}),
         html: isolatedHtml,
       });
 

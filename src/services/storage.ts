@@ -2363,6 +2363,11 @@ export class LocalStorageEngine {
     }
 
     const id = s.id || `stu-${Date.now()}-${nextEntitySeq++}-${Math.floor(Math.random() * 1000)}`;
+    // Student IDs are primary identities. Reject duplicate IDs before mutating
+    // the in-memory state so React lists cannot receive duplicate student rows.
+    if (this.state.students.some((student) => student.id === id)) {
+      return { success: false, error: 'معرّف الطالب موجود مسبقاً، لم تتم إضافة سجل مكرر.' };
+    }
     const reg = s.registrationNumber ? String(s.registrationNumber).trim() : undefined;
     const phone = s.fatherPhone ? String(s.fatherPhone).trim() : undefined;
     const bDate = s.birthDate ? String(s.birthDate).trim() : undefined;
@@ -2703,6 +2708,7 @@ export class LocalStorageEngine {
     const addedStudents: Student[] = [];
     const errors: string[] = [];
     const now = Date.now();
+    const seenStudentIds = new Set(this.state.students.map((student) => student.id));
 
     for (let i = 0; i < list.length; i++) {
       const s = list[i];
@@ -2711,8 +2717,16 @@ export class LocalStorageEngine {
         errors.push('اسم الطالب مفقود');
         continue;
       }
+      const requestedId = typeof s.id === 'string' && s.id.trim()
+        ? s.id.trim()
+        : `stu-${now}-${i}-${Math.floor(Math.random() * 1000)}`;
+      if (seenStudentIds.has(requestedId)) {
+        errors.push(`معرّف الطالب مكرر أو موجود مسبقاً: ${requestedId}`);
+        continue;
+      }
+      seenStudentIds.add(requestedId);
       const student: Student = {
-        id: s.id || `stu-${now}-${i}-${Math.floor(Math.random() * 1000)}`,
+        id: requestedId,
         name: cleanName,
         registrationNumber: s.registrationNumber !== undefined && s.registrationNumber !== null ? String(s.registrationNumber) : undefined,
         fatherPhone: s.fatherPhone ?? undefined,
