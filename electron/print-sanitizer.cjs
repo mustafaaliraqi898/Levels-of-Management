@@ -12,6 +12,7 @@ const printPurifyConfig = {
     'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td',
     'ul', 'ol', 'li', 'b', 'strong', 'i', 'em', 'u', 's', 'small',
     'img', 'style', 'link', 'canvas',
+    'article', 'header', 'section', 'footer',
   ],
   ALLOWED_ATTR: [
     'style', 'class', 'id', 'dir', 'lang', 'width', 'height', 'src', 'alt',

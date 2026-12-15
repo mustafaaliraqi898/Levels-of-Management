@@ -228,7 +228,7 @@ export const AdminStudentIndexPrintPreview: React.FC<Props> = ({
       >
         <article
           data-measure-page
-          className="index-print-page box-border flex h-[297mm] w-[210mm] flex-col bg-white px-[20mm] py-[10mm]"
+          className="box-border flex h-[297mm] w-[210mm] flex-col bg-white px-[20mm] py-[10mm]"
           style={{ position: 'relative' }}
         >
           <header data-measure-header className="mb-3 grid shrink-0 grid-cols-[1fr_2fr_1fr] items-center gap-2" dir="rtl">

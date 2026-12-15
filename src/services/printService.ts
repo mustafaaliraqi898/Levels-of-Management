@@ -310,6 +310,11 @@ export function buildIsolatedReportHtml(
     element.classList?.contains?.('admin-grade-card-print-root') ||
       element.querySelector?.('.admin-grade-card-print-root')
   );
+  const isStudentIndex = Boolean(
+    element.classList?.contains?.('index-print-page') ||
+      element.querySelector?.('.index-print-page')
+  );
+  const preserveModernTailwindAndAlmarai = isAdminGradeCard || isStudentIndex;
 
   // 1. Gather and inline all CSS rules from document.styleSheets
   // This guarantees Tailwind classes and custom table styles are 100% self-contained
@@ -319,7 +324,7 @@ export function buildIsolatedReportHtml(
     for (let i = 0; i < document.styleSheets.length; i++) {
       const sheet = document.styleSheets[i];
       if (
-        isAdminGradeCard &&
+        preserveModernTailwindAndAlmarai &&
         sheet.ownerNode &&
         (sheet.ownerNode as HTMLElement).id === 'dynamic-print-page-orientation-style'
       ) {
@@ -343,7 +348,7 @@ export function buildIsolatedReportHtml(
     console.warn('Could not extract document.styleSheets:', err);
   }
 
-  if (isAdminGradeCard) {
+  if (preserveModernTailwindAndAlmarai) {
     inlinedStyles = sanitizeCssForIsolatedPrint(inlinedStyles);
   }
 
@@ -352,7 +357,7 @@ export function buildIsolatedReportHtml(
 
   // Google fonts link as progressive enhancement if online
   headElements.push(
-    isAdminGradeCard
+    preserveModernTailwindAndAlmarai
       ? `
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -401,10 +406,6 @@ export function buildIsolatedReportHtml(
   // The administrative student index is already divided into complete A4 pages.
   // It must use its dedicated index stylesheet only; applying the generic batch-card
   // rules at the same time strips the page padding and changes the preview layout.
-  const isStudentIndex = Boolean(
-    element.classList?.contains?.('index-print-page') ||
-      element.querySelector?.('.index-print-page')
-  );
   const isBatchCards = !isStudentIndex && Boolean(
     element.classList?.contains?.('student-grade-card-batch') ||
       (element.querySelector && element.querySelector('.student-grade-card-batch')) ||
@@ -472,6 +473,13 @@ export function buildIsolatedReportHtml(
     clone.style.minHeight = 'auto';
   }
   clone.classList.remove('shadow-[0_20px_50px_rgba(0,0,0,0.6)]', 'border', 'border-slate-300');
+
+  if (isStudentIndex && typeof clone.querySelectorAll === 'function') {
+    const excludedNodes = Array.from(clone.querySelectorAll('.no-print, [data-measure-page]'));
+    excludedNodes.forEach((node) => {
+      node?.parentNode?.removeChild?.(node);
+    });
+  }
 
   // Convert any <canvas> elements to <img> data URLs
   const origCanvases = element.querySelectorAll<HTMLCanvasElement>('canvas');
@@ -650,9 +658,32 @@ export function buildIsolatedReportHtml(
       width: 210mm !important;
       min-width: 210mm !important;
       max-width: 210mm !important;
+      font-size: 16px !important;
       margin: 0 !important;
       padding: 0 !important;
       overflow: visible !important;
+    }
+    @media screen {
+      html, body {
+        width: 100% !important;
+        min-width: 210mm !important;
+        max-width: none !important;
+      }
+      .print-isolated-sheet {
+        margin: 0 auto !important;
+      }
+    }
+    @media print {
+      html, body {
+        width: 210mm !important;
+        min-width: 210mm !important;
+        max-width: 210mm !important;
+        height: auto !important;
+        font-size: 16px !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+      }
     }
     .print-isolated-sheet {
       width: 210mm !important;
@@ -661,7 +692,7 @@ export function buildIsolatedReportHtml(
       margin: 0 !important;
       padding: 0 !important;
     }
-    .print-isolated-sheet div:has(> .index-print-page) {
+    .print-isolated-sheet div:has(> .index-print-page):not(.no-print) {
       display: flex !important;
       flex-direction: column !important;
       gap: 0 !important;
@@ -684,10 +715,18 @@ export function buildIsolatedReportHtml(
       page-break-after: always !important;
       box-shadow: none !important;
     }
-    /* The index preview is a two-column layout. Re-declare the grid explicitly
-       in the isolated PDF document so missing/reordered Tailwind utilities
+    /* Preserve the 3-column 1fr 2fr 1fr header separately from the 2-column body grid */
+    .index-print-page > header {
+      display: grid !important;
+      grid-template-columns: 1fr 2fr 1fr !important;
+      align-items: center !important;
+      gap: 0.5rem !important;
+      width: 100% !important;
+    }
+    /* The index preview body is a two-column layout. Re-declare the grid explicitly
+       on div.grid in the isolated PDF document so missing/reordered Tailwind utilities
        cannot collapse the two columns into a single vertical stack. */
-    .index-print-page > .grid {
+    .index-print-page > div.grid {
       display: grid !important;
       grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
       grid-auto-flow: row !important;
@@ -697,13 +736,13 @@ export function buildIsolatedReportHtml(
       width: 100% !important;
       min-width: 0 !important;
     }
-    .index-print-page > .grid > div {
+    .index-print-page > div.grid > div {
       display: flex !important;
       flex-direction: column !important;
       min-width: 0 !important;
       width: 100% !important;
     }
-    .index-print-page > .grid table {
+    .index-print-page > div.grid table {
       width: 100% !important;
       table-layout: auto !important;
     }
@@ -748,11 +787,11 @@ export function buildIsolatedReportHtml(
     : `size: ${spec.cssSize} ${orientation} !important;
       margin: ${pageMarginTopMm}mm ${pageMarginRightMm}mm ${pageMarginBottomMm}mm ${pageMarginLeftMm}mm !important;`;
 
-  const bodyFontStack = isAdminGradeCard
+  const bodyFontStack = preserveModernTailwindAndAlmarai
     ? `'Almarai', 'Cairo', 'Tajawal', 'Amiri', 'Segoe UI', Tahoma, 'Traditional Arabic', Arial, sans-serif !important`
     : `'Cairo', 'Tajawal', 'Amiri', 'Segoe UI', Tahoma, 'Traditional Arabic', Arial, sans-serif !important`;
 
-  const styleBlockOrder = isAdminGradeCard
+  const styleBlockOrder = preserveModernTailwindAndAlmarai
     ? `
   <style>
     ${inlinedStyles}
@@ -792,7 +831,7 @@ export function buildIsolatedReportHtml(
       color: #000000 !important;
       direction: rtl !important;
       font-family: ${bodyFontStack};
-      ${isAdminGradeCard ? 'font-size: 16px !important;' : ''}
+      ${preserveModernTailwindAndAlmarai ? 'font-size: 16px !important;' : ''}
       width: 100% !important;
       min-height: 100% !important;
       overflow: visible !important;
@@ -947,14 +986,21 @@ export async function printViaHiddenIframe(html: string): Promise<{ success: boo
 export async function executePrint(
   options: PrintExecutionOptions = {}
 ): Promise<{ success: boolean; error?: string }> {
-  const landscape = options.landscape !== false;
-  const pageSize: PaperSize = options.pageSize || 'A4';
+  const isStudentIndex = Boolean(
+    options.element &&
+      (options.element.classList?.contains?.('index-print-page') ||
+        options.element.querySelector?.('.index-print-page'))
+  );
+  const landscape = isStudentIndex ? false : options.landscape !== false;
+  const pageSize: PaperSize = isStudentIndex ? 'A4' : options.pageSize || 'A4';
 
   // 1. Ensure fonts & images are ready
   await waitForFontsAndImages(options.element);
 
   // 2. Set dynamic orientation & page size
-  applyPrintPageOrientation(landscape, pageSize);
+  if (!isStudentIndex) {
+    applyPrintPageOrientation(landscape, pageSize);
+  }
 
   // 3. Build isolated HTML representation if element is provided
   const isolatedHtml = options.element
@@ -982,7 +1028,7 @@ export async function executePrint(
         pageSize,
         copies: options.copies || 1,
         margins: {
-          marginType: hasCustomCardMargins ? 'none' : 'printableArea',
+          marginType: hasCustomCardMargins || isStudentIndex ? 'none' : 'printableArea',
         },
         html: isolatedHtml,
       });
@@ -1016,14 +1062,21 @@ export async function executePrint(
 export async function exportToPdf(
   options: PdfExportOptions
 ): Promise<{ success: boolean; filePath?: string; canceled?: boolean; error?: string }> {
-  const landscape = options.landscape !== false;
-  const pageSize: PaperSize = options.pageSize || 'A4';
+  const isStudentIndex = Boolean(
+    options.element &&
+      (options.element.classList?.contains?.('index-print-page') ||
+        options.element.querySelector?.('.index-print-page'))
+  );
+  const landscape = isStudentIndex ? false : options.landscape !== false;
+  const pageSize: PaperSize = isStudentIndex ? 'A4' : options.pageSize || 'A4';
 
   // 1. Ensure fonts & images are ready
   await waitForFontsAndImages(options.element);
 
   // 2. Apply page orientation & page size
-  applyPrintPageOrientation(landscape, pageSize);
+  if (!isStudentIndex) {
+    applyPrintPageOrientation(landscape, pageSize);
+  }
 
   // 3. Build isolated HTML representation if element is provided
   const isolatedHtml = options.element
@@ -1044,7 +1097,7 @@ export async function exportToPdf(
         landscape,
         printBackground: true,
         pageSize,
-        ...(isAdminGradeCard ? { margins: { top: 0, bottom: 0, left: 0, right: 0 } } : {}),
+        ...(isAdminGradeCard || isStudentIndex ? { margins: { top: 0, bottom: 0, left: 0, right: 0 } } : {}),
         html: isolatedHtml,
       });
 

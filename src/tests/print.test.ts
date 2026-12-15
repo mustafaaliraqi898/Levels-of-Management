@@ -440,53 +440,476 @@ async function runPrintTests() {
       'استمرار حجب هجمات XSS داخل بطاقة درجات الإدارة بالتزامن مع الحفاظ على أنماط Tailwind'
     );
 
-    // Test 8: Administrative student index keeps its two-column layout in isolated PDF HTML.
-    const fakeStudentIndexElement = {
-      classList: { contains: (cls: string) => cls === 'index-print-page' || cls === 'student-grade-card-batch' },
-      querySelector: (selector: string) => selector === '.index-print-page' ? {} : null,
-      cloneNode: () => ({
-        style: {},
-        classList: { remove: () => {} },
-        querySelectorAll: () => [],
-        outerHTML: `
-          <div class="student-grade-card-batch">
-            <div class="index-print-page student-grade-card-batch-page">
-              <div class="grid grid-cols-2 gap-3">
-                <div class="flex flex-col gap-2"><table><tbody><tr><td>العمود الأيمن</td></tr></tbody></table></div>
-                <div class="flex flex-col gap-2"><table><tbody><tr><td>العمود الأيسر</td></tr></tbody></table></div>
+    // Test 8: Administrative student index full post-DOMPurify pipeline (HTML, Tailwind v4 CSS, .no-print stripping, XSS)
+    const { JSDOM } = await import('jsdom');
+    const os = await import('node:os');
+    const { spawn } = await import('node:child_process');
+
+    const distAssetsDir = path.join(process.cwd(), 'dist', 'assets');
+    const distCssFile = fs.existsSync(distAssetsDir)
+      ? fs.readdirSync(distAssetsDir).find((f) => f.endsWith('.css'))
+      : undefined;
+    const realOrMockTailwindCss = distCssFile
+      ? fs.readFileSync(path.join(distAssetsDir, distCssFile), 'utf8')
+      : [
+          '@property --tw-border-spacing-x { syntax: "<length>"; inherits: false; initial-value: 0; }',
+          '@media print { @page { size: A4; margin: 8mm; } html, body { font-size: 10pt; } }',
+          '.grid { display: grid; } .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }',
+          '.flex { display: flex; } .flex-col { flex-direction: column; } .gap-2 { gap: 0.5rem; } .gap-3 { gap: 0.75rem; }',
+          '.bg-\\[\\#3156C9\\] { background-color: #3156C9; } .text-white { color: #ffffff; }',
+        ].join('\n');
+
+    const sampleLogoDataUrl =
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mNk+M9Qz0AEYBxVSF+FAAhKDveksOjmAAAAAElFTkSuQmCC';
+
+    function buildStudentIndexPreviewDom(pageCount: number, totalStudents: number): {
+      dom: InstanceType<typeof JSDOM>;
+      paperEl: HTMLElement;
+    } {
+      const studentsPerPage = Math.ceil(totalStudents / pageCount);
+      let nextSeq = 1;
+      const pagesMarkup: string[] = [];
+
+      for (let p = 0; p < pageCount; p++) {
+        const remaining = Math.max(0, totalStudents - nextSeq + 1);
+        const onThisPage = p === pageCount - 1 ? remaining : Math.min(remaining, studentsPerPage);
+        const rightCount = Math.ceil(onThisPage / 2);
+        const leftCount = Math.max(0, onThisPage - rightCount);
+
+        const buildColumnRows = (count: number) => {
+          let rows = '';
+          for (let i = 0; i < count; i++) {
+            const seq = nextSeq++;
+            rows += `
+              <tr>
+                <td class="border border-slate-300 px-1 py-[3px] text-center tabular-nums">${seq}</td>
+                <td class="border border-slate-300 px-1 py-[3px] text-right font-medium">الطالب التجريبي ${seq}</td>
+                <td class="border border-slate-300 px-1 py-[3px] text-center tabular-nums">${6500 + seq}</td>
+              </tr>`;
+          }
+          return rows;
+        };
+
+        const rightRows = buildColumnRows(rightCount);
+        const leftRows = buildColumnRows(leftCount);
+
+        pagesMarkup.push(`
+          <article class="index-print-page box-border flex h-[297mm] min-h-[297mm] w-[210mm] flex-col bg-white px-[20mm] py-[10mm] text-slate-900 shadow-[0_10px_28px_rgba(15,23,42,0.14)] print:mb-0 print:break-after-page print:shadow-none" dir="rtl">
+            <header class="mb-3 grid shrink-0 grid-cols-[1fr_2fr_1fr] items-center gap-2" dir="rtl">
+              <div class="text-center leading-5">
+                <p class="text-[11px] font-bold">إدارة</p>
+                <p class="text-[12px] font-black">إعدادية داقوق للبنين</p>
+              </div>
+              <div class="text-center leading-5">
+                <h1 class="text-[13px] font-black">فهرست بأسماء الطلبة للصفوف غير المنتهية</h1>
+                <p class="text-[10px] text-slate-600">للعام الدراسي 2026-2027</p>
+              </div>
+              <div class="flex items-center justify-end">
+                <img src="${sampleLogoDataUrl}" alt="شعار المدرسة" class="h-[18mm] w-[18mm] object-contain" />
+              </div>
+            </header>
+            <div class="grid min-h-0 flex-1 grid-cols-2 gap-3">
+              <div class="flex flex-col gap-2" dir="rtl">
+                <section class="break-inside-avoid">
+                  <div class="rounded-sm bg-[#3156C9] px-2 py-1.5 text-center text-white font-black text-[11px] leading-4">الرابع العلمي — شعبة أ</div>
+                  <table class="w-full border-collapse text-[9px] leading-[1.25] text-slate-900">
+                    <thead><tr class="bg-[#EEF2FA]"><th class="w-[12%] border border-slate-400 px-1 py-1 text-center">ت</th><th class="border border-slate-400 px-1 py-1 text-right">اسم الطالب</th><th class="w-[23%] border border-slate-400 px-1 py-1 text-center">رقم القيد</th></tr></thead>
+                    <tbody>${rightRows}</tbody>
+                  </table>
+                </section>
+              </div>
+              <div class="flex flex-col gap-2" dir="rtl">
+                ${
+                  leftCount > 0
+                    ? `<section class="break-inside-avoid">
+                        <div class="rounded-sm bg-[#3156C9] px-2 py-1.5 text-center text-white font-black text-[11px] leading-4">الرابع العلمي — شعبة ب</div>
+                        <table class="w-full border-collapse text-[9px] leading-[1.25] text-slate-900">
+                          <thead><tr class="bg-[#EEF2FA]"><th class="w-[12%] border border-slate-400 px-1 py-1 text-center">ت</th><th class="border border-slate-400 px-1 py-1 text-right">اسم الطالب</th><th class="w-[23%] border border-slate-400 px-1 py-1 text-center">رقم القيد</th></tr></thead>
+                          <tbody>${leftRows}</tbody>
+                        </table>
+                      </section>`
+                    : ''
+                }
               </div>
             </div>
-          </div>
-        `,
-      }),
-      querySelectorAll: () => [],
-    } as any;
+            <footer class="mt-2 shrink-0 border-t border-slate-200 pt-1 text-center text-[9px] text-slate-500">صفحة ${p + 1} من ${pageCount}</footer>
+          </article>
+        `);
+      }
 
-    const studentIndexHtml = buildIsolatedReportHtml(fakeStudentIndexElement, false, 'A4');
-    assert(
-      studentIndexHtml.includes('.index-print-page > .grid') &&
-        studentIndexHtml.includes('display: grid !important;') &&
-        studentIndexHtml.includes('grid-template-columns: repeat(2, minmax(0, 1fr)) !important;'),
-      'فرض تخطيط عمودين صريح داخل صفحة فهرست الطلبة في HTML المعزول لملف PDF'
+      const dom = new JSDOM(`<!doctype html><html lang="ar" dir="rtl"><body>
+        <div class="printable-paper-sheet" dir="rtl">
+          <div aria-hidden="true" class="no-print pointer-events-none fixed left-[-10000px] top-0 opacity-0">
+            <article data-measure-page class="box-border flex h-[297mm] w-[210mm] flex-col bg-white px-[20mm] py-[10mm]">
+              <header data-measure-header>قياس</header>
+              <footer data-measure-footer>صفحة 1 من 1</footer>
+            </article>
+          </div>
+          <div class="flex w-full flex-col gap-5 print:gap-0" dir="rtl">
+            ${pagesMarkup.join('\n')}
+          </div>
+        </div>
+      </body></html>`);
+
+      const paperEl = dom.window.document.querySelector('.printable-paper-sheet') as HTMLElement;
+      return { dom, paperEl };
+    }
+
+    const indexPreviewSrc = fs.readFileSync(
+      path.join(process.cwd(), 'src/components/AdminCard/AdminStudentIndexPrintPreview.tsx'),
+      'utf8'
     );
     assert(
-      studentIndexHtml.includes('.index-print-page > .grid > div') &&
-        studentIndexHtml.includes('flex-direction: column !important;') &&
-        studentIndexHtml.includes('width: 100% !important;'),
-      'الحفاظ على ترتيب ومقاسات محتوى كل عمود وجداوله داخل PDF فهرست الطلبة'
+      !indexPreviewSrc.includes('data-measure-page\n          className="index-print-page'),
+      'خلو عنصر القياس المخفي [data-measure-page] في AdminStudentIndexPrintPreview من صنف index-print-page'
+    );
+
+    const prevDocForIndex = (global as any).document;
+    const prevWindowForIndex = (global as any).window;
+
+    // Simulate realistic 3-page (244 students) preview through full buildIsolatedReportHtml -> sanitizeAndWrapPrintHtml
+    const { dom: dom3, paperEl: paperEl3 } = buildStudentIndexPreviewDom(3, 244);
+    (global as any).window = dom3.window;
+    (global as any).document = {
+      querySelectorAll: (sel: string) => dom3.window.document.querySelectorAll(sel),
+      createElement: (tag: string) => dom3.window.document.createElement(tag),
+      styleSheets: [
+        {
+          ownerNode: { id: 'app-main-css' },
+          cssRules: [{ cssText: realOrMockTailwindCss }],
+        },
+        {
+          ownerNode: { id: 'dynamic-print-page-orientation-style' },
+          cssRules: [{ cssText: '@media print { @page { size: a4 portrait !important; margin: 8mm !important; } }' }],
+        },
+      ],
+    };
+
+    const rawIndex3Html = buildIsolatedReportHtml(paperEl3, false, 'A4');
+    const sanitizedIndex3Html = sanitizeAndWrapPrintHtml(rawIndex3Html, { landscape: false });
+    const sanitizedDom3 = new JSDOM(sanitizedIndex3Html);
+    const sanitizedDoc3 = sanitizedDom3.window.document;
+    const postPurifyPages3 = Array.from(sanitizedDoc3.querySelectorAll('.index-print-page'));
+
+    assert(
+      postPurifyPages3.length === 3 &&
+        sanitizedDoc3.querySelectorAll('[data-measure-page]').length === 0 &&
+        sanitizedDoc3.querySelectorAll('.no-print').length === 0,
+      'بقاء 3 صفحات .index-print-page بالضبط بعد DOMPurify واستبعاد [data-measure-page] و.no-print تماماً'
     );
     assert(
-      studentIndexHtml.includes('size: A4 portrait !important;') &&
-        studentIndexHtml.includes('height: 297mm !important;'),
-      'الحفاظ على مقاس صفحات A4 العمودية في HTML المعزول لفهرست الطلبة'
+      postPurifyPages3.every(
+        (pageEl) =>
+          Boolean(pageEl.querySelector('header')) &&
+          Boolean(pageEl.querySelector('img')) &&
+          pageEl.querySelectorAll('section').length >= 1 &&
+          Boolean(pageEl.querySelector('footer'))
+      ),
+      'بقاء وسوم header وimg وsection وfooter سليمة داخل كل صفحة فهرست بعد DOMPurify'
     );
     assert(
-      studentIndexHtml.includes('.index-print-page {') &&
-        studentIndexHtml.includes('padding: 10mm 20mm !important;') &&
-        studentIndexHtml.includes('page-break-after: always !important') &&
-        !studentIndexHtml.includes('.student-grade-card-batch-page {'),
-      'تطبيق قواعد صفحات الفهرست المستقلة فقط ومنع تداخل قواعد الطباعة الجماعية لبطاقات الطلبة'
+      sanitizedIndex3Html.includes('.grid-cols-2') &&
+        sanitizedIndex3Html.includes('grid-template-columns: repeat(2, minmax(0, 1fr)) !important;') &&
+        sanitizedIndex3Html.includes('font-size: 16px !important;') &&
+        sanitizedIndex3Html.includes('Almarai') &&
+        sanitizedIndex3Html.includes('size: A4 portrait !important;') &&
+        sanitizedIndex3Html.includes('margin: 0 !important;') &&
+        !sanitizedIndex3Html.includes('margin: 8mm !important;'),
+      'بقاء كامل قواعد Tailwind v4 وخط Almarai وحجم الجذر 16px ومقاس A4 عمودي بهوامش صفرية بعد DOMPurify'
     );
+
+    const exportedSequences = Array.from(
+      sanitizedDoc3.querySelectorAll('tbody tr td:first-child')
+    ).map((td) => Number(td.textContent?.trim()));
+    assert(
+      exportedSequences.length === 244 &&
+        exportedSequences[0] === 1 &&
+        exportedSequences[243] === 244 &&
+        exportedSequences.every((seq, idx) => seq === idx + 1),
+      'الحفاظ على كامل الطلبة (244 طالباً) وترتيبهم وأرقام التسلسل المستمرة من 1 إلى 244 دون تغيير'
+    );
+
+    const maliciousIndexHtml = rawIndex3Html.replace(
+      '</body>',
+      '<script>alert(11)</script><img src="x" onerror="alert(12)" /></body>'
+    );
+    const sanitizedMaliciousIndex = sanitizeAndWrapPrintHtml(maliciousIndexHtml, { landscape: false });
+    assert(
+      !sanitizedMaliciousIndex.includes('<script>') &&
+        !sanitizedMaliciousIndex.includes('onerror=') &&
+        new JSDOM(sanitizedMaliciousIndex).window.document.querySelectorAll('.index-print-page').length === 3,
+      'استمرار حجب XSS داخل فهرست الطلبة بالتزامن مع الحفاظ على صفحات المعاينة الثلاث'
+    );
+
+    // Verify Electron main.cjs saveImages excludes .no-print / [data-measure-page] and uses per-page scroll capture
+    const electronMainSrc = fs.readFileSync(path.join(process.cwd(), 'electron/main.cjs'), 'utf8');
+    assert(
+      electronMainSrc.includes("!el.closest('.no-print') && !el.hasAttribute('data-measure-page')") &&
+        electronMainSrc.includes('window.scrollTo(') &&
+        electronMainSrc.includes('enableLargerThanScreen'),
+      'تحصين مسار print:saveImages في electron/main.cjs لاستبعاد صفحات القياس المخفية والتقاط كل صفحة مستقلة'
+    );
+
+    // Test 9: Real Headless Chromium PDF & PNG integration check across 1, 2, 3 (244 students), and 5 pages
+    const chromeExecutable = '/ms-playwright/chrome-headless-shell-linux64/chrome-headless-shell';
+    if (fs.existsSync(chromeExecutable)) {
+      const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'student-index-print-test-'));
+      const chrome = spawn(
+        chromeExecutable,
+        [
+          '--headless=new',
+          '--no-sandbox',
+          '--disable-gpu',
+          '--remote-debugging-port=9244',
+          `--user-data-dir=${path.join(tmpDir, 'profile')}`,
+          'about:blank',
+        ],
+        { stdio: ['ignore', 'pipe', 'pipe'] }
+      );
+
+      try {
+        let cdpReady = false;
+        for (let i = 0; i < 40; i++) {
+          try {
+            const r = await fetch('http://127.0.0.1:9244/json/version');
+            if (r.ok) {
+              cdpReady = true;
+              break;
+            }
+          } catch {}
+          await new Promise((r) => setTimeout(r, 100));
+        }
+        assert(cdpReady, 'تشغيل Chromium لاختبار التكامل الفعلي لتصدير PDF وPNG');
+
+        if (cdpReady) {
+          const targets = (await (await fetch('http://127.0.0.1:9244/json/list')).json()) as Array<{
+            webSocketDebuggerUrl: string;
+          }>;
+          const ws = new WebSocket(targets[0].webSocketDebuggerUrl);
+          await new Promise((res, rej) => {
+            ws.onopen = res;
+            ws.onerror = rej;
+          });
+
+          let idSeq = 1;
+          const pending = new Map<number, { res: (v: any) => void; rej: (e: any) => void }>();
+          ws.onmessage = (ev) => {
+            const msg = JSON.parse(String(ev.data));
+            if (msg.id && pending.has(msg.id)) {
+              const entry = pending.get(msg.id)!;
+              pending.delete(msg.id);
+              if (msg.error) entry.rej(new Error(msg.error.message || 'CDP error'));
+              else entry.res(msg.result);
+            }
+          };
+          const sendCdp = (method: string, params: Record<string, any> = {}) =>
+            new Promise<any>((res, rej) => {
+              const id = idSeq++;
+              pending.set(id, { res, rej });
+              ws.send(JSON.stringify({ id, method, params }));
+            });
+
+          await sendCdp('Runtime.enable');
+          await sendCdp('Page.enable');
+
+          const scenarios = [
+            { pages: 1, students: 32, label: 'صفحة واحدة (32 طالباً)' },
+            { pages: 2, students: 110, label: 'صفحتان (110 طلاب)' },
+            { pages: 3, students: 244, label: '3 صفحات (244 طالباً)' },
+            { pages: 5, students: 380, label: '5 صفحات (380 طالباً)' },
+          ];
+
+          for (const scenario of scenarios) {
+            const { dom, paperEl } = buildStudentIndexPreviewDom(scenario.pages, scenario.students);
+            (global as any).window = dom.window;
+            (global as any).document = {
+              querySelectorAll: (sel: string) => dom.window.document.querySelectorAll(sel),
+              createElement: (tag: string) => dom.window.document.createElement(tag),
+              styleSheets: [
+                {
+                  ownerNode: { id: 'app-main-css' },
+                  cssRules: [{ cssText: realOrMockTailwindCss }],
+                },
+              ],
+            };
+
+            const rawHtml = buildIsolatedReportHtml(paperEl, false, 'A4');
+            const finalHtml = sanitizeAndWrapPrintHtml(rawHtml, { landscape: false });
+            const docFile = path.join(tmpDir, `index_${scenario.pages}.html`);
+            fs.writeFileSync(docFile, finalHtml, 'utf8');
+
+            await sendCdp('Emulation.setDeviceMetricsOverride', {
+              width: 900,
+              height: 1250,
+              deviceScaleFactor: 1,
+              mobile: false,
+            });
+            await sendCdp('Page.navigate', { url: `file://${docFile}` });
+            await new Promise((r) => setTimeout(r, 350));
+
+            // Wait for fonts & images like Electron renderHtmlToPrintWindow
+            const resourceState = await sendCdp('Runtime.evaluate', {
+              expression: `(async () => {
+                if (document.fonts && document.fonts.ready) {
+                  await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1000))]);
+                }
+                const imgs = Array.from(document.images);
+                const allImgsLoaded = imgs.every((img) => img.complete && img.naturalWidth > 0);
+                const pages = Array.from(document.querySelectorAll('.index-print-page')).filter(
+                  (el) => !el.closest('.no-print') && !el.hasAttribute('data-measure-page')
+                );
+                const hasMeasure = document.querySelectorAll('[data-measure-page]').length > 0;
+                return JSON.stringify({
+                  allImgsLoaded,
+                  imgCount: imgs.length,
+                  domPageCount: pages.length,
+                  hasMeasure,
+                  fontsStatus: document.fonts ? document.fonts.status : 'unknown',
+                });
+              })()`,
+              awaitPromise: true,
+              returnByValue: true,
+            });
+            const parsedState = JSON.parse(resourceState.result.value);
+            assert(
+              parsedState.allImgsLoaded &&
+                parsedState.imgCount === scenario.pages &&
+                parsedState.domPageCount === scenario.pages &&
+                !parsedState.hasMeasure,
+              `اكتمال تحميل الصور والشعار والخطوط ومطابقة عدد صفحات DOM (${scenario.label})`
+            );
+
+            // 1) Verify PDF page count and A4 portrait dimensions
+            const pdfResult = await sendCdp('Page.printToPDF', {
+              landscape: false,
+              printBackground: true,
+              preferCSSPageSize: true,
+              paperWidth: 8.27,
+              paperHeight: 11.69,
+              marginTop: 0,
+              marginBottom: 0,
+              marginLeft: 0,
+              marginRight: 0,
+            });
+            const pdfBuf = Buffer.from(pdfResult.data, 'base64');
+            const pdfLatin1 = pdfBuf.toString('latin1');
+            const pdfPageMatches = pdfLatin1.match(/\/Type\s*\/Page\b/g) || [];
+            const mediaBoxes = [...pdfLatin1.matchAll(/\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/g)];
+            const allA4Portrait =
+              mediaBoxes.length > 0 &&
+              mediaBoxes.every((m) => {
+                const w = parseFloat(m[1]);
+                const h = parseFloat(m[2]);
+                return Math.abs(w - 595.28) < 2 && Math.abs(h - 841.89) < 2 && h > w;
+              });
+            assert(
+              pdfPageMatches.length === scenario.pages && allA4Portrait,
+              `إنتاج ملف PDF فعلي بعدد ${scenario.pages} صفحة وبمقاس A4 عمودي (${scenario.label})`
+            );
+
+            // 2) Verify PNG per-page capture count and exact A4 aspect dimensions
+            await sendCdp('Runtime.evaluate', {
+              expression: `(() => {
+                const styleEl = document.createElement('style');
+                styleEl.textContent = 'html, body { scrollbar-width: none !important; } html::-webkit-scrollbar, body::-webkit-scrollbar { display: none !important; }';
+                document.head.appendChild(styleEl);
+                document.body.style.paddingBottom = '1300px';
+              })()`,
+              returnByValue: true,
+            });
+
+            const pngShots: Buffer[] = [];
+            let allPngRectsValid = true;
+            for (let idx = 0; idx < scenario.pages; idx++) {
+              const rectEval = await sendCdp('Runtime.evaluate', {
+                expression: `(async () => {
+                  const pages = Array.from(document.querySelectorAll('.index-print-page')).filter(
+                    (el) => !el.closest('.no-print') && !el.hasAttribute('data-measure-page')
+                  );
+                  const target = pages[${idx}];
+                  if (!target) return null;
+                  const before = target.getBoundingClientRect();
+                  window.scrollTo({ left: 0, top: Math.max(0, Math.floor(before.top + window.scrollY)), behavior: 'instant' });
+                  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+                  const after = target.getBoundingClientRect();
+                  return JSON.stringify({
+                    x: Math.max(0, Math.round(after.left)),
+                    y: Math.max(0, Math.round(after.top)),
+                    width: Math.round(after.width),
+                    height: Math.round(after.height),
+                    hasTwoCols: (() => {
+                      const cols = target.querySelectorAll(':scope > div.grid > div');
+                      if (cols.length !== 2) return false;
+                      const headerCells = target.querySelectorAll(':scope > header > div');
+                      const headerOk =
+                        headerCells.length === 3 &&
+                        Math.abs(headerCells[0].getBoundingClientRect().top - headerCells[2].getBoundingClientRect().top) < 20;
+                      return (
+                        headerOk &&
+                        Math.abs(cols[0].getBoundingClientRect().top - cols[1].getBoundingClientRect().top) < 2 &&
+                        cols[0].getBoundingClientRect().left !== cols[1].getBoundingClientRect().left
+                      );
+                    })(),
+                  });
+                })()`,
+                awaitPromise: true,
+                returnByValue: true,
+              });
+              const rect = rectEval.result?.value ? JSON.parse(rectEval.result.value) : null;
+              if (
+                !rect ||
+                Math.abs(rect.width - 794) > 2 ||
+                Math.abs(rect.height - 1123) > 2 ||
+                !rect.hasTwoCols
+              ) {
+                allPngRectsValid = false;
+              }
+              const shot = await sendCdp('Page.captureScreenshot', {
+                format: 'png',
+                clip: {
+                  x: rect.x,
+                  y: rect.y + (await sendCdp('Runtime.evaluate', { expression: 'window.scrollY', returnByValue: true })).result.value,
+                  width: rect.width,
+                  height: rect.height,
+                  scale: 1,
+                },
+              });
+              pngShots.push(Buffer.from(shot.data, 'base64'));
+            }
+
+            assert(
+              pngShots.length === scenario.pages &&
+                pngShots.every((buf) => buf.length > 5000) &&
+                allPngRectsValid,
+              `التقاط ${scenario.pages} صور PNG مستقلة كاملة الأبعاد (794×1123px) بتخطيط عمودين (${scenario.label})`
+            );
+          }
+
+          await sendCdp('Browser.close').catch(() => {});
+          ws.close();
+        }
+      } finally {
+        if (chrome.exitCode === null && chrome.signalCode === null) {
+          chrome.kill('SIGTERM');
+          await Promise.race([
+            new Promise<void>((resolve) => chrome.once('close', () => resolve())),
+            new Promise<void>((resolve) => setTimeout(resolve, 1500)),
+          ]);
+          if (chrome.exitCode === null && chrome.signalCode === null) {
+            chrome.kill('SIGKILL');
+            await Promise.race([
+              new Promise<void>((resolve) => chrome.once('close', () => resolve())),
+              new Promise<void>((resolve) => setTimeout(resolve, 1500)),
+            ]);
+          }
+        }
+        await new Promise((r) => setTimeout(r, 150));
+        await fs.promises.rm(tmpDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 150 }).catch(() => {});
+      }
+    }
+
+    (global as any).document = prevDocForIndex;
+    (global as any).window = prevWindowForIndex;
 
     // Verify source markers exist in AdminGradeCardView.tsx and StudentCardCanvas.tsx
     const adminViewSrc = fs.readFileSync(

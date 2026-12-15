@@ -332,7 +332,12 @@ app.whenReady().then(async () => {
     return cachedBundledZahraFontCss;
   }
 
-  async function renderHtmlToPrintWindow(htmlContent, landscape, showForSystemDialog = false) {
+  async function renderHtmlToPrintWindow(
+    htmlContent,
+    landscape,
+    showForSystemDialog = false,
+    windowOptions = {}
+  ) {
     if (!htmlContent || typeof htmlContent !== 'string') {
       throw new Error('محتوى المستند المراد طباعته غير متاح.');
     }
@@ -359,8 +364,10 @@ app.whenReady().then(async () => {
       // Windows print preview may not render for a fully hidden Electron window.
       // Keep the isolated document visible (without stealing focus) only for the native system dialog.
       show: false,
-      width: landscape ? 1400 : 1000,
-      height: landscape ? 1000 : 1400,
+      width: windowOptions.width || (landscape ? 1400 : 1000),
+      height: windowOptions.height || (landscape ? 1000 : 1400),
+      useContentSize: Boolean(windowOptions.useContentSize),
+      enableLargerThanScreen: Boolean(windowOptions.enableLargerThanScreen),
       webPreferences: {
         nodeIntegration: false,
         contextIsolation: true,
@@ -596,34 +603,43 @@ app.whenReady().then(async () => {
 
     let imageWindow = null;
     try {
-      imageWindow = await renderHtmlToPrintWindow(options.html, false);
-      const layout = await imageWindow.webContents.executeJavaScript(`
+      imageWindow = await renderHtmlToPrintWindow(options.html, false, false, {
+        enableLargerThanScreen: true,
+        useContentSize: true,
+        width: 900,
+        height: 1250,
+      });
+
+      const pageMeta = await imageWindow.webContents.executeJavaScript(`
         (() => {
-          const pages = Array.from(document.querySelectorAll('.index-print-page'));
-          const docWidth = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth);
-          const scale = Math.max(1, window.devicePixelRatio || 1);
-          return {
-            width: Math.ceil(docWidth),
-            scale,
-            pages: pages.map((page) => {
-              const rect = page.getBoundingClientRect();
-              return {
-                x: Math.max(0, Math.floor(rect.left)),
-                y: Math.max(0, Math.floor(rect.top + window.scrollY)),
-                width: Math.ceil(rect.width),
-                height: Math.ceil(rect.height),
-              };
-            }),
-          };
+          const styleEl = document.createElement('style');
+          styleEl.textContent = 'html, body { scrollbar-width: none !important; } html::-webkit-scrollbar, body::-webkit-scrollbar { display: none !important; }';
+          document.head.appendChild(styleEl);
+
+          const pages = Array.from(document.querySelectorAll('.index-print-page')).filter(
+            (el) => !el.closest('.no-print') && !el.hasAttribute('data-measure-page')
+          );
+          if (!pages.length) {
+            return { count: 0, maxWidth: 0, maxHeight: 0 };
+          }
+          let maxWidth = 0;
+          let maxHeight = 0;
+          for (const page of pages) {
+            const rect = page.getBoundingClientRect();
+            maxWidth = Math.max(maxWidth, Math.ceil(rect.width));
+            maxHeight = Math.max(maxHeight, Math.ceil(rect.height));
+          }
+          document.body.style.paddingBottom = (maxHeight + 120) + 'px';
+          return { count: pages.length, maxWidth, maxHeight };
         })()
       `);
-      if (!layout.pages.length) throw new Error('لم يتم العثور على صفحات الفهرست داخل المستند.');
 
-      // Expand the off-screen capture window to the full document dimensions before
-      // capturing. capturePage uses view coordinates; it does not follow window.scrollTo.
-      const contentSize = imageWindow.getContentSize();
-      const targetWidth = Math.max(contentSize[0], layout.width);
-      const targetHeight = Math.max(contentSize[1], ...layout.pages.map((page) => page.y + page.height));
+      if (!pageMeta.count) {
+        throw new Error('لم يتم العثور على صفحات الفهرست داخل المستند.');
+      }
+
+      const targetWidth = Math.max(900, pageMeta.maxWidth + 40);
+      const targetHeight = Math.max(1250, pageMeta.maxHeight + 40);
       imageWindow.setContentSize(targetWidth, targetHeight);
       await imageWindow.webContents.executeJavaScript(`
         new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
@@ -632,13 +648,41 @@ app.whenReady().then(async () => {
       const folderPath = folderResult.filePaths[0];
       const safeTitle = String(options.title || 'فهرست_الطلبة').replace(/[\\/:*?"<>|]/g, '_').trim();
       const savedFiles = [];
-      for (let index = 0; index < layout.pages.length; index += 1) {
-        const page = layout.pages[index];
+
+      for (let index = 0; index < pageMeta.count; index += 1) {
+        const rect = await imageWindow.webContents.executeJavaScript(`
+          (async () => {
+            const pages = Array.from(document.querySelectorAll('.index-print-page')).filter(
+              (el) => !el.closest('.no-print') && !el.hasAttribute('data-measure-page')
+            );
+            const target = pages[${index}];
+            if (!target) return null;
+            const before = target.getBoundingClientRect();
+            window.scrollTo({
+              left: 0,
+              top: Math.max(0, Math.floor(before.top + window.scrollY)),
+              behavior: 'instant'
+            });
+            await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            const after = target.getBoundingClientRect();
+            return {
+              x: Math.max(0, Math.round(after.left)),
+              y: Math.max(0, Math.round(after.top)),
+              width: Math.round(after.width),
+              height: Math.round(after.height),
+            };
+          })()
+        `);
+
+        if (!rect || rect.width <= 0 || rect.height <= 0) {
+          throw new Error(`تعذر تحديد أبعاد الصفحة ${index + 1} داخل المستند.`);
+        }
+
         const capture = await imageWindow.webContents.capturePage({
-          x: page.x,
-          y: page.y,
-          width: page.width,
-          height: page.height,
+          x: rect.x,
+          y: rect.y,
+          width: rect.width,
+          height: rect.height,
         });
         if (capture.isEmpty() || capture.getSize().width <= 0 || capture.getSize().height <= 0) {
           throw new Error(`تعذر التقاط الصفحة ${index + 1} كصورة.`);
