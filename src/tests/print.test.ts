@@ -440,6 +440,46 @@ async function runPrintTests() {
       'استمرار حجب هجمات XSS داخل بطاقة درجات الإدارة بالتزامن مع الحفاظ على أنماط Tailwind'
     );
 
+    // Test 8: Administrative student index keeps its two-column layout in isolated PDF HTML.
+    const fakeStudentIndexElement = {
+      classList: { contains: (cls: string) => cls === 'index-print-page' },
+      querySelector: (selector: string) => selector === '.index-print-page' ? {} : null,
+      cloneNode: () => ({
+        style: {},
+        classList: { remove: () => {} },
+        querySelectorAll: () => [],
+        outerHTML: `
+          <div class="index-print-page">
+            <div class="grid grid-cols-2 gap-3">
+              <div class="flex flex-col gap-2"><table><tbody><tr><td>العمود الأيمن</td></tr></tbody></table></div>
+              <div class="flex flex-col gap-2"><table><tbody><tr><td>العمود الأيسر</td></tr></tbody></table></div>
+            </div>
+          </div>
+        `,
+      }),
+      querySelectorAll: () => [],
+    } as any;
+
+    const studentIndexHtml = buildIsolatedReportHtml(fakeStudentIndexElement, false, 'A4');
+    assert(
+      studentIndexHtml.includes('.index-print-page > .grid') &&
+        studentIndexHtml.includes('display: grid !important;') &&
+        studentIndexHtml.includes('grid-template-columns: repeat(2, minmax(0, 1fr)) !important;'),
+      'فرض تخطيط عمودين صريح داخل صفحة فهرست الطلبة في HTML المعزول لملف PDF'
+    );
+    assert(
+      studentIndexHtml.includes('.index-print-page > .grid > div') &&
+        studentIndexHtml.includes('flex-direction: column !important;') &&
+        studentIndexHtml.includes('width: 100% !important;'),
+      'الحفاظ على ترتيب ومقاسات محتوى كل عمود وجداوله داخل PDF فهرست الطلبة'
+    );
+    assert(
+      studentIndexHtml.includes('size: A4 portrait !important;') &&
+        studentIndexHtml.includes('height: 297mm !important;') &&
+        studentIndexHtml.includes('صفحة') === false,
+      'الحفاظ على مقاس صفحات A4 العمودية وعدم إضافة نصوص صفحات مصطنعة إلى HTML المعزول'
+    );
+
     // Verify source markers exist in AdminGradeCardView.tsx and StudentCardCanvas.tsx
     const adminViewSrc = fs.readFileSync(
       path.join(process.cwd(), 'src/components/AdminCard/AdminGradeCardView.tsx'),
