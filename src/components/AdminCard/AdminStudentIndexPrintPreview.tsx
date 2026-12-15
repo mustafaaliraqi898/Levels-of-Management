@@ -263,11 +263,11 @@ export const AdminStudentIndexPrintPreview: React.FC<Props> = ({
           ))}
         </div>
       </div>
-      <div className="flex w-full flex-col gap-5 print:gap-0" dir="rtl">
+      <div className="student-grade-card-batch flex w-full flex-col gap-5 print:gap-0" dir="rtl">
         {pages.map((page, index) => (
           <article
             key={index}
-            className="index-print-page box-border flex h-[297mm] min-h-[297mm] w-[210mm] flex-col bg-white px-[20mm] py-[10mm] text-slate-900 shadow-[0_10px_28px_rgba(15,23,42,0.14)] print:mb-0 print:break-after-page print:shadow-none"
+            className="index-print-page student-grade-card-batch-page box-border flex h-[297mm] min-h-[297mm] w-[210mm] flex-col bg-white px-[20mm] py-[10mm] text-slate-900 shadow-[0_10px_28px_rgba(15,23,42,0.14)] print:mb-0 print:break-after-page print:shadow-none"
             dir="rtl"
           >
             <header className="mb-3 grid shrink-0 grid-cols-[1fr_2fr_1fr] items-center gap-2" dir="rtl">
