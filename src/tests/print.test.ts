@@ -54,6 +54,7 @@ async function runPrintTests() {
       'تطبيق قواعد عدم تكسير صفوف الجداول وتكرار رأس الجدول عند الانتقال بين الصفحات'
     );
     assert(html.includes('print-isolated-sheet'), 'تغليف التقرير بحاوية عزل نظيفة بدون هوامش أو تشويش');
+    assert(html.includes('.no-print, .no-print *') && html.includes('display: none !important;'), 'استثناء عناصر no-print من الطباعة والتصدير المعزول');
     assert(html.includes('<div id="test-report">'), 'احتواء المستند المعزول على محتوى التقرير المطلوب');
 
     // Test 2: Student Card Individual Grade Card full table isolation & portrait test
