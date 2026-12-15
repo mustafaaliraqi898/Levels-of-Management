@@ -579,7 +579,7 @@ app.whenReady().then(async () => {
   ipcMain.handle('print:saveImages', async (event, options = {}) => {
     requireAuth(event);
     licenseManager.assertActivated();
-    if (!mainWindow || !mainWindow.webContents) {
+    if (!mainWindow || mainWindow.isDestroyed() || mainWindow.webContents.isDestroyed()) {
       return { success: false, error: 'النافذة الرئيسية غير متاحة' };
     }
     if (typeof options.html !== 'string' || !options.html.includes('index-print-page')) {
@@ -597,28 +597,52 @@ app.whenReady().then(async () => {
     let imageWindow = null;
     try {
       imageWindow = await renderHtmlToPrintWindow(options.html, false);
-      const pageRects = await imageWindow.webContents.executeJavaScript(`
-        (() => Array.from(document.querySelectorAll('.index-print-page')).map((page) => {
-          const rect = page.getBoundingClientRect();
-          return { x: Math.max(0, Math.round(rect.left)), y: Math.round(rect.top + window.scrollY),
-            width: Math.round(rect.width), height: Math.round(rect.height) };
-        }))()
+      const layout = await imageWindow.webContents.executeJavaScript(`
+        (() => {
+          const pages = Array.from(document.querySelectorAll('.index-print-page'));
+          const docWidth = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth);
+          const scale = Math.max(1, window.devicePixelRatio || 1);
+          return {
+            width: Math.ceil(docWidth),
+            scale,
+            pages: pages.map((page) => {
+              const rect = page.getBoundingClientRect();
+              return {
+                x: Math.max(0, Math.floor(rect.left)),
+                y: Math.max(0, Math.floor(rect.top + window.scrollY)),
+                width: Math.ceil(rect.width),
+                height: Math.ceil(rect.height),
+              };
+            }),
+          };
+        })()
       `);
-      if (!pageRects.length) throw new Error('لم يتم العثور على صفحات الفهرست داخل المستند.');
+      if (!layout.pages.length) throw new Error('لم يتم العثور على صفحات الفهرست داخل المستند.');
+
+      // Expand the off-screen capture window to the full document dimensions before
+      // capturing. capturePage uses view coordinates; it does not follow window.scrollTo.
+      const contentSize = imageWindow.getContentSize();
+      const targetWidth = Math.max(contentSize[0], layout.width);
+      const targetHeight = Math.max(contentSize[1], ...layout.pages.map((page) => page.y + page.height));
+      imageWindow.setContentSize(targetWidth, targetHeight);
+      await imageWindow.webContents.executeJavaScript(`
+        new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      `);
 
       const folderPath = folderResult.filePaths[0];
       const safeTitle = String(options.title || 'فهرست_الطلبة').replace(/[\\/:*?"<>|]/g, '_').trim();
       const savedFiles = [];
-      for (let index = 0; index < pageRects.length; index += 1) {
-        const rect = pageRects[index];
-        await imageWindow.webContents.executeJavaScript(`
-          window.scrollTo(0, ${rect.y});
-          new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-        `);
+      for (let index = 0; index < layout.pages.length; index += 1) {
+        const page = layout.pages[index];
         const capture = await imageWindow.webContents.capturePage({
-          x: rect.x, y: 0, width: rect.width, height: rect.height,
+          x: page.x,
+          y: page.y,
+          width: page.width,
+          height: page.height,
         });
-        if (capture.isEmpty()) throw new Error(`تعذر التقاط الصفحة ${index + 1} كصورة.`);
+        if (capture.isEmpty() || capture.getSize().width <= 0 || capture.getSize().height <= 0) {
+          throw new Error(`تعذر التقاط الصفحة ${index + 1} كصورة.`);
+        }
         const outputPath = path.join(folderPath, `${safeTitle}_صفحة_${String(index + 1).padStart(2, '0')}.png`);
         await fs.promises.writeFile(outputPath, capture.toPNG());
         savedFiles.push(outputPath);
