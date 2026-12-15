@@ -576,6 +576,66 @@ app.whenReady().then(async () => {
     }
   });
 
+  ipcMain.handle('print:saveImages', async (event, options = {}) => {
+    requireAuth(event);
+    licenseManager.assertActivated();
+    if (!mainWindow || !mainWindow.webContents) {
+      return { success: false, error: 'النافذة الرئيسية غير متاحة' };
+    }
+    if (typeof options.html !== 'string' || !options.html.includes('index-print-page')) {
+      return { success: false, error: 'محتوى صفحات الفهرست غير متاح للتصدير كصور.' };
+    }
+
+    const folderResult = await dialog.showOpenDialog(mainWindow, {
+      title: 'اختيار مجلد حفظ صور الفهرست',
+      properties: ['openDirectory', 'createDirectory'],
+    });
+    if (folderResult.canceled || !folderResult.filePaths?.[0]) {
+      return { success: false, canceled: true };
+    }
+
+    let imageWindow = null;
+    try {
+      imageWindow = await renderHtmlToPrintWindow(options.html, false);
+      const pageRects = await imageWindow.webContents.executeJavaScript(`
+        (() => Array.from(document.querySelectorAll('.index-print-page')).map((page) => {
+          const rect = page.getBoundingClientRect();
+          return { x: Math.max(0, Math.round(rect.left)), y: Math.round(rect.top + window.scrollY),
+            width: Math.round(rect.width), height: Math.round(rect.height) };
+        }))()
+      `);
+      if (!pageRects.length) throw new Error('لم يتم العثور على صفحات الفهرست داخل المستند.');
+
+      const folderPath = folderResult.filePaths[0];
+      const safeTitle = String(options.title || 'فهرست_الطلبة').replace(/[\\/:*?"<>|]/g, '_').trim();
+      const savedFiles = [];
+      for (let index = 0; index < pageRects.length; index += 1) {
+        const rect = pageRects[index];
+        await imageWindow.webContents.executeJavaScript(`
+          window.scrollTo(0, ${rect.y});
+          new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        `);
+        const capture = await imageWindow.webContents.capturePage({
+          x: rect.x, y: 0, width: rect.width, height: rect.height,
+        });
+        if (capture.isEmpty()) throw new Error(`تعذر التقاط الصفحة ${index + 1} كصورة.`);
+        const outputPath = path.join(folderPath, `${safeTitle}_صفحة_${String(index + 1).padStart(2, '0')}.png`);
+        await fs.promises.writeFile(outputPath, capture.toPNG());
+        savedFiles.push(outputPath);
+      }
+      return { success: true, files: savedFiles };
+    } catch (err) {
+      console.error('Failed to export print preview pages as images:', err);
+      return { success: false, error: err.message || 'فشل تصدير الصفحات كصور.' };
+    } finally {
+      if (imageWindow && !imageWindow.isDestroyed()) {
+        const tempFile = imageWindow._tempHtmlFile;
+        imageWindow.destroy();
+        if (tempFile) fs.promises.unlink(tempFile).catch(() => {});
+      }
+    }
+  });
+
   createWindow();
 
   let isQuitting = false;
