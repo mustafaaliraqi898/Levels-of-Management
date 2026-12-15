@@ -1303,6 +1303,20 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           <div className="bg-white text-slate-950 font-sans w-full flex-1 min-h-0 flex flex-col" dir="rtl">
             {renderPrintableReportDocument()}
           </div>
+        ) : activeReport === 'honor_roll' ? (
+          <div
+            className="student-grade-card-sheet bg-white text-slate-950 p-6 md:p-8 rounded-lg font-sans w-full flex-1 min-h-0 flex flex-col"
+            dir="rtl"
+            data-paper-size="A4"
+            data-orientation="portrait"
+            data-margin-top-mm="0"
+            data-margin-right-mm="0"
+            data-margin-bottom-mm="0"
+            data-margin-left-mm="0"
+            style={{ boxSizing: 'border-box', border: 'none', borderRadius: 0, boxShadow: 'none' }}
+          >
+            {renderPrintableReportDocument()}
+          </div>
         ) : (
           <div className="bg-white text-slate-950 p-6 md:p-8 rounded-lg font-sans w-full" dir="rtl">
             {renderPrintableReportDocument()}
