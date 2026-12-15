@@ -684,6 +684,29 @@ export function buildIsolatedReportHtml(
       page-break-after: always !important;
       box-shadow: none !important;
     }
+    /* The index preview is a two-column layout. Re-declare the grid explicitly
+       in the isolated PDF document so missing/reordered Tailwind utilities
+       cannot collapse the two columns into a single vertical stack. */
+    .index-print-page > .grid {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      grid-auto-flow: row !important;
+      align-items: start !important;
+      column-gap: 12px !important;
+      row-gap: 0 !important;
+      width: 100% !important;
+      min-width: 0 !important;
+    }
+    .index-print-page > .grid > div {
+      display: flex !important;
+      flex-direction: column !important;
+      min-width: 0 !important;
+      width: 100% !important;
+    }
+    .index-print-page > .grid table {
+      width: 100% !important;
+      table-layout: auto !important;
+    }
     .index-print-page:last-child {
       break-after: auto !important;
       page-break-after: auto !important;
