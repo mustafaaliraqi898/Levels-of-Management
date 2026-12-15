@@ -481,10 +481,11 @@ async function runPrintTests() {
       'الحفاظ على مقاس صفحات A4 العمودية في HTML المعزول لفهرست الطلبة'
     );
     assert(
-      studentIndexHtml.includes('.student-grade-card-batch-page') &&
+      studentIndexHtml.includes('.index-print-page {') &&
+        studentIndexHtml.includes('padding: 10mm 20mm !important;') &&
         studentIndexHtml.includes('page-break-after: always !important') &&
-        studentIndexHtml.includes('.student-grade-card-batch {'),
-      'استخدام حاويات الصفحات المجمّعة نفسها لسجل المدرسين مع إبقاء صفحات الفهرست A4 مستقلة'
+        !studentIndexHtml.includes('.student-grade-card-batch-page {'),
+      'تطبيق قواعد صفحات الفهرست المستقلة فقط ومنع تداخل قواعد الطباعة الجماعية لبطاقات الطلبة'
     );
 
     // Verify source markers exist in AdminGradeCardView.tsx and StudentCardCanvas.tsx
