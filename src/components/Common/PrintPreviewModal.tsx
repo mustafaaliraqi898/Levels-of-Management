@@ -12,13 +12,15 @@ import {
   AlertCircle,
   RefreshCw,
   Monitor,
-  FileSpreadsheet
+  FileSpreadsheet,
+  Image as ImageIcon
 } from 'lucide-react';
 import { PaperSize, PrinterDevice } from '../../types';
 import {
   getInstalledPrinters,
   executePrint,
   exportToPdf,
+  exportToImages,
   isElectron,
   PAPER_SIZE_SPECS,
   getPaperDimensionsMm
@@ -70,6 +72,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
   const [isLoadingPrinters, setIsLoadingPrinters] = useState(false);
   const [isPrinting, setIsPrinting] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const [isExportingImages, setIsExportingImages] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
   const [measuredPaperHeightPx, setMeasuredPaperHeightPx] = useState<number>(0);
 
@@ -258,6 +261,34 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
     }
   };
 
+  const handleExportImages = async () => {
+    setIsExportingImages(true);
+    setStatusMessage({ type: 'info', text: 'جاري تصدير صفحات المعاينة كصور PNG...' });
+    try {
+      const res = await exportToImages({
+        title: suggestedFileName || title || 'فهرست_الطلبة',
+        landscape: orientation === 'landscape',
+        pageSize: activePageSize,
+        element: paperRef.current,
+      });
+      if (res.canceled) {
+        setStatusMessage(null);
+      } else if (res.success) {
+        setStatusMessage({
+          type: 'success',
+          text: `تم حفظ ${res.files?.length || 0} صورة PNG داخل المجلد المحدد.`,
+        });
+      } else {
+        setStatusMessage({ type: 'error', text: res.error || 'فشل تصدير الصور.' });
+      }
+    } catch (err: any) {
+      setStatusMessage({ type: 'error', text: err?.message || 'حدث خطأ أثناء تصدير الصور.' });
+    } finally {
+      setIsExportingImages(false);
+      setTimeout(() => setStatusMessage(null), 6000);
+    }
+  };
+
   return (
     <AnimatePresence>
       {isOpen && (
@@ -416,7 +447,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
           {/* Action: Export to PDF */}
           <button
             type="button"
-            disabled={isExportingPdf || isPrinting}
+            disabled={isExportingPdf || isPrinting || isExportingImages}
             onClick={handleExportPdf}
             className="px-3.5 py-2 rounded-xl bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#080808] dark:hover:bg-[#151515] text-[#1E293B] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] hover:border-[#2785F5] dark:hover:border-[#00D878]/60 font-bold text-xs flex items-center gap-1.5 cursor-pointer transition-all disabled:opacity-50"
             title="تصدير المستند كملف PDF عالي الدقة"
@@ -428,6 +459,24 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
             )}
             <span>حفظ كملف PDF</span>
           </button>
+
+          {/* Action: Export the same preview pages as PNG images */}
+          {isDesktop && (
+            <button
+              type="button"
+              disabled={isExportingImages || isExportingPdf || isPrinting}
+              onClick={handleExportImages}
+              className="px-3 py-2 rounded-xl bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#080808] dark:hover:bg-[#151515] text-[#1E293B] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] hover:border-[#2785F5] dark:hover:border-[#00D878]/60 font-bold text-xs flex items-center gap-1.5 cursor-pointer transition-all disabled:opacity-50"
+              title="حفظ كل صفحة من المعاينة كصورة PNG مستقلة"
+            >
+              {isExportingImages ? (
+                <div className="w-3.5 h-3.5 border-2 border-[#3156C9] dark:border-[#00D878] border-t-transparent rounded-full animate-spin" />
+              ) : (
+                <ImageIcon className="w-3.5 h-3.5 text-[#3156C9] dark:text-[#00D878]" />
+              )}
+              <span>تصدير كصور</span>
+            </button>
+          )}
 
           {/* Action: Direct Print / Print Now */}
           <button
