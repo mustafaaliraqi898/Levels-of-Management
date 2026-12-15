@@ -223,7 +223,7 @@ export const AdminStudentIndexPrintPreview: React.FC<Props> = ({
       <div
         ref={measureRef}
         aria-hidden="true"
-        className="pointer-events-none fixed left-[-10000px] top-0 opacity-0"
+        className="no-print pointer-events-none fixed left-[-10000px] top-0 opacity-0"
         style={{ zIndex: -1 }}
       >
         <article
