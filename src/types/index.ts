@@ -1049,6 +1049,7 @@ declare global {
         getPrinters: () => Promise<PrinterDevice[]>;
         printDocument: (options?: PrintDocumentOptions) => Promise<{ success: boolean; error?: string }>;
         savePdf: (options?: SavePdfOptions) => Promise<{ success: boolean; filePath?: string; canceled?: boolean; error?: string }>;
+        saveImages: (options?: SavePdfOptions) => Promise<{ success: boolean; files?: string[]; canceled?: boolean; error?: string }>;
       };
       system?: {
         getInstalledFonts: (forceRefresh?: boolean) => Promise<{
