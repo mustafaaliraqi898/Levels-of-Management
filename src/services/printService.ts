@@ -1078,3 +1078,27 @@ export async function exportToPdf(
     return { success: false, error: err.message || 'تعذر تشغيل أمر الطباعة في المتصفح' };
   }
 }
+
+
+/**
+ * Exports the already-paginated administrative student index pages as PNG files.
+ * The HTML is the same isolated clone used by PDF export; no student pagination
+ * or table reconstruction is performed here.
+ */
+export async function exportToImages(
+  options: PdfExportOptions
+): Promise<{ success: boolean; files?: string[]; canceled?: boolean; error?: string }> {
+  if (!options.element) return { success: false, error: 'محتوى المعاينة غير متاح.' };
+  await waitForFontsAndImages(options.element);
+  const isolatedHtml = buildIsolatedReportHtml(options.element, false, options.pageSize || 'A4');
+  if (!isElectron()) {
+    return { success: false, error: 'تصدير الصور متاح حالياً في نسخة Electron المكتبية.' };
+  }
+  try {
+    const safeTitle = options.title.replace(/[\\/:*?"<>|]/g, '_').trim();
+    return await window.electronAPI!.print.saveImages({ title: safeTitle, landscape: false, pageSize: options.pageSize || 'A4', html: isolatedHtml });
+  } catch (err: any) {
+    console.error('Electron image export failed:', err);
+    return { success: false, error: err?.message || 'فشل تصدير صفحات المعاينة كصور.' };
+  }
+}
