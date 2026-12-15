@@ -345,7 +345,9 @@ app.whenReady().then(async () => {
       htmlContent.includes("Zahra Arabic") && htmlContent.includes("data:font/opentype;base64,");
     const bundledFontStyle = alreadyHasEmbeddedZahra ? '' : getBundledZahraFontStyleTag();
     const htmlWithBundledFonts = bundledFontStyle
-      ? `${bundledFontStyle}\n${htmlContent}`
+      ? htmlContent.includes('</head>')
+        ? htmlContent.replace('</head>', `${bundledFontStyle}\n</head>`)
+        : `${bundledFontStyle}\n${htmlContent}`
       : htmlContent;
 
     // Robust HTML sanitization using DOMPurify while preserving valid HTML5 document structure
@@ -551,6 +553,7 @@ app.whenReady().then(async () => {
         printBackground: options.printBackground !== false,
         pageSize: options.pageSize || 'A4',
         preferCSSPageSize: true,
+        ...(options.margins ? { margins: options.margins } : {}),
       });
 
       if (!pdfBuffer || pdfBuffer.length === 0) {

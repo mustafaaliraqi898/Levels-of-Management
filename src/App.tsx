@@ -480,8 +480,6 @@ export default function App() {
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={handleToggleSidebar}
         currentUser={authSession.user}
-        onOpenAccountSettings={() => setIsAccountModalOpen(true)}
-        onLogout={handleLogout}
         theme={theme}
       />
 

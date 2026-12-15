@@ -23,8 +23,6 @@ import {
   Award,
   Sparkles,
   TrendingUp,
-  User,
-  LogOut,
   IdCard,
   History,
   BarChart3,
@@ -44,8 +42,6 @@ interface SidebarProps {
   isCollapsed: boolean;
   onToggleCollapse: () => void;
   currentUser?: { id: string; username: string; role: 'admin' | 'user' | 'teacher' };
-  onOpenAccountSettings?: () => void;
-  onLogout?: () => void;
   theme?: 'dark' | 'light';
 }
 
@@ -59,8 +55,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   isCollapsed,
   onToggleCollapse,
   currentUser,
-  onOpenAccountSettings,
-  onLogout,
   theme: _theme,
 }) => {
   interface MenuItemConfig {
@@ -370,87 +364,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </div>
           ))}
         </nav>
-
-        {/* Current User Card */}
-        {currentUser && (
-          <div className="p-3 border-t border-[#DCE3ED] dark:border-[#242424] bg-[#EDF1F7]/65 dark:bg-[#080808]">
-            {!isCollapsed ? (
-              <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 overflow-hidden">
-                    <div className="w-8 h-8 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 bg-[#3156C9]/12 dark:bg-[#00D878]/12 text-[#1E40AF] dark:text-[#00D878]">
-                      <User className="w-4 h-4" />
-                    </div>
-                    <div className="flex flex-col min-w-0">
-                      <span className="text-xs font-bold truncate text-[#1E293B] dark:text-[#FFFFFF]">{currentUser.username}</span>
-                      <span className="text-[10px] text-[#475569] dark:text-[#A3A3A3]">
-                        {currentUser.role === 'admin' ? 'مدير النظام' : 'مستخدم عادي'}
-                      </span>
-                    </div>
-                  </div>
-                  <span
-                    className={`text-[9px] px-1.5 py-0.5 rounded font-bold border ${
-                      currentUser.role === 'admin'
-                        ? 'bg-[#EBF2FE] dark:bg-[#00D878]/12 text-[#1E40AF] dark:text-[#00D878] border-[#3B82F6]/30 dark:border-[#00D878]/30'
-                        : 'bg-[#A78BFA]/15 dark:bg-[#151515] text-[#6D28D9] dark:text-[#A3A3A3] border-[#A78BFA]/30 dark:border-[#242424]'
-                    }`}
-                  >
-                    {currentUser.role === 'admin' ? 'مدير كامل' : 'معاينة فقط'}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-1.5 pt-1">
-                  <motion.button
-                    type="button"
-                    onClick={onOpenAccountSettings}
-                    whileHover={{ y: -1 }}
-                    whileTap={{ scale: 0.96 }}
-                    transition={{ duration: 0.12 }}
-                    className="flex-1 py-1.5 px-2 rounded-lg text-[11px] font-bold text-center cursor-pointer transition-colors bg-white hover:bg-[#E2E8F0]/70 text-[#1E293B] dark:bg-[#0D0D0D] dark:hover:bg-[#151515] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424]"
-                  >
-                    حسابي
-                  </motion.button>
-                  <motion.button
-                    type="button"
-                    onClick={onLogout}
-                    whileHover={{ y: -1 }}
-                    whileTap={{ scale: 0.96 }}
-                    transition={{ duration: 0.12 }}
-                    className="py-1.5 px-2.5 rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors bg-[#E35D6A]/10 hover:bg-[#E35D6A]/20 text-[#B91C1C] dark:text-[#FCA5A5] border border-[#E35D6A]/25"
-                    title="تسجيل الخروج"
-                  >
-                    <LogOut className="w-3.5 h-3.5" />
-                    <span>خروج</span>
-                  </motion.button>
-                </div>
-              </div>
-            ) : (
-              <div className="flex flex-col items-center justify-center py-1 group relative">
-                <motion.button
-                  type="button"
-                  onClick={onOpenAccountSettings}
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  transition={{ duration: 0.12 }}
-                  className="w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer transition-colors bg-white hover:bg-[#E2E8F0]/70 text-[#1E40AF] dark:bg-[#0D0D0D] dark:hover:bg-[#151515] dark:text-[#00D878] border border-[#DCE3ED] dark:border-[#242424]"
-                  title="حسابي"
-                >
-                  <User className="w-4 h-4" />
-                </motion.button>
-
-                {/* Collapsed Tooltip */}
-                <div className="hidden md:flex flex-col absolute right-full bottom-0 mr-3 p-2.5 border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] text-[#1E293B] dark:text-[#FFFFFF] rounded-xl shadow-xl z-50 pointer-events-none opacity-0 translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-[opacity,transform] duration-150 gap-1.5 min-w-[130px]">
-                  <span className="font-bold text-xs">{currentUser.username}</span>
-                  <span className="text-[10px] text-[#475569] dark:text-[#A3A3A3]">
-                    {currentUser.role === 'admin' ? 'مدير النظام' : 'مستخدم عادي'}
-                  </span>
-                  <div className="text-[10px] text-[#1E40AF] dark:text-[#00D878]">انقر لفتح حسابي</div>
-                  <div className="absolute top-1/2 -translate-y-1/2 -right-1.5 w-3 h-3 border-t border-r rotate-45 bg-white dark:bg-[#0D0D0D] border-[#DCE3ED] dark:border-[#242424]" />
-                </div>
-              </div>
-            )}
-          </div>
-        )}
 
         {/* Sidebar Footer */}
         <div className="p-3 border-t border-[#DCE3ED] dark:border-[#242424] bg-[#EDF1F7]/85 dark:bg-[#0D0D0D]">

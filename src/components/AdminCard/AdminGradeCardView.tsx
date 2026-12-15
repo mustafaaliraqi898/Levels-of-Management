@@ -1089,7 +1089,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
         customPaddingMm={activeCardDesignMargins}
         suggestedFileName={`بطاقة_درجات_الإدارة_${targetStudent?.name || 'طالب'}_${activeClass?.name || ''}`}
       >
-        <div className="bg-white text-slate-950 font-sans w-full flex-1 min-h-0 flex flex-col" dir="rtl">
+        <div className="admin-grade-card-print-root bg-white text-slate-950 font-sans w-full flex-1 min-h-0 flex flex-col" dir="rtl">
           {renderAdminCardDocument()}
         </div>
       </PrintPreviewModal>
@@ -1144,7 +1144,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
         suggestedFileName={`بطاقات_درجات_الإدارة_${activeClass?.name || 'الصف'}_${activeYear?.name || ''}`}
       >
         <div
-          className="student-grade-card-batch flex flex-col gap-6 print:gap-0 print:block w-full"
+          className="admin-grade-card-print-root student-grade-card-batch flex flex-col gap-6 print:gap-0 print:block w-full"
           dir="rtl"
         >
           {(batchExportSession?.entries || []).map((entry) => (

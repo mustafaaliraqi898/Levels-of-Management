@@ -1370,6 +1370,12 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
                             {isVert ? (
                               <div style={verticalHeaderWrapperStyle}>
                                 <span
+                                  className={
+                                    (col.verticalHeaderDirection ||
+                                      config.tableConfig?.verticalHeaderDirection) === 'opposite'
+                                      ? 'student-card-vertical-header-opposite'
+                                      : 'student-card-vertical-header-normal'
+                                  }
                                   style={{
                                     ...verticalHeaderSpanStyle,
                                     transform:

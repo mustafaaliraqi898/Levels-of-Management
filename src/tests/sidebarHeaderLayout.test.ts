@@ -302,4 +302,74 @@ console.log('Test 6: Top Bar uniform 36px height across all items & Quick Backup
   assert.ok(sidebarSrc.includes("id: 'backup'"));
 }
 
+// 7. Sidebar omits bottom Current User Card while preserving role filtering, Footer, and Top Bar user controls
+console.log('Test 7: Sidebar omits bottom Current User Card while preserving role filtering, Footer, and Top Bar...');
+{
+  const adminUser = { id: 'admin-1', username: 'admin', role: 'admin' as const };
+  const normalUser = { id: 'user-1', username: 'viewer', role: 'user' as const };
+
+  for (const mode of ['dark', 'light'] as const) {
+    for (const isCollapsed of [false, true]) {
+      const html = ReactDOMServer.renderToStaticMarkup(
+        React.createElement(Sidebar, {
+          activeTab: 'dashboard',
+          onSelectTab: () => {},
+          settings: { ...baseSettings, theme: mode },
+          currentYearName: '2026-2027',
+          isCollapsed,
+          onToggleCollapse: () => {},
+          currentUser: adminUser,
+          theme: mode,
+        })
+      );
+
+      assert.ok(!html.includes('مدير النظام'), `Sidebar must not render role subtitle in ${mode}/collapsed=${isCollapsed}`);
+      assert.ok(!html.includes('مدير كامل'), `Sidebar must not render full-admin badge in ${mode}/collapsed=${isCollapsed}`);
+      assert.ok(!html.includes('>حسابي<'), `Sidebar must not render حسابي button in ${mode}/collapsed=${isCollapsed}`);
+      assert.ok(!html.includes('>خروج<'), `Sidebar must not render خروج button in ${mode}/collapsed=${isCollapsed}`);
+      assert.ok(!html.includes('انقر لفتح حسابي'), `Sidebar must not render collapsed account tooltip in ${mode}/collapsed=${isCollapsed}`);
+      assert.ok(!html.includes('title="حسابي"'), `Sidebar must not render collapsed account icon button in ${mode}/collapsed=${isCollapsed}`);
+
+      // Role filtering & Sidebar Footer must remain intact
+      assert.ok(html.includes('إدارة حسابات المدرسين'), 'Admin user must still see teachers_management link');
+      assert.ok(html.includes('جميع الحقوق محفوظة © 2026'), 'Sidebar footer copyright must remain intact');
+      assert.ok(html.includes('v1.1.7'), 'Sidebar footer version must remain intact');
+    }
+  }
+
+  const viewerHtml = ReactDOMServer.renderToStaticMarkup(
+    React.createElement(Sidebar, {
+      activeTab: 'dashboard',
+      onSelectTab: () => {},
+      settings: baseSettings,
+      currentYearName: '2026-2027',
+      isCollapsed: false,
+      onToggleCollapse: () => {},
+      currentUser: normalUser,
+      theme: 'light',
+    })
+  );
+  assert.ok(!viewerHtml.includes('إدارة حسابات المدرسين'), 'Non-admin user must still hide teachers_management link');
+  assert.ok(!viewerHtml.includes('معاينة فقط'), 'Sidebar must not render viewer user card badge');
+
+  // Top Bar still keeps user info, badge, account button, and logout button
+  const headerHtml = ReactDOMServer.renderToStaticMarkup(
+    React.createElement(Header, {
+      activeTab: 'dashboard',
+      settings: baseSettings,
+      currentYearName: '2026-2027',
+      onToggleMobileMenu: () => {},
+      updateAvailable: false,
+      onOpenUpdate: () => {},
+      theme: 'light',
+      onToggleTheme: () => {},
+      currentUser: adminUser,
+      onOpenAccountSettings: () => {},
+      onLogout: () => {},
+    })
+  );
+  assert.ok(headerHtml.includes('admin') && headerHtml.includes('مدير كامل'));
+  assert.ok(headerHtml.includes('topbar-user-button') && headerHtml.includes('topbar-logout-button'));
+}
+
 console.log('✅ All Sidebar & Header refinement tests PASSED!');

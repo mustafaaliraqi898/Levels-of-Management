@@ -1,7 +1,7 @@
 /**
  * Print & PDF Isolation Unit Test Suite
  */
-import { buildIsolatedReportHtml } from '../services/printService';
+import { buildIsolatedReportHtml, sanitizeCssForIsolatedPrint } from '../services/printService';
 
 async function runPrintTests() {
   console.log('--------------------------------------------------');
@@ -309,6 +309,155 @@ async function runPrintTests() {
         sanitizedMalicious.includes('<body class="print-landscape" dir="rtl">') &&
         sanitizedMalicious.includes('زيد محمد حسن'),
       'حجب حمولات XSS الخطرة بالكامل مع الحفاظ على محتوى البطاقة الفردية في الوضع الأفقي'
+    );
+
+    // Test 7: Admin Grade Card (بطاقة درجات الإدارة) PDF/Preview parity
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+
+    const sampleTailwindCss = [
+      '@property --tw-border-spacing-x { syntax: "<length>"; inherits: false; initial-value: 0; }',
+      '@property --tw-ring-color { syntax: "<color>"; inherits: false; initial-value: #000; }',
+      '@media print { @page { size: A4; margin: 8mm; } html, body { font-size: 10pt; } .printable-paper-sheet * { transform: none !important; } }',
+      '.flex { display: flex; } .flex-col { flex-direction: column; } .flex-1 { flex: 1 1 0%; } .min-h-0 { min-height: 0px; }',
+    ].join('\n');
+
+    const cleanedCss = sanitizeCssForIsolatedPrint(sampleTailwindCss);
+    assert(
+      !cleanedCss.includes('"<length>"') &&
+        !cleanedCss.includes('"<color>"') &&
+        cleanedCss.includes('syntax:"*"') &&
+        !cleanedCss.includes('margin: 8mm') &&
+        cleanedCss.includes('.flex { display: flex; }'),
+      'تنظيف واصفات @property وقواعد @page العامة في CSS مع الحفاظ على جميع أصناف Tailwind دون حذفها عبر DOMPurify'
+    );
+
+    // Simulate document.styleSheets containing both Tailwind/index.css and dynamic-print-page-orientation-style
+    const prevDoc = (global as any).document;
+    (global as any).document = {
+      querySelectorAll: () => [],
+      styleSheets: [
+        {
+          ownerNode: { id: 'app-main-css' },
+          cssRules: [
+            { cssText: '@property --tw-shadow { syntax: "<color>"; inherits: false; initial-value: transparent; }' },
+            { cssText: '@media print { @page { size: A4; margin: 8mm; } html, body { font-size: 10pt; } }' },
+            { cssText: '.flex { display: flex; }' },
+            { cssText: '.flex-col { flex-direction: column; }' },
+            { cssText: '.flex-1 { flex: 1 1 0%; }' },
+            { cssText: '.min-h-0 { min-height: 0px; }' },
+          ],
+        },
+        {
+          ownerNode: { id: 'dynamic-print-page-orientation-style' },
+          cssRules: [
+            { cssText: '@media print { @page { size: a4 !important; margin: 8mm !important; } }' },
+          ],
+        },
+      ],
+    };
+
+    const adminCardWrapper = {
+      classList: { contains: (cls: string) => cls === 'printable-paper-sheet' },
+      cloneNode: () => ({
+        style: {},
+        classList: { contains: () => false, remove: () => {} },
+        querySelectorAll: () => [],
+        outerHTML: `
+          <div class="printable-paper-sheet">
+            <div class="admin-grade-card-print-root bg-white w-full flex-1 min-h-0 flex flex-col" dir="rtl">
+              <div class="student-grade-card-sheet" data-paper-size="A4" data-orientation="portrait" data-margin-top-mm="0" data-margin-right-mm="20" data-margin-bottom-mm="0" data-margin-left-mm="20">
+                <table>
+                  <thead>
+                    <tr>
+                      <th><span class="student-card-vertical-header-opposite" style="writing-mode: vertical-rl; transform: rotate(180deg);">معدل الفصل الأول</span></th>
+                      <th><span class="student-card-vertical-header-normal" style="writing-mode: vertical-rl;">درجة الإكمال</span></th>
+                    </tr>
+                  </thead>
+                  <tbody><tr><td>85</td><td></td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `,
+      }),
+      querySelector: (sel: string) =>
+        sel === '.admin-grade-card-print-root' ? {} : null,
+      querySelectorAll: (sel: string) =>
+        sel === '.student-grade-card-sheet'
+          ? [
+              {
+                getAttribute: (attr: string) =>
+                  ({
+                    'data-margin-top-mm': '0',
+                    'data-margin-right-mm': '20',
+                    'data-margin-bottom-mm': '0',
+                    'data-margin-left-mm': '20',
+                  }[attr] ?? null),
+              },
+            ]
+          : [],
+    } as any;
+
+    const rawAdminHtml = buildIsolatedReportHtml(adminCardWrapper, false, 'A4');
+    (global as any).document = prevDoc;
+
+    const sanitizedAdminHtml = sanitizeAndWrapPrintHtml(rawAdminHtml, { landscape: false });
+    assert(
+      sanitizedAdminHtml.includes('.flex { display: flex; }') &&
+        sanitizedAdminHtml.includes('.min-h-0 { min-height: 0px; }') &&
+        sanitizedAdminHtml.includes('admin-grade-card-print-root'),
+      'بقاء أنماط Tailwind الكاملة سليمة داخل PDF بطاقة درجات الإدارة بعد التطهير عبر DOMPurify'
+    );
+    assert(
+      sanitizedAdminHtml.includes('size: A4 portrait;') &&
+        sanitizedAdminHtml.includes('margin: 0mm 20mm 0mm 20mm;') &&
+        !sanitizedAdminHtml.includes('margin: 8mm'),
+      'تطبيق مقاس الورقة وهوامش التصميم الفعلية (0/20/0/20 مم) لبطاقة درجات الإدارة دون تداخل margin: 8mm'
+    );
+    assert(
+      sanitizedAdminHtml.includes('font-size: 16px !important;') &&
+        sanitizedAdminHtml.includes('.student-card-vertical-header-opposite') &&
+        sanitizedAdminHtml.includes('transform: rotate(180deg) !important;') &&
+        !sanitizedAdminHtml.includes('.print-isolated-sheet * {\n      transform: none !important;'),
+      'الحفاظ على حجم الجذر 16px وتدوير رؤوس الأعمدة العمودية (rotate(180deg)) في بطاقة درجات الإدارة عند الطباعة والتصدير'
+    );
+    assert(
+      sanitizedAdminHtml.indexOf('.flex { display: flex; }') <
+        sanitizedAdminHtml.indexOf('Zahra Arabic'),
+      'ترتيب تضمين خط Zahra Arabic المدمج بعد أوراق الأنماط المضمنة لضمان عدم استبداله بمسارات نسبية'
+    );
+
+    const maliciousAdminHtml = rawAdminHtml.replace(
+      '</body>',
+      '<script>alert(9)</script><img src="x" onerror="alert(10)" /></body>'
+    );
+    const sanitizedMaliciousAdmin = sanitizeAndWrapPrintHtml(maliciousAdminHtml, { landscape: false });
+    assert(
+      !sanitizedMaliciousAdmin.includes('<script>') &&
+        !sanitizedMaliciousAdmin.includes('onerror=') &&
+        sanitizedMaliciousAdmin.includes('.flex { display: flex; }'),
+      'استمرار حجب هجمات XSS داخل بطاقة درجات الإدارة بالتزامن مع الحفاظ على أنماط Tailwind'
+    );
+
+    // Verify source markers exist in AdminGradeCardView.tsx and StudentCardCanvas.tsx
+    const adminViewSrc = fs.readFileSync(
+      path.join(process.cwd(), 'src/components/AdminCard/AdminGradeCardView.tsx'),
+      'utf8'
+    );
+    const canvasSrc = fs.readFileSync(
+      path.join(process.cwd(), 'src/components/Reports/StudentCardCanvas.tsx'),
+      'utf8'
+    );
+    assert(
+      adminViewSrc.includes('admin-grade-card-print-root bg-white') &&
+        adminViewSrc.includes('admin-grade-card-print-root student-grade-card-batch'),
+      'ربط معاينتي البطاقة الفردية والجماعية في AdminGradeCardView بصنف admin-grade-card-print-root'
+    );
+    assert(
+      canvasSrc.includes('student-card-vertical-header-opposite') &&
+        canvasSrc.includes('student-card-vertical-header-normal'),
+      'تمييز اتجاه رؤوس الأعمدة العمودية في StudentCardCanvas للحفاظ على اتجاه التدوير في PDF'
     );
   }
 

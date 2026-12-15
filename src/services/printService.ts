@@ -281,6 +281,19 @@ export async function getInstalledPrinters(): Promise<PrinterDevice[]> {
   return [];
 }
 
+export function sanitizeCssForIsolatedPrint(rawCss: string): string {
+  if (!rawCss) return '';
+  return rawCss
+    // Replace Tailwind v4 @property syntax descriptors (e.g. "<length>", "<color>") with "*"
+    // so DOMPurify's anti-mXSS parser preserves the <style> block while keeping @property initial-values.
+    .replace(
+      /(@property\s+[^{]+\{[^}]*?)syntax\s*:\s*["'][^"']*<[^"']*["']/gi,
+      '$1syntax:"*"'
+    )
+    // Remove generic @page rules from app stylesheets so the Admin Grade Card's exact size/margins govern.
+    .replace(/@page\s*\{[^}]*\}/gi, '');
+}
+
 /**
  * Serializes an isolated HTMLElement into a standalone, full-fledged HTML document
  * containing all inlined stylesheets, offline Arabic typography fallbacks, exact print CSS,
@@ -293,6 +306,11 @@ export function buildIsolatedReportHtml(
 ): string {
   if (typeof document === 'undefined') return '';
 
+  const isAdminGradeCard = Boolean(
+    element.classList?.contains?.('admin-grade-card-print-root') ||
+      element.querySelector?.('.admin-grade-card-print-root')
+  );
+
   // 1. Gather and inline all CSS rules from document.styleSheets
   // This guarantees Tailwind classes and custom table styles are 100% self-contained
   // without relying on relative path resolution or external CSS files.
@@ -300,6 +318,13 @@ export function buildIsolatedReportHtml(
   try {
     for (let i = 0; i < document.styleSheets.length; i++) {
       const sheet = document.styleSheets[i];
+      if (
+        isAdminGradeCard &&
+        sheet.ownerNode &&
+        (sheet.ownerNode as HTMLElement).id === 'dynamic-print-page-orientation-style'
+      ) {
+        continue;
+      }
       try {
         const rules = sheet.cssRules || sheet.rules;
         if (rules) {
@@ -318,15 +343,27 @@ export function buildIsolatedReportHtml(
     console.warn('Could not extract document.styleSheets:', err);
   }
 
+  if (isAdminGradeCard) {
+    inlinedStyles = sanitizeCssForIsolatedPrint(inlinedStyles);
+  }
+
   // Also include any inline <style> elements directly in document head
   const headElements: string[] = [];
 
   // Google fonts link as progressive enhancement if online
-  headElements.push(`
+  headElements.push(
+    isAdminGradeCard
+      ? `
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Amiri:ital,wght@0,400;0,700;1,400;1,700&family=Cairo:wght@400;500;600;700;800;900&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+  `
+      : `
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@400;500;600;700;800;900&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
-  `);
+  `
+  );
 
   document.querySelectorAll('link[rel="stylesheet"]').forEach((node) => {
     headElements.push(node.outerHTML);
@@ -654,6 +691,60 @@ export function buildIsolatedReportHtml(
     `
     : '';
 
+  const adminCardPrintCss = isAdminGradeCard
+    ? `
+    @media print {
+      @page {
+        size: ${spec.cssSize} ${orientation};
+        margin: ${pageMarginTopMm}mm ${pageMarginRightMm}mm ${pageMarginBottomMm}mm ${pageMarginLeftMm}mm;
+      }
+      html, body {
+        font-size: 16px !important;
+      }
+      .printable-paper-sheet .admin-grade-card-print-root .student-grade-card-sheet thead th span.student-card-vertical-header-opposite,
+      .print-isolated-sheet .admin-grade-card-print-root .student-grade-card-sheet thead th span.student-card-vertical-header-opposite {
+        transform: rotate(180deg) !important;
+      }
+      .printable-paper-sheet .admin-grade-card-print-root .student-grade-card-sheet thead th span.student-card-vertical-header-normal,
+      .print-isolated-sheet .admin-grade-card-print-root .student-grade-card-sheet thead th span.student-card-vertical-header-normal {
+        transform: none !important;
+      }
+    }
+    .print-isolated-sheet .admin-grade-card-print-root .student-grade-card-sheet thead th span.student-card-vertical-header-opposite {
+      transform: rotate(180deg) !important;
+    }
+    .print-isolated-sheet .admin-grade-card-print-root .student-grade-card-sheet thead th span.student-card-vertical-header-normal {
+      transform: none !important;
+    }
+    `
+    : '';
+
+  const pageRuleDeclaration = isAdminGradeCard
+    ? `size: ${spec.cssSize} ${orientation};
+      margin: ${pageMarginTopMm}mm ${pageMarginRightMm}mm ${pageMarginBottomMm}mm ${pageMarginLeftMm}mm;`
+    : `size: ${spec.cssSize} ${orientation} !important;
+      margin: ${pageMarginTopMm}mm ${pageMarginRightMm}mm ${pageMarginBottomMm}mm ${pageMarginLeftMm}mm !important;`;
+
+  const bodyFontStack = isAdminGradeCard
+    ? `'Almarai', 'Cairo', 'Tajawal', 'Amiri', 'Segoe UI', Tahoma, 'Traditional Arabic', Arial, sans-serif !important`
+    : `'Cairo', 'Tajawal', 'Amiri', 'Segoe UI', Tahoma, 'Traditional Arabic', Arial, sans-serif !important`;
+
+  const styleBlockOrder = isAdminGradeCard
+    ? `
+  <style>
+    ${inlinedStyles}
+  </style>
+  <style data-bundled-fonts="zahra-arabic">
+    ${bundledFontCss}
+  </style>`
+    : `
+  <style data-bundled-fonts="zahra-arabic">
+    ${bundledFontCss}
+  </style>
+  <style>
+    ${inlinedStyles}
+  </style>`;
+
   return `<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -661,16 +752,10 @@ export function buildIsolatedReportHtml(
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>تقرير مدرسي</title>
   ${headElements.join('\n')}
-  <style data-bundled-fonts="zahra-arabic">
-    ${bundledFontCss}
-  </style>
-  <style>
-    ${inlinedStyles}
-  </style>
+  ${styleBlockOrder}
   <style>
     @page {
-      size: ${spec.cssSize} ${orientation} !important;
-      margin: ${pageMarginTopMm}mm ${pageMarginRightMm}mm ${pageMarginBottomMm}mm ${pageMarginLeftMm}mm !important;
+      ${pageRuleDeclaration}
     }
     *, *::before, *::after {
       -webkit-print-color-adjust: exact !important;
@@ -683,7 +768,8 @@ export function buildIsolatedReportHtml(
       background: #ffffff !important;
       color: #000000 !important;
       direction: rtl !important;
-      font-family: 'Cairo', 'Tajawal', 'Amiri', 'Segoe UI', Tahoma, 'Traditional Arabic', Arial, sans-serif !important;
+      font-family: ${bodyFontStack};
+      ${isAdminGradeCard ? 'font-size: 16px !important;' : ''}
       width: 100% !important;
       min-height: 100% !important;
       overflow: visible !important;
@@ -697,11 +783,16 @@ export function buildIsolatedReportHtml(
       border: none !important;
       transform: none !important;
     }
-    .print-isolated-sheet * {
+    ${
+      isAdminGradeCard
+        ? ''
+        : `.print-isolated-sheet * {
       transform: none !important;
+    }`
     }
     ${fullPageSheetCss}
     ${studentIndexCss}
+    ${adminCardPrintCss}
     table {
       border-collapse: collapse !important;
       width: 100% !important;
@@ -919,12 +1010,18 @@ export async function exportToPdf(
   // 4. Electron IPC PDF Save
   if (isElectron()) {
     try {
+      const isAdminGradeCard = Boolean(
+        options.element &&
+          (options.element.classList?.contains?.('admin-grade-card-print-root') ||
+            options.element.querySelector?.('.admin-grade-card-print-root'))
+      );
       const safeTitle = options.title.replace(/[\\/:*?"<>|]/g, '_').trim();
       const result = await window.electronAPI!.print.savePdf({
         title: safeTitle,
         landscape,
         printBackground: true,
         pageSize,
+        ...(isAdminGradeCard ? { margins: { top: 0, bottom: 0, left: 0, right: 0 } } : {}),
         html: isolatedHtml,
       });
 
