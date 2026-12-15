@@ -380,6 +380,7 @@ async function initDb(options = {}) {
     name TEXT,
     registrationNumber TEXT,
     fatherPhone TEXT,
+    birthDate TEXT,
     seatNumber INTEGER,
     academicYearId TEXT,
     classId TEXT,
@@ -555,6 +556,9 @@ async function initDb(options = {}) {
     }
     if (!studentCols.some(r => r.name === 'status')) {
       await run("ALTER TABLE students ADD COLUMN status TEXT DEFAULT 'regular';");
+    }
+    if (!studentCols.some(r => r.name === 'birthDate')) {
+      await run("ALTER TABLE students ADD COLUMN birthDate TEXT;");
     }
   }
 
@@ -2015,9 +2019,9 @@ const dbActions = {
       }
     }
     return dbActions.withTransaction(async (tx) => {
-      const sql = `INSERT OR REPLACE INTO students (id, name, registrationNumber, fatherPhone, seatNumber, academicYearId, classId, sectionId, gender, notes, status, isGeneralExempt, individualExemptions) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+      const sql = `INSERT OR REPLACE INTO students (id, name, registrationNumber, fatherPhone, birthDate, seatNumber, academicYearId, classId, sectionId, gender, notes, status, isGeneralExempt, individualExemptions) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
       for (const s of students) {
-        await tx.run(sql, [s.id, s.name.trim(), s.registrationNumber ?? null, s.fatherPhone ?? null, s.seatNumber ?? null, s.academicYearId || '', s.classId || '', s.sectionId || '', s.gender || 'male', s.notes ?? null, s.status || 'regular', s.isGeneralExempt ? 1 : 0, JSON.stringify(s.individualExemptions || [])]);
+        await tx.run(sql, [s.id, s.name.trim(), s.registrationNumber ?? null, s.fatherPhone ?? null, s.birthDate ?? null, s.seatNumber ?? null, s.academicYearId || '', s.classId || '', s.sectionId || '', s.gender || 'male', s.notes ?? null, s.status || 'regular', s.isGeneralExempt ? 1 : 0, JSON.stringify(s.individualExemptions || [])]);
       }
       if (activityLog) await insertActivityLogInTransaction(tx, activityLog);
       return { success: true, count: students.length };
@@ -2126,9 +2130,9 @@ const dbActions = {
   upsertSubject: (s) => run('INSERT OR REPLACE INTO subjects (id, classId, name, maxScore, passScore, "order") VALUES (?, ?, ?, ?, ?, ?)', 
     [s.id, s.classId, s.name, s.maxScore, s.passScore, s.order]),
 
-  upsertStudent: (s) => run(`INSERT OR REPLACE INTO students (id, name, registrationNumber, fatherPhone, seatNumber, academicYearId, classId, sectionId, gender, notes, status, isGeneralExempt, individualExemptions) 
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, 
-    [s.id, s.name, (s.registrationNumber !== undefined && s.registrationNumber !== null) ? s.registrationNumber : null, s.fatherPhone ?? null, s.seatNumber, s.academicYearId, s.classId, s.sectionId ?? '', s.gender ?? 'male', s.notes ?? null, s.status || 'regular', s.isGeneralExempt ? 1 : 0, JSON.stringify(s.individualExemptions || [])]),
+  upsertStudent: (s) => run(`INSERT OR REPLACE INTO students (id, name, registrationNumber, fatherPhone, birthDate, seatNumber, academicYearId, classId, sectionId, gender, notes, status, isGeneralExempt, individualExemptions) 
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, 
+    [s.id, s.name, (s.registrationNumber !== undefined && s.registrationNumber !== null) ? s.registrationNumber : null, s.fatherPhone ?? null, s.birthDate ?? null, s.seatNumber, s.academicYearId, s.classId, s.sectionId ?? '', s.gender ?? 'male', s.notes ?? null, s.status || 'regular', s.isGeneralExempt ? 1 : 0, JSON.stringify(s.individualExemptions || [])]),
 
   upsertGrade: (g) => run(`INSERT OR REPLACE INTO grades (id, academicYearId, classId, sectionId, subjectId, studentId, term1Score, midtermScore, term2Score, termYearlyScore, finalExamScore, finalScore, secondRoundScore, secondRoundFinalScore, secondRoundDate, lastUpdated, auditHistory, isIndividualExempt) 
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, 
@@ -2327,14 +2331,14 @@ const dbActions = {
       }
     }
     return dbActions.withTransaction(async (tx) => {
-      const stuSql = `INSERT OR REPLACE INTO students (id, name, registrationNumber, fatherPhone, seatNumber, academicYearId, classId, sectionId, gender, notes, status, isGeneralExempt, individualExemptions)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+      const stuSql = `INSERT OR REPLACE INTO students (id, name, registrationNumber, fatherPhone, birthDate, seatNumber, academicYearId, classId, sectionId, gender, notes, status, isGeneralExempt, individualExemptions)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
       for (const student of students) {
         const regVal = student.registrationNumber !== undefined && student.registrationNumber !== null
           ? student.registrationNumber
           : null;
         await tx.run(stuSql, [
-          student.id, student.name, regVal, student.fatherPhone ?? null, student.seatNumber,
+          student.id, student.name, regVal, student.fatherPhone ?? null, student.birthDate ?? null, student.seatNumber,
           student.academicYearId, student.classId, student.sectionId || '', student.gender || 'male',
           student.notes ?? null, student.status || 'regular', student.isGeneralExempt ? 1 : 0,
           JSON.stringify(student.individualExemptions || []),
@@ -2388,9 +2392,9 @@ const dbActions = {
       }
     }
     return dbActions.withTransaction(async (tx) => {
-      await tx.run(`INSERT OR REPLACE INTO students (id, name, registrationNumber, fatherPhone, seatNumber, academicYearId, classId, sectionId, gender, notes, status, isGeneralExempt, individualExemptions)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [
-        student.id, student.name, student.registrationNumber ?? null, student.fatherPhone ?? null,
+      await tx.run(`INSERT OR REPLACE INTO students (id, name, registrationNumber, fatherPhone, birthDate, seatNumber, academicYearId, classId, sectionId, gender, notes, status, isGeneralExempt, individualExemptions)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [
+        student.id, student.name, student.registrationNumber ?? null, student.fatherPhone ?? null, student.birthDate ?? null,
         student.seatNumber ?? null, student.academicYearId || '', student.classId || '',
         student.sectionId || '', student.gender || 'male', student.notes ?? null,
         student.status || 'regular', student.isGeneralExempt ? 1 : 0,

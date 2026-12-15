@@ -2365,6 +2365,7 @@ export class LocalStorageEngine {
     const id = s.id || `stu-${Date.now()}-${nextEntitySeq++}-${Math.floor(Math.random() * 1000)}`;
     const reg = s.registrationNumber ? String(s.registrationNumber).trim() : undefined;
     const phone = s.fatherPhone ? String(s.fatherPhone).trim() : undefined;
+    const bDate = s.birthDate ? String(s.birthDate).trim() : undefined;
     const sec = s.sectionId ? String(s.sectionId).trim() : '';
     const status: StudentStatus = s.status === 'affiliated' ? 'affiliated' : 'regular';
     const res: Student = {
@@ -2375,6 +2376,7 @@ export class LocalStorageEngine {
       seatNumber: s.seatNumber || (this.state.students.length + 1),
       registrationNumber: reg || undefined,
       fatherPhone: phone || undefined,
+      birthDate: bDate || undefined,
       sectionId: sec,
     };
     this.state.students.push(res);
@@ -2431,6 +2433,7 @@ export class LocalStorageEngine {
 
     const reg = s.registrationNumber ? String(s.registrationNumber).trim() : undefined;
     const phone = s.fatherPhone ? String(s.fatherPhone).trim() : undefined;
+    const bDate = s.birthDate ? String(s.birthDate).trim() : undefined;
     const sec = s.sectionId ? String(s.sectionId).trim() : '';
     const status: StudentStatus = s.status === 'affiliated' ? 'affiliated' : 'regular';
     const cleanStudent: Student = {
@@ -2439,6 +2442,7 @@ export class LocalStorageEngine {
       status,
       registrationNumber: reg || undefined,
       fatherPhone: phone || undefined,
+      birthDate: bDate || undefined,
       sectionId: sec,
     };
 
@@ -2460,6 +2464,7 @@ export class LocalStorageEngine {
       { field: 'gender', label: 'الجنس', format: (v) => (v === 'female' ? 'أنثى' : 'ذكر') },
       { field: 'status', label: 'حالة الدوام', format: (v) => (v === 'affiliated' ? 'انتساب' : 'منتظم') },
       { field: 'fatherPhone', label: 'هاتف ولي الأمر' },
+      { field: 'birthDate', label: 'تاريخ التولد' },
       { field: 'isGeneralExempt', label: 'الإعفاء العام' },
       { field: 'individualExemptions', label: 'مواد الإعفاء الفردي', format: (v) => subjectLookup(v) },
       { field: 'notes', label: 'ملاحظات' },

@@ -56,6 +56,7 @@ export interface Student {
   name: string; // اسم الطالب
   registrationNumber?: string; // رقم القيد
   fatherPhone?: string; // رقم هاتف الأب
+  birthDate?: string; // تاريخ التولد (YYYY-MM-DD)
   seatNumber: number; // الرقم التسلسلي / الامتحاني
   nationalId?: string; // الرقم الوطني (للتوافق القديم)
   academicYearId: string;

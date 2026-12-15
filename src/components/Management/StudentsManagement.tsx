@@ -6,6 +6,7 @@ import { filterClassesByAcademicYear } from '../../utils/academicYearUtils';
 import { DEFAULT_STUDENT_PAGE_SIZE, areAllStudentIdsSelected, clampStudentPage, getStudentPageCount, getStudentPaginationRange, paginateStudents, toggleFilteredStudentSelection } from '../../utils/studentPagination';
 import { downloadStudentTemplate, parseStudentExcelFile, ParsedStudentRow, ExcelParseResult } from '../../services/excelService';
 import { formatDisplayNumber, formatNumeralString, getActiveNumeralStyle } from '../../utils/numberFormat';
+import { calculateAge, isValidBirthDate } from '../../utils/dateUtils';
 import {
   Users,
   Plus,
@@ -87,6 +88,7 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
   const [addName, setAddName] = useState('');
   const [addRegNumber, setAddRegNumber] = useState('');
   const [addFatherPhone, setAddFatherPhone] = useState('');
+  const [addBirthDate, setAddBirthDate] = useState('');
   const [addClassId, setAddClassId] = useState<string>(availableClasses[0]?.id || '');
   const [addSectionId, setAddSectionId] = useState<string>('');
   const [addStatus, setAddStatus] = useState<StudentStatus>('regular');
@@ -126,6 +128,7 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
   const [editName, setEditName] = useState('');
   const [editRegNumber, setEditRegNumber] = useState('');
   const [editFatherPhone, setEditFatherPhone] = useState('');
+  const [editBirthDate, setEditBirthDate] = useState('');
   const [editClassId, setEditClassId] = useState('');
   const [editSectionId, setEditSectionId] = useState('');
   const [editStatus, setEditStatus] = useState<StudentStatus>('regular');
@@ -154,6 +157,7 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
     setEditName(student.name);
     setEditRegNumber(student.registrationNumber || '');
     setEditFatherPhone(student.fatherPhone || '');
+    setEditBirthDate(student.birthDate || '');
     setEditClassId(student.classId);
     setEditSectionId(student.sectionId || '');
     setEditStatus(student.status === 'affiliated' ? 'affiliated' : 'regular');
@@ -358,10 +362,17 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
       finalSectionId = addSectionId;
     }
 
+    const cleanBirth = addBirthDate.trim();
+    if (cleanBirth && !isValidBirthDate(cleanBirth)) {
+      setAddError('تاريخ التولد غير صالح أو في المستقبل.');
+      return;
+    }
+
     db.addStudent({
       name: cleanName,
       registrationNumber: cleanReg || undefined,
       fatherPhone: addFatherPhone.trim() || undefined,
+      birthDate: cleanBirth || undefined,
       academicYearId: selectedYearId,
       classId: addClassId,
       sectionId: finalSectionId,
@@ -374,6 +385,7 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
     setAddName('');
     setAddRegNumber('');
     setAddFatherPhone('');
+    setAddBirthDate('');
     setAddStatus('regular');
     setAddError(null);
   };
@@ -419,11 +431,18 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
       finalSectionId = editSectionId;
     }
 
+    const cleanBirth = editBirthDate.trim();
+    if (cleanBirth && !isValidBirthDate(cleanBirth)) {
+      setEditError('تاريخ التولد غير صالح أو في المستقبل.');
+      return;
+    }
+
     const updatedStudent: Student = {
       ...editingStudent,
       name: cleanName,
       registrationNumber: cleanReg || undefined,
       fatherPhone: editFatherPhone.trim() || undefined,
+      birthDate: cleanBirth || undefined,
       classId: editClassId,
       sectionId: finalSectionId,
       status: editStatus,
@@ -601,6 +620,7 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
       name: row.name,
       registrationNumber: row.registrationNumber || undefined,
       fatherPhone: row.fatherPhone || undefined,
+      birthDate: row.birthDate || undefined,
       academicYearId: importYearId,
       classId: row.classId || '',
       // Empty sectionId is valid for classes without sections.
@@ -856,6 +876,7 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
               <th className="p-3 min-w-[200px] border-l border-[#DCE3ED] dark:border-[#242424]">اسم الطالب</th>
               <th className="p-3 w-36 border-l border-[#DCE3ED] dark:border-[#242424] font-mono">رقم القيد</th>
               <th className="p-3 w-40 border-l border-[#DCE3ED] dark:border-[#242424] font-mono">رقم هاتف الأب</th>
+              <th className="p-3 w-36 border-l border-[#DCE3ED] dark:border-[#242424] font-mono">تاريخ التولد / العمر</th>
               <th className="p-3 w-32 border-l border-[#DCE3ED] dark:border-[#242424]">الصف</th>
               <th className="p-3 w-28 border-l border-[#DCE3ED] dark:border-[#242424]">الشعبة</th>
               <th className="p-3 text-center w-36">الإجراءات</th>
@@ -864,7 +885,7 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
           <tbody className="divide-y divide-[#DCE3ED] dark:divide-[#242424]">
             {filteredStudents.length === 0 ? (
               <tr>
-                <td colSpan={8} className="text-center py-12 text-[#64748B] dark:text-[#A3A3A3] text-sm">
+                <td colSpan={9} className="text-center py-12 text-[#64748B] dark:text-[#A3A3A3] text-sm">
                   {searchQuery
                     ? 'لا توجد نتائج مطابقة لمعايير البحث الحالية.'
                     : 'لا يوجد طلاب مسجلون في هذا الصف أو الشعبة. يمكنك إضافة طلاب أو استيرادهم من Excel.'}
@@ -913,6 +934,22 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
                         <div className="flex items-center gap-1.5" dir="ltr">
                           <Phone className="w-3 h-3 text-[#64748B] dark:text-[#A3A3A3] shrink-0" />
                           <span>{stu.fatherPhone}</span>
+                        </div>
+                      ) : (
+                        <span className="text-[#64748B] dark:text-[#A3A3A3]">—</span>
+                      )}
+                    </td>
+
+                    {/* Birth Date / Age */}
+                    <td className="p-3 font-mono tabular-nums text-[#475569] dark:text-[#A3A3A3] border-l border-[#DCE3ED] dark:border-[#242424]">
+                      {stu.birthDate ? (
+                        <div className="flex flex-col gap-0.5">
+                          <span>{formatNumeralString(stu.birthDate, getActiveNumeralStyle())}</span>
+                          {calculateAge(stu.birthDate) && (
+                            <span className="text-[10px] font-bold text-[#3156C9] dark:text-[#00D878]">
+                              ({calculateAge(stu.birthDate)?.text})
+                            </span>
+                          )}
                         </div>
                       ) : (
                         <span className="text-[#64748B] dark:text-[#A3A3A3]">—</span>
@@ -1136,6 +1173,24 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
                 </div>
               </div>
 
+              {/* Birth Date */}
+              <div>
+                <label className="block text-xs font-bold text-[#475569] dark:text-[#A3A3A3] mb-1.5 flex items-center justify-between">
+                  <span>4. تاريخ التولد (اختياري)</span>
+                  {addBirthDate && calculateAge(addBirthDate) && (
+                    <span className="text-[11px] font-bold text-[#3156C9] dark:text-[#00D878]">
+                      العمر: {calculateAge(addBirthDate)?.text}
+                    </span>
+                  )}
+                </label>
+                <input
+                  type="date"
+                  value={addBirthDate}
+                  onChange={(e) => setAddBirthDate(e.target.value)}
+                  className="w-full h-11 px-3 text-sm bg-[#F6F8FC] dark:bg-[#080808] border border-[#D5E0F0] dark:border-[#242424] rounded-xl text-[#1E293B] dark:text-[#FFFFFF] font-mono focus:border-[#2785F5] dark:focus:border-[#00D878] focus:outline-hidden"
+                />
+              </div>
+
               {/* Academic Organization: Class & Section */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#F6F8FC] dark:bg-[#080808] p-4 rounded-2xl border border-[#DCE3ED] dark:border-[#242424]">
                 <div>
@@ -1307,6 +1362,24 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
                     dir="ltr"
                   />
                 </div>
+              </div>
+
+              {/* Birth Date */}
+              <div>
+                <label className="block text-xs font-bold text-[#475569] dark:text-[#A3A3A3] mb-1.5 flex items-center justify-between">
+                  <span>4. تاريخ التولد (اختياري)</span>
+                  {editBirthDate && calculateAge(editBirthDate) && (
+                    <span className="text-[11px] font-bold text-[#3156C9] dark:text-[#00D878]">
+                      العمر: {calculateAge(editBirthDate)?.text}
+                    </span>
+                  )}
+                </label>
+                <input
+                  type="date"
+                  value={editBirthDate}
+                  onChange={(e) => setEditBirthDate(e.target.value)}
+                  className="w-full h-11 px-3 text-sm bg-[#F6F8FC] dark:bg-[#080808] border border-[#D5E0F0] dark:border-[#242424] rounded-xl text-[#1E293B] dark:text-[#FFFFFF] font-mono focus:border-[#2785F5] dark:focus:border-[#00D878] focus:outline-hidden"
+                />
               </div>
 
               {/* Class & Section */}

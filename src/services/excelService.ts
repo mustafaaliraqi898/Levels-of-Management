@@ -1,10 +1,12 @@
 import * as XLSX from 'xlsx';
+import { parseExcelDateValue, isValidBirthDate } from '../utils/dateUtils';
 
 export interface ParsedStudentRow {
   rowNumber: number;
   name: string;
   className: string;
   sectionName: string;
+  birthDate?: string;
   registrationNumber: string;
   fatherPhone: string;
   /** Resolved automatically against the school's existing classes and sections. */
@@ -24,6 +26,7 @@ export interface ExcelParseResult {
     nameIndex: number;
     classIndex: number;
     sectionIndex: number;
+    birthIndex: number;
     regIndex: number;
     phoneIndex: number;
   };
@@ -33,6 +36,7 @@ const emptyHeaders = () => ({
   nameIndex: -1,
   classIndex: -1,
   sectionIndex: -1,
+  birthIndex: -1,
   regIndex: -1,
   phoneIndex: -1,
 });
@@ -49,6 +53,7 @@ export function downloadStudentTemplate(): void {
     'اسم الطالب',
     'الصف',
     'الشعبة (إن وجدت)',
+    'تاريخ التولد',
     'رقم القيد',
     'رقم هاتف الأب',
   ];
@@ -57,6 +62,7 @@ export function downloadStudentTemplate(): void {
     { wch: 35 },
     { wch: 25 },
     { wch: 20 },
+    { wch: 18 },
     { wch: 20 },
     { wch: 22 },
   ];
@@ -68,11 +74,12 @@ export function downloadStudentTemplate(): void {
     ['1. اسم الطالب (إجباري): اكتب اسم الطالب الثلاثي أو الرباعي كاملاً كما في الوثائق الرسمية.'],
     ['2. الصف (إجباري): اكتب اسم الصف كما هو مسجل في البرنامج، مثل: الرابع العلمي.'],
     ['3. الشعبة (حسب الحاجة): اكتب اسم الشعبة كما هو مسجل في البرنامج. اتركها فارغة إذا كان الصف لا يحتوي على شعب.'],
-    ['4. رقم القيد (اختياري): رقم القيد الإداري للطالب، ويجب ألا يكون مكرراً داخل الملف أو مسجلاً مسبقاً لطالب آخر.'],
-    ['5. رقم هاتف الأب (اختياري): رقم هاتف ولي الأمر. يفضّل تنسيق العمود كنص للمحافظة على الصفر في بداية الرقم.'],
-    ['6. يمكن وضع طلاب صفوف وشعب مختلفة في ملف واحد؛ سيحدد البرنامج الصف والشعبة لكل طالب تلقائياً من بيانات الصف نفسه.'],
-    ['7. إذا كان للصف شعبة واحدة فقط وترك حقل الشعبة فارغاً، سيضع البرنامج الطالب في تلك الشعبة تلقائياً. أما إذا كان للصف عدة شعب فيجب تحديد الشعبة.'],
-    ['8. احفظ الملف بصيغة .xlsx، ثم اختره من «استيراد الطلاب من Excel» وراجع المعاينة والأخطاء قبل اعتماد الاستيراد.'],
+    ['4. تاريخ التولد (اختياري): تاريخ ميلاد الطالب بصيغة YYYY-MM-DD أو YYYY/MM/DD (مثل 2010-05-12).'],
+    ['5. رقم القيد (اختياري): رقم القيد الإداري للطالب، ويجب ألا يكون مكرراً داخل الملف أو مسجلاً مسبقاً لطالب آخر.'],
+    ['6. رقم هاتف الأب (اختياري): رقم هاتف ولي الأمر. يفضّل تنسيق العمود كنص للمحافظة على الصفر في بداية الرقم.'],
+    ['7. يمكن وضع طلاب صفوف وشعب مختلفة في ملف واحد؛ سيحدد البرنامج الصف والشعبة لكل طالب تلقائياً من بيانات الصف نفسه.'],
+    ['8. إذا كان للصف شعبة واحدة فقط وترك حقل الشعبة فارغاً، سيضع البرنامج الطالب في تلك الشعبة تلقائياً. أما إذا كان للصف عدة شعب فيجب تحديد الشعبة.'],
+    ['9. احفظ الملف بصيغة .xlsx، ثم اختره من «استيراد الطلاب من Excel» وراجع المعاينة والأخطاء قبل اعتماد الاستيراد.'],
   ];
   const wsInstructions = XLSX.utils.aoa_to_sheet(instructionsData);
   wsInstructions['!cols'] = [{ wch: 115 }];
@@ -129,6 +136,7 @@ export async function parseStudentExcelFile(
     let nameIndex = -1;
     let classIndex = -1;
     let sectionIndex = -1;
+    let birthIndex = -1;
     let regIndex = -1;
     let phoneIndex = -1;
 
@@ -144,6 +152,8 @@ export async function parseStudentExcelFile(
           classIndex = c;
         } else if (cell.includes('الشعبة') || cell === 'section' || cell.includes('section name')) {
           sectionIndex = c;
+        } else if (cell.includes('تاريخ التولد') || cell.includes('تاريخ الولادة') || cell.includes('المواليد') || cell.includes('birth')) {
+          birthIndex = c;
         } else if (cell.includes('رقم القيد') || cell.includes('القيد') || cell.includes('registration')) {
           regIndex = c;
         } else if (
@@ -169,7 +179,7 @@ export async function parseStudentExcelFile(
         totalRows: 0,
         validRows: [],
         invalidRows: [],
-        headersFound: { nameIndex, classIndex, sectionIndex, regIndex, phoneIndex },
+        headersFound: { nameIndex, classIndex, sectionIndex, birthIndex, regIndex, phoneIndex },
       };
     }
 
@@ -183,10 +193,12 @@ export async function parseStudentExcelFile(
       const name = String(row[nameIndex] ?? '').trim();
       const className = String(row[classIndex] ?? '').trim();
       const sectionName = sectionIndex !== -1 ? String(row[sectionIndex] ?? '').trim() : '';
+      const rawBirth = birthIndex !== -1 ? row[birthIndex] : '';
+      const birthDate = parseExcelDateValue(rawBirth);
       const reg = regIndex !== -1 ? String(row[regIndex] ?? '').trim() : '';
       const phone = phoneIndex !== -1 ? String(row[phoneIndex] ?? '').trim() : '';
 
-      if (!name && !className && !sectionName && !reg && !phone) return;
+      if (!name && !className && !sectionName && !birthDate && !reg && !phone) return;
 
       const errors: string[] = [];
       if (!name) {
@@ -196,6 +208,12 @@ export async function parseStudentExcelFile(
       }
 
       if (!className) errors.push('اسم الصف فارغ');
+
+      if (rawBirth && !birthDate) {
+        errors.push('تاريخ التولد غير صالح');
+      } else if (birthDate && !isValidBirthDate(birthDate)) {
+        errors.push('تاريخ التولد غير صالح أو في المستقبل');
+      }
 
       if (reg) {
         if (seenRegInFile.has(reg)) {
@@ -213,6 +231,7 @@ export async function parseStudentExcelFile(
         name,
         className,
         sectionName,
+        birthDate: birthDate || undefined,
         registrationNumber: reg,
         fatherPhone: phone,
         errors,
@@ -227,7 +246,7 @@ export async function parseStudentExcelFile(
       totalRows: validRows.length + invalidRows.length,
       validRows,
       invalidRows,
-      headersFound: { nameIndex, classIndex, sectionIndex, regIndex, phoneIndex },
+      headersFound: { nameIndex, classIndex, sectionIndex, birthIndex, regIndex, phoneIndex },
     };
   } catch (e) {
     return {
