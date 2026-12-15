@@ -180,6 +180,14 @@ export default function TeacherPortalApp({ previewMode = false }: { previewMode?
   const [saveNotice, setSaveNotice] = useState('');
   const [savingStudentId, setSavingStudentId] = useState('');
 
+  const filteredRosterStudents = useMemo(() => {
+    const query = studentSearch.trim().toLocaleLowerCase('ar');
+    if (!query) return roster?.students || [];
+    return (roster?.students || []).filter((student) =>
+      student.name.toLocaleLowerCase('ar').includes(query)
+    );
+  }, [roster?.students, studentSearch]);
+
   const loadWorkspace = async () => {
     setLoading(true);
     try {
@@ -459,14 +467,6 @@ export default function TeacherPortalApp({ previewMode = false }: { previewMode?
   }
 
   const activeField = roster?.gradeEntryControl?.activeField || null;
-  const filteredRosterStudents = useMemo(() => {
-    const query = studentSearch.trim().toLocaleLowerCase('ar');
-    if (!query) return roster?.students || [];
-    return (roster?.students || []).filter((student) =>
-      student.name.toLocaleLowerCase('ar').includes(query)
-    );
-  }, [roster?.students, studentSearch]);
-
   return (
     <div dir="rtl" className={`min-h-screen ${rootClass}`}>
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur-xl dark:border-slate-700 dark:bg-slate-900/90">
