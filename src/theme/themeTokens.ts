@@ -1,7 +1,15 @@
 export type ThemeMode = 'dark' | 'light';
-export type ThemeStyle = 'classic' | 'blue-trade' | 'slate-emerald';
+export type ThemeStyle = 'classic' | 'blue-trade' | 'slate-emerald' | 'school-absence';
 
 export type AppearanceKey = `${ThemeMode}:${ThemeStyle}`;
+export type ValidAppearanceKey =
+  | 'light:classic'
+  | 'light:blue-trade'
+  | 'light:slate-emerald'
+  | 'light:school-absence'
+  | 'dark:classic'
+  | 'dark:blue-trade'
+  | 'dark:slate-emerald';
 
 export interface SemanticStatusPalette {
   success: string;
@@ -11,8 +19,48 @@ export interface SemanticStatusPalette {
   purple: string;
 }
 
+export interface KpiGradientToken {
+  id: 'students' | 'classes' | 'sections' | 'completed' | 'missing';
+  tailwindClass: string;
+  cssGradient: string;
+  subtitleColor: string;
+}
+
+export const SCHOOL_ABSENCE_KPI_GRADIENTS: readonly KpiGradientToken[] = [
+  {
+    id: 'students',
+    tailwindClass: 'from-emerald-600 via-teal-600 to-cyan-700',
+    cssGradient: 'linear-gradient(135deg, #059669 0%, #0D9488 50%, #0E7490 100%)',
+    subtitleColor: '#D1FAE5',
+  },
+  {
+    id: 'classes',
+    tailwindClass: 'from-blue-600 via-indigo-600 to-violet-700',
+    cssGradient: 'linear-gradient(135deg, #2563EB 0%, #4F46E5 50%, #6D28D9 100%)',
+    subtitleColor: '#DBEAFE',
+  },
+  {
+    id: 'sections',
+    tailwindClass: 'from-amber-500 via-orange-600 to-rose-600',
+    cssGradient: 'linear-gradient(135deg, #F59E0B 0%, #EA580C 50%, #E11D48 100%)',
+    subtitleColor: '#FEF3C7',
+  },
+  {
+    id: 'completed',
+    tailwindClass: 'from-sky-600 via-cyan-600 to-teal-700',
+    cssGradient: 'linear-gradient(135deg, #0284C7 0%, #0891B2 50%, #0F766E 100%)',
+    subtitleColor: '#E0F2FE',
+  },
+  {
+    id: 'missing',
+    tailwindClass: 'from-rose-600 via-pink-600 to-fuchsia-700',
+    cssGradient: 'linear-gradient(135deg, #E11D48 0%, #DB2777 50%, #A21CAF 100%)',
+    subtitleColor: '#FFE4E6',
+  },
+] as const;
+
 export interface ThemePaletteTokens {
-  key: AppearanceKey;
+  key: ValidAppearanceKey;
   mode: ThemeMode;
   style: ThemeStyle;
   bg: string;
@@ -32,7 +80,7 @@ export interface ThemePaletteTokens {
 }
 
 export interface ThemeAppearanceOption {
-  key: AppearanceKey;
+  key: ValidAppearanceKey;
   mode: ThemeMode;
   style: ThemeStyle;
   title: string;
@@ -46,7 +94,7 @@ export const THEME_STORAGE_KEYS = {
   style: 'school_app_theme_style',
 } as const;
 
-export const THEME_TOKENS: Record<AppearanceKey, ThemePaletteTokens> = {
+export const THEME_TOKENS: Record<ValidAppearanceKey, ThemePaletteTokens> = {
   'light:classic': {
     key: 'light:classic',
     mode: 'light',
@@ -118,6 +166,31 @@ export const THEME_TOKENS: Record<AppearanceKey, ThemePaletteTokens> = {
       success: '#059669',
       warning: '#D97706',
       danger: '#DC2626',
+      info: '#0284C7',
+      purple: '#7C3AED',
+    },
+  },
+  'light:school-absence': {
+    key: 'light:school-absence',
+    mode: 'light',
+    style: 'school-absence',
+    bg: '#F8FAFC',
+    surface: '#FFFFFF',
+    surfaceElevated: '#F1F5F9',
+    inner: '#F1F5F9',
+    border: '#E2E8F0',
+    borderStrong: '#CBD5E1',
+    text: '#0F172A',
+    textSecondary: '#64748B',
+    textMuted: '#94A3B8',
+    primary: '#059669',
+    primaryHover: '#047857',
+    onPrimary: '#FFFFFF',
+    secondaryAccent: '#0F766E',
+    semantic: {
+      success: '#059669',
+      warning: '#D97706',
+      danger: '#E11D48',
       info: '#0284C7',
       purple: '#7C3AED',
     },
@@ -228,6 +301,15 @@ export const THEME_APPEARANCE_OPTIONS: readonly ThemeAppearanceOption[] = [
     tokens: THEME_TOKENS['light:slate-emerald'],
   },
   {
+    key: 'light:school-absence',
+    mode: 'light',
+    style: 'school-absence',
+    title: 'هوية نظام الغيابات',
+    subtitle: 'School Absence Identity',
+    description: 'سلاتي فاتح نقي مع تيل وزمردي وبطاقات إحصائية متدرجة',
+    tokens: THEME_TOKENS['light:school-absence'],
+  },
+  {
     key: 'dark:classic',
     mode: 'dark',
     style: 'classic',
@@ -261,12 +343,20 @@ export function normalizeThemeMode(value: string | null | undefined): ThemeMode 
 }
 
 export function normalizeThemeStyle(value: string | null | undefined): ThemeStyle {
-  if (value === 'blue-trade' || value === 'slate-emerald') {
+  if (value === 'blue-trade' || value === 'slate-emerald' || value === 'school-absence') {
     return value;
   }
   return 'classic';
 }
 
+export function resolveThemeStyleForMode(mode: ThemeMode, style: ThemeStyle): ThemeStyle {
+  if (mode === 'dark' && style === 'school-absence') {
+    return 'slate-emerald';
+  }
+  return style;
+}
+
 export function getThemeTokens(mode: ThemeMode, style: ThemeStyle): ThemePaletteTokens {
-  return THEME_TOKENS[`${mode}:${style}`];
+  const effectiveStyle = resolveThemeStyleForMode(mode, style);
+  return THEME_TOKENS[`${mode}:${effectiveStyle}` as ValidAppearanceKey];
 }

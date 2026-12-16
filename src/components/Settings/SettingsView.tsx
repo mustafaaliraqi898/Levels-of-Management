@@ -38,6 +38,7 @@ import { EASE_OUT_EXPO, staggerContainerVariants, staggerItemVariants } from '..
 import { formatDisplayNumber, normalizeNumeralStyle, NumeralStyle } from '../../utils/numberFormat';
 import { mergeSettingsPreservingUnsavedEdits } from '../../utils/settingsMerge';
 import {
+  SCHOOL_ABSENCE_KPI_GRADIENTS,
   THEME_APPEARANCE_OPTIONS,
   ThemeAppearanceOption,
   ThemeMode,
@@ -342,15 +343,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div>
               <h2 className="text-base font-black text-[#1E293B] dark:text-white">مظهر الواجهة</h2>
               <p className="text-xs text-[#64748B] dark:text-[#A8B7D4] mt-1 leading-relaxed">
-                اختر الوضع النهاري أو الليلي من بين 6 مظاهر متكاملة (الكلاسيكي، Blue Trade، والهوية الزمردية Slate Emerald). يُطبّق الاختيار فوراً على جميع شاشات النظام ويُحفظ تلقائياً.
+                اختر الوضع النهاري (4 مظاهر) أو الوضع الليلي (3 مظاهر)، ويُطبّق الاختيار فوراً على جميع شاشات النظام ويُحفظ تلقائياً.
               </p>
             </div>
           </div>
 
           <div className="flex flex-col gap-5">
             {([
-              { mode: 'light' as const, heading: 'الوضع النهاري (3 مظاهر)' },
-              { mode: 'dark' as const, heading: 'الوضع الليلي (3 مظاهر)' },
+              { mode: 'light' as const, heading: 'الوضع النهاري (4 مظاهر)', gridClass: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4' },
+              { mode: 'dark' as const, heading: 'الوضع الليلي (3 مظاهر)', gridClass: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3' },
             ]).map((group) => {
               const groupOptions: ThemeAppearanceOption[] = THEME_APPEARANCE_OPTIONS.filter(
                 (opt) => opt.mode === group.mode
@@ -362,10 +363,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       {group.heading}
                     </h3>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  <div className={`grid ${group.gridClass} gap-3`}>
                     {groupOptions.map((option) => {
                       const selected = theme === option.mode && themeStyle === option.style;
                       const { tokens } = option;
+                      const isSchoolAbsence = option.key === 'light:school-absence';
                       return (
                         <button
                           key={option.key}
@@ -407,16 +409,33 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                                 <span className="h-1 w-full rounded-full" style={{ backgroundColor: tokens.primary }} />
                                 <span className="h-1 w-3/4 rounded-full" style={{ backgroundColor: tokens.borderStrong }} />
                               </span>
-                              <span className="flex-1 flex flex-col gap-1">
-                                <span className="h-1.5 w-3/4 rounded-full" style={{ backgroundColor: tokens.primary }} />
-                                <span className="h-1.5 w-full rounded-full" style={{ backgroundColor: tokens.border }} />
-                              </span>
-                              <span
-                                className="w-5 h-5 rounded-md shrink-0 flex items-center justify-center"
-                                style={{ backgroundColor: tokens.primary }}
-                              >
-                                <span className="w-2 h-2 rounded-xs" style={{ backgroundColor: tokens.onPrimary }} />
-                              </span>
+                              {isSchoolAbsence ? (
+                                <span className="flex-1 h-full flex flex-col justify-between gap-1">
+                                  <span className="grid grid-cols-5 gap-1 flex-1">
+                                    {SCHOOL_ABSENCE_KPI_GRADIENTS.map((grad) => (
+                                      <span
+                                        key={grad.id}
+                                        className="rounded-sm h-full w-full"
+                                        style={{ backgroundImage: grad.cssGradient }}
+                                      />
+                                    ))}
+                                  </span>
+                                  <span className="h-1.5 w-full rounded-full" style={{ backgroundColor: tokens.border }} />
+                                </span>
+                              ) : (
+                                <>
+                                  <span className="flex-1 flex flex-col gap-1">
+                                    <span className="h-1.5 w-3/4 rounded-full" style={{ backgroundColor: tokens.primary }} />
+                                    <span className="h-1.5 w-full rounded-full" style={{ backgroundColor: tokens.border }} />
+                                  </span>
+                                  <span
+                                    className="w-5 h-5 rounded-md shrink-0 flex items-center justify-center"
+                                    style={{ backgroundColor: tokens.primary }}
+                                  >
+                                    <span className="w-2 h-2 rounded-xs" style={{ backgroundColor: tokens.onPrimary }} />
+                                  </span>
+                                </>
+                              )}
                             </div>
                           </div>
 

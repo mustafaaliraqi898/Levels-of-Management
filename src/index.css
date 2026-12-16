@@ -2276,3 +2276,630 @@ html.light.slate-emerald .dashboard-warm > section:nth-of-type(3) [class~="hover
   }
 }
 
+
+/* =========================================================================
+   School Absence Identity (هوية نظام الغيابات) — Light Mode Only (4th Light Theme)
+   Extracted from mustafaaliraqi898/- (نظام إدارة الغيابات المدرسية الإلكتروني).
+   Preserves all 6 existing themes (3 Light + 3 Dark), RTL layout, and print outputs.
+   ========================================================================= */
+
+html.light.school-absence {
+  color-scheme: light;
+  --app-bg: #F8FAFC;
+  --app-deep-bg: #F1F5F9;
+  --app-topbar: #FFFFFF;
+  --app-sidebar: #FFFFFF;
+  --app-card: #FFFFFF;
+  --app-card-sub: #F1F5F9;
+  --app-surface: #FFFFFF;
+  --app-surface-sub: #F1F5F9;
+  --app-border: #E2E8F0;
+  --app-inner: #F1F5F9;
+  --app-text: #0F172A;
+  --app-text-secondary: #64748B;
+  --app-text-muted: #94A3B8;
+  --app-primary: #059669;
+  --app-primary-hover: #047857;
+  --app-interactive: #059669;
+  --app-icon-blue: #0F766E;
+  --app-accent: #0F766E;
+  --app-success: #059669;
+  --app-warning: #D97706;
+  --app-danger: #E11D48;
+  --app-info: #0284C7;
+  --app-purple: #7C3AED;
+}
+
+html.light.school-absence body {
+  background-color: #F8FAFC;
+  color: #0F172A;
+}
+
+/* Base Surfaces, Backgrounds & Dividers */
+html.light.school-absence [class~="bg-[#F4F6FA]"],
+html.light.school-absence [class~="bg-[#f4f6fa]"],
+html.light.school-absence [class~="bg-[#F1F5FC]"],
+html.light.school-absence [class~="hover:bg-[#F4F6FA]"]:hover,
+html.light.school-absence .group:hover [class~="group-hover:bg-[#F4F6FA]"] {
+  background-color: #F8FAFC !important;
+}
+html.light.school-absence [class~="bg-[#EDF1F7]"],
+html.light.school-absence [class~="bg-[#F1F5FA]"],
+html.light.school-absence [class~="bg-[#F1F5FB]"],
+html.light.school-absence [class~="bg-[#F1F4F8]"],
+html.light.school-absence [class~="hover:bg-[#EDF1F7]"]:hover,
+html.light.school-absence [class~="hover:bg-[#E2E8F0]"]:hover,
+html.light.school-absence [class~="hover:bg-[#F1F5F9]"]:hover {
+  background-color: #F1F5F9 !important;
+}
+html.light.school-absence [class~="bg-[#EDF1F7]/65"] {
+  background-color: rgba(241, 245, 249, 0.70) !important;
+}
+html.light.school-absence [class~="bg-[#EDF1F7]/85"] {
+  background-color: #FFFFFF !important;
+}
+html.light.school-absence [class~="hover:bg-[#EDF1F7]/70"]:hover,
+html.light.school-absence [class~="hover:bg-[#E2E8F0]/70"]:hover {
+  background-color: rgba(241, 245, 249, 0.80) !important;
+}
+html.light.school-absence [class~="hover:bg-[#EDF1F7]/80"]:hover {
+  background-color: rgba(241, 245, 249, 0.90) !important;
+}
+html.light.school-absence [class~="bg-[#E2E8F0]"],
+html.light.school-absence [class~="hover:bg-[#DCE3ED]"]:hover,
+html.light.school-absence [class~="hover:bg-[#DCE3ED]/70"]:hover {
+  background-color: #E2E8F0 !important;
+}
+html.light.school-absence [class~="bg-[#EBF2FE]"],
+html.light.school-absence [class~="bg-[#EAF1FD]"],
+html.light.school-absence [class~="bg-[#E8F1FE]"],
+html.light.school-absence [class~="bg-[#EFF5FF]"],
+html.light.school-absence [class~="bg-[#EEF5FF]"],
+html.light.school-absence [class~="bg-[#EEF3FF]"],
+html.light.school-absence [class~="bg-[#F0F4FF]"],
+html.light.school-absence [class~="bg-[#EDF3FF]"],
+html.light.school-absence [class~="bg-[#EDF4FF]"],
+html.light.school-absence [class~="bg-[#EAF0FF]"],
+html.light.school-absence [class~="bg-[#EAF0FC]"],
+html.light.school-absence [class~="bg-[#E8EFFF]"],
+html.light.school-absence [class~="bg-[#E8EEF8]"],
+html.light.school-absence [class~="bg-[#E2ECFF]"],
+html.light.school-absence [class~="bg-[#DCE9FF]"],
+html.light.school-absence [class~="bg-[#D7E6FF]"],
+html.light.school-absence [class~="bg-[#F5F8FD]"],
+html.light.school-absence [class~="bg-[#F5F8FE]"],
+html.light.school-absence [class~="bg-[#F8FAFF]"] {
+  background-color: #ECFDF5 !important;
+}
+html.light.school-absence [class~="bg-[#EBF2FE]/70"],
+html.light.school-absence [class~="bg-[#EEF3FC]/60"] {
+  background-color: rgba(236, 253, 245, 0.78) !important;
+}
+html.light.school-absence [class~="hover:bg-[#DCE8FF]"]:hover,
+html.light.school-absence [class~="hover:bg-[#DFE9FF]"]:hover,
+html.light.school-absence [class~="hover:bg-[#E2EAFF]"]:hover,
+html.light.school-absence [class~="hover:bg-[#E5EDF8]"]:hover,
+html.light.school-absence [class~="hover:bg-[#E8EFFB]"]:hover,
+html.light.school-absence [class~="hover:bg-[#EEF3FC]"]:hover,
+html.light.school-absence [class~="hover:bg-[#F4F7FC]"]:hover,
+html.light.school-absence [class~="hover:bg-[#F5F8FD]"]:hover,
+html.light.school-absence [class~="hover:bg-[#F5F8FF]"]:hover,
+html.light.school-absence [class~="hover:bg-[#F8FAFF]"]:hover {
+  background-color: #ECFDF5 !important;
+}
+
+/* Borders & Dividers (#E2E8F0) */
+html.light.school-absence [class~="border-[#DCE3ED]"],
+html.light.school-absence [class~="border-[#D5DFF3]"],
+html.light.school-absence [class~="border-[#D5E0F0]"],
+html.light.school-absence [class~="border-[#D5E0FF]"],
+html.light.school-absence [class~="border-[#D6E1F3]"],
+html.light.school-absence [class~="border-[#D6E5FC]"],
+html.light.school-absence [class~="border-[#D7DFE9]"],
+html.light.school-absence [class~="border-[#D7E2F1]"],
+html.light.school-absence [class~="border-[#D8E2F0]"],
+html.light.school-absence [class~="border-[#DCE5F1]"],
+html.light.school-absence [class~="border-[#DCE5F2]"],
+html.light.school-absence [class~="border-[#E0E6EF]"],
+html.light.school-absence [class~="border-[#E0E8F5]"],
+html.light.school-absence [class~="border-[#E6EBF2]"],
+html.light.school-absence [class~="border-[#C9D8F5]"],
+html.light.school-absence [class~="border-[#C9D8FF]"],
+html.light.school-absence [class~="border-[#C9D9F2]"],
+html.light.school-absence [class~="border-[#C9D9FA]"],
+html.light.school-absence [class~="border-[#C9DDFB]"],
+html.light.school-absence [class~="disabled:hover:border-[#DCE3ED]"]:disabled:hover {
+  border-color: #E2E8F0 !important;
+}
+html.light.school-absence [class~="border-[#DCE3ED]/60"] {
+  border-color: rgba(226, 232, 240, 0.60) !important;
+}
+html.light.school-absence [class~="border-[#DCE3ED]/70"],
+html.light.school-absence [class~="border-[#D5E0FF]/70"] {
+  border-color: rgba(226, 232, 240, 0.75) !important;
+}
+html.light.school-absence [class~="border-[#DCE3ED]/80"] {
+  border-color: rgba(226, 232, 240, 0.85) !important;
+}
+html.light.school-absence [class~="border-l-[#DCE3ED]"] {
+  border-left-color: #E2E8F0 !important;
+}
+html.light.school-absence [class~="divide-[#DCE3ED]"] > :not([hidden]) ~ :not([hidden]) {
+  border-color: #E2E8F0 !important;
+}
+html.light.school-absence [class~="divide-[#DCE3ED]/70"] > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(226, 232, 240, 0.75) !important;
+}
+
+/* Typography Hierarchy (#0F172A Primary, #64748B Secondary, #94A3B8 Muted) */
+html.light.school-absence [class~="text-[#1E293B]"],
+html.light.school-absence [class~="hover:text-[#1E293B]"]:hover,
+html.light.school-absence [class~="disabled:hover:text-[#1E293B]"]:disabled:hover,
+html.light.school-absence .group:hover [class~="group-hover:text-[#1E293B]"] {
+  color: #0F172A !important;
+}
+html.light.school-absence [class~="text-[#64748B]"],
+html.light.school-absence [class~="text-[#475569]"],
+html.light.school-absence [class~="text-[#71819A]"] {
+  color: #64748B !important;
+}
+html.light.school-absence [class~="text-[#94A3B8]"] {
+  color: #94A3B8 !important;
+}
+
+/* Interactive Accents (#059669 Emerald + #0F766E Teal) */
+html.light.school-absence [class~="bg-[#3156C9]"],
+html.light.school-absence [class~="bg-[#315BD2]"],
+html.light.school-absence [class~="bg-[#315BFF]"],
+html.light.school-absence [class~="bg-[#2563EB]"],
+html.light.school-absence [class~="bg-[#3B82F6]"],
+html.light.school-absence [class~="before:bg-[#3156C9]"]::before {
+  background-color: #059669 !important;
+}
+html.light.school-absence [class~="hover:bg-[#2749B0]"]:hover,
+html.light.school-absence [class~="hover:bg-[#274DBB]"]:hover,
+html.light.school-absence [class~="hover:bg-[#3156C9]"]:hover {
+  background-color: #047857 !important;
+}
+html.light.school-absence [class~="bg-[#2785F5]"],
+html.light.school-absence [class~="bg-[#3976DB]"] {
+  background-color: #0F766E !important;
+}
+html.light.school-absence [class~="text-[#3156C9]"],
+html.light.school-absence [class~="text-[#315BD2]"],
+html.light.school-absence [class~="text-[#2563EB]"],
+html.light.school-absence [class~="text-[#244DB5]"],
+html.light.school-absence [class~="text-[#2648B3]"],
+html.light.school-absence [class~="text-[#1A4196]"],
+html.light.school-absence [class~="text-[#1D4ED8]"],
+html.light.school-absence [class~="text-[#1E40AF]"],
+html.light.school-absence [class~="text-[#1E3A8A]"],
+html.light.school-absence [class~="hover:text-[#3156C9]"]:hover,
+html.light.school-absence .group:hover [class~="group-hover:text-[#3156C9]"] {
+  color: #0F766E !important;
+}
+html.light.school-absence [class~="text-[#3156C9]/80"] {
+  color: rgba(15, 118, 110, 0.85) !important;
+}
+html.light.school-absence [class~="text-[#2785F5]"],
+html.light.school-absence [class~="text-[#245BC5]"],
+html.light.school-absence [class~="text-[#3156A6]"],
+html.light.school-absence [class~="text-[#3156B8]"] {
+  color: #059669 !important;
+}
+html.light.school-absence [class~="accent-[#3156C9]"] {
+  accent-color: #059669 !important;
+}
+html.light.school-absence [class~="bg-[#3156C9]/[0.03]"] {
+  background-color: rgba(5, 150, 105, 0.03) !important;
+}
+html.light.school-absence [class~="bg-[#3156C9]/[0.04]"],
+html.light.school-absence [class~="bg-[#3156C9]/4"],
+html.light.school-absence [class~="bg-[#2785F5]/[0.04]"],
+html.light.school-absence [class~="hover:bg-[#3156C9]/[0.04]"]:hover {
+  background-color: rgba(5, 150, 105, 0.04) !important;
+}
+html.light.school-absence [class~="bg-[#3156C9]/5"],
+html.light.school-absence [class~="hover:bg-[#3156C9]/5"]:hover {
+  background-color: rgba(5, 150, 105, 0.05) !important;
+}
+html.light.school-absence [class~="bg-[#3156C9]/6"],
+html.light.school-absence [class~="bg-[#3156C9]/[0.06]"],
+html.light.school-absence [class~="hover:bg-[#3156C9]/[0.06]"]:hover {
+  background-color: rgba(5, 150, 105, 0.06) !important;
+}
+html.light.school-absence [class~="bg-[#3156C9]/[0.07]"],
+html.light.school-absence [class~="bg-[#3976DB]/[0.07]"] {
+  background-color: rgba(5, 150, 105, 0.07) !important;
+}
+html.light.school-absence [class~="bg-[#3156C9]/8"],
+html.light.school-absence [class~="hover:bg-[#3156C9]/8"]:hover {
+  background-color: rgba(5, 150, 105, 0.08) !important;
+}
+html.light.school-absence [class~="bg-[#3156C9]/10"],
+html.light.school-absence [class~="bg-[#2785F5]/10"],
+html.light.school-absence [class~="hover:bg-[#3156C9]/10"]:hover,
+html.light.school-absence [class~="hover:bg-[#2785F5]/[0.09]"]:hover {
+  background-color: #ECFDF5 !important;
+}
+html.light.school-absence [class~="bg-[#3156C9]/12"],
+html.light.school-absence [class~="hover:bg-[#3156C9]/12"]:hover,
+html.light.school-absence .group:hover [class~="group-hover:bg-[#3156C9]/12"] {
+  background-color: rgba(5, 150, 105, 0.12) !important;
+}
+html.light.school-absence [class~="bg-[#3156C9]/15"],
+html.light.school-absence [class~="bg-[#2785F5]/15"],
+html.light.school-absence [class~="hover:bg-[#3156C9]/15"]:hover {
+  background-color: rgba(5, 150, 105, 0.14) !important;
+}
+html.light.school-absence [class~="hover:bg-[#3156C9]/18"]:hover {
+  background-color: rgba(5, 150, 105, 0.18) !important;
+}
+html.light.school-absence [class~="hover:bg-[#3156C9]/20"]:hover {
+  background-color: rgba(5, 150, 105, 0.20) !important;
+}
+html.light.school-absence [class~="border-[#3156C9]"],
+html.light.school-absence [class~="border-[#2785F5]"],
+html.light.school-absence [class~="border-[#315BD2]"],
+html.light.school-absence [class~="border-[#3976DB]"],
+html.light.school-absence [class~="border-[#315BFF]"],
+html.light.school-absence [class~="hover:border-[#3156C9]"]:hover,
+html.light.school-absence [class~="hover:border-[#2785F5]"]:hover,
+html.light.school-absence [class~="focus:border-[#3156C9]"]:focus,
+html.light.school-absence [class~="focus:border-[#2785F5]"]:focus,
+html.light.school-absence [class~="focus:border-[#315BD2]"]:focus,
+html.light.school-absence [class~="focus:border-[#3976DB]"]:focus,
+html.light.school-absence [class~="focus-within:border-[#315BD2]"]:focus-within {
+  border-color: #059669 !important;
+}
+html.light.school-absence [class~="border-t-[#3156C9]"] {
+  border-top-color: #059669 !important;
+}
+html.light.school-absence [class~="border-b-[#3156C9]"] {
+  border-bottom-color: #059669 !important;
+}
+html.light.school-absence [class~="border-[#3156C9]/15"],
+html.light.school-absence [class~="border-[#2785F5]/15"] {
+  border-color: rgba(5, 150, 105, 0.16) !important;
+}
+html.light.school-absence [class~="border-[#3156C9]/20"],
+html.light.school-absence [class~="border-[#3B82F6]/20"] {
+  border-color: rgba(167, 243, 208, 0.80) !important;
+}
+html.light.school-absence [class~="border-[#3156C9]/25"] {
+  border-color: rgba(5, 150, 105, 0.25) !important;
+}
+html.light.school-absence [class~="border-[#3156C9]/30"],
+html.light.school-absence [class~="border-[#2785F5]/30"],
+html.light.school-absence [class~="border-[#3B82F6]/30"] {
+  border-color: rgba(167, 243, 208, 0.85) !important;
+}
+html.light.school-absence [class~="border-[#3156C9]/35"] {
+  border-color: rgba(5, 150, 105, 0.35) !important;
+}
+html.light.school-absence [class~="border-[#3156C9]/40"],
+html.light.school-absence [class~="border-[#2785F5]/40"],
+html.light.school-absence [class~="hover:border-[#2785F5]/40"]:hover {
+  border-color: rgba(5, 150, 105, 0.40) !important;
+}
+html.light.school-absence [class~="hover:border-[#3156C9]/45"]:hover {
+  border-color: rgba(5, 150, 105, 0.45) !important;
+}
+html.light.school-absence [class~="hover:border-[#3156C9]/50"]:hover,
+html.light.school-absence [class~="hover:border-[#2785F5]/50"]:hover {
+  border-color: rgba(5, 150, 105, 0.50) !important;
+}
+html.light.school-absence [class~="hover:border-[#2785F5]/60"]:hover,
+html.light.school-absence [class~="hover:border-[#315BFF]/60"]:hover {
+  border-color: rgba(5, 150, 105, 0.60) !important;
+}
+html.light.school-absence [class~="ring-[#2785F5]"],
+html.light.school-absence [class~="focus:ring-[#2785F5]"]:focus,
+html.light.school-absence [class~="focus:ring-[#3156C9]"]:focus {
+  --tw-ring-color: #059669 !important;
+}
+html.light.school-absence [class~="ring-[#2785F5]/10"],
+html.light.school-absence [class~="focus:ring-[#2785F5]/10"]:focus,
+html.light.school-absence [class~="focus:ring-[#3156C9]/10"]:focus {
+  --tw-ring-color: rgba(5, 150, 105, 0.14) !important;
+}
+html.light.school-absence [class~="ring-[#3156C9]/15"],
+html.light.school-absence [class~="focus-within:ring-[#315BD2]/15"]:focus-within,
+html.light.school-absence [class~="focus:ring-[#3976DB]/15"]:focus {
+  --tw-ring-color: rgba(5, 150, 105, 0.18) !important;
+}
+html.light.school-absence [class~="ring-[#3156C9]/20"],
+html.light.school-absence [class~="focus:ring-[#3156C9]/20"]:focus {
+  --tw-ring-color: rgba(5, 150, 105, 0.22) !important;
+}
+html.light.school-absence [class~="ring-[#2785F5]/30"],
+html.light.school-absence [class~="focus:ring-[#2785F5]/30"]:focus,
+html.light.school-absence [class~="focus:ring-[#3156C9]/30"]:focus {
+  --tw-ring-color: rgba(5, 150, 105, 0.30) !important;
+}
+html.light.school-absence [class~="ring-[#2785F5]/50"] {
+  --tw-ring-color: rgba(5, 150, 105, 0.50) !important;
+}
+html.light.school-absence [class~="from-[#3156C9]"],
+html.light.school-absence [class~="from-[#203F9D]"] {
+  --tw-gradient-from: #059669 var(--tw-gradient-from-position) !important;
+}
+html.light.school-absence [class~="via-[#3156C9]"] {
+  --tw-gradient-via: #059669 var(--tw-gradient-via-position) !important;
+}
+html.light.school-absence [class~="to-[#4778DF]"],
+html.light.school-absence [class~="to-[#5689EE]"] {
+  --tw-gradient-to: #0F766E var(--tw-gradient-to-position) !important;
+}
+html.light.school-absence [class~="from-[#EAF2FF]"],
+html.light.school-absence [class~="from-[#EAF3FF]"],
+html.light.school-absence [class~="from-[#F1F6FF]"],
+html.light.school-absence [class~="from-[#F4F7FF]"] {
+  --tw-gradient-from: #ECFDF5 var(--tw-gradient-from-position) !important;
+}
+html.light.school-absence [class~="to-[#E2F0FA]"],
+html.light.school-absence [class~="to-[#E5EFFF]"],
+html.light.school-absence [class~="to-[#E5F0FF]"],
+html.light.school-absence [class~="to-[#E8F1FC]"],
+html.light.school-absence [class~="to-[#EAF0FF]"] {
+  --tw-gradient-to: #F0FDFA var(--tw-gradient-to-position) !important;
+}
+
+/* Sidebar & Header Fidelity to Reference School Absence Layout */
+html.light.school-absence aside {
+  background-color: #FFFFFF !important;
+  border-left-color: #E2E8F0 !important;
+}
+html.light.school-absence aside [class~="bg-[#3156C9]"] {
+  background-color: #0F766E !important;
+}
+html.light.school-absence aside nav > div {
+  background-color: #FFFFFF !important;
+  border-color: #E2E8F0 !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;
+}
+html.light.school-absence aside [class~="text-[#1E3A8A]"] {
+  color: #064E3B !important;
+}
+html.light.school-absence aside [class~="text-[#1D4ED8]"] {
+  color: #059669 !important;
+}
+html.light.school-absence aside nav button svg {
+  color: #94A3B8;
+}
+html.light.school-absence aside nav button:hover svg {
+  color: #0F172A;
+}
+html.light.school-absence aside [class~="text-[#1E40AF]"] {
+  color: #064E3B !important;
+}
+html.light.school-absence aside [class~="text-[#2563EB]"] {
+  color: #0F766E !important;
+}
+html.light.school-absence header {
+  background-color: rgba(255, 255, 255, 0.95) !important;
+  border-bottom-color: #E2E8F0 !important;
+}
+html.light.school-absence header [class~="bg-[#EDF1F7]"],
+html.light.school-absence header [class~="bg-[#F4F6FA]"] {
+  background-color: #F8FAFC !important;
+  border-color: #E2E8F0 !important;
+}
+html.light.school-absence header [class~="bg-[#10B981]/10"] {
+  background-color: #ECFDF5 !important;
+  border-color: rgba(167, 243, 208, 0.85) !important;
+  color: #047857 !important;
+}
+
+/* Regular Cards & Primitives: Clean White (#FFFFFF), Soft Border (#E2E8F0), Subtle Shadow */
+html.light.school-absence .app-card-surface,
+html.light.school-absence .fluent-card {
+  background-color: #FFFFFF;
+  border-color: #E2E8F0 !important;
+  border-radius: 16px !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+html.light.school-absence .app-card-surface::before,
+html.light.school-absence .app-card-surface::after {
+  display: none !important;
+  content: none !important;
+}
+html.light.school-absence .fluent-card-secondary {
+  background-color: #F1F5F9;
+  border-color: #E2E8F0;
+}
+html.light.school-absence .fluent-input {
+  background-color: #F8FAFC;
+  border-color: #E2E8F0;
+  color: #0F172A;
+}
+html.light.school-absence .fluent-input:focus {
+  border-color: #059669;
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.16);
+}
+html.light.school-absence .fluent-btn-primary {
+  background-color: #059669;
+  color: #FFFFFF;
+}
+html.light.school-absence .fluent-btn-primary:hover:not(:disabled) {
+  background-color: #047857;
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.20);
+}
+html.light.school-absence .fluent-btn-secondary {
+  background-color: #FFFFFF;
+  border-color: #E2E8F0;
+  color: #0F172A;
+}
+html.light.school-absence .fluent-btn-secondary:hover:not(:disabled) {
+  background-color: #F1F5F9;
+  border-color: #CBD5E1;
+}
+html.light.school-absence ::-webkit-scrollbar-track { background: #F8FAFC; }
+html.light.school-absence ::-webkit-scrollbar-thumb { background: #CBD5E1; }
+html.light.school-absence ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+/* Dashboard Container & Regular Cards (#F8FAFC Canvas, #FFFFFF Cards, #E2E8F0 Borders) */
+html.light.school-absence .dashboard-warm {
+  --dashboard-page: #F8FAFC;
+  --dashboard-surface: #FFFFFF;
+  --dashboard-card: #FFFFFF;
+  --dashboard-inner: #F1F5F9;
+  --dashboard-border: #E2E8F0;
+  --dashboard-text: #0F172A;
+  --dashboard-muted: #64748B;
+  --dashboard-blue: #0F766E;
+  --dashboard-blue-bright: #059669;
+  background: #F8FAFC;
+  color: #0F172A;
+}
+html.light.school-absence .dashboard-warm > section {
+  background: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 16px !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+}
+
+/* 5 Primary Statistical KPI Cards ONLY — Exact Reference Gradients */
+html.light.school-absence .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] > div.grid > button.dashboard-kpi-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  border-radius: 16px !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08) !important;
+}
+html.light.school-absence .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] > div.grid > button.dashboard-kpi-card::after {
+  content: "";
+  position: absolute;
+  left: -1.25rem;
+  bottom: -1.25rem;
+  width: 6rem;
+  height: 6rem;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.10);
+  pointer-events: none;
+}
+html.light.school-absence .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] > div.grid > button.dashboard-kpi-card:hover {
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14) !important;
+  filter: brightness(1.03);
+}
+
+/* Gradient 1: Emerald -> Teal -> Cyan (إجمالي الطلاب) */
+html.light.school-absence .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] > div.grid > button.dashboard-kpi-card.dashboard-kpi-green {
+  background: linear-gradient(135deg, #059669 0%, #0D9488 50%, #0E7490 100%) !important;
+}
+/* Gradient 2: Blue -> Indigo -> Violet (الصفوف الدراسية) */
+html.light.school-absence .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] > div.grid > button.dashboard-kpi-card.dashboard-kpi-blue {
+  background: linear-gradient(135deg, #2563EB 0%, #4F46E5 50%, #6D28D9 100%) !important;
+}
+/* Gradient 3: Amber -> Orange -> Rose (الشعب الدراسية) */
+html.light.school-absence .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] > div.grid > button.dashboard-kpi-card.dashboard-kpi-purple {
+  background: linear-gradient(135deg, #F59E0B 0%, #EA580C 50%, #E11D48 100%) !important;
+}
+/* Gradient 4: Sky -> Cyan -> Teal (المواد المكتملة) */
+html.light.school-absence .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] > div.grid > button.dashboard-kpi-card.dashboard-kpi-orange {
+  background: linear-gradient(135deg, #0284C7 0%, #0891B2 50%, #0F766E 100%) !important;
+}
+/* Gradient 5: Rose -> Pink -> Fuchsia (درجات ناقصة) */
+html.light.school-absence .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] > div.grid > button.dashboard-kpi-card.dashboard-kpi-danger {
+  background: linear-gradient(135deg, #E11D48 0%, #DB2777 50%, #A21CAF 100%) !important;
+}
+
+/* Typography & Icon Boxes inside the 5 Gradient KPI Cards */
+html.light.school-absence .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] > div.grid > button.dashboard-kpi-card .dashboard-kpi-icon,
+html.light.school-absence .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] > div.grid > button.dashboard-kpi-card > div:first-child > span:last-child {
+  background: rgba(255, 255, 255, 0.16) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+}
+html.light.school-absence .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] > div.grid > button.dashboard-kpi-card .dashboard-kpi-value,
+html.light.school-absence .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] > div.grid > button.dashboard-kpi-card > div:nth-child(2) {
+  color: #FFFFFF !important;
+}
+html.light.school-absence .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] > div.grid > button.dashboard-kpi-card .dashboard-kpi-label,
+html.light.school-absence .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] > div.grid > button.dashboard-kpi-card > div:first-child > span:first-child {
+  color: rgba(255, 255, 255, 0.92) !important;
+}
+html.light.school-absence .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] > div.grid > button.dashboard-kpi-card .dashboard-kpi-detail,
+html.light.school-absence .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] > div.grid > button.dashboard-kpi-card > span:last-child {
+  color: rgba(255, 255, 255, 0.85) !important;
+}
+
+/* 6th Card (الملخص الوزاري) & Regular Analytics/Class Cards Stay Crisp White */
+html.light.school-absence .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] > div.grid > button:not(.dashboard-kpi-card) {
+  background: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 16px !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+}
+html.light.school-absence .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] > div.grid > button:not(.dashboard-kpi-card):hover {
+  background: #F8FAFC !important;
+  border-color: #CBD5E1 !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06) !important;
+}
+html.light.school-absence .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] > div.grid > button:not(.dashboard-kpi-card) > div:first-child > span:last-child {
+  background: #ECFDF5 !important;
+  color: #0F766E !important;
+}
+html.light.school-absence .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] > div.grid > button:not(.dashboard-kpi-card) > div:first-child > span:first-child,
+html.light.school-absence .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] > div.grid > button:not(.dashboard-kpi-card) > span:last-child {
+  color: #64748B !important;
+}
+html.light.school-absence .dashboard-warm > section[aria-label="نظرة عامة على المدرسة"] > div.grid > button:not(.dashboard-kpi-card) > div:nth-child(2) {
+  color: #0F172A !important;
+}
+html.light.school-absence .dashboard-warm > section[aria-label="التحليلات ومقارنة نسب النجاح"] > div:first-child > div:nth-child(2) > div {
+  background: #F8FAFC !important;
+  border-color: #E2E8F0 !important;
+}
+html.light.school-absence .dashboard-warm > section[aria-label="التحليلات ومقارنة نسب النجاح"] > div:first-child > div:nth-child(2) > div > div:first-child > span {
+  background: #ECFDF5 !important;
+  color: #0F766E !important;
+}
+html.light.school-absence .dashboard-warm > section:nth-of-type(3) [data-class-completion-card] {
+  background: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 16px !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+}
+html.light.school-absence .dashboard-warm > section:nth-of-type(3) [data-class-completion-card]:hover {
+  background: #F8FAFC !important;
+  border-color: rgba(5, 150, 105, 0.35) !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06) !important;
+}
+html.light.school-absence .dashboard-warm > section:nth-of-type(3) [data-class-completion-card] button > div:first-child > div:first-child > span:first-child {
+  background: #ECFDF5 !important;
+  border-color: #A7F3D0 !important;
+  color: #0F766E !important;
+}
+html.light.school-absence .dashboard-warm > section:nth-of-type(3) [data-class-stat-box] {
+  background: #F1F5F9 !important;
+  border-color: #E2E8F0 !important;
+}
+html.light.school-absence .dashboard-warm > section:nth-of-type(3) [data-class-stat-box] svg {
+  color: #0F766E !important;
+}
+html.light.school-absence .dashboard-warm > section:nth-of-type(3) [data-class-completion-card] [data-class-stat-box] span {
+  color: #0F172A;
+}
+html.light.school-absence .dashboard-warm select {
+  background-color: #F8FAFC !important;
+  border-color: #E2E8F0 !important;
+  color: #0F172A !important;
+}
+html.light.school-absence .dashboard-warm > section:nth-of-type(3) [data-class-progress-track] {
+  background-color: #E2E8F0 !important;
+}
+html.light.school-absence .dashboard-warm > section:nth-of-type(3) [class~="hover:bg-[#F4F6FA]"]:hover,
+html.light.school-absence .dashboard-warm > section:nth-of-type(3) [class~="hover:bg-[#EDF1F7]"]:hover {
+  background-color: #ECFDF5 !important;
+}
+
+@media print {
+  html.school-absence,
+  html.school-absence body {
+    color-scheme: light !important;
+    background: #FFFFFF !important;
+    color: #000000 !important;
+  }
+}

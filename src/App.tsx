@@ -43,6 +43,7 @@ import {
   THEME_STORAGE_KEYS,
   normalizeThemeMode,
   normalizeThemeStyle,
+  resolveThemeStyleForMode,
 } from './theme/themeTokens';
 
 export default function App() {
@@ -105,7 +106,9 @@ export default function App() {
   });
   const [themeStyle, setThemeStyle] = useState<ThemeStyle>(() => {
     try {
-      return normalizeThemeStyle(localStorage.getItem(THEME_STORAGE_KEYS.style));
+      const savedMode = normalizeThemeMode(localStorage.getItem(THEME_STORAGE_KEYS.mode));
+      const savedStyle = normalizeThemeStyle(localStorage.getItem(THEME_STORAGE_KEYS.style));
+      return resolveThemeStyleForMode(savedMode, savedStyle);
     } catch {
       return 'classic';
     }
@@ -124,15 +127,22 @@ export default function App() {
     root.classList.toggle('light', theme === 'light');
     root.classList.toggle('blue-trade', themeStyle === 'blue-trade');
     root.classList.toggle('slate-emerald', themeStyle === 'slate-emerald');
+    root.classList.toggle('school-absence', theme === 'light' && themeStyle === 'school-absence');
   }, [theme, themeStyle]);
 
   const handleToggleTheme = () => {
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+    setTheme((prev) => {
+      const next: ThemeMode = prev === 'dark' ? 'light' : 'dark';
+      if (next === 'dark' && themeStyle === 'school-absence') {
+        setThemeStyle('slate-emerald');
+      }
+      return next;
+    });
   };
 
   const handleSelectAppearance = (nextTheme: ThemeMode, nextStyle: ThemeStyle) => {
     setTheme(nextTheme);
-    setThemeStyle(nextStyle);
+    setThemeStyle(resolveThemeStyleForMode(nextTheme, nextStyle));
   };
 
   // Offline license verification happens before showing authentication or school data.

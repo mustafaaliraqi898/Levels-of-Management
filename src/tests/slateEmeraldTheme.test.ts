@@ -33,26 +33,29 @@ if (typeof globalThis.document === 'undefined') {
 }
 
 const {
+  SCHOOL_ABSENCE_KPI_GRADIENTS,
   THEME_APPEARANCE_OPTIONS,
   THEME_STORAGE_KEYS,
   THEME_TOKENS,
   getThemeTokens,
   normalizeThemeMode,
   normalizeThemeStyle,
+  resolveThemeStyleForMode,
 } = await import('../theme/themeTokens');
 const { SettingsView } = await import('../components/Settings/SettingsView');
 import type { AppSettings } from '../types';
 
-console.log('--- Running Slate Emerald & Six-Theme Appearance Tests ---');
+console.log('--- Running Theme & Seven-Appearance Tests (4 Light + 3 Dark) ---');
 
-// 1. Validate 6 theme options (3 Light + 3 Dark) and exact palette tokens
-console.log('Test 1: Verify 6 appearance options (3 Light + 3 Dark) and exact Slate Emerald tokens...');
+// 1. Validate 7 theme options (4 Light + 3 Dark) and exact palette tokens
+console.log('Test 1: Verify 7 appearance options (4 Light + 3 Dark), Slate Emerald, and School Absence Identity tokens...');
 {
-  assert.strictEqual(THEME_APPEARANCE_OPTIONS.length, 6, 'Must expose exactly 6 theme options');
+  assert.strictEqual(THEME_APPEARANCE_OPTIONS.length, 7, 'Must expose exactly 7 theme options');
   const lightOptions = THEME_APPEARANCE_OPTIONS.filter((o) => o.mode === 'light');
   const darkOptions = THEME_APPEARANCE_OPTIONS.filter((o) => o.mode === 'dark');
-  assert.strictEqual(lightOptions.length, 3, 'Must expose 3 light theme options');
+  assert.strictEqual(lightOptions.length, 4, 'Must expose 4 light theme options');
   assert.strictEqual(darkOptions.length, 3, 'Must expose 3 dark theme options');
+  assert.ok(!darkOptions.some((o) => o.style === 'school-absence'), 'School Absence Identity must be Light Mode only');
 
   // Exact Slate Emerald Light palette
   const lightEmerald = getThemeTokens('light', 'slate-emerald');
@@ -63,6 +66,31 @@ console.log('Test 1: Verify 6 appearance options (3 Light + 3 Dark) and exact Sl
   assert.strictEqual(lightEmerald.textMuted, '#64748B');
   assert.strictEqual(lightEmerald.primary, '#059669');
   assert.strictEqual(lightEmerald.secondaryAccent, '#0F766E');
+
+  // Exact School Absence Identity (4th Light Theme) palette
+  const lightAbsence = getThemeTokens('light', 'school-absence');
+  assert.strictEqual(lightAbsence.bg, '#F8FAFC');
+  assert.strictEqual(lightAbsence.surface, '#FFFFFF');
+  assert.strictEqual(lightAbsence.inner, '#F1F5F9');
+  assert.strictEqual(lightAbsence.border, '#E2E8F0');
+  assert.strictEqual(lightAbsence.text, '#0F172A');
+  assert.strictEqual(lightAbsence.textSecondary, '#64748B');
+  assert.strictEqual(lightAbsence.textMuted, '#94A3B8');
+  assert.strictEqual(lightAbsence.primary, '#059669');
+  assert.strictEqual(lightAbsence.secondaryAccent, '#0F766E');
+
+  // Exact 5 KPI Gradients for School Absence Identity
+  assert.strictEqual(SCHOOL_ABSENCE_KPI_GRADIENTS.length, 5);
+  assert.deepStrictEqual(
+    SCHOOL_ABSENCE_KPI_GRADIENTS.map((g) => g.tailwindClass),
+    [
+      'from-emerald-600 via-teal-600 to-cyan-700',
+      'from-blue-600 via-indigo-600 to-violet-700',
+      'from-amber-500 via-orange-600 to-rose-600',
+      'from-sky-600 via-cyan-600 to-teal-700',
+      'from-rose-600 via-pink-600 to-fuchsia-700',
+    ]
+  );
 
   // Exact Slate Emerald Dark palette
   const darkEmerald = getThemeTokens('dark', 'slate-emerald');
@@ -75,8 +103,8 @@ console.log('Test 1: Verify 6 appearance options (3 Light + 3 Dark) and exact Sl
   assert.strictEqual(darkEmerald.primary, '#34D399');
   assert.strictEqual(darkEmerald.secondaryAccent, '#2DD4BF');
 
-  // Semantic colors remain distinct across both Slate Emerald modes
-  for (const tokens of [lightEmerald, darkEmerald]) {
+  // Semantic colors remain distinct across Slate Emerald & School Absence themes
+  for (const tokens of [lightEmerald, lightAbsence, darkEmerald]) {
     const semanticSet = new Set(Object.values(tokens.semantic));
     assert.strictEqual(semanticSet.size, 5, `Semantic colors must stay distinct in ${tokens.key}`);
   }
@@ -88,17 +116,21 @@ console.log('Test 1: Verify 6 appearance options (3 Light + 3 Dark) and exact Sl
   assert.strictEqual(THEME_TOKENS['light:blue-trade'].bg, '#F1F5FC');
   assert.strictEqual(THEME_TOKENS['dark:blue-trade'].bg, '#030914');
 
-  // Safe normalization & defaults
+  // Safe normalization & dark-mode fallback for light-only school-absence
   assert.strictEqual(normalizeThemeMode(null), 'dark');
   assert.strictEqual(normalizeThemeMode('light'), 'light');
   assert.strictEqual(normalizeThemeStyle(null), 'classic');
   assert.strictEqual(normalizeThemeStyle('unknown'), 'classic');
   assert.strictEqual(normalizeThemeStyle('blue-trade'), 'blue-trade');
   assert.strictEqual(normalizeThemeStyle('slate-emerald'), 'slate-emerald');
+  assert.strictEqual(normalizeThemeStyle('school-absence'), 'school-absence');
+  assert.strictEqual(resolveThemeStyleForMode('light', 'school-absence'), 'school-absence');
+  assert.strictEqual(resolveThemeStyleForMode('dark', 'school-absence'), 'slate-emerald');
+  assert.strictEqual(getThemeTokens('dark', 'school-absence').key, 'dark:slate-emerald');
 }
 
-// 2. Verify SettingsView renders all 6 visual preview cards and tracks active selection
-console.log('Test 2: Render SettingsView with all 6 visual appearance previews...');
+// 2. Verify SettingsView renders all 7 visual preview cards (4 Light + 3 Dark) and tracks active selection
+console.log('Test 2: Render SettingsView with all 7 visual appearance previews...');
 {
   const baseSettings: AppSettings = {
     schoolName: 'ثانوية داقوق للبنين',
@@ -118,17 +150,19 @@ console.log('Test 2: Render SettingsView with all 6 visual appearance previews..
       settings: baseSettings,
       userRole: 'admin',
       theme: 'light',
-      themeStyle: 'slate-emerald',
+      themeStyle: 'school-absence',
       onSelectAppearance: () => {},
     })
   );
 
   for (const label of [
-    'الوضع النهاري (3 مظاهر)',
+    'الوضع النهاري (4 مظاهر)',
     'الوضع الليلي (3 مظاهر)',
     'نهاري كلاسيكي',
     'نهاري Blue Trade',
     'نهاري الزمردي',
+    'هوية نظام الغيابات',
+    'School Absence Identity',
     'داكن كلاسيكي',
     'داكن Blue Trade',
     'داكن الزمردي',
@@ -138,9 +172,13 @@ console.log('Test 2: Render SettingsView with all 6 visual appearance previews..
   }
 
   assert.ok(
-    lightHtml.includes('data-theme-option="light:slate-emerald"') &&
+    lightHtml.includes('data-theme-option="light:school-absence"') &&
       lightHtml.includes('aria-pressed="true"'),
-    'Selected Light Slate Emerald card must have aria-pressed="true"'
+    'Selected Light School Absence Identity card must have aria-pressed="true"'
+  );
+  assert.ok(
+    !lightHtml.includes('data-theme-option="dark:school-absence"'),
+    'Dark Mode must not expose a school-absence option'
   );
 
   const darkHtml = ReactDOMServer.renderToStaticMarkup(
@@ -161,23 +199,28 @@ console.log('Test 2: Render SettingsView with all 6 visual appearance previews..
   );
 }
 
-// 3. Verify src/index.css Slate Emerald block hygiene and preservation of Classic/Blue Trade/Print
-console.log('Test 3: Verify src/index.css defines Slate Emerald Light/Dark safely without [class*=...] leaks...');
+// 3. Verify src/index.css Slate Emerald & School Absence blocks hygiene and preservation of Classic/Blue Trade/Print
+console.log('Test 3: Verify src/index.css defines Slate Emerald & School Absence safely without [class*=...] leaks...');
 {
   const css = fs.readFileSync(path.join(process.cwd(), 'src/index.css'), 'utf-8');
   const marker = 'Slate Emerald (الهوية الزمردية)';
   const idx = css.indexOf(marker);
   assert.ok(idx > 0, 'Expected Slate Emerald CSS block in src/index.css');
 
-  const slateEmeraldSection = css.slice(idx);
+  const absenceMarker = 'School Absence Identity (هوية نظام الغيابات)';
+  const absenceIdx = css.indexOf(absenceMarker);
+  assert.ok(absenceIdx > idx, 'Expected School Absence CSS block after Slate Emerald in src/index.css');
+
+  const extendedThemesSection = css.slice(idx);
   assert.ok(
-    !slateEmeraldSection.includes('[class*='),
-    'Slate Emerald CSS must strictly use exact [class~=...] selectors and avoid [class*=...]'
+    !extendedThemesSection.includes('[class*='),
+    'Extended theme CSS must strictly use exact [class~=...] selectors and avoid [class*=...]'
   );
 
   for (const required of [
     'html.light.slate-emerald',
     'html.dark.slate-emerald',
+    'html.light.school-absence',
     '--app-bg: #F8FAFC',
     '--app-primary: #059669',
     '--app-accent: #0F766E',
@@ -188,19 +231,27 @@ console.log('Test 3: Verify src/index.css defines Slate Emerald Light/Dark safel
     '--app-accent: #2DD4BF',
     'html.light.slate-emerald .dashboard-warm',
     'html.slate-emerald body',
+    'html.light.school-absence .dashboard-warm',
+    'linear-gradient(135deg, #059669 0%, #0D9488 50%, #0E7490 100%)',
+    'linear-gradient(135deg, #2563EB 0%, #4F46E5 50%, #6D28D9 100%)',
+    'linear-gradient(135deg, #F59E0B 0%, #EA580C 50%, #E11D48 100%)',
+    'linear-gradient(135deg, #0284C7 0%, #0891B2 50%, #0F766E 100%)',
+    'linear-gradient(135deg, #E11D48 0%, #DB2777 50%, #A21CAF 100%)',
+    'html.school-absence body',
   ]) {
-    assert.ok(slateEmeraldSection.includes(required), `Missing Slate Emerald CSS rule/token: ${required}`);
+    assert.ok(extendedThemesSection.includes(required), `Missing extended theme CSS rule/token: ${required}`);
   }
 }
 
-// 4. Verify App.tsx wires persistence and root class toggling for slate-emerald
-console.log('Test 4: Verify App.tsx persistence keys and slate-emerald root class toggle...');
+// 4. Verify App.tsx wires persistence and root class toggling for slate-emerald & school-absence
+console.log('Test 4: Verify App.tsx persistence keys and theme root class toggles...');
 {
   const appSource = fs.readFileSync(path.join(process.cwd(), 'src/App.tsx'), 'utf-8');
   assert.ok(appSource.includes("root.classList.toggle('slate-emerald', themeStyle === 'slate-emerald')"));
   assert.ok(appSource.includes("root.classList.toggle('blue-trade', themeStyle === 'blue-trade')"));
+  assert.ok(appSource.includes("root.classList.toggle('school-absence', theme === 'light' && themeStyle === 'school-absence')"));
   assert.strictEqual(THEME_STORAGE_KEYS.mode, 'school_app_theme');
   assert.strictEqual(THEME_STORAGE_KEYS.style, 'school_app_theme_style');
 }
 
-console.log('✅ All Slate Emerald theme tests passed.');
+console.log('✅ All 7-Theme & School Absence Identity tests passed.');
