@@ -209,6 +209,8 @@ export interface StudentComprehensiveEvaluation {
   subjectsList: SubjectEvaluation[];
 }
 
+export type { ThemeMode, ThemeStyle } from '../theme/themeTokens';
+
 export interface AppSettings {
   schoolName: string;
   directorName: string;

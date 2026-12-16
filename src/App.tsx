@@ -37,6 +37,13 @@ import { TermComparisonView } from './components/Analytics/TermComparisonView';
 import { TeacherWorkspaceView } from './components/Teacher/TeacherWorkspaceView';
 import { UpdateNotificationModal } from './components/Updates/UpdateNotificationModal';
 import { shouldShowUpdateNotification } from './utils/updateNotificationVisibility';
+import {
+  ThemeMode,
+  ThemeStyle,
+  THEME_STORAGE_KEYS,
+  normalizeThemeMode,
+  normalizeThemeStyle,
+} from './theme/themeTokens';
 
 export default function App() {
   // Database reactive state
@@ -89,17 +96,16 @@ export default function App() {
   };
 
   // Appearance preferences: preserve the existing Classic theme as the default.
-  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+  const [theme, setTheme] = useState<ThemeMode>(() => {
     try {
-      const saved = localStorage.getItem('school_app_theme');
-      return saved === 'light' ? 'light' : 'dark';
+      return normalizeThemeMode(localStorage.getItem(THEME_STORAGE_KEYS.mode));
     } catch {
       return 'dark';
     }
   });
-  const [themeStyle, setThemeStyle] = useState<'classic' | 'blue-trade'>(() => {
+  const [themeStyle, setThemeStyle] = useState<ThemeStyle>(() => {
     try {
-      return localStorage.getItem('school_app_theme_style') === 'blue-trade' ? 'blue-trade' : 'classic';
+      return normalizeThemeStyle(localStorage.getItem(THEME_STORAGE_KEYS.style));
     } catch {
       return 'classic';
     }
@@ -108,8 +114,8 @@ export default function App() {
   // Apply appearance globally so login, admin, teacher workspace and dialogs stay in sync.
   useEffect(() => {
     try {
-      localStorage.setItem('school_app_theme', theme);
-      localStorage.setItem('school_app_theme_style', themeStyle);
+      localStorage.setItem(THEME_STORAGE_KEYS.mode, theme);
+      localStorage.setItem(THEME_STORAGE_KEYS.style, themeStyle);
     } catch (e) {
       console.warn('Failed to persist appearance preferences', e);
     }
@@ -117,13 +123,14 @@ export default function App() {
     root.classList.toggle('dark', theme === 'dark');
     root.classList.toggle('light', theme === 'light');
     root.classList.toggle('blue-trade', themeStyle === 'blue-trade');
+    root.classList.toggle('slate-emerald', themeStyle === 'slate-emerald');
   }, [theme, themeStyle]);
 
   const handleToggleTheme = () => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   };
 
-  const handleSelectAppearance = (nextTheme: 'dark' | 'light', nextStyle: 'classic' | 'blue-trade') => {
+  const handleSelectAppearance = (nextTheme: ThemeMode, nextStyle: ThemeStyle) => {
     setTheme(nextTheme);
     setThemeStyle(nextStyle);
   };

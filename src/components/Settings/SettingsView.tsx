@@ -37,6 +37,12 @@ import { MotionButton, MotionModal } from '../../motion/primitives';
 import { EASE_OUT_EXPO, staggerContainerVariants, staggerItemVariants } from '../../motion/tokens';
 import { formatDisplayNumber, normalizeNumeralStyle, NumeralStyle } from '../../utils/numberFormat';
 import { mergeSettingsPreservingUnsavedEdits } from '../../utils/settingsMerge';
+import {
+  THEME_APPEARANCE_OPTIONS,
+  ThemeAppearanceOption,
+  ThemeMode,
+  ThemeStyle,
+} from '../../theme/themeTokens';
 
 export { mergeSettingsPreservingUnsavedEdits };
 
@@ -47,9 +53,9 @@ interface SettingsViewProps {
   currentAcademicYearId?: string;
   updaterState?: UpdaterState | null;
   onUpdaterStateChange?: (state: UpdaterState) => void;
-  theme: 'dark' | 'light';
-  themeStyle: 'classic' | 'blue-trade';
-  onSelectAppearance: (theme: 'dark' | 'light', style: 'classic' | 'blue-trade') => void;
+  theme: ThemeMode;
+  themeStyle: ThemeStyle;
+  onSelectAppearance: (theme: ThemeMode, style: ThemeStyle) => void;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
@@ -336,40 +342,112 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div>
               <h2 className="text-base font-black text-[#1E293B] dark:text-white">مظهر الواجهة</h2>
               <p className="text-xs text-[#64748B] dark:text-[#A8B7D4] mt-1 leading-relaxed">
-                اختر الوضع النهاري أو الليلي، ثم اختر التصميم الكلاسيكي أو Blue Trade. سيُطبّق الاختيار على جميع أقسام النظام ويُحفظ تلقائياً.
+                اختر الوضع النهاري أو الليلي من بين 6 مظاهر متكاملة (الكلاسيكي، Blue Trade، والهوية الزمردية Slate Emerald). يُطبّق الاختيار فوراً على جميع شاشات النظام ويُحفظ تلقائياً.
               </p>
             </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+
+          <div className="flex flex-col gap-5">
             {([
-              { mode: 'dark', style: 'classic', title: 'داكن كلاسيكي', description: 'الأسود والأخضر — التصميم الحالي', bg: '#050505', surface: '#111111', accent: '#00D878', border: '#303030' },
-              { mode: 'dark', style: 'blue-trade', title: 'داكن Blue Trade', description: 'كحلي عميق وأزرق كهربائي', bg: '#030914', surface: '#111D35', accent: '#315BFF', border: '#283250' },
-              { mode: 'light', style: 'classic', title: 'نهاري كلاسيكي', description: 'Windows Fluent — التصميم الحالي', bg: '#F4F6FA', surface: '#FFFFFF', accent: '#3156C9', border: '#DCE3ED' },
-              { mode: 'light', style: 'blue-trade', title: 'نهاري Blue Trade', description: 'أبيض بارد وأزرق واضح', bg: '#F1F5FC', surface: '#FFFFFF', accent: '#315BFF', border: '#D5DFF3' },
-            ] as const).map((option) => {
-              const selected = theme === option.mode && themeStyle === option.style;
+              { mode: 'light' as const, heading: 'الوضع النهاري (3 مظاهر)' },
+              { mode: 'dark' as const, heading: 'الوضع الليلي (3 مظاهر)' },
+            ]).map((group) => {
+              const groupOptions: ThemeAppearanceOption[] = THEME_APPEARANCE_OPTIONS.filter(
+                (opt) => opt.mode === group.mode
+              );
               return (
-                <button
-                  key={option.title}
-                  type="button"
-                  onClick={() => onSelectAppearance(option.mode, option.style)}
-                  aria-pressed={selected}
-                  className={`text-right rounded-xl border-2 p-3 transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#315BFF] ${selected ? 'border-[#315BFF] shadow-md' : 'border-[#DCE3ED] dark:border-[#283250] hover:border-[#315BFF]/60'}`}
-                  style={{ backgroundColor: option.bg }}
-                >
-                  <div className="h-14 rounded-lg border flex items-center gap-1.5 p-2 mb-3" style={{ backgroundColor: option.surface, borderColor: option.border }}>
-                    <span className="w-1/4 h-full rounded-md" style={{ backgroundColor: option.bg, border: `1px solid ${option.border}` }} />
-                    <span className="flex-1 flex flex-col gap-1.5">
-                      <span className="h-2 w-3/4 rounded-full" style={{ backgroundColor: option.accent }} />
-                      <span className="h-2 w-full rounded-full" style={{ backgroundColor: option.border }} />
-                      <span className="h-2 w-1/2 rounded-full" style={{ backgroundColor: option.border }} />
-                    </span>
-                    <span className="w-5 h-5 rounded-md" style={{ backgroundColor: option.accent }} />
+                <div key={group.mode} className="flex flex-col gap-2.5">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-xs font-black text-[#475569] dark:text-[#A3A3A3]">
+                      {group.heading}
+                    </h3>
                   </div>
-                  <span className="block text-xs font-black" style={{ color: option.mode === 'dark' ? '#FFFFFF' : '#1E293B' }}>{option.title}</span>
-                  <span className="block text-[10px] mt-1" style={{ color: option.mode === 'dark' ? '#A8B7D4' : '#64748B' }}>{option.description}</span>
-                  {selected && <span className="inline-flex items-center gap-1 mt-2 text-[10px] font-black" style={{ color: option.accent }}><CheckCircle2 className="w-3.5 h-3.5" /> التصميم الحالي</span>}
-                </button>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {groupOptions.map((option) => {
+                      const selected = theme === option.mode && themeStyle === option.style;
+                      const { tokens } = option;
+                      return (
+                        <button
+                          key={option.key}
+                          type="button"
+                          onClick={() => onSelectAppearance(option.mode, option.style)}
+                          aria-pressed={selected}
+                          data-theme-option={option.key}
+                          className={`text-right rounded-xl border-2 p-3 transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#315BFF] ${
+                            selected ? 'shadow-md' : 'hover:opacity-95'
+                          }`}
+                          style={{
+                            backgroundColor: tokens.bg,
+                            borderColor: selected ? tokens.primary : tokens.border,
+                            boxShadow: selected ? `0 0 0 1px ${tokens.primary}` : undefined,
+                          }}
+                        >
+                          {/* Mini App UI Preview */}
+                          <div
+                            className="h-16 rounded-lg border flex flex-col gap-1.5 p-2 mb-3"
+                            style={{ backgroundColor: tokens.surface, borderColor: tokens.border }}
+                          >
+                            {/* Mini Topbar */}
+                            <div
+                              className="h-2.5 rounded flex items-center justify-between px-1.5"
+                              style={{ backgroundColor: tokens.inner, border: `1px solid ${tokens.border}` }}
+                            >
+                              <span className="h-1 w-8 rounded-full" style={{ backgroundColor: tokens.textMuted }} />
+                              <span className="flex items-center gap-1">
+                                <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: tokens.secondaryAccent }} />
+                                <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: tokens.primary }} />
+                              </span>
+                            </div>
+                            {/* Mini Body: Sidebar + Card */}
+                            <div className="flex-1 flex items-center gap-1.5 min-h-0">
+                              <span
+                                className="w-1/4 h-full rounded-md flex flex-col justify-center gap-1 px-1"
+                                style={{ backgroundColor: tokens.bg, border: `1px solid ${tokens.border}` }}
+                              >
+                                <span className="h-1 w-full rounded-full" style={{ backgroundColor: tokens.primary }} />
+                                <span className="h-1 w-3/4 rounded-full" style={{ backgroundColor: tokens.borderStrong }} />
+                              </span>
+                              <span className="flex-1 flex flex-col gap-1">
+                                <span className="h-1.5 w-3/4 rounded-full" style={{ backgroundColor: tokens.primary }} />
+                                <span className="h-1.5 w-full rounded-full" style={{ backgroundColor: tokens.border }} />
+                              </span>
+                              <span
+                                className="w-5 h-5 rounded-md shrink-0 flex items-center justify-center"
+                                style={{ backgroundColor: tokens.primary }}
+                              >
+                                <span className="w-2 h-2 rounded-xs" style={{ backgroundColor: tokens.onPrimary }} />
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="block text-xs font-black" style={{ color: tokens.text }}>
+                              {option.title}
+                            </span>
+                            <span
+                              className="text-[9px] font-bold px-1.5 py-0.5 rounded border shrink-0"
+                              style={{
+                                backgroundColor: tokens.inner,
+                                borderColor: tokens.border,
+                                color: tokens.secondaryAccent,
+                              }}
+                            >
+                              {option.subtitle}
+                            </span>
+                          </div>
+                          <span className="block text-[10px] mt-1 leading-relaxed" style={{ color: tokens.textMuted }}>
+                            {option.description}
+                          </span>
+                          {selected && (
+                            <span className="inline-flex items-center gap-1 mt-2 text-[10px] font-black" style={{ color: tokens.primary }}>
+                              <CheckCircle2 className="w-3.5 h-3.5" /> التصميم الحالي
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               );
             })}
           </div>
