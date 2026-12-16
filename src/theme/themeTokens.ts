@@ -59,6 +59,122 @@ export const SCHOOL_ABSENCE_KPI_GRADIENTS: readonly KpiGradientToken[] = [
   },
 ] as const;
 
+export type SchoolAbsenceKpiTone = 'emerald' | 'blue' | 'amber' | 'sky' | 'rose';
+export type SchoolAbsenceStatTone =
+  | 'emerald'
+  | 'teal'
+  | 'blue'
+  | 'violet'
+  | 'amber'
+  | 'orange'
+  | 'rose';
+
+export interface SchoolAbsenceStatusToken {
+  bg: string;
+  bgHover: string;
+  border: string;
+  text: string;
+  iconBg: string;
+  solid: string;
+  solidHover: string;
+}
+
+/**
+ * Centralized visual tokens scoped exclusively to `light:school-absence`
+ * ("هوية نظام الغيابات"). Mirrored as `--sa-*` CSS variables under
+ * `html.light.school-absence` in `src/index.css`.
+ */
+export const SCHOOL_ABSENCE_THEME = {
+  base: {
+    bg: '#F8FAFC',
+    surface: '#FFFFFF',
+    surfaceSubtle: '#F1F5F9',
+    border: '#E2E8F0',
+    borderStrong: '#CBD5E1',
+    text: '#0F172A',
+    textSecondary: '#64748B',
+    textMuted: '#94A3B8',
+  },
+  brand: {
+    emerald: '#059669',
+    emeraldHover: '#047857',
+    teal: '#0F766E',
+    tealHover: '#115E59',
+  },
+  kpiGradients: {
+    emerald: SCHOOL_ABSENCE_KPI_GRADIENTS[0].cssGradient,
+    blue: SCHOOL_ABSENCE_KPI_GRADIENTS[1].cssGradient,
+    amber: SCHOOL_ABSENCE_KPI_GRADIENTS[2].cssGradient,
+    sky: SCHOOL_ABSENCE_KPI_GRADIENTS[3].cssGradient,
+    rose: SCHOOL_ABSENCE_KPI_GRADIENTS[4].cssGradient,
+  } satisfies Record<SchoolAbsenceKpiTone, string>,
+  statuses: {
+    emerald: {
+      bg: '#ECFDF5',
+      bgHover: '#D1FAE5',
+      border: '#A7F3D0',
+      text: '#065F46',
+      iconBg: '#D1FAE5',
+      solid: '#059669',
+      solidHover: '#047857',
+    },
+    teal: {
+      bg: '#F0FDFA',
+      bgHover: '#CCFBF1',
+      border: '#99F6E4',
+      text: '#115E59',
+      iconBg: '#CCFBF1',
+      solid: '#0F766E',
+      solidHover: '#115E59',
+    },
+    blue: {
+      bg: '#EFF6FF',
+      bgHover: '#DBEAFE',
+      border: '#BFDBFE',
+      text: '#1E40AF',
+      iconBg: '#DBEAFE',
+      solid: '#0284C7',
+      solidHover: '#0369A1',
+    },
+    violet: {
+      bg: '#F5F3FF',
+      bgHover: '#EDE9FE',
+      border: '#DDD6FE',
+      text: '#5B21B6',
+      iconBg: '#EDE9FE',
+      solid: '#7C3AED',
+      solidHover: '#6D28D9',
+    },
+    amber: {
+      bg: '#FFFBEB',
+      bgHover: '#FEF3C7',
+      border: '#FDE68A',
+      text: '#92400E',
+      iconBg: '#FEF3C7',
+      solid: '#D97706',
+      solidHover: '#B45309',
+    },
+    orange: {
+      bg: '#FFF7ED',
+      bgHover: '#FFEDD5',
+      border: '#FED7AA',
+      text: '#9A3412',
+      iconBg: '#FFEDD5',
+      solid: '#EA580C',
+      solidHover: '#C2410C',
+    },
+    rose: {
+      bg: '#FFF1F2',
+      bgHover: '#FFE4E6',
+      border: '#FECDD3',
+      text: '#9F1239',
+      iconBg: '#FFE4E6',
+      solid: '#E11D48',
+      solidHover: '#BE123C',
+    },
+  } satisfies Record<SchoolAbsenceStatTone, SchoolAbsenceStatusToken>,
+} as const;
+
 export interface ThemePaletteTokens {
   key: ValidAppearanceKey;
   mode: ThemeMode;

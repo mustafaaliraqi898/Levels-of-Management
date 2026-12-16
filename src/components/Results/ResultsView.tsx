@@ -888,7 +888,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
 
       {/* Summary KPI Cards for the chosen Grade Type */}
       <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3 no-print">
-        <div className="min-h-[88px] rounded-2xl border border-blue-200 dark:border-[#242424] bg-gradient-to-br from-blue-50 to-blue-100/70 dark:from-[#0D0D0D] dark:to-[#0D0D0D] p-3.5 flex flex-col justify-between shadow-sm app-card-surface">
+        <div data-sa-kpi="blue" className="min-h-[88px] rounded-2xl border border-blue-200 dark:border-[#242424] bg-gradient-to-br from-blue-50 to-blue-100/70 dark:from-[#0D0D0D] dark:to-[#0D0D0D] p-3.5 flex flex-col justify-between shadow-sm app-card-surface">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-blue-800 dark:text-[#A3A3A3]">إجمالي طلاب الشعبة</span>
             <Users className="w-7 h-7 text-blue-600 dark:text-[#A3A3A3] shrink-0" />
@@ -896,7 +896,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
           <span className="text-2xl font-black font-mono tabular-nums text-blue-700 dark:text-[#FFFFFF]">{formatDisplayNumber(classStats.total, settings.numeralStyle)}</span>
         </div>
 
-        <div className="min-h-[88px] rounded-2xl border border-emerald-200 dark:border-[#242424] bg-gradient-to-br from-emerald-50 to-emerald-100/70 dark:from-[#0D0D0D] dark:to-[#0D0D0D] p-3.5 flex flex-col justify-between shadow-sm app-card-surface">
+        <div data-sa-kpi="sky" className="min-h-[88px] rounded-2xl border border-emerald-200 dark:border-[#242424] bg-gradient-to-br from-emerald-50 to-emerald-100/70 dark:from-[#0D0D0D] dark:to-[#0D0D0D] p-3.5 flex flex-col justify-between shadow-sm app-card-surface">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-emerald-800 dark:text-[#A3A3A3]">الدرجات المكتملة</span>
             <CheckCircle2 className="w-7 h-7 text-emerald-600 dark:text-[#00D878] shrink-0" />
@@ -906,7 +906,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
           </span>
         </div>
 
-        <div className="min-h-[88px] rounded-2xl border border-rose-200 dark:border-[#242424] bg-gradient-to-br from-rose-50 to-rose-100/70 dark:from-[#0D0D0D] dark:to-[#0D0D0D] p-3.5 flex flex-col justify-between shadow-sm app-card-surface">
+        <div data-sa-kpi="rose" className="min-h-[88px] rounded-2xl border border-rose-200 dark:border-[#242424] bg-gradient-to-br from-rose-50 to-rose-100/70 dark:from-[#0D0D0D] dark:to-[#0D0D0D] p-3.5 flex flex-col justify-between shadow-sm app-card-surface">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-rose-800 dark:text-[#A3A3A3]">عدد الراسبين</span>
             <XCircle className="w-7 h-7 text-rose-600 dark:text-[#E35D6A] shrink-0" />
@@ -914,7 +914,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
           <span className="text-2xl font-black font-mono tabular-nums text-rose-700 dark:text-[#E35D6A]">{formatDisplayNumber(classStats.failed, settings.numeralStyle)}</span>
         </div>
 
-        <div className="min-h-[88px] rounded-2xl border border-amber-200 dark:border-[#242424] bg-gradient-to-br from-amber-50 to-amber-100/70 dark:from-[#0D0D0D] dark:to-[#0D0D0D] p-3.5 flex flex-col justify-between shadow-sm app-card-surface">
+        <div data-sa-kpi="amber" className="min-h-[88px] rounded-2xl border border-amber-200 dark:border-[#242424] bg-gradient-to-br from-amber-50 to-amber-100/70 dark:from-[#0D0D0D] dark:to-[#0D0D0D] p-3.5 flex flex-col justify-between shadow-sm app-card-surface">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-amber-800 dark:text-[#A3A3A3]">المكملون (1-2 مادة)</span>
             <BookOpen className="w-7 h-7 text-amber-600 dark:text-[#D69B42] shrink-0" />
@@ -922,7 +922,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
           <span className="text-2xl font-black font-mono tabular-nums text-amber-700 dark:text-[#D69B42]">{formatDisplayNumber(classStats.supplementary, settings.numeralStyle)}</span>
         </div>
 
-        <div className="min-h-[88px] rounded-2xl border border-violet-200 dark:border-[#242424] bg-gradient-to-br from-violet-50 to-violet-100/70 dark:from-[#0D0D0D] dark:to-[#0D0D0D] p-3.5 flex flex-col justify-between shadow-sm app-card-surface">
+        <div data-sa-kpi="emerald" className="min-h-[88px] rounded-2xl border border-violet-200 dark:border-[#242424] bg-gradient-to-br from-violet-50 to-violet-100/70 dark:from-[#0D0D0D] dark:to-[#0D0D0D] p-3.5 flex flex-col justify-between shadow-sm app-card-surface">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-violet-800 dark:text-[#A3A3A3]">عدد الناجحين</span>
             <Award className="w-7 h-7 text-violet-600 dark:text-[#00D878] shrink-0" />
@@ -930,7 +930,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
           <span className="text-2xl font-black font-mono tabular-nums text-violet-700 dark:text-[#FFFFFF]">{formatDisplayNumber(classStats.passed, settings.numeralStyle)}</span>
         </div>
 
-        <div className="min-h-[88px] rounded-2xl border border-green-200 dark:border-[#242424] bg-gradient-to-br from-green-50 to-green-100/70 dark:from-[#0D0D0D] dark:to-[#0D0D0D] p-3.5 flex flex-col justify-between shadow-sm app-card-surface">
+        <div data-sa-kpi="sky" className="min-h-[88px] rounded-2xl border border-green-200 dark:border-[#242424] bg-gradient-to-br from-green-50 to-green-100/70 dark:from-[#0D0D0D] dark:to-[#0D0D0D] p-3.5 flex flex-col justify-between shadow-sm app-card-surface">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-green-800 dark:text-[#A3A3A3]">نسبة النجاح للمكتملين</span>
             <Trophy className="w-7 h-7 text-green-600 dark:text-[#00D878] shrink-0" />

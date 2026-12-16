@@ -781,7 +781,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     {formatLocalizedCount(ministerialSummary.ineligibleCount, settings.numeralStyle)}
                   </span>
                 </div>
-                <div className="flex flex-col">
+                <div className="flex flex-col" data-sa-tone="amber">
                   <span className="text-[10px] font-bold text-purple-800/80 dark:text-[#A3A3A3]">
                     استكمال
                   </span>
@@ -1164,9 +1164,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             className="space-y-3"
           >
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-              <div className="rounded-xl border border-[#CFECE0] bg-[#EDF9F3] p-3 dark:border-[#242424] dark:bg-[#080808]"><div className="text-[10px] font-bold text-[#2E6E58] dark:text-[#A3A3A3]">نسبة الإنجاز</div><div className="mt-1 text-2xl font-black text-[#0A6245] dark:text-[#00D878]">{formatDisplayNumber(teacherCompletionSummary.expected ? Math.round(teacherCompletionSummary.entered / teacherCompletionSummary.expected * 100) : 0, settings.numeralStyle)}%</div></div>
-              <div className="rounded-xl border border-[#D6E5FC] bg-[#EEF5FF] p-3 dark:border-[#242424] dark:bg-[#080808]"><div className="text-[10px] font-bold text-[#476496] dark:text-[#A3A3A3]">مدرسون مكتملون</div><div className="mt-1 text-2xl font-black text-[#1A4196] dark:text-[#FFFFFF]">{formatDisplayNumber(teacherCompletionSummary.completed, settings.numeralStyle)}</div></div>
-              <div className="rounded-xl border border-[#F1CCD9] bg-[#FCECF1] p-3 dark:border-[#242424] dark:bg-[#080808]"><div className="text-[10px] font-bold text-[#992A4F] dark:text-[#A3A3A3]">مدرسون لديهم نواقص</div><div className="mt-1 text-2xl font-black text-[#992A4F] dark:text-rose-400">{formatDisplayNumber(teacherCompletionSummary.pending, settings.numeralStyle)}</div></div>
+              <div data-sa-stat="emerald" className="rounded-xl border border-[#CFECE0] bg-[#EDF9F3] p-3 dark:border-[#242424] dark:bg-[#080808]"><div className="text-[10px] font-bold text-[#2E6E58] dark:text-[#A3A3A3]">نسبة الإنجاز</div><div className="mt-1 text-2xl font-black text-[#0A6245] dark:text-[#00D878]">{formatDisplayNumber(teacherCompletionSummary.expected ? Math.round(teacherCompletionSummary.entered / teacherCompletionSummary.expected * 100) : 0, settings.numeralStyle)}%</div></div>
+              <div data-sa-stat="blue" className="rounded-xl border border-[#D6E5FC] bg-[#EEF5FF] p-3 dark:border-[#242424] dark:bg-[#080808]"><div className="text-[10px] font-bold text-[#476496] dark:text-[#A3A3A3]">مدرسون مكتملون</div><div className="mt-1 text-2xl font-black text-[#1A4196] dark:text-[#FFFFFF]">{formatDisplayNumber(teacherCompletionSummary.completed, settings.numeralStyle)}</div></div>
+              <div data-sa-stat="rose" className="rounded-xl border border-[#F1CCD9] bg-[#FCECF1] p-3 dark:border-[#242424] dark:bg-[#080808]"><div className="text-[10px] font-bold text-[#992A4F] dark:text-[#A3A3A3]">مدرسون لديهم نواقص</div><div className="mt-1 text-2xl font-black text-[#992A4F] dark:text-rose-400">{formatDisplayNumber(teacherCompletionSummary.pending, settings.numeralStyle)}</div></div>
             </div>
             {teacherAssignmentsLoadError && (
               <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">

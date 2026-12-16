@@ -429,7 +429,7 @@ export const SubjectPassRatesView: React.FC<SubjectPassRatesViewProps> = ({
 
       {/* Summary KPI Cards (5 Cards) */}
       <section className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5">
-        <div className="rounded-2xl border border-[#C9DDFB] dark:border-[#242424] bg-[#E8F1FE] dark:bg-[#0D0D0D] p-4 shadow-xs">
+        <div data-sa-kpi="blue" className="rounded-2xl border border-[#C9DDFB] dark:border-[#242424] bg-[#E8F1FE] dark:bg-[#0D0D0D] p-4 shadow-xs">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold text-[#2648B3] dark:text-[#A3A3A3]">
               إجمالي الطلبة
@@ -446,7 +446,7 @@ export const SubjectPassRatesView: React.FC<SubjectPassRatesViewProps> = ({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#C3E7D6] dark:border-[#242424] bg-[#E6F6EE] dark:bg-[#0D0D0D] p-4 shadow-xs">
+        <div data-sa-kpi="emerald" className="rounded-2xl border border-[#C3E7D6] dark:border-[#242424] bg-[#E6F6EE] dark:bg-[#0D0D0D] p-4 shadow-xs">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold text-[#0D6A4B] dark:text-[#A3A3A3]">
               إجمالي الناجحين
@@ -463,7 +463,7 @@ export const SubjectPassRatesView: React.FC<SubjectPassRatesViewProps> = ({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#F1CCD9] dark:border-[#242424] bg-[#FCECF1] dark:bg-[#0D0D0D] p-4 shadow-xs">
+        <div data-sa-kpi="rose" className="rounded-2xl border border-[#F1CCD9] dark:border-[#242424] bg-[#FCECF1] dark:bg-[#0D0D0D] p-4 shadow-xs">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold text-[#992A4F] dark:text-[#A3A3A3]">
               إجمالي الراسبين
@@ -480,7 +480,7 @@ export const SubjectPassRatesView: React.FC<SubjectPassRatesViewProps> = ({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#E8DCB8] dark:border-[#242424] bg-[#FAF4E4] dark:bg-[#0D0D0D] p-4 shadow-xs">
+        <div data-sa-kpi="amber" className="rounded-2xl border border-[#E8DCB8] dark:border-[#242424] bg-[#FAF4E4] dark:bg-[#0D0D0D] p-4 shadow-xs">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold text-[#875B0B] dark:text-[#A3A3A3]">
               غير المكتملة
@@ -497,7 +497,7 @@ export const SubjectPassRatesView: React.FC<SubjectPassRatesViewProps> = ({
           </div>
         </div>
 
-        <div className="col-span-2 md:col-span-1 rounded-2xl border border-[#DAD0FA] dark:border-[#242424] bg-[#F0EBFF] dark:bg-[#0D0D0D] p-4 shadow-xs">
+        <div data-sa-kpi="sky" className="col-span-2 md:col-span-1 rounded-2xl border border-[#DAD0FA] dark:border-[#242424] bg-[#F0EBFF] dark:bg-[#0D0D0D] p-4 shadow-xs">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold text-[#572BB5] dark:text-[#A3A3A3]">
               نسبة النجاح العامة

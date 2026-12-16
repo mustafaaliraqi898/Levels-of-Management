@@ -34,6 +34,7 @@ if (typeof globalThis.document === 'undefined') {
 
 const {
   SCHOOL_ABSENCE_KPI_GRADIENTS,
+  SCHOOL_ABSENCE_THEME,
   THEME_APPEARANCE_OPTIONS,
   THEME_STORAGE_KEYS,
   THEME_TOKENS,
@@ -252,6 +253,95 @@ console.log('Test 4: Verify App.tsx persistence keys and theme root class toggle
   assert.ok(appSource.includes("root.classList.toggle('school-absence', theme === 'light' && themeStyle === 'school-absence')"));
   assert.strictEqual(THEME_STORAGE_KEYS.mode, 'school_app_theme');
   assert.strictEqual(THEME_STORAGE_KEYS.style, 'school_app_theme_style');
+}
+
+// 5. Verify centralized SCHOOL_ABSENCE_THEME tokens, --sa-* CSS vars, scoped data-sa-* rules & strict isolation
+console.log('Test 5: Verify SCHOOL_ABSENCE_THEME centralization, 5 KPI gradients, 7 semantic families & strict isolation...');
+{
+  const kpiTones = ['emerald', 'blue', 'amber', 'sky', 'rose'] as const;
+  assert.deepStrictEqual(Object.keys(SCHOOL_ABSENCE_THEME.kpiGradients), [...kpiTones]);
+  assert.strictEqual(SCHOOL_ABSENCE_THEME.kpiGradients.emerald, SCHOOL_ABSENCE_KPI_GRADIENTS[0].cssGradient);
+  assert.strictEqual(SCHOOL_ABSENCE_THEME.kpiGradients.blue, SCHOOL_ABSENCE_KPI_GRADIENTS[1].cssGradient);
+  assert.strictEqual(SCHOOL_ABSENCE_THEME.kpiGradients.amber, SCHOOL_ABSENCE_KPI_GRADIENTS[2].cssGradient);
+  assert.strictEqual(SCHOOL_ABSENCE_THEME.kpiGradients.sky, SCHOOL_ABSENCE_KPI_GRADIENTS[3].cssGradient);
+  assert.strictEqual(SCHOOL_ABSENCE_THEME.kpiGradients.rose, SCHOOL_ABSENCE_KPI_GRADIENTS[4].cssGradient);
+
+  const statTones = ['emerald', 'teal', 'blue', 'violet', 'amber', 'orange', 'rose'] as const;
+  const requiredFields = ['bg', 'bgHover', 'border', 'text', 'iconBg', 'solid', 'solidHover'] as const;
+  assert.deepStrictEqual(Object.keys(SCHOOL_ABSENCE_THEME.statuses), [...statTones]);
+
+  const distinctBg = new Set<string>();
+  const distinctText = new Set<string>();
+  const distinctSolid = new Set<string>();
+  for (const tone of statTones) {
+    const entry = SCHOOL_ABSENCE_THEME.statuses[tone];
+    for (const field of requiredFields) {
+      assert.match(entry[field], /^#[0-9A-Fa-f]{6}$/, `SCHOOL_ABSENCE_THEME.statuses.${tone}.${field} must be a hex color`);
+    }
+    distinctBg.add(entry.bg.toUpperCase());
+    distinctText.add(entry.text.toUpperCase());
+    distinctSolid.add(entry.solid.toUpperCase());
+  }
+  assert.strictEqual(distinctBg.size, 7, 'All 7 semantic status backgrounds must be distinct');
+  assert.strictEqual(distinctText.size, 7, 'All 7 semantic status text colors must be distinct');
+  assert.strictEqual(distinctSolid.size, 7, 'All 7 semantic status solid colors must be distinct');
+
+  const css = fs.readFileSync(path.join(process.cwd(), 'src/index.css'), 'utf-8');
+  for (const tone of kpiTones) {
+    assert.ok(
+      css.includes(`--sa-kpi-${tone}: ${SCHOOL_ABSENCE_THEME.kpiGradients[tone]};`),
+      `src/index.css must mirror --sa-kpi-${tone}`
+    );
+  }
+  for (const tone of statTones) {
+    const entry = SCHOOL_ABSENCE_THEME.statuses[tone];
+    assert.ok(css.includes(`--sa-${tone}-bg: ${entry.bg};`), `Missing --sa-${tone}-bg`);
+    assert.ok(css.includes(`--sa-${tone}-bg-hover: ${entry.bgHover};`), `Missing --sa-${tone}-bg-hover`);
+    assert.ok(css.includes(`--sa-${tone}-border: ${entry.border};`), `Missing --sa-${tone}-border`);
+    assert.ok(css.includes(`--sa-${tone}-text: ${entry.text};`), `Missing --sa-${tone}-text`);
+    assert.ok(css.includes(`--sa-${tone}-icon-bg: ${entry.iconBg};`), `Missing --sa-${tone}-icon-bg`);
+    assert.ok(css.includes(`--sa-${tone}-solid: ${entry.solid};`), `Missing --sa-${tone}-solid`);
+    assert.ok(css.includes(`--sa-${tone}-solid-hover: ${entry.solidHover};`), `Missing --sa-${tone}-solid-hover`);
+  }
+
+  for (const selector of [
+    'html.light.school-absence [data-sa-kpi]',
+    'html.light.school-absence [data-sa-stat]',
+    'html.light.school-absence [data-sa-surface="panel"]',
+    'html.light.school-absence [data-sa-surface="banner"]',
+    'html.light.school-absence [data-sa-fluent-card="primary"]',
+    'html.light.school-absence [data-sa-btn="primary"]',
+    'html.light.school-absence [data-sa-badge="blue"]',
+    'html.light.school-absence [data-sa-alert="info"]',
+    'html.light.school-absence [data-sa-tone="amber"]',
+    '[data-sa-print-paper="true"]',
+    '--nav-active-bg: var(--sa-emerald-bg);',
+  ]) {
+    assert.ok(css.includes(selector), `Missing expected School Absence CSS rule/token: ${selector}`);
+  }
+
+  // Every selector line referencing data-sa- in src/index.css must be scoped under html.light.school-absence or html.school-absence
+  const dataSaLines = css
+    .split('\n')
+    .map((line, i) => ({ line: line.trim(), num: i + 1 }))
+    .filter(({ line }) => line.includes('[data-sa-'));
+  assert.ok(dataSaLines.length > 20, 'Expected comprehensive data-sa-* selector coverage');
+  for (const { line, num } of dataSaLines) {
+    assert.ok(
+      line.startsWith('html.light.school-absence') || line.startsWith('html.school-absence'),
+      `Line ${num} leaks [data-sa-*] outside html.light.school-absence: ${line}`
+    );
+  }
+
+  // Confirm other 6 themes stay untouched and no dark:school-absence or 5th light theme exists
+  assert.strictEqual(Object.keys(THEME_TOKENS).length, 7);
+  assert.ok(!css.includes('html.dark.school-absence'), 'Must not define a dark school-absence theme');
+  assert.strictEqual(THEME_TOKENS['light:classic'].bg, '#F4F6FA');
+  assert.strictEqual(THEME_TOKENS['light:blue-trade'].primary, '#2447D8');
+  assert.strictEqual(THEME_TOKENS['light:slate-emerald'].semantic.danger, '#DC2626');
+  assert.strictEqual(THEME_TOKENS['dark:classic'].surface, '#0D0D0D');
+  assert.strictEqual(THEME_TOKENS['dark:blue-trade'].primary, '#315BFF');
+  assert.strictEqual(THEME_TOKENS['dark:slate-emerald'].primary, '#34D399');
 }
 
 console.log('✅ All 7-Theme & School Absence Identity tests passed.');

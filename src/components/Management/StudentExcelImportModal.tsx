@@ -1443,7 +1443,7 @@ export const StudentExcelImportModal: React.FC<StudentExcelImportModalProps> = (
 
           {/* Summary Metrics */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            <div className="p-3 rounded-xl bg-[#10B981]/10 dark:bg-[#080808] border border-[#10B981]/30 text-center">
+            <div data-sa-stat="emerald" className="p-3 rounded-xl bg-[#10B981]/10 dark:bg-[#080808] border border-[#10B981]/30 text-center">
               <span className="text-[11px] text-[#059669] dark:text-[#00D878] font-bold">
                 المضافون والمنضمون
               </span>
@@ -1452,7 +1452,7 @@ export const StudentExcelImportModal: React.FC<StudentExcelImportModalProps> = (
               </div>
             </div>
 
-            <div className="p-3 rounded-xl bg-[#F59E0B]/10 dark:bg-[#080808] border border-[#F59E0B]/30 text-center">
+            <div data-sa-stat="amber" className="p-3 rounded-xl bg-[#F59E0B]/10 dark:bg-[#080808] border border-[#F59E0B]/30 text-center">
               <span className="text-[11px] text-[#B45309] dark:text-[#FBBF24] font-bold">
                 السجلات المحدّثة
               </span>
@@ -1461,7 +1461,7 @@ export const StudentExcelImportModal: React.FC<StudentExcelImportModalProps> = (
               </div>
             </div>
 
-            <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] text-center">
+            <div data-sa-stat="blue" className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] text-center">
               <span className="text-[11px] text-[#64748B] dark:text-[#A3A3A3] font-bold">
                 المتخطاة
               </span>
@@ -1470,7 +1470,7 @@ export const StudentExcelImportModal: React.FC<StudentExcelImportModalProps> = (
               </div>
             </div>
 
-            <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] text-center">
+            <div data-sa-stat="rose" className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] text-center">
               <span className="text-[11px] text-[#64748B] dark:text-[#A3A3A3] font-bold">
                 المحذوفة من الدفعة
               </span>

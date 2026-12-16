@@ -860,7 +860,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
           <h3 className="text-xs font-black text-[#29466F] dark:text-[#FFFFFF]">ملخص نتائج الشعبة</h3>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl p-3 flex items-center justify-between">
+          <div data-sa-stat="blue" className="bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl p-3 flex items-center justify-between">
             <div>
               <p className="text-[11px] text-[#64748B] dark:text-[#A3A3A3]">إجمالي طلاب الشعبة</p>
               <p className="text-lg font-black font-mono tabular-nums text-[#1E293B] dark:text-[#FFFFFF]">{formatDisplayNumber(stats.totalStudents, settings.numeralStyle)}</p>
@@ -868,7 +868,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
             <Users className="w-6 h-6 text-[#64748B] dark:text-[#A3A3A3]" />
           </div>
 
-          <div className="bg-[#FFF5E5] dark:bg-[#080808] border border-[#F0D7A5] dark:border-[#242424] rounded-xl p-3 flex items-center justify-between shadow-sm">
+          <div data-sa-stat="emerald" className="bg-[#FFF5E5] dark:bg-[#080808] border border-[#F0D7A5] dark:border-[#242424] rounded-xl p-3 flex items-center justify-between shadow-sm">
             <div>
               <p className="text-[11px] text-[#B45309] dark:text-[#D69B42] font-semibold">المعفون عاماً</p>
               <div className="flex items-baseline gap-1.5">
@@ -881,7 +881,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
             <Award className="w-6 h-6 text-[#B45309] dark:text-[#D69B42]" />
           </div>
 
-          <div className="bg-[#EDF4FF] dark:bg-[#080808] border border-[#C9D8FF] dark:border-[#242424] rounded-xl p-3 flex items-center justify-between shadow-sm">
+          <div data-sa-stat="teal" className="bg-[#EDF4FF] dark:bg-[#080808] border border-[#C9D8FF] dark:border-[#242424] rounded-xl p-3 flex items-center justify-between shadow-sm">
             <div>
               <p className="text-[11px] text-[#3156C9] dark:text-[#00D878] font-semibold">مستحقون لإعفاء فردي</p>
               <div className="flex items-baseline gap-1.5">
@@ -894,7 +894,7 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
             <CheckCircle2 className="w-6 h-6 text-[#3156C9] dark:text-[#00D878]" />
           </div>
 
-          <div className="bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl p-3 flex items-center justify-between">
+          <div data-sa-stat="amber" className="bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl p-3 flex items-center justify-between">
             <div>
               <p className="text-[11px] text-[#64748B] dark:text-[#A3A3A3]">غير المشمولين</p>
               <p className="text-lg font-black font-mono tabular-nums text-[#475569] dark:text-[#A3A3A3]">{formatDisplayNumber(stats.generalNotEligible, settings.numeralStyle)}</p>

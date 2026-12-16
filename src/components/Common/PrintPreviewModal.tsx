@@ -589,6 +589,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
                   ? 'printable-paper-sheet bg-transparent text-slate-950 font-sans select-text transition-all print:transform-none print:shadow-none print:border-none print:m-0 print:p-0 print:w-full flex flex-col'
                   : 'printable-paper-sheet bg-white text-slate-950 rounded-xs shadow-[0_20px_50px_rgba(15,23,42,0.18)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.65)] font-sans select-text border border-slate-300 transition-all print:transform-none print:shadow-none print:border-none print:m-0 print:p-0 print:w-full print:rounded-none flex flex-col box-border'
               }
+              data-sa-print-paper="true"
               dir="rtl"
             >
               {children}

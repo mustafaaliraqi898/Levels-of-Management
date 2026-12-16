@@ -403,7 +403,7 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
       </div>
 
       {/* Primary selection panel: class, section and subject are the main focus */}
-      <section className="relative isolate overflow-hidden rounded-[24px] border border-[#72B9D2] bg-gradient-to-br from-[#F1FBFF] via-[#EAF6FC] to-[#E2F0FA] p-4 shadow-[0_10px_30px_rgba(20,110,150,0.10)] ring-1 ring-[#2785F5]/10 dark:border-[#242424] dark:bg-[#0D0D0D] dark:from-[#0D0D0D] dark:via-[#0D0D0D] dark:to-[#0D0D0D] dark:shadow-none dark:ring-0 sm:p-5">
+      <section data-sa-surface="panel" className="relative isolate overflow-hidden rounded-[24px] border border-[#72B9D2] bg-gradient-to-br from-[#F1FBFF] via-[#EAF6FC] to-[#E2F0FA] p-4 shadow-[0_10px_30px_rgba(20,110,150,0.10)] ring-1 ring-[#2785F5]/10 dark:border-[#242424] dark:bg-[#0D0D0D] dark:from-[#0D0D0D] dark:via-[#0D0D0D] dark:to-[#0D0D0D] dark:shadow-none dark:ring-0 sm:p-5">
         <div aria-hidden="true" className="pointer-events-none absolute -left-20 -top-28 h-80 w-80 rounded-full border border-[#2785F5]/15 dark:hidden" />
         <div aria-hidden="true" className="pointer-events-none absolute -left-4 -top-10 h-56 w-56 rounded-full border border-[#2785F5]/15 dark:hidden" />
         <div aria-hidden="true" className="pointer-events-none absolute -left-10 -top-6 h-64 w-64 rounded-full bg-[#2785F5]/10 dark:hidden blur-3xl" />

@@ -220,15 +220,16 @@ export const TeacherWorkspaceView: React.FC<Props> = ({
           className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
         >
           {[
-            { label: 'إجمالي التكليفات', value: assignments.length, icon: BookOpen, tone: 'bg-[#3156C9]/10 text-[#3156C9] dark:bg-[#080808] dark:border dark:border-[#242424] dark:text-[#00D878]' },
-            { label: 'الصفوف المكلف بها', value: classCount, icon: GraduationCap, tone: 'bg-[#0D9488]/10 text-[#0D9488] dark:bg-[#080808] dark:border dark:border-[#242424] dark:text-[#00D878]' },
-            { label: 'الشعب المكلف بها', value: sectionCount, icon: Layers3, tone: 'bg-[#8B5CF6]/10 text-[#7C3AED] dark:bg-[#080808] dark:border dark:border-[#242424] dark:text-[#00D878]' },
-            { label: 'المواد المكلف بها', value: subjectCount, icon: CalendarDays, tone: 'bg-[#D69B42]/15 text-[#A66C17] dark:bg-[#080808] dark:border dark:border-[#242424] dark:text-[#00D878]' },
+            { label: 'إجمالي التكليفات', value: assignments.length, icon: BookOpen, saTone: 'blue', tone: 'bg-[#3156C9]/10 text-[#3156C9] dark:bg-[#080808] dark:border dark:border-[#242424] dark:text-[#00D878]' },
+            { label: 'الصفوف المكلف بها', value: classCount, icon: GraduationCap, saTone: 'teal', tone: 'bg-[#0D9488]/10 text-[#0D9488] dark:bg-[#080808] dark:border dark:border-[#242424] dark:text-[#00D878]' },
+            { label: 'الشعب المكلف بها', value: sectionCount, icon: Layers3, saTone: 'violet', tone: 'bg-[#8B5CF6]/10 text-[#7C3AED] dark:bg-[#080808] dark:border dark:border-[#242424] dark:text-[#00D878]' },
+            { label: 'المواد المكلف بها', value: subjectCount, icon: CalendarDays, saTone: 'amber', tone: 'bg-[#D69B42]/15 text-[#A66C17] dark:bg-[#080808] dark:border dark:border-[#242424] dark:text-[#00D878]' },
           ].map((item) => {
             const Icon = item.icon;
             return (
               <motion.div
                 key={item.label}
+                data-sa-stat={item.saTone}
                 variants={staggerItemVariants}
                 whileHover={{ y: -2 }}
                 transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}

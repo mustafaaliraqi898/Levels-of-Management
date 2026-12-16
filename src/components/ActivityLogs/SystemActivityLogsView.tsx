@@ -297,7 +297,7 @@ export const SystemActivityLogsView: React.FC<SystemActivityLogsViewProps> = ({
 
       {/* Summary KPI Cards */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div className="rounded-2xl border border-[#DCE3ED] dark:border-[#242424] bg-gradient-to-br from-[#F4F7FF] to-white dark:bg-none dark:bg-[#0D0D0D] p-4 shadow-xs">
+        <div data-sa-stat="blue" className="rounded-2xl border border-[#DCE3ED] dark:border-[#242424] bg-gradient-to-br from-[#F4F7FF] to-white dark:bg-none dark:bg-[#0D0D0D] p-4 shadow-xs">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold text-[#64748B] dark:text-[#A3A3A3]">
               إجمالي العمليات المسجلة
@@ -316,7 +316,7 @@ export const SystemActivityLogsView: React.FC<SystemActivityLogsViewProps> = ({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-emerald-200/80 dark:border-[#242424] bg-gradient-to-br from-emerald-50/80 to-white dark:bg-none dark:bg-[#0D0D0D] p-4 shadow-xs">
+        <div data-sa-stat="emerald" className="rounded-2xl border border-emerald-200/80 dark:border-[#242424] bg-gradient-to-br from-emerald-50/80 to-white dark:bg-none dark:bg-[#0D0D0D] p-4 shadow-xs">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold text-emerald-700 dark:text-[#00D878]">
               عمليات الإضافة
@@ -333,7 +333,7 @@ export const SystemActivityLogsView: React.FC<SystemActivityLogsViewProps> = ({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-amber-200/80 dark:border-[#242424] bg-gradient-to-br from-amber-50/80 to-white dark:bg-none dark:bg-[#0D0D0D] p-4 shadow-xs">
+        <div data-sa-stat="amber" className="rounded-2xl border border-amber-200/80 dark:border-[#242424] bg-gradient-to-br from-amber-50/80 to-white dark:bg-none dark:bg-[#0D0D0D] p-4 shadow-xs">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold text-amber-700 dark:text-[#D69B42]">
               عمليات التعديل
@@ -350,7 +350,7 @@ export const SystemActivityLogsView: React.FC<SystemActivityLogsViewProps> = ({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-rose-200/80 dark:border-[#242424] bg-gradient-to-br from-rose-50/80 to-white dark:bg-none dark:bg-[#0D0D0D] p-4 shadow-xs">
+        <div data-sa-stat="rose" className="rounded-2xl border border-rose-200/80 dark:border-[#242424] bg-gradient-to-br from-rose-50/80 to-white dark:bg-none dark:bg-[#0D0D0D] p-4 shadow-xs">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold text-rose-700 dark:text-[#E35D6A]">
               عمليات الحذف

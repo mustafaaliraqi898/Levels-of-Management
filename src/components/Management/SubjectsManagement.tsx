@@ -385,9 +385,15 @@ export const SubjectsManagement: React.FC<SubjectsManagementProps> = ({
                 green: 'bg-emerald-50 dark:bg-[#0D0D0D] text-emerald-700 dark:text-[#00D878] border-emerald-100 dark:border-[#242424]',
                 amber: 'bg-amber-50 dark:bg-[#0D0D0D] text-amber-700 dark:text-[#D69B42] border-amber-100 dark:border-[#242424]',
               };
+              const saTones: Record<string, string> = {
+                blue: 'blue',
+                violet: 'violet',
+                green: 'emerald',
+                amber: 'amber',
+              };
               const Icon = item.icon;
               return (
-                <div key={item.label} className={`rounded-2xl border p-4 ${tones[item.tone]}`}>
+                <div key={item.label} data-sa-stat={saTones[item.tone]} className={`rounded-2xl border p-4 ${tones[item.tone]}`}>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-bold opacity-85 dark:text-[#A3A3A3] dark:opacity-100">{item.label}</span>
                     <Icon className="w-5 h-5 opacity-95 text-current dark:text-[#00D878] dark:opacity-100" />

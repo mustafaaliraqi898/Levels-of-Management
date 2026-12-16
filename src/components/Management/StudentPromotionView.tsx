@@ -1165,32 +1165,32 @@ export const StudentPromotionView: React.FC<StudentPromotionViewProps> = ({
 
       {/* SECTION 2: Summary KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
-        <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] p-3.5 rounded-xl flex flex-col shadow-xs">
+        <div data-sa-stat="blue" className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] p-3.5 rounded-xl flex flex-col shadow-xs">
           <span className="text-[11px] text-[#64748B] dark:text-[#A3A3A3]">إجمالي طلاب الشُعب</span>
           <span className="text-xl font-bold font-mono tabular-nums text-[#1E293B] dark:text-[#FFFFFF] mt-1">{formatDisplayNumber(stats.total, settings.numeralStyle)}</span>
         </div>
 
-        <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] p-3.5 rounded-xl flex flex-col shadow-xs">
+        <div data-sa-stat="emerald" className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] p-3.5 rounded-xl flex flex-col shadow-xs">
           <span className="text-[11px] text-[#059669] dark:text-[#00D878] font-bold">المستحقون للترقية</span>
           <span className="text-xl font-bold font-mono tabular-nums text-[#059669] dark:text-[#00D878] mt-1">{formatDisplayNumber(stats.eligiblePromote, settings.numeralStyle)}</span>
         </div>
 
-        <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] p-3.5 rounded-xl flex flex-col shadow-xs">
+        <div data-sa-stat="rose" className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] p-3.5 rounded-xl flex flex-col shadow-xs">
           <span className="text-[11px] text-[#B45309] dark:text-[#D69B42] font-bold">المعيدون (الراسبون)</span>
           <span className="text-xl font-bold font-mono tabular-nums text-[#B45309] dark:text-[#D69B42] mt-1">{formatDisplayNumber(stats.repeating, settings.numeralStyle)}</span>
         </div>
 
-        <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] p-3.5 rounded-xl flex flex-col shadow-xs">
+        <div data-sa-stat="amber" className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] p-3.5 rounded-xl flex flex-col shadow-xs">
           <span className="text-[11px] text-[#C83D4B] dark:text-[#E35D6A] font-bold">المكمّلون / غير مكتمل</span>
           <span className="text-xl font-bold font-mono tabular-nums text-[#C83D4B] dark:text-[#E35D6A] mt-1">{formatDisplayNumber(stats.incompleteTotal, settings.numeralStyle)}</span>
         </div>
 
-        <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] p-3.5 rounded-xl flex flex-col shadow-xs">
+        <div data-sa-stat="violet" className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] p-3.5 rounded-xl flex flex-col shadow-xs">
           <span className="text-[11px] text-[#3156C9] dark:text-[#A3A3A3] font-bold">مُرحّلون مسبقاً</span>
           <span className="text-xl font-bold font-mono tabular-nums text-[#3156C9] dark:text-[#FFFFFF] mt-1">{formatDisplayNumber(stats.alreadyMigrated, settings.numeralStyle)}</span>
         </div>
 
-        <div className="bg-[#3156C9]/8 dark:bg-[#0D0D0D] border border-[#3156C9]/25 dark:border-[#00D878]/40 p-3.5 rounded-xl flex flex-col shadow-xs">
+        <div data-sa-stat="teal" className="bg-[#3156C9]/8 dark:bg-[#0D0D0D] border border-[#3156C9]/25 dark:border-[#00D878]/40 p-3.5 rounded-xl flex flex-col shadow-xs">
           <span className="text-[11px] text-[#3156C9] dark:text-[#00D878] font-bold">الجاهزون للتوزيع والترحيل</span>
           <span className="text-xl font-black font-mono tabular-nums text-[#3156C9] dark:text-[#00D878] mt-1">
             {formatDisplayNumber(stats.pendingEligible + (includeFailingAsRepeaters ? stats.repeating : 0), settings.numeralStyle)}

@@ -479,7 +479,7 @@ export const TermComparisonView: React.FC<TermComparisonViewProps> = ({
 
       {/* Summary Cards (4 Cards) */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div className="rounded-2xl border border-[#C9DDFB] dark:border-[#242424] bg-[#E8F1FE] dark:bg-[#0D0D0D] p-4 shadow-xs">
+        <div data-sa-kpi="blue" className="rounded-2xl border border-[#C9DDFB] dark:border-[#242424] bg-[#E8F1FE] dark:bg-[#0D0D0D] p-4 shadow-xs">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold text-[#2648B3] dark:text-[#A3A3A3]">
               المواد المشمولة بالمقارنة
@@ -496,7 +496,7 @@ export const TermComparisonView: React.FC<TermComparisonViewProps> = ({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#C3E7D6] dark:border-[#242424] bg-[#E6F6EE] dark:bg-[#0D0D0D] p-4 shadow-xs">
+        <div data-sa-kpi="emerald" className="rounded-2xl border border-[#C3E7D6] dark:border-[#242424] bg-[#E6F6EE] dark:bg-[#0D0D0D] p-4 shadow-xs">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold text-[#0D6A4B] dark:text-[#A3A3A3]">
               مواد شهدت تحسناً
@@ -515,7 +515,7 @@ export const TermComparisonView: React.FC<TermComparisonViewProps> = ({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#F1CCD9] dark:border-[#242424] bg-[#FCECF1] dark:bg-[#0D0D0D] p-4 shadow-xs">
+        <div data-sa-kpi="rose" className="rounded-2xl border border-[#F1CCD9] dark:border-[#242424] bg-[#FCECF1] dark:bg-[#0D0D0D] p-4 shadow-xs">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold text-[#992A4F] dark:text-[#A3A3A3]">
               مواد شهدت تراجعاً
@@ -534,7 +534,7 @@ export const TermComparisonView: React.FC<TermComparisonViewProps> = ({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#E8DCB8] dark:border-[#242424] bg-[#FAF4E4] dark:bg-[#0D0D0D] p-4 shadow-xs">
+        <div data-sa-kpi="amber" className="rounded-2xl border border-[#E8DCB8] dark:border-[#242424] bg-[#FAF4E4] dark:bg-[#0D0D0D] p-4 shadow-xs">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold text-[#875B0B] dark:text-[#A3A3A3]">
               استقرار / نقص بيانات

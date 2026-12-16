@@ -137,6 +137,7 @@ export const InlineScaledPaperPreview: React.FC<InlineScaledPaperPreviewProps> =
               transition: 'transform 0.15s ease-out',
             }}
             className="bg-white text-slate-950 rounded-xs shadow-lg border border-slate-300 dark:border-slate-700 font-sans flex flex-col box-border print:static print:transform-none print:border-none print:shadow-none print:p-0 print:w-full print:h-auto"
+            data-sa-print-paper="true"
             dir="rtl"
           >
             {children}

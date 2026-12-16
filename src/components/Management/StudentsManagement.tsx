@@ -530,7 +530,7 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
       )}
 
       {/* Header Banner & Main Actions */}
-      <div className="relative isolate overflow-hidden bg-gradient-to-br from-[#FFFFFF] via-[#F4F7FF] to-[#EAF0FF] dark:from-[#0D0D0D] dark:via-[#0D0D0D] dark:to-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] p-5 sm:p-6 rounded-[22px] shadow-sm dark:shadow-none flex flex-col xl:flex-row xl:items-center justify-between gap-5 before:absolute before:inset-y-0 before:right-0 before:w-1 before:bg-[#3156C9] dark:before:bg-[#00D878]">
+      <div data-sa-surface="banner" className="relative isolate overflow-hidden bg-gradient-to-br from-[#FFFFFF] via-[#F4F7FF] to-[#EAF0FF] dark:from-[#0D0D0D] dark:via-[#0D0D0D] dark:to-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] p-5 sm:p-6 rounded-[22px] shadow-sm dark:shadow-none flex flex-col xl:flex-row xl:items-center justify-between gap-5 before:absolute before:inset-y-0 before:right-0 before:w-1 before:bg-[#3156C9] dark:before:bg-[#00D878]">
         {/* Soft circular background motif — decorative only */}
         <div aria-hidden="true" className="pointer-events-none absolute -left-20 -top-28 h-80 w-80 rounded-full border border-[#3156C9]/15 dark:border-[#242424]" />
         <div aria-hidden="true" className="pointer-events-none absolute -left-5 -top-12 h-52 w-52 rounded-full border border-[#3156C9]/15 dark:border-[#242424]" />

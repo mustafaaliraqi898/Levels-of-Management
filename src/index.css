@@ -2308,11 +2308,98 @@ html.light.school-absence {
   --app-danger: #E11D48;
   --app-info: #0284C7;
   --app-purple: #7C3AED;
+
+  /* Centralized School Absence Identity tokens (mirror SCHOOL_ABSENCE_THEME) */
+  --sa-bg: #F8FAFC;
+  --sa-surface: #FFFFFF;
+  --sa-surface-sub: #F1F5F9;
+  --sa-border: #E2E8F0;
+  --sa-border-strong: #CBD5E1;
+  --sa-text: #0F172A;
+  --sa-text-secondary: #64748B;
+  --sa-text-muted: #94A3B8;
+  --sa-emerald: #059669;
+  --sa-emerald-hover: #047857;
+  --sa-teal: #0F766E;
+  --sa-teal-hover: #115E59;
+
+  /* Elevation, focus & modal backdrop */
+  --sa-shadow-card: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+  --sa-shadow-card-hover: 0 6px 16px rgba(15, 23, 42, 0.07), 0 2px 4px rgba(15, 23, 42, 0.04);
+  --sa-shadow-kpi: 0 2px 10px rgba(15, 23, 42, 0.08);
+  --sa-shadow-kpi-hover: 0 10px 24px rgba(15, 23, 42, 0.14);
+  --sa-shadow-modal: 0 24px 48px -12px rgba(15, 23, 42, 0.22), 0 4px 16px rgba(15, 23, 42, 0.08);
+  --sa-focus-ring: rgba(5, 150, 105, 0.18);
+  --sa-backdrop: rgba(15, 23, 42, 0.56);
+
+  /* 5 Primary Statistical KPI Gradients */
+  --sa-kpi-emerald: linear-gradient(135deg, #059669 0%, #0D9488 50%, #0E7490 100%);
+  --sa-kpi-blue: linear-gradient(135deg, #2563EB 0%, #4F46E5 50%, #6D28D9 100%);
+  --sa-kpi-amber: linear-gradient(135deg, #F59E0B 0%, #EA580C 50%, #E11D48 100%);
+  --sa-kpi-sky: linear-gradient(135deg, #0284C7 0%, #0891B2 50%, #0F766E 100%);
+  --sa-kpi-rose: linear-gradient(135deg, #E11D48 0%, #DB2777 50%, #A21CAF 100%);
+
+  /* 7 Unified Semantic Status Families */
+  --sa-emerald-bg: #ECFDF5;
+  --sa-emerald-bg-hover: #D1FAE5;
+  --sa-emerald-border: #A7F3D0;
+  --sa-emerald-text: #065F46;
+  --sa-emerald-icon-bg: #D1FAE5;
+  --sa-emerald-solid: #059669;
+  --sa-emerald-solid-hover: #047857;
+
+  --sa-teal-bg: #F0FDFA;
+  --sa-teal-bg-hover: #CCFBF1;
+  --sa-teal-border: #99F6E4;
+  --sa-teal-text: #115E59;
+  --sa-teal-icon-bg: #CCFBF1;
+  --sa-teal-solid: #0F766E;
+  --sa-teal-solid-hover: #115E59;
+
+  --sa-blue-bg: #EFF6FF;
+  --sa-blue-bg-hover: #DBEAFE;
+  --sa-blue-border: #BFDBFE;
+  --sa-blue-text: #1E40AF;
+  --sa-blue-icon-bg: #DBEAFE;
+  --sa-blue-solid: #0284C7;
+  --sa-blue-solid-hover: #0369A1;
+
+  --sa-violet-bg: #F5F3FF;
+  --sa-violet-bg-hover: #EDE9FE;
+  --sa-violet-border: #DDD6FE;
+  --sa-violet-text: #5B21B6;
+  --sa-violet-icon-bg: #EDE9FE;
+  --sa-violet-solid: #7C3AED;
+  --sa-violet-solid-hover: #6D28D9;
+
+  --sa-amber-bg: #FFFBEB;
+  --sa-amber-bg-hover: #FEF3C7;
+  --sa-amber-border: #FDE68A;
+  --sa-amber-text: #92400E;
+  --sa-amber-icon-bg: #FEF3C7;
+  --sa-amber-solid: #D97706;
+  --sa-amber-solid-hover: #B45309;
+
+  --sa-orange-bg: #FFF7ED;
+  --sa-orange-bg-hover: #FFEDD5;
+  --sa-orange-border: #FED7AA;
+  --sa-orange-text: #9A3412;
+  --sa-orange-icon-bg: #FFEDD5;
+  --sa-orange-solid: #EA580C;
+  --sa-orange-solid-hover: #C2410C;
+
+  --sa-rose-bg: #FFF1F2;
+  --sa-rose-bg-hover: #FFE4E6;
+  --sa-rose-border: #FECDD3;
+  --sa-rose-text: #9F1239;
+  --sa-rose-icon-bg: #FFE4E6;
+  --sa-rose-solid: #E11D48;
+  --sa-rose-solid-hover: #BE123C;
 }
 
 html.light.school-absence body {
-  background-color: #F8FAFC;
-  color: #0F172A;
+  background-color: var(--sa-bg);
+  color: var(--sa-text);
 }
 
 /* Base Surfaces, Backgrounds & Dividers */
@@ -2852,12 +2939,632 @@ html.light.school-absence .dashboard-warm > section:nth-of-type(3) [class~="hove
   background-color: #ECFDF5 !important;
 }
 
+/* -------------------------------------------------------------------------
+   Extended School Absence Identity System (Strictly html.light.school-absence)
+   ------------------------------------------------------------------------- */
+
+/* Legacy Semantic & Surface Token Mappings (Exact token selectors only) */
+/* Rose — Errors, Failure & Critical Alerts */
+html.light.school-absence [class~="bg-[#E35D6A]"],
+html.light.school-absence [class~="bg-[#C83D4B]"] {
+  background-color: var(--sa-rose-solid) !important;
+}
+html.light.school-absence [class~="hover:bg-[#E35D6A]"]:hover,
+html.light.school-absence [class~="hover:bg-[#B02E3C]"]:hover,
+html.light.school-absence [class~="hover:bg-[#B0313E]"]:hover {
+  background-color: var(--sa-rose-solid-hover) !important;
+}
+html.light.school-absence [class~="bg-[#E35D6A]/5"],
+html.light.school-absence [class~="bg-[#E35D6A]/10"],
+html.light.school-absence [class~="bg-[#E35D6A]/12"],
+html.light.school-absence [class~="bg-[#E35D6A]/15"],
+html.light.school-absence [class~="bg-[#C83D4B]/10"],
+html.light.school-absence [class~="bg-[#FCE7E9]"],
+html.light.school-absence [class~="bg-[#FCECF1]"],
+html.light.school-absence [class~="bg-[#FFF5F6]"],
+html.light.school-absence [class~="bg-[#FFF8FA]"] {
+  background-color: var(--sa-rose-bg) !important;
+}
+html.light.school-absence [class~="hover:bg-[#E35D6A]/10"]:hover,
+html.light.school-absence [class~="hover:bg-[#E35D6A]/15"]:hover,
+html.light.school-absence [class~="hover:bg-[#E35D6A]/18"]:hover,
+html.light.school-absence [class~="hover:bg-[#E35D6A]/20"]:hover,
+html.light.school-absence [class~="hover:bg-[#FEE2E2]"]:hover {
+  background-color: var(--sa-rose-bg-hover) !important;
+}
+html.light.school-absence [class~="border-[#E35D6A]"],
+html.light.school-absence [class~="border-[#C83D4B]"],
+html.light.school-absence [class~="hover:border-[#E35D6A]/50"]:hover {
+  border-color: var(--sa-rose-solid) !important;
+}
+html.light.school-absence [class~="border-[#E35D6A]/25"],
+html.light.school-absence [class~="border-[#E35D6A]/30"],
+html.light.school-absence [class~="border-[#E35D6A]/35"],
+html.light.school-absence [class~="border-[#E35D6A]/40"],
+html.light.school-absence [class~="border-[#E35D6A]/45"],
+html.light.school-absence [class~="border-[#E35D6A]/50"],
+html.light.school-absence [class~="border-[#C83D4B]/40"],
+html.light.school-absence [class~="border-[#F1CCD9]"],
+html.light.school-absence [class~="border-[#F3C5CA]"] {
+  border-color: var(--sa-rose-border) !important;
+}
+html.light.school-absence [class~="text-[#C83D4B]"],
+html.light.school-absence [class~="text-[#BE3240]"],
+html.light.school-absence [class~="text-[#E35D6A]"],
+html.light.school-absence [class~="text-[#992A4F]"],
+html.light.school-absence [class~="text-[#B91C1C]"],
+html.light.school-absence [class~="text-[#C83D4B]/80"],
+html.light.school-absence [class~="text-[#C83D4B]/85"],
+html.light.school-absence [class~="text-[#C83D4B]/90"],
+html.light.school-absence [class~="text-[#992A4F]/80"],
+html.light.school-absence [class~="hover:text-[#C83D4B]"]:hover {
+  color: var(--sa-rose-text) !important;
+}
+
+/* Amber — Warnings & Pending Alerts */
+html.light.school-absence [class~="bg-[#D69B42]"] {
+  background-color: var(--sa-amber-solid) !important;
+}
+html.light.school-absence [class~="hover:bg-[#D69B42]"]:hover,
+html.light.school-absence [class~="hover:bg-[#B45309]"]:hover {
+  background-color: var(--sa-amber-solid-hover) !important;
+}
+html.light.school-absence [class~="bg-[#D69B42]/5"],
+html.light.school-absence [class~="bg-[#D69B42]/10"],
+html.light.school-absence [class~="bg-[#D69B42]/12"],
+html.light.school-absence [class~="bg-[#D69B42]/15"],
+html.light.school-absence [class~="bg-[#D69B42]/20"],
+html.light.school-absence [class~="bg-[#FAF4E4]"],
+html.light.school-absence [class~="bg-[#FFF5E5]"],
+html.light.school-absence [class~="bg-[#FFF8EB]"],
+html.light.school-absence [class~="bg-[#FEF6E0]"] {
+  background-color: var(--sa-amber-bg) !important;
+}
+html.light.school-absence [class~="hover:bg-[#D69B42]/15"]:hover,
+html.light.school-absence [class~="hover:bg-[#D69B42]/20"]:hover {
+  background-color: var(--sa-amber-bg-hover) !important;
+}
+html.light.school-absence [class~="border-[#D69B42]"] {
+  border-color: var(--sa-amber-solid) !important;
+}
+html.light.school-absence [class~="border-[#D69B42]/25"],
+html.light.school-absence [class~="border-[#D69B42]/30"],
+html.light.school-absence [class~="border-[#D69B42]/35"],
+html.light.school-absence [class~="border-[#D69B42]/40"],
+html.light.school-absence [class~="border-[#D69B42]/50"],
+html.light.school-absence [class~="border-[#F0D7A5]"],
+html.light.school-absence [class~="border-[#E8DCB8]"],
+html.light.school-absence [class~="border-[#F4D9AD]"] {
+  border-color: var(--sa-amber-border) !important;
+}
+html.light.school-absence [class~="text-[#D69B42]"],
+html.light.school-absence [class~="text-[#B47A20]"],
+html.light.school-absence [class~="text-[#9A6715]"],
+html.light.school-absence [class~="text-[#875B0B]"],
+html.light.school-absence [class~="text-[#A66A12]"],
+html.light.school-absence [class~="text-[#926114]"],
+html.light.school-absence [class~="text-[#B7791F]"],
+html.light.school-absence [class~="text-[#875B0B]/80"] {
+  color: var(--sa-amber-text) !important;
+}
+
+/* Emerald — Success, Save & Completion */
+html.light.school-absence [class~="bg-[#10B981]"],
+html.light.school-absence [class~="bg-[#15966B]"],
+html.light.school-absence [class~="bg-[#12805C]"] {
+  background-color: var(--sa-emerald-solid) !important;
+}
+html.light.school-absence [class~="hover:bg-[#10B981]"]:hover,
+html.light.school-absence [class~="hover:bg-[#059669]"]:hover {
+  background-color: var(--sa-emerald-solid-hover) !important;
+}
+html.light.school-absence [class~="bg-[#10B981]/5"],
+html.light.school-absence [class~="bg-[#10B981]/8"],
+html.light.school-absence [class~="bg-[#10B981]/10"],
+html.light.school-absence [class~="bg-[#10B981]/12"],
+html.light.school-absence [class~="bg-[#10B981]/15"],
+html.light.school-absence [class~="bg-[#E6F6EE]"],
+html.light.school-absence [class~="bg-[#EDFBF4]"],
+html.light.school-absence [class~="bg-[#E9F8F1]"],
+html.light.school-absence [class~="bg-[#DDF5EA]"],
+html.light.school-absence [class~="bg-[#DCFCE7]"] {
+  background-color: var(--sa-emerald-bg) !important;
+}
+html.light.school-absence [class~="hover:bg-[#10B981]/10"]:hover,
+html.light.school-absence [class~="hover:bg-[#10B981]/12"]:hover,
+html.light.school-absence [class~="hover:bg-[#10B981]/15"]:hover,
+html.light.school-absence [class~="hover:bg-[#10B981]/20"]:hover,
+html.light.school-absence [class~="hover:bg-[#D7F0E4]"]:hover {
+  background-color: var(--sa-emerald-bg-hover) !important;
+}
+html.light.school-absence [class~="border-[#10B981]"],
+html.light.school-absence [class~="hover:border-[#10B981]"]:hover {
+  border-color: var(--sa-emerald-solid) !important;
+}
+html.light.school-absence [class~="border-[#10B981]/25"],
+html.light.school-absence [class~="border-[#10B981]/30"],
+html.light.school-absence [class~="border-[#10B981]/35"],
+html.light.school-absence [class~="border-[#10B981]/40"],
+html.light.school-absence [class~="border-[#10B981]/50"],
+html.light.school-absence [class~="border-[#BFE8D7]"],
+html.light.school-absence [class~="border-[#C3E7D6]"],
+html.light.school-absence [class~="border-[#B7E4D0]"],
+html.light.school-absence [class~="border-[#A7E6CF]"] {
+  border-color: var(--sa-emerald-border) !important;
+}
+html.light.school-absence [class~="text-[#10B981]"],
+html.light.school-absence [class~="text-[#0D6A4B]"],
+html.light.school-absence [class~="text-[#087E59]"],
+html.light.school-absence [class~="text-[#087A59]"],
+html.light.school-absence [class~="text-[#15803D]"],
+html.light.school-absence [class~="text-[#0D6A4B]/80"],
+html.light.school-absence [class~="text-[#0A6245]"],
+html.light.school-absence [class~="text-[#2E6E58]"] {
+  color: var(--sa-emerald-text) !important;
+}
+
+/* Teal — Primary Accent & Achievement */
+html.light.school-absence [class~="bg-[#F2FAF9]"] {
+  background-color: var(--sa-teal-bg) !important;
+}
+html.light.school-absence [class~="border-[#B8DAD7]"],
+html.light.school-absence [class~="border-[#D3E8E5]"],
+html.light.school-absence [class~="border-[#B8DDD4]"] {
+  border-color: var(--sa-teal-border) !important;
+}
+html.light.school-absence [class~="text-[#087E78]"],
+html.light.school-absence [class~="text-[#278E87]"],
+html.light.school-absence [class~="text-[#164B4A]"] {
+  color: var(--sa-teal-text) !important;
+}
+
+/* Violet — Secondary Indicators & Classifications */
+html.light.school-absence [class~="bg-[#A78BFA]/12"],
+html.light.school-absence [class~="bg-[#A78BFA]/15"],
+html.light.school-absence [class~="bg-[#8B5CF6]/10"],
+html.light.school-absence [class~="bg-[#8B5CF6]/12"],
+html.light.school-absence [class~="bg-[#F0EBFF]"],
+html.light.school-absence [class~="bg-[#F6F2FF]"] {
+  background-color: var(--sa-violet-bg) !important;
+}
+html.light.school-absence [class~="hover:bg-[#8B5CF6]/20"]:hover {
+  background-color: var(--sa-violet-bg-hover) !important;
+}
+html.light.school-absence [class~="border-[#8B5CF6]"] {
+  border-color: var(--sa-violet-solid) !important;
+}
+html.light.school-absence [class~="border-[#A78BFA]/30"],
+html.light.school-absence [class~="border-[#A78BFA]/35"],
+html.light.school-absence [class~="border-[#8B5CF6]/30"],
+html.light.school-absence [class~="border-[#DAD0FA]"],
+html.light.school-absence [class~="border-[#D5C7F3]"] {
+  border-color: var(--sa-violet-border) !important;
+}
+html.light.school-absence [class~="text-[#572BB5]"],
+html.light.school-absence [class~="text-[#7045B5]"],
+html.light.school-absence [class~="text-[#572BB5]/80"] {
+  color: var(--sa-violet-text) !important;
+}
+
+/* Calm Neutral Replacements for Legacy Icy-Blue & Navy Tokens */
+html.light.school-absence [class~="bg-[#F6F8FC]"],
+html.light.school-absence [class~="bg-[#EEF2FA]"] {
+  background-color: var(--sa-bg) !important;
+}
+html.light.school-absence [class~="bg-[#DCE3ED]"] {
+  background-color: var(--sa-border) !important;
+}
+html.light.school-absence [class~="border-[#B7D2ED]"],
+html.light.school-absence [class~="border-[#B9D1E8]"],
+html.light.school-absence [class~="border-[#BFD5FF]"],
+html.light.school-absence [class~="border-[#D3DFFF]"],
+html.light.school-absence [class~="border-[#AFC5F5]"],
+html.light.school-absence [class~="border-[#72B9D2]"],
+html.light.school-absence [class~="border-[#B8C4D3]"] {
+  border-color: var(--sa-border) !important;
+}
+html.light.school-absence [class~="from-[#F1FBFF]"],
+html.light.school-absence [class~="from-[#F0FAF6]"] {
+  --tw-gradient-from: var(--sa-surface) var(--tw-gradient-from-position) !important;
+}
+html.light.school-absence [class~="via-[#EAF6FC]"],
+html.light.school-absence [class~="via-[#F1F7FF]"] {
+  --tw-gradient-via: var(--sa-surface) var(--tw-gradient-via-position) !important;
+}
+html.light.school-absence [class~="to-[#F7FAFF]"] {
+  --tw-gradient-to: var(--sa-bg) var(--tw-gradient-to-position) !important;
+}
+html.light.school-absence [class~="text-[#172B4D]"],
+html.light.school-absence [class~="text-[#19345F]"],
+html.light.school-absence [class~="text-[#29466F]"],
+html.light.school-absence [class~="text-[#263B5A]"],
+html.light.school-absence [class~="text-[#334B6D]"],
+html.light.school-absence [class~="text-[#0F2347]"] {
+  color: var(--sa-text) !important;
+}
+html.light.school-absence [class~="text-[#647A9A]"],
+html.light.school-absence [class~="text-[#7B8DA8]"],
+html.light.school-absence [class~="text-[#5272A8]"],
+html.light.school-absence [class~="text-[#8493A8]"],
+html.light.school-absence [class~="text-[#476496]"] {
+  color: var(--sa-text-secondary) !important;
+}
+html.light.school-absence [class~="focus:ring-[#2785F5]/25"]:focus,
+html.light.school-absence [class~="focus:ring-[#3976DB]/25"]:focus,
+html.light.school-absence [class~="ring-[#3156C9]/25"] {
+  --tw-ring-color: var(--sa-focus-ring) !important;
+}
+html.light.school-absence [class~="bg-[#111C2A]/80"],
+html.light.school-absence [class~="bg-[#111C2A]/70"],
+html.light.school-absence [class~="bg-[#111C2A]/60"],
+html.light.school-absence [class~="bg-[#111C2A]/50"] {
+  background-color: var(--sa-backdrop) !important;
+}
+
+/* Primary Statistical KPI Cards (5 Semantic Gradients) */
+html.light.school-absence [data-sa-kpi] {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-radius: 16px !important;
+  color: #FFFFFF !important;
+  box-shadow: var(--sa-shadow-kpi) !important;
+  text-shadow: 0 1px 2px rgba(15, 23, 42, 0.14);
+  transition: box-shadow 180ms ease, filter 180ms ease, transform 180ms ease;
+}
+html.light.school-absence [data-sa-kpi]::before {
+  display: none !important;
+  content: none !important;
+}
+html.light.school-absence [data-sa-kpi]::after {
+  content: "" !important;
+  display: block !important;
+  position: absolute;
+  left: -1.25rem;
+  bottom: -1.25rem;
+  width: 5.5rem;
+  height: 5.5rem;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.12);
+  pointer-events: none;
+  z-index: 0;
+}
+html.light.school-absence [data-sa-kpi] > * {
+  position: relative;
+  z-index: 1;
+}
+html.light.school-absence [data-sa-kpi]:hover {
+  box-shadow: var(--sa-shadow-kpi-hover) !important;
+  filter: brightness(1.03);
+}
+html.light.school-absence [data-sa-kpi="emerald"] {
+  background: var(--sa-kpi-emerald) !important;
+}
+html.light.school-absence [data-sa-kpi="blue"] {
+  background: var(--sa-kpi-blue) !important;
+}
+html.light.school-absence [data-sa-kpi="amber"] {
+  background: var(--sa-kpi-amber) !important;
+}
+html.light.school-absence [data-sa-kpi="sky"] {
+  background: var(--sa-kpi-sky) !important;
+}
+html.light.school-absence [data-sa-kpi="rose"] {
+  background: var(--sa-kpi-rose) !important;
+}
+html.light.school-absence [data-sa-kpi] h3,
+html.light.school-absence [data-sa-kpi] h4,
+html.light.school-absence [data-sa-kpi] p,
+html.light.school-absence [data-sa-kpi] span,
+html.light.school-absence [data-sa-kpi] div,
+html.light.school-absence [data-sa-kpi] strong,
+html.light.school-absence [data-sa-kpi] svg {
+  color: #FFFFFF !important;
+}
+html.light.school-absence [data-sa-kpi] [class~="text-xs"],
+html.light.school-absence [data-sa-kpi] [class~="text-[11px]"],
+html.light.school-absence [data-sa-kpi] [class~="text-[10px]"] {
+  color: rgba(255, 255, 255, 0.92) !important;
+  opacity: 1 !important;
+}
+html.light.school-absence [data-sa-kpi] [class~="font-mono"] {
+  font-variant-numeric: tabular-nums;
+}
+html.light.school-absence [data-sa-kpi] [data-sa-kpi-icon="true"],
+html.light.school-absence [data-sa-kpi] > div:first-child:not([data-sa-kpi-icon]) > :is(div, span):last-child:has(> svg:only-child) {
+  background: rgba(255, 255, 255, 0.18) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  color: #FFFFFF !important;
+  opacity: 1 !important;
+}
+html.light.school-absence [data-sa-kpi] > div:first-child:not([data-sa-kpi-icon]) > svg {
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0.45rem;
+  border-radius: 0.75rem;
+  background: rgba(255, 255, 255, 0.18) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  color: #FFFFFF !important;
+  opacity: 1 !important;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+/* Secondary Statistical / Summary Cards (7 Soft Semantic Tints) */
+html.light.school-absence [data-sa-stat="emerald"] {
+  --sa-card-bg: var(--sa-emerald-bg);
+  --sa-card-bg-hover: var(--sa-emerald-bg-hover);
+  --sa-card-border: var(--sa-emerald-border);
+  --sa-card-text: var(--sa-emerald-text);
+  --sa-card-icon-bg: var(--sa-emerald-icon-bg);
+  --sa-card-solid: var(--sa-emerald-solid);
+}
+html.light.school-absence [data-sa-stat="teal"] {
+  --sa-card-bg: var(--sa-teal-bg);
+  --sa-card-bg-hover: var(--sa-teal-bg-hover);
+  --sa-card-border: var(--sa-teal-border);
+  --sa-card-text: var(--sa-teal-text);
+  --sa-card-icon-bg: var(--sa-teal-icon-bg);
+  --sa-card-solid: var(--sa-teal-solid);
+}
+html.light.school-absence [data-sa-stat="blue"] {
+  --sa-card-bg: var(--sa-blue-bg);
+  --sa-card-bg-hover: var(--sa-blue-bg-hover);
+  --sa-card-border: var(--sa-blue-border);
+  --sa-card-text: var(--sa-blue-text);
+  --sa-card-icon-bg: var(--sa-blue-icon-bg);
+  --sa-card-solid: var(--sa-blue-solid);
+}
+html.light.school-absence [data-sa-stat="violet"] {
+  --sa-card-bg: var(--sa-violet-bg);
+  --sa-card-bg-hover: var(--sa-violet-bg-hover);
+  --sa-card-border: var(--sa-violet-border);
+  --sa-card-text: var(--sa-violet-text);
+  --sa-card-icon-bg: var(--sa-violet-icon-bg);
+  --sa-card-solid: var(--sa-violet-solid);
+}
+html.light.school-absence [data-sa-stat="amber"] {
+  --sa-card-bg: var(--sa-amber-bg);
+  --sa-card-bg-hover: var(--sa-amber-bg-hover);
+  --sa-card-border: var(--sa-amber-border);
+  --sa-card-text: var(--sa-amber-text);
+  --sa-card-icon-bg: var(--sa-amber-icon-bg);
+  --sa-card-solid: var(--sa-amber-solid);
+}
+html.light.school-absence [data-sa-stat="orange"] {
+  --sa-card-bg: var(--sa-orange-bg);
+  --sa-card-bg-hover: var(--sa-orange-bg-hover);
+  --sa-card-border: var(--sa-orange-border);
+  --sa-card-text: var(--sa-orange-text);
+  --sa-card-icon-bg: var(--sa-orange-icon-bg);
+  --sa-card-solid: var(--sa-orange-solid);
+}
+html.light.school-absence [data-sa-stat="rose"] {
+  --sa-card-bg: var(--sa-rose-bg);
+  --sa-card-bg-hover: var(--sa-rose-bg-hover);
+  --sa-card-border: var(--sa-rose-border);
+  --sa-card-text: var(--sa-rose-text);
+  --sa-card-icon-bg: var(--sa-rose-icon-bg);
+  --sa-card-solid: var(--sa-rose-solid);
+}
+html.light.school-absence [data-sa-stat] {
+  background: var(--sa-card-bg) !important;
+  background-image: none !important;
+  border: 1px solid var(--sa-card-border) !important;
+  color: var(--sa-card-text) !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+html.light.school-absence [data-sa-stat]:hover {
+  background-color: var(--sa-card-bg-hover) !important;
+}
+html.light.school-absence [data-sa-stat] h3,
+html.light.school-absence [data-sa-stat] h4,
+html.light.school-absence [data-sa-stat] p,
+html.light.school-absence [data-sa-stat] span,
+html.light.school-absence [data-sa-stat] div,
+html.light.school-absence [data-sa-stat] strong {
+  color: var(--sa-card-text) !important;
+}
+html.light.school-absence [data-sa-stat] > :is(div, span):has(> svg:only-child),
+html.light.school-absence [data-sa-stat] > div:first-child > :is(div, span):has(> svg:only-child) {
+  background-color: var(--sa-card-icon-bg) !important;
+  border: 1px solid var(--sa-card-border) !important;
+  color: var(--sa-card-solid) !important;
+}
+html.light.school-absence [data-sa-stat] > svg,
+html.light.school-absence [data-sa-stat] > div:first-child > svg:last-child {
+  color: var(--sa-card-solid) !important;
+  background-color: var(--sa-card-icon-bg) !important;
+  border: 1px solid var(--sa-card-border) !important;
+  border-radius: 0.625rem;
+  width: 2.125rem;
+  height: 2.125rem;
+  padding: 0.4rem;
+  box-sizing: border-box;
+  opacity: 1 !important;
+  flex-shrink: 0;
+}
+html.light.school-absence [data-sa-stat] svg {
+  color: var(--sa-card-solid) !important;
+}
+
+/* Inline Semantic Sub-Metric Tones */
+html.light.school-absence [data-sa-tone="emerald"],
+html.light.school-absence [data-sa-tone="emerald"] > * { color: var(--sa-emerald-text) !important; }
+html.light.school-absence [data-sa-tone="teal"],
+html.light.school-absence [data-sa-tone="teal"] > * { color: var(--sa-teal-text) !important; }
+html.light.school-absence [data-sa-tone="blue"],
+html.light.school-absence [data-sa-tone="blue"] > * { color: var(--sa-blue-text) !important; }
+html.light.school-absence [data-sa-tone="violet"],
+html.light.school-absence [data-sa-tone="violet"] > * { color: var(--sa-violet-text) !important; }
+html.light.school-absence [data-sa-tone="amber"],
+html.light.school-absence [data-sa-tone="amber"] > * { color: var(--sa-amber-text) !important; }
+html.light.school-absence [data-sa-tone="orange"],
+html.light.school-absence [data-sa-tone="orange"] > * { color: var(--sa-orange-text) !important; }
+html.light.school-absence [data-sa-tone="rose"],
+html.light.school-absence [data-sa-tone="rose"] > * { color: var(--sa-rose-text) !important; }
+
+/* Regular Content Panels & Section Banners (Calm White Surface) */
+html.light.school-absence [data-sa-surface="panel"],
+html.light.school-absence [data-sa-surface="banner"] {
+  background: var(--sa-surface) !important;
+  background-image: none !important;
+  border-color: var(--sa-border) !important;
+  box-shadow: var(--sa-shadow-card) !important;
+  --tw-ring-color: transparent !important;
+}
+html.light.school-absence [data-sa-surface] > [aria-hidden="true"][class~="blur-3xl"] {
+  display: none !important;
+}
+html.light.school-absence [data-sa-surface] > div[aria-hidden="true"][class~="rounded-full"] {
+  border-color: rgba(226, 232, 240, 0.80) !important;
+  background-color: transparent !important;
+  opacity: 0.55;
+}
+html.light.school-absence [data-sa-surface] > span[aria-hidden="true"][class~="rounded-full"] {
+  background-color: rgba(241, 245, 249, 0.85) !important;
+}
+
+/* Shared Fluent UI Primitives */
+html.light.school-absence [data-sa-fluent-card="primary"] {
+  background-color: var(--sa-surface) !important;
+  border-color: var(--sa-border) !important;
+  box-shadow: var(--sa-shadow-card);
+}
+html.light.school-absence [data-sa-fluent-card="secondary"] {
+  background-color: var(--sa-bg) !important;
+  border-color: var(--sa-border) !important;
+}
+html.light.school-absence [data-sa-fluent-card="inner"] {
+  background-color: var(--sa-surface-sub) !important;
+  border-color: var(--sa-border) !important;
+}
+html.light.school-absence [data-sa-btn="primary"],
+html.light.school-absence [data-sa-btn="success"] {
+  background-color: var(--sa-emerald) !important;
+  color: #FFFFFF !important;
+  border-color: transparent !important;
+}
+html.light.school-absence [data-sa-btn="primary"]:hover:not(:disabled),
+html.light.school-absence [data-sa-btn="success"]:hover:not(:disabled) {
+  background-color: var(--sa-emerald-hover) !important;
+}
+html.light.school-absence [data-sa-btn="secondary"] {
+  background-color: var(--sa-surface) !important;
+  border-color: var(--sa-border) !important;
+  color: var(--sa-text) !important;
+}
+html.light.school-absence [data-sa-btn="secondary"]:hover:not(:disabled) {
+  background-color: var(--sa-surface-sub) !important;
+  border-color: var(--sa-border-strong) !important;
+}
+html.light.school-absence [data-sa-btn="danger"] {
+  background-color: var(--sa-rose-bg) !important;
+  border-color: var(--sa-rose-border) !important;
+  color: var(--sa-rose-text) !important;
+}
+html.light.school-absence [data-sa-btn="danger"]:hover:not(:disabled) {
+  background-color: var(--sa-rose-bg-hover) !important;
+}
+html.light.school-absence [data-sa-btn="ghost"] {
+  background-color: transparent !important;
+  color: var(--sa-text-secondary) !important;
+}
+html.light.school-absence [data-sa-btn="ghost"]:hover:not(:disabled) {
+  background-color: var(--sa-surface-sub) !important;
+  color: var(--sa-text) !important;
+}
+
+/* Badges & Alerts (Distinct 7-Family Semantics) */
+html.light.school-absence [data-sa-badge="blue"] {
+  background-color: var(--sa-blue-bg) !important;
+  border-color: var(--sa-blue-border) !important;
+  color: var(--sa-blue-text) !important;
+}
+html.light.school-absence [data-sa-badge="success"] {
+  background-color: var(--sa-emerald-bg) !important;
+  border-color: var(--sa-emerald-border) !important;
+  color: var(--sa-emerald-text) !important;
+}
+html.light.school-absence [data-sa-badge="warning"] {
+  background-color: var(--sa-amber-bg) !important;
+  border-color: var(--sa-amber-border) !important;
+  color: var(--sa-amber-text) !important;
+}
+html.light.school-absence [data-sa-badge="danger"] {
+  background-color: var(--sa-rose-bg) !important;
+  border-color: var(--sa-rose-border) !important;
+  color: var(--sa-rose-text) !important;
+}
+html.light.school-absence [data-sa-badge="purple"] {
+  background-color: var(--sa-violet-bg) !important;
+  border-color: var(--sa-violet-border) !important;
+  color: var(--sa-violet-text) !important;
+}
+html.light.school-absence [data-sa-badge="neutral"] {
+  background-color: var(--sa-surface-sub) !important;
+  border-color: var(--sa-border) !important;
+  color: var(--sa-text-secondary) !important;
+}
+html.light.school-absence [data-sa-alert="info"] {
+  background-color: var(--sa-blue-bg) !important;
+  border-color: var(--sa-blue-border) !important;
+  color: var(--sa-blue-text) !important;
+}
+html.light.school-absence [data-sa-alert="success"] {
+  background-color: var(--sa-emerald-bg) !important;
+  border-color: var(--sa-emerald-border) !important;
+  color: var(--sa-emerald-text) !important;
+}
+html.light.school-absence [data-sa-alert="warning"] {
+  background-color: var(--sa-amber-bg) !important;
+  border-color: var(--sa-amber-border) !important;
+  color: var(--sa-amber-text) !important;
+}
+html.light.school-absence [data-sa-alert="danger"] {
+  background-color: var(--sa-rose-bg) !important;
+  border-color: var(--sa-rose-border) !important;
+  color: var(--sa-rose-text) !important;
+}
+
+/* Tables, Inputs, Grade-Entry Focus & Modals (Excluding Printable Paper Sheets) */
+html.light.school-absence :where(table):not([data-sa-print-paper="true"] *):not(.printable-paper-sheet *):not(.honor-print-page *):not(.index-print-page *):not(.student-grade-card-batch-page *) {
+  border-color: var(--sa-border);
+}
+html.light.school-absence :where(thead th):not([data-sa-print-paper="true"] *):not(.printable-paper-sheet *):not(.honor-print-page *):not(.index-print-page *):not(.student-grade-card-batch-page *) {
+  background-color: var(--sa-surface-sub);
+  border-color: var(--sa-border);
+  color: var(--sa-text);
+}
+html.light.school-absence :where(tbody tr):not([data-sa-print-paper="true"] *):not(.printable-paper-sheet *):not(.honor-print-page *):not(.index-print-page *):not(.student-grade-card-batch-page *):hover {
+  background-color: rgba(241, 245, 249, 0.72);
+}
+html.light.school-absence :where(td):not([data-sa-print-paper="true"] *):not(.printable-paper-sheet *):not(.honor-print-page *):not(.index-print-page *):not(.student-grade-card-batch-page *):has(> input:focus),
+html.light.school-absence :where(td):not([data-sa-print-paper="true"] *):not(.printable-paper-sheet *):not(.honor-print-page *):not(.index-print-page *):not(.student-grade-card-batch-page *):has(> select:focus) {
+  background-color: var(--sa-emerald-bg);
+}
+html.light.school-absence :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), select, textarea):not([data-sa-print-paper="true"] *):not(.printable-paper-sheet *):not(.honor-print-page *):not(.index-print-page *):not(.student-grade-card-batch-page *):focus {
+  border-color: var(--sa-emerald) !important;
+  box-shadow: 0 0 0 3px var(--sa-focus-ring) !important;
+  outline: none;
+}
+html.light.school-absence [role="dialog"] > div {
+  box-shadow: var(--sa-shadow-modal);
+}
+
 @media print {
   html.school-absence,
   html.school-absence body {
     color-scheme: light !important;
     background: #FFFFFF !important;
     color: #000000 !important;
+  }
+  html.school-absence [data-sa-kpi],
+  html.school-absence [data-sa-stat],
+  html.school-absence [data-sa-surface] {
+    box-shadow: none !important;
+    text-shadow: none !important;
   }
 }
 
@@ -2912,6 +3619,46 @@ html.light.blue-trade {
   --nav-border: #DCE4F2;
   --nav-control-border: #DCE4F2;
   --nav-divider: #E9EFF9;
+}
+
+html.light.school-absence {
+  --nav-surface: var(--sa-surface);
+  --nav-surface-topbar: rgba(255, 255, 255, 0.96);
+  --nav-border: var(--sa-border);
+  --nav-shadow: var(--sa-shadow-card);
+  --nav-divider: var(--sa-surface-sub);
+  --nav-heading: var(--sa-text);
+  --nav-subtext: var(--sa-text-secondary);
+  --nav-text: #475569;
+  --nav-text-hover: var(--sa-text);
+  --nav-group-title: var(--sa-text-secondary);
+  --nav-icon: var(--sa-text-secondary);
+  --nav-icon-hover: var(--sa-text);
+  --nav-icon-muted: var(--sa-text-muted);
+  --nav-hover-bg: var(--sa-surface-sub);
+  --nav-active-bg: var(--sa-emerald-bg);
+  --nav-active-text: var(--sa-emerald-text);
+  --nav-active-icon: var(--sa-emerald);
+  --nav-collapsed-active-bg: var(--sa-emerald-bg);
+  --nav-collapsed-active-icon: var(--sa-emerald);
+  --nav-accent: var(--sa-emerald);
+  --nav-accent-soft: var(--sa-emerald-bg);
+  --nav-accent-soft-text: var(--sa-emerald-text);
+  --nav-accent-border: var(--sa-emerald-border);
+  --nav-control-bg: var(--sa-bg);
+  --nav-control-border: var(--sa-border);
+  --nav-control-hover-bg: var(--sa-surface-sub);
+  --nav-control-hover-border: var(--sa-border-strong);
+  --nav-control-text: #334155;
+  --nav-logout-bg: var(--sa-bg);
+  --nav-logout-border: var(--sa-border);
+  --nav-logout-text: var(--sa-text-secondary);
+  --nav-logout-hover-bg: var(--sa-rose-bg);
+  --nav-logout-hover-border: var(--sa-rose-border);
+  --nav-logout-hover-text: var(--sa-rose-solid);
+  --nav-tooltip-bg: var(--sa-surface);
+  --nav-tooltip-border: var(--sa-border);
+  --nav-tooltip-text: var(--sa-text);
 }
 
 html.dark {

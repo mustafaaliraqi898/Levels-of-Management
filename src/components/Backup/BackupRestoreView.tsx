@@ -117,7 +117,7 @@ export const BackupRestoreView: React.FC = () => {
 
       {/* Automated Backup Status & Location Settings */}
       <div className="flex flex-col gap-5">
-        <div className="border border-[#BFD5FF] dark:border-[#242424] bg-gradient-to-br from-[#F1F6FF] via-white to-[#E5EFFF] dark:bg-none dark:bg-[#0D0D0D] p-6 rounded-2xl shadow-sm dark:shadow-xl relative overflow-hidden app-card-surface">
+        <div data-sa-surface="panel" className="border border-[#BFD5FF] dark:border-[#242424] bg-gradient-to-br from-[#F1F6FF] via-white to-[#E5EFFF] dark:bg-none dark:bg-[#0D0D0D] p-6 rounded-2xl shadow-sm dark:shadow-xl relative overflow-hidden app-card-surface">
           <span aria-hidden="true" className="pointer-events-none absolute -left-8 -top-8 h-32 w-32 rounded-full bg-[#3976DB]/[0.07] dark:hidden" />
           {!isElectron && (
             <div className="mb-4 relative z-10 inline-block">
@@ -178,7 +178,7 @@ export const BackupRestoreView: React.FC = () => {
           </div>
         </div>
 
-        <div className="border border-[#BFE8D7] dark:border-[#242424] bg-gradient-to-br from-[#EDFBF5] via-white to-[#E1F7EC] dark:bg-none dark:bg-[#0D0D0D] p-6 rounded-2xl shadow-sm dark:shadow-xl relative overflow-hidden app-card-surface">
+        <div data-sa-surface="panel" className="border border-[#BFE8D7] dark:border-[#242424] bg-gradient-to-br from-[#EDFBF5] via-white to-[#E1F7EC] dark:bg-none dark:bg-[#0D0D0D] p-6 rounded-2xl shadow-sm dark:shadow-xl relative overflow-hidden app-card-surface">
           <span aria-hidden="true" className="pointer-events-none absolute -left-8 -top-8 h-32 w-32 rounded-full bg-[#15966B]/[0.07] dark:hidden" />
           {!isElectron && (
             <div className="mb-3 md:mb-0 md:absolute md:top-3 md:left-4 z-10 inline-block">
@@ -236,7 +236,7 @@ export const BackupRestoreView: React.FC = () => {
       </div>
 
       {/* Restore database */}
-      <div className="border border-[#F4D9AD] dark:border-[#D69B42]/30 bg-gradient-to-br from-[#FFF8EC] via-white to-[#FFF0D8] dark:bg-none dark:bg-[#0D0D0D] p-6 rounded-2xl shadow-sm dark:shadow-xl relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-5 app-card-surface">
+      <div data-sa-surface="panel" className="border border-[#F4D9AD] dark:border-[#D69B42]/30 bg-gradient-to-br from-[#FFF8EC] via-white to-[#FFF0D8] dark:bg-none dark:bg-[#0D0D0D] p-6 rounded-2xl shadow-sm dark:shadow-xl relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-5 app-card-surface">
         <span aria-hidden="true" className="pointer-events-none absolute -left-8 -top-8 h-32 w-32 rounded-full bg-[#D69B42]/[0.07] dark:hidden" />
         <div className="relative z-10 flex items-start gap-4">
           <div className="w-12 h-12 rounded-[12px] bg-[#D69B42]/12 dark:bg-[#080808] border border-[#D69B42]/30 text-[#B45309] dark:text-[#D69B42] flex items-center justify-center shrink-0">

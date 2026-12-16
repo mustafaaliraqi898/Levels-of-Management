@@ -530,9 +530,15 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
               green: 'text-emerald-600 dark:text-[#00D878]',
               violet: 'text-violet-600 dark:text-[#00D878]',
             };
+            const saTones: Record<string, string> = {
+              blue: 'blue',
+              amber: 'amber',
+              green: 'emerald',
+              violet: 'sky',
+            };
             const Icon = item.icon;
             return (
-              <div key={item.label} className={`min-h-[112px] rounded-2xl border p-4 flex flex-col justify-between shadow-sm ${tones[item.tone]}`}>
+              <div key={item.label} data-sa-kpi={saTones[item.tone]} className={`min-h-[112px] rounded-2xl border p-4 flex flex-col justify-between shadow-sm ${tones[item.tone]}`}>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-extrabold dark:text-[#A3A3A3]">{item.label}</span>
                   <Icon className={`w-8 h-8 shrink-0 ${iconTones[item.tone]}`} strokeWidth={2.1} />

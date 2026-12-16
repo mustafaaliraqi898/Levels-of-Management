@@ -35,6 +35,7 @@ export const FluentCard: React.FC<FluentCardProps> = ({
 
   return (
     <div
+      data-sa-fluent-card={variant}
       className={`rounded-[14px] border transition-colors ${surfaceClass} ${padClass} ${className}`}
       {...rest}
     >
@@ -77,6 +78,7 @@ export const FluentButton: React.FC<FluentButtonProps> = ({
   return (
     <button
       type={type}
+      data-sa-btn={variant}
       className={`inline-flex items-center justify-center font-bold transition-all duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${variantClass} ${sizeClass} ${className}`}
       {...rest}
     >
@@ -111,6 +113,7 @@ export const FluentBadge: React.FC<FluentBadgeProps> = ({
 
   return (
     <span
+      data-sa-badge={tone}
       className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg border text-[11px] font-bold ${toneClass} ${className}`}
     >
       {children}
@@ -144,6 +147,7 @@ export const FluentAlert: React.FC<FluentAlertProps> = ({
 
   return (
     <div
+      data-sa-alert={tone}
       className={`rounded-xl border px-4 py-3 text-xs sm:text-sm flex items-start gap-3 ${toneClass} ${className}`}
     >
       {icon && <div className="shrink-0 mt-0.5">{icon}</div>}

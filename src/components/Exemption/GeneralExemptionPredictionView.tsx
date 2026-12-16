@@ -642,7 +642,7 @@ export const GeneralExemptionPredictionView: React.FC<
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl p-3 flex items-center justify-between">
+          <div data-sa-stat="blue" className="bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl p-3 flex items-center justify-between">
             <div>
               <p className="text-[11px] text-[#64748B] dark:text-[#A3A3A3]">
                 الطلاب الذين تمت دراسة وضعهم
@@ -654,7 +654,7 @@ export const GeneralExemptionPredictionView: React.FC<
             <Users className="w-6 h-6 text-[#64748B] dark:text-[#A3A3A3] shrink-0" />
           </div>
 
-          <div className="bg-[#EDFBF4] dark:bg-[#080808] border border-[#B7E4D0] dark:border-[#242424] rounded-xl p-3 flex items-center justify-between shadow-sm">
+          <div data-sa-stat="emerald" className="bg-[#EDFBF4] dark:bg-[#080808] border border-[#B7E4D0] dark:border-[#242424] rounded-xl p-3 flex items-center justify-between shadow-sm">
             <div>
               <p className="text-[11px] text-[#059669] dark:text-[#00D878] font-semibold">
                 يمكنهم تحقيق شرط الإعفاء
@@ -683,7 +683,7 @@ export const GeneralExemptionPredictionView: React.FC<
             <CheckCircle2 className="w-6 h-6 text-[#059669] dark:text-[#00D878] shrink-0" />
           </div>
 
-          <div className="bg-[#FFF5F6] dark:bg-[#080808] border border-[#F3C5CA] dark:border-[#242424] rounded-xl p-3 flex items-center justify-between shadow-sm">
+          <div data-sa-stat="rose" className="bg-[#FFF5F6] dark:bg-[#080808] border border-[#F3C5CA] dark:border-[#242424] rounded-xl p-3 flex items-center justify-between shadow-sm">
             <div>
               <p className="text-[11px] text-[#C83D4B] dark:text-[#E35D6A] font-semibold">
                 لا يمكنهم تحقيق الشرط حسابياً
@@ -707,7 +707,7 @@ export const GeneralExemptionPredictionView: React.FC<
             <XCircle className="w-6 h-6 text-[#C83D4B] dark:text-[#E35D6A] shrink-0" />
           </div>
 
-          <div className="bg-[#FFF8EB] dark:bg-[#080808] border border-[#F0D7A5] dark:border-[#242424] rounded-xl p-3 flex items-center justify-between">
+          <div data-sa-stat="amber" className="bg-[#FFF8EB] dark:bg-[#080808] border border-[#F0D7A5] dark:border-[#242424] rounded-xl p-3 flex items-center justify-between">
             <div>
               <p className="text-[11px] text-[#B45309] dark:text-[#D69B42] font-semibold">
                 نقص بيانات (فصل 1 / نصف سنة)

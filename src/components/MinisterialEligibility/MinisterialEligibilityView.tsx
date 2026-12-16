@@ -383,8 +383,8 @@ export const MinisterialEligibilityView: React.FC<MinisterialEligibilityViewProp
 
           {/* Statistics Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-            <div className="rounded-2xl border border-[#DCE3ED] bg-white p-4 shadow-sm dark:border-[#242424] dark:bg-[#0D0D0D] flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-[#3156C9]/10 text-[#3156C9] dark:bg-[#00D878]/12 dark:text-[#00D878] flex items-center justify-center shrink-0">
+            <div data-sa-kpi="blue" className="rounded-2xl border border-[#DCE3ED] bg-white p-4 shadow-sm dark:border-[#242424] dark:bg-[#0D0D0D] flex items-center gap-4">
+              <div data-sa-kpi-icon="true" className="w-12 h-12 rounded-xl bg-[#3156C9]/10 text-[#3156C9] dark:bg-[#00D878]/12 dark:text-[#00D878] flex items-center justify-center shrink-0">
                 <Users className="w-6 h-6" />
               </div>
               <div>
@@ -393,8 +393,8 @@ export const MinisterialEligibilityView: React.FC<MinisterialEligibilityViewProp
               </div>
             </div>
 
-            <div className="rounded-2xl border border-[#10B981]/30 bg-[#10B981]/5 p-4 shadow-sm dark:border-[#242424] dark:bg-[#0D0D0D] flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-[#10B981]/15 text-[#059669] dark:bg-[#00D878]/12 dark:text-[#00D878] flex items-center justify-center shrink-0">
+            <div data-sa-kpi="emerald" className="rounded-2xl border border-[#10B981]/30 bg-[#10B981]/5 p-4 shadow-sm dark:border-[#242424] dark:bg-[#0D0D0D] flex items-center gap-4">
+              <div data-sa-kpi-icon="true" className="w-12 h-12 rounded-xl bg-[#10B981]/15 text-[#059669] dark:bg-[#00D878]/12 dark:text-[#00D878] flex items-center justify-center shrink-0">
                 <CheckCircle2 className="w-6 h-6" />
               </div>
               <div>
@@ -403,8 +403,8 @@ export const MinisterialEligibilityView: React.FC<MinisterialEligibilityViewProp
               </div>
             </div>
 
-            <div className="rounded-2xl border border-[#E35D6A]/30 bg-[#E35D6A]/5 p-4 shadow-sm dark:border-[#242424] dark:bg-[#0D0D0D] flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-[#E35D6A]/15 text-[#C83D4B] dark:bg-[#E35D6A]/12 dark:text-[#E35D6A] flex items-center justify-center shrink-0">
+            <div data-sa-kpi="rose" className="rounded-2xl border border-[#E35D6A]/30 bg-[#E35D6A]/5 p-4 shadow-sm dark:border-[#242424] dark:bg-[#0D0D0D] flex items-center gap-4">
+              <div data-sa-kpi-icon="true" className="w-12 h-12 rounded-xl bg-[#E35D6A]/15 text-[#C83D4B] dark:bg-[#E35D6A]/12 dark:text-[#E35D6A] flex items-center justify-center shrink-0">
                 <XCircle className="w-6 h-6" />
               </div>
               <div>
@@ -413,8 +413,8 @@ export const MinisterialEligibilityView: React.FC<MinisterialEligibilityViewProp
               </div>
             </div>
 
-            <div className="rounded-2xl border border-[#D69B42]/30 bg-[#D69B42]/5 p-4 shadow-sm dark:border-[#242424] dark:bg-[#0D0D0D] flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-[#D69B42]/15 text-[#B45309] dark:bg-[#D69B42]/12 dark:text-[#D69B42] flex items-center justify-center shrink-0">
+            <div data-sa-kpi="amber" className="rounded-2xl border border-[#D69B42]/30 bg-[#D69B42]/5 p-4 shadow-sm dark:border-[#242424] dark:bg-[#0D0D0D] flex items-center gap-4">
+              <div data-sa-kpi-icon="true" className="w-12 h-12 rounded-xl bg-[#D69B42]/15 text-[#B45309] dark:bg-[#D69B42]/12 dark:text-[#D69B42] flex items-center justify-center shrink-0">
                 <AlertTriangle className="w-6 h-6" />
               </div>
               <div>
