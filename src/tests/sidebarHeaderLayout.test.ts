@@ -214,9 +214,20 @@ console.log('Test 5: Theme tokens & sidebar menu ordering preserved...');
   const sidebarSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/Sidebar.tsx'), 'utf-8');
   const headerSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/Header.tsx'), 'utf-8');
 
-  assert.ok(sidebarSrc.includes('dark:bg-[#000000]') && sidebarSrc.includes('dark:bg-[#0D0D0D]'));
-  assert.ok(sidebarSrc.includes('dark:border-[#242424]') && sidebarSrc.includes('dark:text-[#00D878]'));
-  assert.ok(headerSrc.includes('dark:bg-[#0D0D0D]/95') && headerSrc.includes('border-[#DCE3ED]'));
+  assert.ok(
+    sidebarSrc.includes('app-nav-sidebar') &&
+      sidebarSrc.includes('app-nav-active-pill') &&
+      sidebarSrc.includes('app-nav-collapsed-pill') &&
+      sidebarSrc.includes('rounded-2xl') &&
+      sidebarSrc.includes('shadow-sm'),
+    'Sidebar must use the floating rounded shell classes'
+  );
+  assert.ok(
+    headerSrc.includes('app-nav-topbar') &&
+      headerSrc.includes('rounded-2xl') &&
+      headerSrc.includes('shadow-sm'),
+    'Header must use the floating rounded topbar shell classes'
+  );
 
   // Verify menu group order did not shift
   const groupIndices = [
@@ -370,6 +381,177 @@ console.log('Test 7: Sidebar omits bottom Current User Card while preserving rol
   );
   assert.ok(headerHtml.includes('admin') && headerHtml.includes('مدير كامل'));
   assert.ok(headerHtml.includes('topbar-user-button') && headerHtml.includes('topbar-logout-button'));
+}
+
+// 8. Strict visual-only preservation: exact 6 groups, 22/21 items, Topbar order, logout stays in Header, collapsed tooltips
+console.log('Test 8: Strict preservation of groups, items, active states, logout position, and Topbar order...');
+{
+  const adminUser = { id: 'admin-1', username: 'admin', role: 'admin' as const };
+  const normalUser = { id: 'user-1', username: 'viewer', role: 'user' as const };
+
+  const expectedGroups: Array<{ id: string; title: string; items: string[] }> = [
+    { id: 'main', title: 'الرئيسية', items: ['dashboard'] },
+    {
+      id: 'school_management',
+      title: 'إدارة المدرسة',
+      items: ['years', 'classes', 'students', 'subjects', 'teachers_management'],
+    },
+    {
+      id: 'grades_results',
+      title: 'الدرجات والنتائج',
+      items: ['grade_entry', 'decision_marks', 'results', 'subject_pass_rates', 'term_comparison'],
+    },
+    {
+      id: 'reports_cards',
+      title: 'التقارير والبطاقات',
+      items: [
+        'exemption',
+        'exemption_prediction',
+        'reports',
+        'admin_grade_card',
+        'teacher_grade_record',
+        'certificate_template',
+      ],
+    },
+    {
+      id: 'student_affairs',
+      title: 'شؤون الطلبة',
+      items: ['ministerial_eligibility', 'student_promotion'],
+    },
+    {
+      id: 'system_security',
+      title: 'النظام والحماية',
+      items: ['activity_logs', 'backup', 'settings'],
+    },
+  ];
+
+  const adminDom = new JSDOM(
+    ReactDOMServer.renderToStaticMarkup(
+      React.createElement(Sidebar, {
+        activeTab: 'students',
+        onSelectTab: () => {},
+        settings: baseSettings,
+        currentYearName: '2026-2027',
+        isCollapsed: false,
+        onToggleCollapse: () => {},
+        currentUser: adminUser,
+        theme: 'light',
+      })
+    )
+  );
+  const adminDoc = adminDom.window.document;
+  const asideEl = adminDoc.querySelector('aside');
+  assert.ok(asideEl, 'Sidebar must render <aside>');
+  assert.strictEqual(
+    asideEl.querySelector('[data-testid="topbar-logout-button"]'),
+    null,
+    'Logout button must NEVER be placed inside Sidebar'
+  );
+  assert.ok(
+    !asideEl.textContent?.includes('تسجيل الخروج'),
+    'Sidebar must not contain logout text'
+  );
+
+  const renderedGroups = Array.from(adminDoc.querySelectorAll('[data-sidebar-group]'));
+  assert.strictEqual(renderedGroups.length, 6, 'Sidebar must keep strictly 6 groups');
+  renderedGroups.forEach((groupEl, idx) => {
+    const exp = expectedGroups[idx];
+    assert.strictEqual(groupEl.getAttribute('data-sidebar-group'), exp.id);
+    const titleEl = groupEl.querySelector('.app-nav-group-title');
+    assert.strictEqual(titleEl?.textContent?.trim(), exp.title);
+    const itemIds = Array.from(groupEl.querySelectorAll('[data-sidebar-item]')).map((el) =>
+      el.getAttribute('data-sidebar-item')
+    );
+    assert.deepStrictEqual(itemIds, exp.items, `Group ${exp.id} items must match exact original order`);
+  });
+
+  const adminItems = Array.from(adminDoc.querySelectorAll('[data-sidebar-item]'));
+  assert.strictEqual(adminItems.length, 22, 'Admin sidebar must have strictly 22 items');
+  const activeItem = adminDoc.querySelector('[data-sidebar-item="students"]');
+  assert.strictEqual(activeItem?.getAttribute('data-active'), 'true');
+  assert.strictEqual(activeItem?.getAttribute('aria-current'), 'page');
+  assert.ok(activeItem?.querySelector('.app-nav-active-pill'), 'Expanded active item must render active pill');
+
+  const viewerDom = new JSDOM(
+    ReactDOMServer.renderToStaticMarkup(
+      React.createElement(Sidebar, {
+        activeTab: 'dashboard',
+        onSelectTab: () => {},
+        settings: baseSettings,
+        currentYearName: '2026-2027',
+        isCollapsed: false,
+        onToggleCollapse: () => {},
+        currentUser: normalUser,
+        theme: 'dark',
+      })
+    )
+  );
+  const viewerItems = viewerDom.window.document.querySelectorAll('[data-sidebar-item]');
+  assert.strictEqual(viewerItems.length, 21, 'Non-admin sidebar must have strictly 21 items');
+
+  // Collapsed sidebar hides group titles, preserves all 22 items with title tooltips, and avoids w-full conflict
+  const collapsedDom = new JSDOM(
+    ReactDOMServer.renderToStaticMarkup(
+      React.createElement(Sidebar, {
+        activeTab: 'dashboard',
+        onSelectTab: () => {},
+        settings: baseSettings,
+        currentYearName: '2026-2027',
+        isCollapsed: true,
+        onToggleCollapse: () => {},
+        currentUser: adminUser,
+        theme: 'dark',
+      })
+    )
+  );
+  const collapsedDoc = collapsedDom.window.document;
+  assert.strictEqual(collapsedDoc.querySelector('aside')?.getAttribute('data-collapsed'), 'true');
+  assert.strictEqual(collapsedDoc.querySelectorAll('.app-nav-group-title').length, 0, 'Collapsed sidebar must hide group titles');
+  const collapsedItems = Array.from(collapsedDoc.querySelectorAll('[data-sidebar-item]'));
+  assert.strictEqual(collapsedItems.length, 22, 'Collapsed admin sidebar must retain all 22 items');
+  collapsedItems.forEach((btn) => {
+    assert.ok(btn.getAttribute('title'), `Collapsed item ${btn.getAttribute('data-sidebar-item')} must expose title tooltip`);
+    const classes = btn.className.split(/\s+/);
+    assert.ok(classes.includes('w-11') && !classes.includes('w-full'), 'Collapsed item button must be fixed square w-11 without w-full');
+  });
+  assert.ok(
+    collapsedDoc.querySelector('[data-sidebar-item="dashboard"] .app-nav-collapsed-pill'),
+    'Collapsed active item must render collapsed pill'
+  );
+
+  // Topbar exact control order and logout containment inside <header>
+  const headerDom = new JSDOM(
+    ReactDOMServer.renderToStaticMarkup(
+      React.createElement(Header, {
+        activeTab: 'dashboard',
+        settings: baseSettings,
+        currentYearName: '2026-2027',
+        onToggleMobileMenu: () => {},
+        updateAvailable: false,
+        onOpenUpdate: () => {},
+        theme: 'light',
+        onToggleTheme: () => {},
+        currentUser: adminUser,
+        onOpenAccountSettings: () => {},
+        onLogout: () => {},
+      })
+    )
+  );
+  const headerDoc = headerDom.window.document;
+  const headerEl = headerDoc.querySelector('header');
+  assert.ok(headerEl, 'Header must render <header>');
+  const expectedTopbarOrder = [
+    'topbar-offline-badge',
+    'topbar-clock',
+    'topbar-notifications-button',
+    'topbar-theme-toggle',
+    'topbar-user-button',
+    'topbar-logout-button',
+  ];
+  const actualTopbarOrder = Array.from(headerEl.querySelectorAll('[data-testid^="topbar-"]')).map((el) =>
+    el.getAttribute('data-testid')
+  );
+  assert.deepStrictEqual(actualTopbarOrder, expectedTopbarOrder, 'Topbar controls must preserve exact order with logout at end');
 }
 
 console.log('✅ All Sidebar & Header refinement tests PASSED!');

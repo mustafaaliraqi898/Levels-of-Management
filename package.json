@@ -13,6 +13,8 @@
     "test:print": "node scripts/run-test.cjs tsx src/tests/print.test.ts",
     "test:status": "node scripts/run-test.cjs tsx src/tests/studentStatus.test.ts",
     "test:birthdate": "node scripts/run-test.cjs tsx src/tests/studentBirthDate.test.ts",
+    "test:excel-import": "node scripts/run-test.cjs tsx src/tests/studentExcelImport.test.ts",
+    "test:bulk-delete": "node scripts/run-test.cjs tsx src/tests/studentBulkDelete.test.ts",
     "test:security:frontend": "node scripts/run-test.cjs tsx src/tests/securityFixes.test.ts",
     "test:security:main": "node scripts/run-test.cjs tsx src/tests/mainProcessSecurity.test.ts",
     "test:security": "npm run test:security:frontend && npm run test:security:main",

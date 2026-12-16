@@ -502,29 +502,31 @@ export default function App() {
 
       {/* Main Content Area */}
       <div
-        className={`flex-1 flex flex-col transition-all duration-200 ease-in-out ${
-          isSidebarCollapsed ? 'md:mr-20' : 'md:mr-72'
-        } min-h-dvh overflow-x-hidden print:m-0 print:p-0 print:w-full print:max-w-none print:overflow-visible`}
+        className={`flex-1 flex flex-col transition-[margin] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          isSidebarCollapsed ? 'md:mr-[6.5rem]' : 'md:mr-[19.5rem]'
+        } min-h-dvh min-w-0 overflow-x-clip print:m-0 print:p-0 print:w-full print:max-w-none print:overflow-visible`}
       >
-        <Header
-          activeTab={activeTab}
-          settings={dbState.settings}
-          currentYearName={currentYear?.name}
-          onToggleMobileMenu={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-          updateAvailable={shouldShowUpdateNotification(updaterState)}
-          updateVersion={updaterState?.latestVersion ?? undefined}
-          updateMandatory={Boolean(updaterState?.mandatory)}
-          onOpenUpdate={() => {
-            if (shouldShowUpdateNotification(updaterState)) {
-              setIsUpdateModalOpen(true);
-            }
-          }}
-          theme={theme}
-          onToggleTheme={handleToggleTheme}
-          currentUser={authSession.user}
-          onOpenAccountSettings={() => setIsAccountModalOpen(true)}
-          onLogout={handleLogout}
-        />
+        <div className="app-topbar-sticky-wrap no-print sticky top-0 z-30 pt-3 px-3 sm:px-4 md:pr-0 md:pl-3 lg:pl-4 backdrop-blur-xs">
+          <Header
+            activeTab={activeTab}
+            settings={dbState.settings}
+            currentYearName={currentYear?.name}
+            onToggleMobileMenu={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+            updateAvailable={shouldShowUpdateNotification(updaterState)}
+            updateVersion={updaterState?.latestVersion ?? undefined}
+            updateMandatory={Boolean(updaterState?.mandatory)}
+            onOpenUpdate={() => {
+              if (shouldShowUpdateNotification(updaterState)) {
+                setIsUpdateModalOpen(true);
+              }
+            }}
+            theme={theme}
+            onToggleTheme={handleToggleTheme}
+            currentUser={authSession.user}
+            onOpenAccountSettings={() => setIsAccountModalOpen(true)}
+            onLogout={handleLogout}
+          />
+        </div>
 
         <main className="flex-1 p-4 sm:p-5 md:p-5 lg:p-6 xl:p-8 max-w-7xl w-full mx-auto min-w-0 print:m-0 print:p-0 print:max-w-none print:w-full print:overflow-visible">
           <AnimatePresence mode="wait" initial={false}>

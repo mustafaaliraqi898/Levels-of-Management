@@ -1,10 +1,11 @@
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Student, StudentStatus, SchoolClass, Section, AcademicYear } from '../../types';
 import { StudentStatusBadge } from '../Common/StudentStatusBadge';
 import { db } from '../../services/storage';
 import { filterClassesByAcademicYear } from '../../utils/academicYearUtils';
 import { DEFAULT_STUDENT_PAGE_SIZE, areAllStudentIdsSelected, clampStudentPage, getStudentPageCount, getStudentPaginationRange, paginateStudents, toggleFilteredStudentSelection } from '../../utils/studentPagination';
-import { downloadStudentTemplate, parseStudentExcelFile, ParsedStudentRow, ExcelParseResult } from '../../services/excelService';
+import { downloadStudentTemplate } from '../../services/excelService';
+import { StudentExcelImportModal } from './StudentExcelImportModal';
 import { formatDisplayNumber, formatNumeralString, getActiveNumeralStyle } from '../../utils/numberFormat';
 import { calculateAge, isValidBirthDate } from '../../utils/dateUtils';
 import {
@@ -14,7 +15,6 @@ import {
   Trash2,
   Edit,
   ArrowRightLeft,
-  FileSpreadsheet,
   Download,
   Upload,
   ChevronDown,
@@ -207,16 +207,12 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
 
   // 5. Excel Import Modal state
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
-  const [importYearId, setImportYearId] = useState<string>(currentYear?.id || '');
-  const [isParsingExcel, setIsParsingExcel] = useState(false);
-  const [parseResult, setParseResult] = useState<ExcelParseResult | null>(null);
-  const [importedFileName, setImportedFileName] = useState<string>('');
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Multi-select state
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
   const [isBulkDeleting, setIsBulkDeleting] = useState(false);
   const [isBulkDeleteModalOpen, setIsBulkDeleteModalOpen] = useState(false);
+  const [bulkDeleteError, setBulkDeleteError] = useState<string | null>(null);
 
   // Filtered students for table
   const filteredStudents = useMemo(() => {
@@ -283,44 +279,34 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
     if (selectedStudentIds.length === 0 || isBulkDeleting) return;
 
     setIsBulkDeleting(true);
-    let successCount = 0;
-    let failCount = 0;
+    setBulkDeleteError(null);
 
     try {
-      for (const id of selectedStudentIds) {
-        const res = await db.deleteStudent(id);
-        if (res.success) {
-          successCount++;
-        } else {
-          failCount++;
-        }
-      }
-
-      if (failCount === 0) {
-        showToast(`تم حذف ${successCount} طالب بنجاح مع كافة سجلاتهم.`, 'success');
+      const res = await db.deleteStudentsBatch(selectedStudentIds);
+      if (res.success) {
+        showToast(`تم حذف ${res.deletedCount} طالب بنجاح مع كافة سجلاتهم.`, 'success');
+        setSelectedStudentIds([]);
+        setBulkDeleteError(null);
+        setIsBulkDeleteModalOpen(false);
       } else {
-        showToast(`تم حذف ${successCount} طالب، وفشل حذف ${failCount} طالب.`, 'error');
+        const errorMessage =
+          res.error || 'فشل حذف الطلبة المحددين في قاعدة البيانات؛ لم يتم حذف أي سجل.';
+        setBulkDeleteError(errorMessage);
+        showToast(errorMessage, 'error');
       }
-      setSelectedStudentIds([]);
-      setIsBulkDeleteModalOpen(false);
     } catch (err) {
       console.error('Bulk delete error:', err);
-      showToast('حدث خطأ أثناء عملية الحذف الجماعي.', 'error');
+      const errorMessage =
+        err instanceof Error
+          ? err.message
+          : 'حدث خطأ أثناء عملية الحذف الجماعي؛ لم يتم حذف أي سجل.';
+      setBulkDeleteError(errorMessage);
+      showToast(errorMessage, 'error');
     } finally {
       setIsBulkDeleting(false);
     }
   };
 
-  // Set of all existing registration numbers in school (for fast duplicate detection)
-  const existingRegNumbers = useMemo(() => {
-    const set = new Set<string>();
-    students.forEach((s) => {
-      if (s.registrationNumber && s.registrationNumber.trim()) {
-        set.add(s.registrationNumber.trim());
-      }
-    });
-    return set;
-  }, [students]);
 
   // Handler: Add Student
   const handleAddStudentSubmit = (e: React.FormEvent) => {
@@ -513,128 +499,6 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
     }
   };
 
-  // Handler: File Upload for Excel
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setImportedFileName(file.name);
-    setIsParsingExcel(true);
-    setParseResult(null);
-
-    const parsed = await parseStudentExcelFile(file, existingRegNumbers);
-
-    // Resolve each row's class/section directly from its Excel values.
-    const normalizeSchoolLabel = (value: string) =>
-      value
-        .normalize('NFKC')
-        .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
-        .replace(/\s+/g, ' ')
-        .trim()
-        .toLocaleLowerCase();
-
-    const allRows = [...parsed.validRows, ...parsed.invalidRows].sort(
-      (a, b) => a.rowNumber - b.rowNumber
-    );
-    const resolvedRows = parsed.success
-      ? allRows.map((row) => {
-          const errors = [...row.errors];
-          let classId = '';
-          let sectionId = '';
-          let resolvedClass: SchoolClass | undefined;
-
-          if (row.className.trim()) {
-            // Resolve the class only inside the academic year selected for this import.
-            // Class names can legitimately repeat across different academic years.
-            const importYearClasses = filterClassesByAcademicYear(
-              classes,
-              importYearId,
-              currentYear?.id
-            );
-            const matchingClasses = importYearClasses.filter(
-              (schoolClass) => normalizeSchoolLabel(schoolClass.name) === normalizeSchoolLabel(row.className)
-            );
-            if (matchingClasses.length === 0) {
-              errors.push(`الصف «${row.className}» غير موجود في النظام؛ تأكد من كتابة اسمه كما هو مسجل.`);
-            } else if (matchingClasses.length > 1) {
-              errors.push(`اسم الصف «${row.className}» مكرر ضمن العام الدراسي المحدد، ولا يمكن تحديده تلقائياً.`);
-            } else {
-              resolvedClass = matchingClasses[0];
-              classId = resolvedClass.id;
-            }
-          }
-
-          if (resolvedClass) {
-            const classSections = sections.filter((section) => section.classId === resolvedClass!.id);
-            if (row.sectionName.trim()) {
-              if (classSections.length === 0) {
-                errors.push(`الصف «${resolvedClass.name}» لا يحتوي على شعب؛ اترك حقل الشعبة فارغاً.`);
-              } else {
-                const matchingSections = classSections.filter(
-                  (section) => normalizeSchoolLabel(section.name) === normalizeSchoolLabel(row.sectionName)
-                );
-                if (matchingSections.length === 0) {
-                  errors.push(`الشعبة «${row.sectionName}» غير موجودة ضمن الصف «${resolvedClass.name}».`);
-                } else if (matchingSections.length > 1) {
-                  errors.push(`اسم الشعبة «${row.sectionName}» غير فريد ضمن الصف «${resolvedClass.name}».`);
-                } else {
-                  sectionId = matchingSections[0].id;
-                }
-              }
-            } else if (classSections.length === 1) {
-              // A single section is selected automatically; no-section classes keep an empty sectionId.
-              sectionId = classSections[0].id;
-            } else if (classSections.length > 1) {
-              errors.push(`حقل الشعبة فارغ، والصف «${resolvedClass.name}» يحتوي على عدة شعب؛ حدد الشعبة في ملف Excel.`);
-            }
-          }
-
-          const uniqueErrors = [...new Set(errors)];
-          return { ...row, classId, sectionId, errors: uniqueErrors, isValid: uniqueErrors.length === 0 };
-        })
-      : allRows;
-
-    setParseResult({
-      ...parsed,
-      validRows: resolvedRows.filter((row) => row.isValid),
-      invalidRows: resolvedRows.filter((row) => !row.isValid),
-      totalRows: resolvedRows.length,
-    });
-    setIsParsingExcel(false);
-
-    // Reset input so same file can be re-selected if needed
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
-  };
-
-  // Handler: Execute Batch Excel Import
-  const handleConfirmBatchImport = () => {
-    if (!parseResult || parseResult.validRows.length === 0) return;
-    if (!importYearId) {
-      showToast('يرجى تحديد العام الدراسي.', 'error');
-      return;
-    }
-
-    const studentsToImport = parseResult.validRows.map((row) => ({
-      name: row.name,
-      registrationNumber: row.registrationNumber || undefined,
-      fatherPhone: row.fatherPhone || undefined,
-      birthDate: row.birthDate || undefined,
-      academicYearId: importYearId,
-      classId: row.classId || '',
-      // Empty sectionId is valid for classes without sections.
-      sectionId: row.sectionId || '',
-    }));
-
-    const result = db.addStudentsBatch(studentsToImport);
-    const importedClassCount = new Set(parseResult.validRows.map((row) => row.classId)).size;
-    showToast(`تم استيراد ${result.addedCount} طالب بنجاح وتوزيعهم تلقائياً على ${importedClassCount} صف حسب ملف Excel.`);
-
-    setIsImportModalOpen(false);
-    setParseResult(null);
-    setImportedFileName('');
-  };
 
   return (
     <div className="flex flex-col gap-6 pb-16">
@@ -719,8 +583,6 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
             type="button"
             onClick={() => {
               setIsImportModalOpen(true);
-              setParseResult(null);
-              setImportedFileName('');
             }}
             className="px-3.5 py-2.5 rounded-xl bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#080808] dark:hover:bg-[#151515] text-[#1E293B] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] font-bold text-xs flex items-center gap-2 cursor-pointer transition-colors shadow-xs"
             title="استيراد قائمة الطلاب من ملف Excel خارجي"
@@ -746,7 +608,10 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
           {selectedStudentIds.length > 0 && (
             <button
               type="button"
-              onClick={() => setIsBulkDeleteModalOpen(true)}
+              onClick={() => {
+                setBulkDeleteError(null);
+                setIsBulkDeleteModalOpen(true);
+              }}
               className="px-4 py-2.5 rounded-xl bg-[#C83D4B] hover:bg-[#B02E3C] text-white font-bold text-xs flex items-center gap-2 shadow-sm cursor-pointer transition-colors animate-in fade-in zoom-in duration-200"
             >
               <Trash2 className="w-4 h-4" />
@@ -1645,231 +1510,16 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
           MODAL 4: IMPORT STUDENTS FROM EXCEL ("استيراد الطلاب من Excel")
           ========================================================================= */}
       {isImportModalOpen && (
-        <MotionModal
-          key="import-students-modal"
-          backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 dark:bg-black/80 backdrop-blur-sm p-4"
-          panelClassName="w-full max-w-2xl bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-[16px] shadow-2xl p-6 text-[#1E293B] dark:text-[#FFFFFF] flex flex-col gap-5 max-h-[92dvh] overflow-y-auto"
-          onBackdropClick={() => setIsImportModalOpen(false)}
-        >
-            {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-[#DCE3ED] dark:border-[#242424] pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2.5 w-11 h-11 rounded-xl bg-[#E8EFFF] dark:bg-[#080808] border border-[#D3DFFF] dark:border-[#242424] text-[#3156C9] dark:text-[#00D878] flex items-center justify-center">
-                  <FileSpreadsheet className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-black text-[#1E293B] dark:text-[#FFFFFF]">استيراد الطلاب من ملف Excel</h3>
-                  <p className="text-xs text-[#64748B] dark:text-[#A3A3A3]">
-                    قالب موحّد لكل الصفوف والشعب؛ يحدد البرنامج موقع كل طالب تلقائياً من ملف Excel
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsImportModalOpen(false)}
-                className="p-2 text-[#64748B] dark:text-[#A3A3A3] hover:text-[#1E293B] dark:hover:text-[#FFFFFF] hover:bg-[#EDF1F7] dark:hover:bg-[#151515] rounded-lg cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Step 1: Choose year; classes and sections are assigned from each Excel row. */}
-            <div className="bg-[#F8FAFC] dark:bg-[#080808] p-4 rounded-xl border border-[#DCE3ED] dark:border-[#242424] flex flex-col gap-2.5">
-              <span className="text-xs font-bold text-[#475569] dark:text-[#A3A3A3] flex items-center gap-2">
-                <span className="w-5 h-5 rounded-full bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black font-black flex items-center justify-center text-[10px]">١</span>
-                <span>حدد العام الدراسي فقط؛ الصف والشعبة سيُحددان تلقائياً من بيانات كل طالب.</span>
-              </span>
-              <div className="mt-1 max-w-sm">
-                <label className="block text-[11px] text-[#64748B] dark:text-[#A3A3A3] mb-1">العام الدراسي</label>
-                <div className="relative">
-                  <select
-                    value={importYearId}
-                    onChange={(e) => setImportYearId(e.target.value)}
-                    className="w-full h-9 px-2.5 pr-2.5 pl-7 text-xs bg-white dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl text-[#1E293B] dark:text-[#FFFFFF] font-bold appearance-none cursor-pointer focus:border-[#3976DB] dark:focus:border-[#00D878] focus:ring-2 focus:ring-[#3976DB]/15 dark:focus:ring-[#00D878]/15 focus:outline-none transition"
-                  >
-                    {academicYears.map((y) => <option key={y.id} value={y.id}>{y.name}</option>)}
-                  </select>
-                  <ChevronDown className="w-3.5 h-3.5 text-[#64748B] dark:text-[#A3A3A3] absolute left-2 top-3 pointer-events-none" />
-                </div>
-              </div>
-            </div>
-
-            {/* Step 2: File Picker */}
-            <div className="flex flex-col gap-2">
-              <span className="text-xs font-bold text-[#475569] dark:text-[#A3A3A3] flex items-center justify-between">
-                <span className="flex items-center gap-2">
-                  <span className="w-5 h-5 rounded-full bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black font-black flex items-center justify-center text-[10px]">
-                    ٢
-                  </span>
-                  <span>اختيار ملف Excel (.xlsx أو .xls):</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={downloadStudentTemplate}
-                  className="text-xs text-[#3156C9] dark:text-[#00D878] hover:underline font-medium cursor-pointer flex items-center gap-1"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>تنزيل القالب الرسمي الفارغ</span>
-                </button>
-              </span>
-
-              <div
-                onClick={() => fileInputRef.current?.click()}
-                className="border-2 border-dashed border-[#DCE3ED] dark:border-[#242424] hover:border-[#2785F5] dark:hover:border-[#00D878] bg-[#F8FAFC] dark:bg-[#080808] hover:bg-[#3156C9]/5 dark:hover:bg-[#151515] p-6 rounded-xl flex flex-col items-center justify-center text-center cursor-pointer transition-colors group"
-              >
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".xlsx, .xls"
-                  onChange={handleFileChange}
-                  className="hidden"
-                />
-                <div className="w-12 h-12 rounded-xl bg-[#EDF1F7] dark:bg-[#0D0D0D] border border-transparent dark:border-[#242424] group-hover:bg-[#3156C9]/12 dark:group-hover:bg-[#00D878]/15 flex items-center justify-center text-[#64748B] dark:text-[#A3A3A3] group-hover:text-[#3156C9] dark:group-hover:text-[#00D878] mb-2 transition-colors">
-                  <Upload className="w-6 h-6" />
-                </div>
-                <p className="text-sm font-bold text-[#1E293B] dark:text-[#FFFFFF]">
-                  {importedFileName ? importedFileName : 'انقر لاختيار ملف Excel من جهازك'}
-                </p>
-                <p className="text-xs text-[#64748B] dark:text-[#A3A3A3] mt-1">
-                  يدعم أعمدة: اسم الطالب، الصف، الشعبة (إن وجدت)، رقم القيد، رقم هاتف الأب
-                </p>
-              </div>
-            </div>
-
-            {/* Loading state */}
-            {isParsingExcel && (
-              <div className="text-center py-6 text-sm text-[#475569] dark:text-[#A3A3A3] flex items-center justify-center gap-2">
-                <span className="w-4 h-4 border-2 border-[#3156C9] dark:border-[#00D878] border-t-transparent rounded-full animate-spin" />
-                <span>جاري قراءة الملف والتحقق من الأسماء وأرقام القيد...</span>
-              </div>
-            )}
-
-            {/* Step 3: Analysis & Preview Results */}
-            {parseResult && (
-              <div className="flex flex-col gap-3">
-                {/* Parse Error on File level */}
-                {!parseResult.success ? (
-                  <div className="bg-[#E35D6A]/10 dark:bg-[#E35D6A]/15 border border-[#E35D6A]/30 text-[#C83D4B] dark:text-[#E35D6A] p-4 rounded-xl text-xs flex items-center gap-2.5">
-                    <AlertTriangle className="w-5 h-5 shrink-0" />
-                    <span>{parseResult.errorMessage}</span>
-                  </div>
-                ) : (
-                  <>
-                    {/* Summary Cards */}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                      <div className="bg-[#F8FAFC] dark:bg-[#080808] p-3 rounded-lg border border-[#DCE3ED] dark:border-[#242424] text-center">
-                        <span className="text-[11px] text-[#64748B] dark:text-[#A3A3A3]">إجمالي السجلات</span>
-                        <div className="text-base font-black text-[#1E293B] dark:text-[#FFFFFF] font-mono tabular-nums mt-0.5">
-                          {parseResult.totalRows}
-                        </div>
-                      </div>
-
-                      <div className="bg-[#10B981]/12 dark:bg-[#080808] p-3 rounded-lg border border-[#10B981]/30 dark:border-[#00D878]/30 text-center">
-                        <span className="text-[11px] text-[#059669] dark:text-[#00D878]">صالحة للاستيراد</span>
-                        <div className="text-base font-black text-[#059669] dark:text-[#00D878] font-mono tabular-nums mt-0.5">
-                          {parseResult.validRows.length}
-                        </div>
-                      </div>
-
-                      <div className="bg-[#E35D6A]/10 dark:bg-[#080808] p-3 rounded-lg border border-[#E35D6A]/30 text-center">
-                        <span className="text-[11px] text-[#C83D4B] dark:text-[#E35D6A]">مرفوضة لوجود أخطاء</span>
-                        <div className="text-base font-black text-[#C83D4B] dark:text-[#E35D6A] font-mono tabular-nums mt-0.5">
-                          {parseResult.invalidRows.length}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Rejected Rows Alerts */}
-                    {parseResult.invalidRows.length > 0 && (
-                      <div className="bg-[#E35D6A]/10 dark:bg-[#080808] border border-[#E35D6A]/30 p-3.5 rounded-xl text-xs flex flex-col gap-1.5">
-                        <div className="flex items-center gap-1.5 text-[#C83D4B] dark:text-[#E35D6A] font-bold mb-1">
-                          <AlertTriangle className="w-4 h-4 shrink-0" />
-                          <span>
-                            تم رصد أخطاء في {parseResult.invalidRows.length} سجل (لن يتم استيرادها لمنع التكرار
-                            أو الأخطاء):
-                          </span>
-                        </div>
-                        <ul className="list-disc list-inside space-y-1 text-[#C83D4B] dark:text-[#E35D6A] font-medium">
-                          {parseResult.invalidRows.slice(0, 5).map((row, i) => (
-                            <li key={i}>
-                              صف Excel {row.rowNumber}: {row.name || '«بدون اسم»'} —{' '}
-                              {row.errors.join('، ')}
-                            </li>
-                          ))}
-                          {parseResult.invalidRows.length > 5 && (
-                            <li className="text-[#64748B] dark:text-[#A3A3A3]">
-                              ... بالإضافة إلى {parseResult.invalidRows.length - 5} سجل آخر يحتوي على أخطاء.
-                            </li>
-                          )}
-                        </ul>
-                      </div>
-                    )}
-
-                    {/* Preview Table of Valid Rows */}
-                    {parseResult.validRows.length > 0 && (
-                      <div className="flex flex-col gap-1.5">
-                        <span className="text-xs font-bold text-[#475569] dark:text-[#A3A3A3]">
-                          معاينة الطلاب الجاهزين للاستيراد (<span className="font-mono tabular-nums">{formatDisplayNumber(parseResult.validRows.length, getActiveNumeralStyle())}</span> طالب):
-                        </span>
-                        <div className="max-h-44 overflow-y-auto border border-[#DCE3ED] dark:border-[#242424] rounded-lg">
-                          <table className="w-full text-xs text-right border-collapse">
-                            <thead className="bg-[#EDF1F7] dark:bg-[#151515] sticky top-0 border-b border-[#DCE3ED] dark:border-[#242424] text-[#475569] dark:text-[#FFFFFF]">
-                              <tr>
-                                <th className="p-2 w-10 text-center">#</th>
-                                <th className="p-2">اسم الطالب</th>
-                                <th className="p-2 w-28">الصف</th>
-                                <th className="p-2 w-20">الشعبة</th>
-                                <th className="p-2 w-28">رقم القيد</th>
-                                <th className="p-2 w-32">هاتف الأب</th>
-                              </tr>
-                            </thead>
-                            <tbody className="divide-y divide-[#DCE3ED] dark:divide-[#242424] bg-white dark:bg-[#0D0D0D]">
-                              {parseResult.validRows.map((r, i) => (
-                                <tr key={i} className="hover:bg-[#F8FAFC] dark:hover:bg-[#151515]">
-                                  <td className="p-2 text-center text-[#64748B] dark:text-[#A3A3A3] font-mono tabular-nums">{formatDisplayNumber(i + 1, getActiveNumeralStyle())}</td>
-                                  <td className="p-2 font-bold text-[#1E293B] dark:text-[#FFFFFF]">{r.name}</td>
-                                  <td className="p-2 text-[#475569] dark:text-[#A3A3A3]">{r.className}</td>
-                                  <td className="p-2 text-[#475569] dark:text-[#A3A3A3]">{r.sectionName || '—'}</td>
-                                  <td className="p-2 font-mono tabular-nums text-[#B45309] dark:text-[#D69B42]">
-                                    {r.registrationNumber ? formatNumeralString(r.registrationNumber, getActiveNumeralStyle()) : '—'}
-                                  </td>
-                                  <td className="p-2 font-mono tabular-nums text-[#475569] dark:text-[#A3A3A3]">
-                                    {r.fatherPhone || '—'}
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      </div>
-                    )}
-                  </>
-                )}
-              </div>
-            )}
-
-            {/* Modal Buttons */}
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#DCE3ED] dark:border-[#242424]">
-              <MotionButton
-                type="button"
-                onClick={() => setIsImportModalOpen(false)}
-                className="px-4 py-2 text-xs font-bold rounded-xl bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#080808] dark:hover:bg-[#151515] border border-[#DCE3ED] dark:border-[#242424] text-[#1E293B] dark:text-[#FFFFFF] transition-colors cursor-pointer"
-              >
-                إلغاء
-              </MotionButton>
-              <MotionButton
-                type="button"
-                onClick={handleConfirmBatchImport}
-                disabled={!parseResult || parseResult.validRows.length === 0}
-                className="px-5 py-2 text-xs font-bold rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] text-white dark:text-black disabled:opacity-50 disabled:cursor-not-allowed shadow-sm flex items-center gap-2 transition-colors cursor-pointer"
-              >
-                <Check className="w-4 h-4" />
-                <span>
-                  تأكيد واستيراد {parseResult?.validRows.length ? `(${parseResult.validRows.length}) طالب` : ''}
-                </span>
-              </MotionButton>
-            </div>
-        </MotionModal>
+        <StudentExcelImportModal
+          isOpen={isImportModalOpen}
+          onClose={() => setIsImportModalOpen(false)}
+          students={students}
+          classes={classes}
+          sections={sections}
+          academicYears={academicYears}
+          defaultAcademicYearId={selectedYearId || currentYear?.id || ''}
+          onImportSuccessToast={(msg) => showToast(msg, 'success')}
+        />
       )}
 
       {/* =========================================================================
@@ -1955,7 +1605,12 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
           key="bulk-delete-students-modal"
           backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 dark:bg-black/80 backdrop-blur-xs p-4"
           panelClassName="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#0D0D0D] border border-[#E35D6A]/40 rounded-[16px] shadow-2xl p-6 text-[#1E293B] dark:text-[#FFFFFF] flex flex-col gap-4"
-          onBackdropClick={() => { if (!isBulkDeleting) setIsBulkDeleteModalOpen(false); }}
+          onBackdropClick={() => {
+            if (!isBulkDeleting) {
+              setBulkDeleteError(null);
+              setIsBulkDeleteModalOpen(false);
+            }
+          }}
         >
             <div className="flex items-center gap-3 text-[#C83D4B] dark:text-[#E35D6A] border-b border-[#DCE3ED] dark:border-[#242424] pb-3">
               <div className="p-2 rounded-lg bg-[#E35D6A]/10 dark:bg-[#080808] border border-[#E35D6A]/30">
@@ -1973,7 +1628,13 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
                   تحذير نهائي: هذا الإجراء سيؤدي إلى مسح الطلاب المحددّين وكافة سجلات درجاتهم وتقاريرهم من قاعدة البيانات بصورة نهائية ولا يمكن التراجع عن ذلك.
                 </p>
               </div>
-              
+
+              {bulkDeleteError && (
+                <div className="p-3 bg-[#C83D4B]/10 dark:bg-[#1a0a0d] border border-[#C83D4B]/40 rounded-xl text-xs font-bold text-[#C83D4B] dark:text-[#FCA5A5] leading-relaxed">
+                  {bulkDeleteError}
+                </div>
+              )}
+
               {isBulkDeleting && (
                 <div className="flex items-center gap-2 text-xs text-[#B45309] dark:text-[#D69B42] font-bold">
                   <div className="w-4 h-4 border-2 border-[#B45309] dark:border-[#D69B42] border-t-transparent rounded-full animate-spin" />
@@ -1986,7 +1647,10 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
               <MotionButton
                 type="button"
                 disabled={isBulkDeleting}
-                onClick={() => setIsBulkDeleteModalOpen(false)}
+                onClick={() => {
+                  setBulkDeleteError(null);
+                  setIsBulkDeleteModalOpen(false);
+                }}
                 className="px-4 py-2 text-xs font-bold rounded-xl bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#080808] dark:hover:bg-[#151515] border border-[#DCE3ED] dark:border-[#242424] text-[#1E293B] dark:text-[#FFFFFF] transition-colors cursor-pointer disabled:opacity-50"
               >
                 إلغاء

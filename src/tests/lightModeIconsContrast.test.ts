@@ -221,8 +221,12 @@ console.log('Test 4: Render core navigation, cards, notifications, settings, and
         theme: step.theme,
       })
     );
-    assert.ok(sidebarHtml.includes('bg-[#3156C9]'), 'Sidebar active tab preserves Light Mode accent');
-    assert.ok(sidebarHtml.includes('dark:bg-[#00D878]/12'), 'Sidebar active tab preserves Dark Mode accent');
+    assert.ok(sidebarHtml.includes('app-nav-sidebar'), 'Sidebar renders floating nav shell class');
+    assert.ok(sidebarHtml.includes('app-nav-active-pill'), 'Sidebar active tab renders semantic active pill class');
+    const navCss = fs.readFileSync(path.join(process.cwd(), 'src/index.css'), 'utf-8');
+    assert.ok(navCss.includes('--nav-active-bg: #E2F0E8;'), 'Light Mode active nav pill token must be soft green #E2F0E8');
+    assert.ok(navCss.includes('--nav-active-bg: #138748;'), 'Dark Mode active nav pill token must be emerald #138748');
+    assert.ok(navCss.includes('--nav-surface: #1F2120;'), 'Dark Mode floating nav surface token must be charcoal #1F2120');
 
     const headerHtml = ReactDOMServer.renderToStaticMarkup(
       React.createElement(Header, {

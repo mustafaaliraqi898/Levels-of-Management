@@ -2028,6 +2028,156 @@ const dbActions = {
     });
   },
 
+  executeStudentImportBatch: async (newStudents = [], updatedStudents = [], activityLog) => {
+    if (!Array.isArray(newStudents) || !Array.isArray(updatedStudents)) {
+      throw new Error('بيانات استيراد الطلبة غير صالحة.');
+    }
+    const totalOps = newStudents.length + updatedStudents.length;
+    if (totalOps < 1 || totalOps > 5000) {
+      throw new Error('عدد سجلات استيراد الطلبة غير صالح أو يتجاوز الحد المسموح.');
+    }
+
+    for (const student of newStudents) {
+      if (
+        !student ||
+        typeof student.id !== 'string' ||
+        !student.id.trim() ||
+        typeof student.name !== 'string' ||
+        !student.name.trim() ||
+        typeof student.academicYearId !== 'string' ||
+        !student.academicYearId.trim() ||
+        typeof student.classId !== 'string' ||
+        !student.classId.trim()
+      ) {
+        throw new Error('بيانات أحد الطلبة المضافين غير مكتملة.');
+      }
+    }
+
+    const ALLOWED_UPDATE_FIELDS = ['name', 'registrationNumber', 'fatherPhone', 'birthDate'];
+    for (const upd of updatedStudents) {
+      if (!upd || typeof upd.studentId !== 'string' || !upd.studentId.trim() || !upd.fields || typeof upd.fields !== 'object') {
+        throw new Error('بيانات تحديث أحد الطلبة غير صالحة.');
+      }
+      const fieldKeys = Object.keys(upd.fields).filter((k) => ALLOWED_UPDATE_FIELDS.includes(k));
+      if (fieldKeys.length === 0) {
+        throw new Error('لم يتم تحديد حقول صالحة لتحديث بيانات الطالب.');
+      }
+      for (const key of fieldKeys) {
+        const val = upd.fields[key];
+        if (typeof val !== 'string' || !val.trim()) {
+          throw new Error('لا يُسمح باستبدال بيانات الطالب الحالية بقيم فارغة.');
+        }
+      }
+    }
+
+    return dbActions.withTransaction(async (tx) => {
+      // Collect affected academic years and build live reg-number collision map in 1 query
+      const affectedYears = new Set();
+      for (const s of newStudents) affectedYears.add(s.academicYearId);
+      for (const u of updatedStudents) {
+        if (u.academicYearId) affectedYears.add(u.academicYearId);
+      }
+
+      const existingRegsByYear = new Map();
+      for (const yrId of affectedYears) {
+        const rows = await tx.query(
+          'SELECT id, registrationNumber FROM students WHERE academicYearId = ? AND registrationNumber IS NOT NULL AND TRIM(registrationNumber) != ""',
+          [yrId]
+        );
+        const regMap = new Map();
+        for (const r of rows) {
+          regMap.set(String(r.registrationNumber).trim(), r.id);
+        }
+        existingRegsByYear.set(yrId, regMap);
+      }
+
+      // 1. Apply in-place selective updates FIRST (never alter id, academicYearId, classId, sectionId, or grades)
+      for (const upd of updatedStudents) {
+        const existingRow = await tx.get(
+          'SELECT id, academicYearId, registrationNumber FROM students WHERE id = ?',
+          [upd.studentId]
+        );
+        if (!existingRow) {
+          throw new Error(`الطالب المستهدف بالتحديث غير موجود في قاعدة البيانات (${upd.studentId}).`);
+        }
+
+        const setClauses = [];
+        const params = [];
+        for (const key of ALLOWED_UPDATE_FIELDS) {
+          if (Object.prototype.hasOwnProperty.call(upd.fields, key) && typeof upd.fields[key] === 'string') {
+            const cleanVal = upd.fields[key].trim();
+            if (!cleanVal) continue;
+            if (key === 'registrationNumber') {
+              const yearRegMap = existingRegsByYear.get(existingRow.academicYearId) || new Map();
+              const holderId = yearRegMap.get(cleanVal);
+              if (holderId && holderId !== upd.studentId) {
+                throw new Error(`رقم القيد «${cleanVal}» مسجل مسبقاً لطالب آخر في نفس العام الدراسي.`);
+              }
+              if (existingRow.registrationNumber) {
+                yearRegMap.delete(String(existingRow.registrationNumber).trim());
+              }
+              yearRegMap.set(cleanVal, upd.studentId);
+              existingRegsByYear.set(existingRow.academicYearId, yearRegMap);
+            }
+            setClauses.push(`${key} = ?`);
+            params.push(cleanVal);
+          }
+        }
+        if (setClauses.length === 0) {
+          throw new Error('لا توجد قيم صالحة لتحديث سجل الطالب.');
+        }
+        params.push(upd.studentId);
+        const updateRes = await tx.run(
+          `UPDATE students SET ${setClauses.join(', ')} WHERE id = ?`,
+          params
+        );
+        if (!updateRes || updateRes.changes !== 1) {
+          throw new Error(`تعذر تحديث سجل الطالب (${upd.studentId}).`);
+        }
+      }
+
+      // 2. Insert new student records / new-year enrollments
+      const insertSql = `INSERT INTO students (id, name, registrationNumber, fatherPhone, birthDate, seatNumber, academicYearId, classId, sectionId, gender, notes, status, isGeneralExempt, individualExemptions) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+      for (const s of newStudents) {
+        const cleanReg = s.registrationNumber !== undefined && s.registrationNumber !== null
+          ? String(s.registrationNumber).trim()
+          : '';
+        if (cleanReg) {
+          const yearRegMap = existingRegsByYear.get(s.academicYearId) || new Map();
+          if (yearRegMap.has(cleanReg)) {
+            throw new Error(`رقم القيد «${cleanReg}» مسجل مسبقاً في العام الدراسي المستهدف.`);
+          }
+          yearRegMap.set(cleanReg, s.id);
+          existingRegsByYear.set(s.academicYearId, yearRegMap);
+        }
+
+        await tx.run(insertSql, [
+          s.id,
+          s.name.trim(),
+          cleanReg || null,
+          s.fatherPhone ? String(s.fatherPhone).trim() : null,
+          s.birthDate ? String(s.birthDate).trim() : null,
+          s.seatNumber ?? null,
+          s.academicYearId,
+          s.classId,
+          s.sectionId || '',
+          s.gender || 'male',
+          s.notes ?? null,
+          s.status || 'regular',
+          s.isGeneralExempt ? 1 : 0,
+          JSON.stringify(s.individualExemptions || []),
+        ]);
+      }
+
+      if (activityLog) await insertActivityLogInTransaction(tx, activityLog);
+      return {
+        success: true,
+        addedCount: newStudents.length,
+        updatedCount: updatedStudents.length,
+      };
+    });
+  },
+
   executeClassWithSectionsBatch: async (schoolClass, sections, activityLogs = []) => {
     if (!schoolClass || typeof schoolClass.id !== 'string' || !schoolClass.id.trim() || !Array.isArray(sections) || sections.length > 500) {
       throw new Error('بيانات الصف أو الشعب غير صالحة.');
@@ -2422,6 +2572,38 @@ const dbActions = {
     if (activityLog) await insertActivityLogInTransaction(tx, activityLog);
     return { success: true };
   }),
+
+  executeStudentsDeleteBatch: async (studentIds = [], activityLog) => {
+    if (!Array.isArray(studentIds) || studentIds.length < 1 || studentIds.length > 5000) {
+      throw new Error('قائمة الطلبة المحددين للحذف غير صالحة أو تتجاوز الحد المسموح.');
+    }
+    const cleanIds = [];
+    const seen = new Set();
+    for (const rawId of studentIds) {
+      if (typeof rawId !== 'string' || !rawId.trim()) {
+        throw new Error('أحد معرّفات الطلبة المطلوب حذفها غير صالح.');
+      }
+      const trimmed = rawId.trim();
+      if (!seen.has(trimmed)) {
+        seen.add(trimmed);
+        cleanIds.push(trimmed);
+      }
+    }
+    return dbActions.withTransaction(async (tx) => {
+      let deletedCount = 0;
+      const CHUNK_SIZE = 400;
+      for (let i = 0; i < cleanIds.length; i += CHUNK_SIZE) {
+        const chunk = cleanIds.slice(i, i + CHUNK_SIZE);
+        const placeholders = chunk.map(() => '?').join(', ');
+        await tx.run(`DELETE FROM grades WHERE studentId IN (${placeholders})`, chunk);
+        await tx.run(`DELETE FROM decision_grants WHERE studentId IN (${placeholders})`, chunk);
+        const delRes = await tx.run(`DELETE FROM students WHERE id IN (${placeholders})`, chunk);
+        deletedCount += Number(delRes?.changes || 0);
+      }
+      if (activityLog) await insertActivityLogInTransaction(tx, activityLog);
+      return { success: true, deletedCount };
+    });
+  },
 
   withTransaction: async (fn) => {
     if (typeof fn !== 'function') throw new TypeError('withTransaction requires a callback.');

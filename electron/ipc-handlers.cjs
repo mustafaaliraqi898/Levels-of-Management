@@ -290,6 +290,17 @@ function registerIpcHandlers(ipcMain, dependencies) {
     if (!Array.isArray(students) || students.length < 1 || students.length > 5000) throw new Error('قائمة الطلاب غير صالحة.');
     return db.executeStudentsBatch(students, activityLog);
   });
+  ipcMain.handle('db:executeStudentImportBatch', (event, newStudents, updatedStudents, activityLog) => {
+    requireAdminRole(event);
+    assertLicense();
+    if (!Array.isArray(newStudents) || !Array.isArray(updatedStudents)) {
+      throw new Error('بيانات استيراد الطلبة غير صالحة.');
+    }
+    if (newStudents.length + updatedStudents.length < 1 || newStudents.length + updatedStudents.length > 5000) {
+      throw new Error('عدد سجلات استيراد الطلبة غير صالح.');
+    }
+    return db.executeStudentImportBatch(newStudents, updatedStudents, activityLog);
+  });
   ipcMain.handle('db:executeClassWithSectionsBatch', (event, schoolClass, sections, activityLogs) => {
     requireAdminRole(event);
     assertLicense();
@@ -330,6 +341,14 @@ function registerIpcHandlers(ipcMain, dependencies) {
   });
   ipcMain.handle('db:deleteEntity', (event, table, id) => { requireAdminRole(event); assertLicense(); return db.deleteEntity(table, id); });
   ipcMain.handle('db:deleteStudentCascade', (event, studentId, activityLog) => { requireAdminRole(event); assertLicense(); return db.deleteStudentCascade(studentId, activityLog); });
+  ipcMain.handle('db:executeStudentsDeleteBatch', (event, studentIds, activityLog) => {
+    requireAdminRole(event);
+    assertLicense();
+    if (!Array.isArray(studentIds) || studentIds.length < 1 || studentIds.length > 5000) {
+      throw new Error('قائمة الطلبة المحددين للحذف غير صالحة.');
+    }
+    return db.executeStudentsDeleteBatch(studentIds, activityLog);
+  });
   ipcMain.handle('db:deleteClassCascade', (event, classId, activityLog) => { requireAdminRole(event); assertLicense(); return db.deleteClassCascade(classId, activityLog); });
   
   ipcMain.handle('db:createBackup', (event) => {

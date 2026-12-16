@@ -2645,51 +2645,8 @@ html.light.school-absence [class~="to-[#EAF0FF]"] {
   --tw-gradient-to: #F0FDFA var(--tw-gradient-to-position) !important;
 }
 
-/* Sidebar & Header Fidelity to Reference School Absence Layout */
-html.light.school-absence aside {
-  background-color: #FFFFFF !important;
-  border-left-color: #E2E8F0 !important;
-}
-html.light.school-absence aside [class~="bg-[#3156C9]"] {
-  background-color: #0F766E !important;
-}
-html.light.school-absence aside nav > div {
-  background-color: #FFFFFF !important;
-  border-color: #E2E8F0 !important;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;
-}
-html.light.school-absence aside [class~="text-[#1E3A8A]"] {
-  color: #064E3B !important;
-}
-html.light.school-absence aside [class~="text-[#1D4ED8]"] {
-  color: #059669 !important;
-}
-html.light.school-absence aside nav button svg {
-  color: #94A3B8;
-}
-html.light.school-absence aside nav button:hover svg {
-  color: #0F172A;
-}
-html.light.school-absence aside [class~="text-[#1E40AF]"] {
-  color: #064E3B !important;
-}
-html.light.school-absence aside [class~="text-[#2563EB]"] {
-  color: #0F766E !important;
-}
-html.light.school-absence header {
-  background-color: rgba(255, 255, 255, 0.95) !important;
-  border-bottom-color: #E2E8F0 !important;
-}
-html.light.school-absence header [class~="bg-[#EDF1F7]"],
-html.light.school-absence header [class~="bg-[#F4F6FA]"] {
-  background-color: #F8FAFC !important;
-  border-color: #E2E8F0 !important;
-}
-html.light.school-absence header [class~="bg-[#10B981]/10"] {
-  background-color: #ECFDF5 !important;
-  border-color: rgba(167, 243, 208, 0.85) !important;
-  color: #047857 !important;
-}
+/* Sidebar & Header inherit the unified floating shell tokens defined below */
+
 
 /* Regular Cards & Primitives: Clean White (#FFFFFF), Soft Border (#E2E8F0), Subtle Shadow */
 html.light.school-absence .app-card-surface,
@@ -2903,3 +2860,344 @@ html.light.school-absence .dashboard-warm > section:nth-of-type(3) [class~="hove
     color: #000000 !important;
   }
 }
+
+/* ==========================================================================
+   Floating Sidebar & Topbar Visual System (All 4 Light & 3 Dark Themes)
+   ========================================================================== */
+:root,
+html.light {
+  --nav-surface: #FFFFFF;
+  --nav-surface-topbar: rgba(255, 255, 255, 0.96);
+  --nav-border: #E5E9F0;
+  --nav-shadow: 0 4px 20px rgba(15, 23, 42, 0.055), 0 1px 3px rgba(15, 23, 42, 0.03);
+  --nav-divider: #EEF1F6;
+  --nav-heading: #111827;
+  --nav-subtext: #64748B;
+  --nav-text: #4B5563;
+  --nav-text-hover: #111827;
+  --nav-group-title: #64748B;
+  --nav-icon: #6B7280;
+  --nav-icon-hover: #1F2937;
+  --nav-icon-muted: #94A3B8;
+  --nav-hover-bg: #F3F5F8;
+  --nav-active-bg: #E2F0E8;
+  --nav-active-text: #14532D;
+  --nav-active-icon: #14532D;
+  --nav-active-shadow: none;
+  --nav-collapsed-active-bg: #E2F0E8;
+  --nav-collapsed-active-icon: #14532D;
+  --nav-accent: #15803D;
+  --nav-accent-soft: #E2F0E8;
+  --nav-accent-soft-text: #14532D;
+  --nav-accent-border: rgba(21, 128, 61, 0.22);
+  --nav-control-bg: #F8FAFC;
+  --nav-control-border: #E5E9F0;
+  --nav-control-hover-bg: #F1F5F9;
+  --nav-control-hover-border: #CBD5E1;
+  --nav-control-text: #374151;
+  --nav-logout-bg: #F8FAFC;
+  --nav-logout-border: #E5E9F0;
+  --nav-logout-text: #64748B;
+  --nav-logout-hover-bg: #FEF2F2;
+  --nav-logout-hover-border: #FECACA;
+  --nav-logout-hover-text: #DC2626;
+  --nav-tooltip-bg: #FFFFFF;
+  --nav-tooltip-border: #E2E8F0;
+  --nav-tooltip-text: #111827;
+  --nav-scroll-thumb: rgba(148, 163, 184, 0.35);
+  --nav-scroll-thumb-hover: rgba(100, 116, 139, 0.55);
+}
+
+html.light.blue-trade {
+  --nav-border: #DCE4F2;
+  --nav-control-border: #DCE4F2;
+  --nav-divider: #E9EFF9;
+}
+
+html.dark {
+  --nav-surface: #1F2120;
+  --nav-surface-topbar: rgba(31, 33, 32, 0.96);
+  --nav-border: rgba(255, 255, 255, 0.08);
+  --nav-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.30);
+  --nav-divider: rgba(255, 255, 255, 0.075);
+  --nav-heading: #FFFFFF;
+  --nav-subtext: #9CA3AF;
+  --nav-text: #D8DDD9;
+  --nav-text-hover: #FFFFFF;
+  --nav-group-title: #9CA3AF;
+  --nav-icon: #C4C9C6;
+  --nav-icon-hover: #FFFFFF;
+  --nav-icon-muted: #6B7280;
+  --nav-hover-bg: rgba(255, 255, 255, 0.06);
+  --nav-active-bg: #138748;
+  --nav-active-text: #FFFFFF;
+  --nav-active-icon: #FFFFFF;
+  --nav-active-shadow: 0 4px 12px rgba(19, 135, 72, 0.30);
+  --nav-collapsed-active-bg: rgba(34, 197, 94, 0.14);
+  --nav-collapsed-active-icon: #22C55E;
+  --nav-accent: #22C55E;
+  --nav-accent-soft: rgba(34, 197, 94, 0.14);
+  --nav-accent-soft-text: #4ADE80;
+  --nav-accent-border: rgba(34, 197, 94, 0.28);
+  --nav-control-bg: rgba(255, 255, 255, 0.05);
+  --nav-control-border: rgba(255, 255, 255, 0.09);
+  --nav-control-hover-bg: rgba(255, 255, 255, 0.10);
+  --nav-control-hover-border: rgba(34, 197, 94, 0.45);
+  --nav-control-text: #E5E7EB;
+  --nav-logout-bg: rgba(255, 255, 255, 0.05);
+  --nav-logout-border: rgba(255, 255, 255, 0.09);
+  --nav-logout-text: #F87171;
+  --nav-logout-hover-bg: rgba(239, 68, 68, 0.15);
+  --nav-logout-hover-border: rgba(248, 113, 113, 0.40);
+  --nav-logout-hover-text: #FCA5A5;
+  --nav-tooltip-bg: #1F2120;
+  --nav-tooltip-border: rgba(255, 255, 255, 0.12);
+  --nav-tooltip-text: #FFFFFF;
+  --nav-scroll-thumb: rgba(255, 255, 255, 0.14);
+  --nav-scroll-thumb-hover: rgba(255, 255, 255, 0.26);
+}
+
+html.dark.slate-emerald {
+  --nav-surface: #161D28;
+  --nav-surface-topbar: rgba(22, 29, 40, 0.96);
+  --nav-tooltip-bg: #161D28;
+}
+
+html.dark.blue-trade {
+  --nav-surface: #141D2F;
+  --nav-surface-topbar: rgba(20, 29, 47, 0.96);
+  --nav-border: rgba(155, 181, 253, 0.12);
+  --nav-tooltip-bg: #141D2F;
+}
+
+.app-topbar-sticky-wrap {
+  background-color: var(--app-bg);
+  background: color-mix(in srgb, var(--app-bg) 88%, transparent);
+}
+
+.app-nav-sidebar {
+  background-color: var(--nav-surface);
+  border-color: var(--nav-border);
+  box-shadow: var(--nav-shadow);
+}
+
+.app-nav-topbar {
+  background-color: var(--nav-surface-topbar);
+  border-color: var(--nav-border);
+  box-shadow: var(--nav-shadow);
+}
+
+.app-nav-divider-b {
+  border-bottom: 1px solid var(--nav-divider);
+}
+
+.app-nav-divider-t {
+  border-top: 1px solid var(--nav-divider);
+}
+
+.app-nav-divider-r {
+  border-right: 1px solid var(--nav-divider);
+}
+
+.app-nav-heading {
+  color: var(--nav-heading);
+}
+
+.app-nav-subtext {
+  color: var(--nav-subtext);
+}
+
+.app-nav-accent-text,
+.app-nav-accent-icon {
+  color: var(--nav-accent);
+}
+
+.app-nav-logo-box {
+  background-color: #FFFFFF;
+  border-color: var(--nav-control-border);
+}
+
+.app-nav-brand-fallback {
+  background-color: var(--nav-accent-soft);
+  color: var(--nav-accent-soft-text);
+  border: 1px solid var(--nav-accent-border);
+}
+
+.app-nav-year-card {
+  background-color: var(--nav-control-bg);
+  border-color: var(--nav-control-border);
+}
+
+.app-nav-year-icon,
+.app-nav-year-value {
+  background-color: var(--nav-accent-soft);
+  color: var(--nav-accent-soft-text);
+  border: 1px solid var(--nav-accent-border);
+}
+
+.app-nav-group {
+  border-top: 1px solid var(--nav-divider);
+}
+
+.app-nav-group:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.app-nav-group-title {
+  color: var(--nav-group-title);
+}
+
+.app-nav-item {
+  color: var(--nav-text);
+  background-color: transparent;
+}
+
+.app-nav-item .app-nav-item-icon {
+  color: var(--nav-icon);
+}
+
+.app-nav-item:hover:not(.app-nav-item-active) {
+  background-color: var(--nav-hover-bg);
+  color: var(--nav-text-hover);
+}
+
+.app-nav-item:hover:not(.app-nav-item-active) .app-nav-item-icon {
+  color: var(--nav-icon-hover);
+}
+
+.app-nav-item-active {
+  color: var(--nav-active-text);
+}
+
+.app-nav-item-active .app-nav-item-icon {
+  color: var(--nav-active-icon);
+}
+
+.app-nav-sidebar[data-collapsed="true"] .app-nav-item-active .app-nav-item-icon,
+.app-nav-item-active.w-11 .app-nav-item-icon {
+  color: var(--nav-collapsed-active-icon);
+}
+
+.app-nav-active-pill {
+  background-color: var(--nav-active-bg);
+  box-shadow: var(--nav-active-shadow);
+}
+
+.app-nav-collapsed-pill {
+  background-color: var(--nav-collapsed-active-bg);
+}
+
+.app-nav-control {
+  background-color: var(--nav-control-bg);
+  border-color: var(--nav-control-border);
+  color: var(--nav-control-text);
+}
+
+.app-nav-control:hover {
+  background-color: var(--nav-control-hover-bg);
+  border-color: var(--nav-control-hover-border);
+  color: var(--nav-heading);
+}
+
+.app-nav-control:focus-visible,
+.app-nav-logout-btn:focus-visible {
+  outline: 2px solid var(--nav-accent);
+  outline-offset: 2px;
+}
+
+.app-nav-clock {
+  background-color: var(--nav-control-bg);
+  border-color: var(--nav-control-border);
+  color: var(--nav-subtext);
+}
+
+.app-nav-badge-offline {
+  background-color: var(--nav-accent-soft);
+  border-color: var(--nav-accent-border);
+  color: var(--nav-accent-soft-text);
+}
+
+.app-nav-user-avatar {
+  background-color: var(--nav-accent-soft);
+  color: var(--nav-accent-soft-text);
+}
+
+.app-nav-role-admin {
+  background-color: var(--nav-accent-soft);
+  color: var(--nav-accent-soft-text);
+  border-color: var(--nav-accent-border);
+}
+
+.app-nav-role-viewer {
+  background-color: var(--nav-hover-bg);
+  color: var(--nav-subtext);
+  border-color: var(--nav-control-border);
+}
+
+.app-nav-logout-btn {
+  background-color: var(--nav-logout-bg);
+  border-color: var(--nav-logout-border);
+  color: var(--nav-logout-text);
+}
+
+.app-nav-logout-btn:hover {
+  background-color: var(--nav-logout-hover-bg);
+  border-color: var(--nav-logout-hover-border);
+  color: var(--nav-logout-hover-text);
+}
+
+.app-nav-tooltip {
+  background-color: var(--nav-tooltip-bg);
+  border-color: var(--nav-tooltip-border);
+  color: var(--nav-tooltip-text);
+}
+
+.app-nav-tooltip-arrow {
+  background-color: var(--nav-tooltip-bg);
+  border-color: var(--nav-tooltip-border);
+}
+
+/* Harmonize NotificationBell inside the floating Topbar across all 7 themes */
+html body header.app-nav-topbar button[data-testid="topbar-notifications-button"]:disabled {
+  background-color: var(--nav-control-bg) !important;
+  border-color: var(--nav-control-border) !important;
+  color: var(--nav-icon-muted) !important;
+  box-shadow: none !important;
+}
+
+html body header.app-nav-topbar button[data-testid="topbar-notifications-button"]:not(:disabled) {
+  background-color: var(--nav-accent-soft) !important;
+  border-color: var(--nav-accent-border) !important;
+  color: var(--nav-accent-soft-text) !important;
+  box-shadow: none !important;
+}
+
+html body header.app-nav-topbar button[data-testid="topbar-notifications-button"]:not(:disabled):hover {
+  background-color: var(--nav-active-bg) !important;
+  border-color: var(--nav-accent) !important;
+  color: var(--nav-active-text) !important;
+}
+
+.app-nav-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--nav-scroll-thumb) transparent;
+}
+
+.app-nav-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.app-nav-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.app-nav-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--nav-scroll-thumb);
+  border-radius: 9999px;
+}
+
+.app-nav-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: var(--nav-scroll-thumb-hover);
+}
+

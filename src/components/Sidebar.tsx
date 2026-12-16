@@ -15,8 +15,6 @@ import {
   Database,
   Settings,
   School,
-  ChevronRight,
-  ChevronLeft,
   PanelRightClose,
   PanelRightOpen,
   ShieldCheck,
@@ -60,7 +58,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   interface MenuItemConfig {
     id: ActiveTab;
     label: string;
-    icon: React.ComponentType<{ className?: string }>;
+    icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
   }
 
   interface MenuGroupConfig {
@@ -68,6 +66,32 @@ export const Sidebar: React.FC<SidebarProps> = ({
     title: string;
     items: MenuItemConfig[];
   }
+
+  const [collapsedTooltip, setCollapsedTooltip] = React.useState<{
+    label: string;
+    top: number;
+    right: number;
+  } | null>(null);
+
+  React.useEffect(() => {
+    if (!isCollapsed) {
+      setCollapsedTooltip(null);
+    }
+  }, [isCollapsed]);
+
+  const showCollapsedTooltip = (event: React.MouseEvent<HTMLElement> | React.FocusEvent<HTMLElement>, label: string) => {
+    if (!isCollapsed || typeof window === 'undefined') return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    setCollapsedTooltip({
+      label,
+      top: rect.top + rect.height / 2,
+      right: Math.max(12, window.innerWidth - rect.left + 12),
+    });
+  };
+
+  const hideCollapsedTooltip = () => {
+    setCollapsedTooltip(null);
+  };
 
   const menuGroups: MenuGroupConfig[] = [
     {
@@ -151,25 +175,30 @@ export const Sidebar: React.FC<SidebarProps> = ({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
-            className="no-print fixed inset-0 z-40 bg-[#111C2A]/70 dark:bg-black/80 backdrop-blur-xs md:hidden"
+            className="no-print fixed inset-0 z-40 bg-slate-900/50 dark:bg-black/75 backdrop-blur-xs md:hidden"
             onClick={onCloseMobile}
           />
         )}
       </AnimatePresence>
 
       <aside
-        className={`no-print fixed top-0 right-0 z-50 h-dvh bg-[#F4F6FA] dark:bg-[#000000] border-l border-[#DCE3ED] dark:border-[#242424] flex flex-col justify-between transition-[width,transform,box-shadow] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] md:translate-x-0 select-none ${
+        data-collapsed={isCollapsed ? 'true' : 'false'}
+        className={`app-nav-sidebar no-print fixed top-3 bottom-3 right-3 z-50 rounded-2xl border shadow-sm flex flex-col justify-between transition-[width,transform,box-shadow,background-color,border-color] duration-250 ease-[cubic-bezier(0.16,1,0.3,1)] md:translate-x-0 select-none ${
           isMobileOpen
-            ? 'translate-x-0 shadow-2xl w-72'
+            ? 'translate-x-0 shadow-2xl w-[min(18rem,calc(100vw-1.5rem))]'
             : isCollapsed
-            ? 'w-20 translate-x-full md:translate-x-0'
-            : 'w-72 translate-x-full md:translate-x-0'
+            ? 'w-20 translate-x-[calc(100%+1.5rem)] md:translate-x-0'
+            : 'w-72 translate-x-[calc(100%+1.5rem)] md:translate-x-0'
         }`}
       >
         {/* Top Header & Brand */}
-        <div className="p-3 border-b border-[#DCE3ED] dark:border-[#242424] flex flex-col gap-2">
+        <div
+          className={`app-nav-divider-b rounded-t-2xl flex flex-col gap-2.5 ${
+            isCollapsed ? 'px-2.5 pt-4 pb-3' : 'px-4 pt-4 pb-3.5'
+          }`}
+        >
           {/* Header Row: School Brand & Collapse Toggle */}
-          <div className={`flex items-center ${isCollapsed ? 'flex-col justify-center gap-2.5' : 'justify-between gap-2'}`}>
+          <div className={`flex items-center ${isCollapsed ? 'flex-col justify-center gap-3' : 'justify-between gap-2.5'}`}>
             <div className={`flex items-center gap-2.5 overflow-hidden ${isCollapsed ? 'justify-center' : 'min-w-0 flex-1'}`}>
               <motion.div
                 whileHover={{ scale: 1.04 }}
@@ -181,14 +210,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   logoUrl={settings.schoolLogo}
                   schoolName={settings.schoolName}
                   size="custom"
-                  className={`${
+                  className={`app-nav-logo-box ${
                     isCollapsed ? 'w-10 h-10' : 'w-11 h-11'
-                  } rounded-xl overflow-hidden bg-white dark:bg-white/95 border border-[#DCE3ED] dark:border-[#242424] p-1 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:shadow-none`}
+                  } rounded-xl overflow-hidden border p-1`}
                   fallbackIcon={
                     <div
-                      className={`${
+                      className={`app-nav-brand-fallback ${
                         isCollapsed ? 'w-10 h-10' : 'w-11 h-11'
-                      } rounded-xl bg-[#3156C9] dark:bg-[#00D878]/15 dark:border dark:border-[#00D878]/35 flex items-center justify-center text-white dark:text-[#00D878] font-black shadow-sm shadow-[#3156C9]/25 dark:shadow-none shrink-0`}
+                      } rounded-xl flex items-center justify-center font-black shrink-0`}
                       aria-label={settings.schoolName || 'شعار المدرسة'}
                     >
                       <School className="w-5 h-5" />
@@ -200,12 +229,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
               {!isCollapsed && (
                 <div className="flex flex-col overflow-hidden min-w-0">
                   <h2
-                    className="font-black text-sm tracking-tight truncate text-[#1E293B] dark:text-[#FFFFFF]"
+                    className="app-nav-heading font-black text-sm tracking-tight truncate"
                     title={settings.schoolName}
                   >
                     {settings.schoolName}
                   </h2>
-                  <span className="text-[11px] truncate text-[#475569] dark:text-[#A3A3A3]">
+                  <span className="app-nav-subtext text-[11px] truncate">
                     نظام الدرجات المكتبي
                   </span>
                 </div>
@@ -219,16 +248,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
               whileHover={{ y: -1 }}
               whileTap={{ scale: 0.94 }}
               transition={{ duration: 0.12 }}
-              className={`p-2 rounded-lg border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#080808] hover:border-[#2785F5] dark:hover:border-[#00D878]/60 text-[#475569] dark:text-[#A3A3A3] hover:text-[#1E293B] dark:hover:text-[#FFFFFF] transition-colors cursor-pointer hidden md:flex items-center justify-center shrink-0 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:shadow-none ${
-                isCollapsed ? 'w-10 h-10' : ''
+              className={`app-nav-control p-2 rounded-xl border transition-colors cursor-pointer hidden md:flex items-center justify-center shrink-0 ${
+                isCollapsed ? 'w-10 h-10' : 'w-9 h-9'
               }`}
               title={isCollapsed ? 'توسيع القائمة الجانبية' : 'تصغير القائمة الجانبية (أيقونات فقط)'}
               aria-label={isCollapsed ? 'توسيع القائمة الجانبية' : 'تصغير القائمة الجانبية'}
             >
               {isCollapsed ? (
-                <PanelRightOpen className="w-5 h-5 text-[#2563EB] dark:text-[#00D878]" />
+                <PanelRightOpen className="app-nav-accent-icon w-[18px] h-[18px]" strokeWidth={1.85} />
               ) : (
-                <PanelRightClose className="w-4 h-4" />
+                <PanelRightClose className="w-4 h-4" strokeWidth={1.85} />
               )}
             </motion.button>
           </div>
@@ -238,21 +267,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <div
               dir="rtl"
               data-testid="sidebar-academic-year-card"
-              className="mt-1 flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:shadow-none"
+              className="app-nav-year-card mt-0.5 flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border"
               aria-label="العام الدراسي الحالي"
             >
               <div className="flex items-center gap-2 min-w-0">
-                <div className="w-7 h-7 rounded-lg bg-[#EBF2FE] dark:bg-[#00D878]/12 border border-[#3B82F6]/20 dark:border-[#00D878]/30 flex items-center justify-center shrink-0 text-[#3156C9] dark:text-[#00D878]">
-                  <Calendar className="w-3.5 h-3.5" />
+                <div className="app-nav-year-icon w-7 h-7 rounded-lg flex items-center justify-center shrink-0">
+                  <Calendar className="w-3.5 h-3.5" strokeWidth={1.9} />
                 </div>
-                <span className="text-[11px] font-semibold text-[#475569] dark:text-[#A3A3A3] truncate">
+                <span className="app-nav-subtext text-[11px] font-semibold truncate">
                   العام الدراسي
                 </span>
               </div>
               <span
                 dir="ltr"
                 data-testid="sidebar-academic-year-value"
-                className="text-sm font-black font-mono tabular-nums tracking-tight text-[#1E40AF] dark:text-[#00D878] bg-[#EBF2FE]/70 dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] px-2.5 py-0.5 rounded-lg shrink-0"
+                className="app-nav-year-value text-sm font-black font-mono tabular-nums tracking-tight px-2.5 py-0.5 rounded-lg shrink-0"
               >
                 {formatNumeralString(currentYearName || '2026–2027', settings.numeralStyle ?? getActiveNumeralStyle())}
               </span>
@@ -260,23 +289,29 @@ export const Sidebar: React.FC<SidebarProps> = ({
           )}
         </div>
 
-        {/* Navigation Menu Grouped in Independent Containers */}
-        <nav className="flex-1 overflow-y-auto px-2 py-3 space-y-2.5 overflow-x-hidden">
+        {/* Navigation Menu Preserving Exact Original Groups & Order */}
+        <nav
+          onScroll={hideCollapsedTooltip}
+          className={`app-nav-scroll flex-1 overflow-y-auto overflow-x-hidden ${
+            isCollapsed ? 'px-2 py-3 space-y-2' : 'px-3 py-3 space-y-2.5'
+          }`}
+        >
           {visibleMenuGroups.map((group) => (
             <div
               key={group.id}
-              className={`rounded-2xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] shadow-[0_1px_3px_rgba(15,23,42,0.04)] dark:shadow-none ${
-                isCollapsed ? 'p-1 space-y-1' : 'p-1.5 space-y-1'
+              data-sidebar-group={group.id}
+              className={`app-nav-group first:pt-0 first:border-t-0 ${
+                isCollapsed ? 'pt-2 space-y-1' : 'pt-2.5 space-y-1'
               }`}
               aria-label={group.title}
             >
               {!isCollapsed && (
-                <div className="px-2.5 pt-1 pb-1 text-[11px] font-bold text-[#475569] dark:text-[#A3A3A3]">
+                <div className="app-nav-group-title px-3 pb-1 text-[11px] font-bold">
                   {group.title}
                 </div>
               )}
 
-              <div className="space-y-1">
+              <div className="space-y-0.5">
                 {group.items.map((item) => {
                   const isActive = activeTab === item.id;
                   const Icon = item.icon;
@@ -286,77 +321,53 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       <motion.button
                         type="button"
                         onClick={() => {
+                          hideCollapsedTooltip();
                           onSelectTab(item.id);
                           if (onCloseMobile) onCloseMobile();
                         }}
-                        whileHover={{
-                          x: isCollapsed ? 0 : -3,
-                          scale: isCollapsed ? 1.04 : 1,
-                        }}
-                        whileTap={{ scale: 0.975 }}
+                        onMouseEnter={(e) => showCollapsedTooltip(e, item.label)}
+                        onMouseLeave={hideCollapsedTooltip}
+                        onFocus={(e) => showCollapsedTooltip(e, item.label)}
+                        onBlur={hideCollapsedTooltip}
+                        whileTap={{ scale: 0.985 }}
                         transition={{ duration: 0.14, ease: EASE_OUT_EXPO }}
-                        className={`relative w-full flex items-center rounded-xl text-xs font-bold transition-colors duration-150 cursor-pointer ${
+                        data-sidebar-item={item.id}
+                        data-active={isActive ? 'true' : 'false'}
+                        aria-current={isActive ? 'page' : undefined}
+                        title={isCollapsed ? item.label : undefined}
+                        className={`app-nav-item relative flex items-center rounded-xl text-[12.5px] transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40 ${
                           isCollapsed
-                            ? 'justify-center p-2.5 h-11'
-                            : 'justify-between px-3 py-2.5'
-                        } ${
-                          isActive
-                            ? 'text-[#1E3A8A] dark:text-[#FFFFFF]'
-                            : 'text-[#334155] dark:text-[#A3A3A3] hover:bg-[#F1F5F9] dark:hover:bg-[#151515] hover:text-[#0F172A] dark:hover:text-[#FFFFFF]'
-                        }`}
+                            ? 'justify-center p-0 h-11 w-11 mx-auto'
+                            : 'w-full justify-between px-3.5 py-2.5'
+                        } ${isActive ? 'app-nav-item-active font-bold' : 'font-semibold'}`}
                         aria-label={item.label}
                       >
                         {isActive && !isCollapsed && (
-                          <>
-                            <motion.span
-                              layoutId="sidebar-active-pill"
-                              transition={SPRING_SNAPPY}
-                              className="absolute inset-0 rounded-xl bg-[#EBF2FE] dark:bg-[#151515] border border-[#3B82F6]/30 dark:border-[#00D878]/35 shadow-xs pointer-events-none"
-                            />
-                            <motion.span
-                              layoutId="sidebar-active-bar"
-                              transition={SPRING_SNAPPY}
-                              className="absolute right-1 top-2 bottom-2 w-1 rounded-full bg-[#2563EB] dark:bg-[#00D878] pointer-events-none"
-                            />
-                          </>
+                          <motion.span
+                            layoutId="sidebar-active-pill"
+                            transition={SPRING_SNAPPY}
+                            className="app-nav-active-pill absolute inset-0 rounded-xl pointer-events-none"
+                          />
                         )}
 
                         {isActive && isCollapsed && (
                           <motion.span
                             layoutId="sidebar-collapsed-pill"
                             transition={SPRING_SNAPPY}
-                            className="absolute inset-0 rounded-xl bg-[#EBF2FE] dark:bg-[#151515] border border-[#3B82F6]/30 dark:border-[#00D878]/35 shadow-xs pointer-events-none"
+                            className="app-nav-collapsed-pill absolute inset-0 rounded-xl pointer-events-none"
                           />
                         )}
 
-                        <div className={`relative z-10 flex items-center ${isCollapsed ? 'justify-center' : 'gap-3 pr-1'}`}>
+                        <div className={`relative z-10 flex items-center min-w-0 ${isCollapsed ? 'justify-center' : 'gap-3'}`}>
                           <Icon
-                            className={`w-5 h-5 shrink-0 transition-[color,transform] duration-150 group-hover:scale-110 ${
-                              isActive
-                                ? 'text-[#1D4ED8] dark:text-[#00D878]'
-                                : 'text-[#475569] dark:text-[#A3A3A3] group-hover:text-[#1E293B] dark:group-hover:text-[#FFFFFF]'
+                            className={`app-nav-item-icon w-[19px] h-[19px] shrink-0 transition-transform duration-150 ${
+                              isCollapsed ? 'group-hover:scale-105' : ''
                             }`}
+                            strokeWidth={isActive ? 2.1 : 1.75}
                           />
-                          {!isCollapsed && <span className="tracking-wide truncate">{item.label}</span>}
+                          {!isCollapsed && <span className="truncate">{item.label}</span>}
                         </div>
-
-                        {/* Indicator Dot for Collapsed Active Item */}
-                        {isCollapsed && isActive && (
-                          <motion.span
-                            layoutId="sidebar-collapsed-dot"
-                            transition={SPRING_SNAPPY}
-                            className="absolute top-1.5 left-1.5 w-2 h-2 rounded-full ring-2 bg-[#2563EB] dark:bg-[#00D878] ring-white dark:ring-[#0D0D0D] z-10 pointer-events-none"
-                          />
-                        )}
                       </motion.button>
-
-                      {/* Floating Tooltip in Collapsed Mode */}
-                      {isCollapsed && (
-                        <div className="hidden md:flex absolute right-full top-1/2 -translate-y-1/2 mr-3 px-3 py-1.5 border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] text-[#1E293B] dark:text-[#FFFFFF] text-xs font-bold rounded-lg shadow-xl whitespace-nowrap z-50 pointer-events-none opacity-0 translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-[opacity,transform] duration-150 items-center gap-2">
-                          <span>{item.label}</span>
-                          <div className="absolute top-1/2 -translate-y-1/2 -right-1.5 w-3 h-3 border-t border-r rotate-45 bg-white dark:bg-[#0D0D0D] border-[#DCE3ED] dark:border-[#242424]" />
-                        </div>
-                      )}
                     </div>
                   );
                 })}
@@ -366,57 +377,76 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </nav>
 
         {/* Sidebar Footer */}
-        <div className="p-3 border-t border-[#DCE3ED] dark:border-[#242424] bg-[#EDF1F7]/85 dark:bg-[#0D0D0D]">
+        <div
+          className={`app-nav-divider-t rounded-b-2xl ${
+            isCollapsed ? 'px-2 py-3' : 'px-4 py-3'
+          }`}
+        >
           {!isCollapsed ? (
             <div className="flex flex-col gap-1 text-center select-none" dir="rtl">
               <div className="flex items-center justify-center gap-1.5 text-xs">
-                <span className="text-[#475569] dark:text-[#A3A3A3]">فكرة وإشراف</span>
-                <span className="text-[10px] leading-none select-none text-[#2563EB] dark:text-[#00D878]">◆</span>
-                <span className="font-bold text-[#1E40AF] dark:text-[#00D878]">الأستاذ مصطفى</span>
+                <span className="app-nav-subtext">فكرة وإشراف</span>
+                <span className="app-nav-accent-text text-[10px] leading-none select-none">◆</span>
+                <span className="app-nav-accent-text font-bold">الأستاذ مصطفى</span>
               </div>
 
               <div className="flex items-center justify-center gap-1.5 text-[11px]">
-                <span className="font-medium text-[#1E293B] dark:text-[#FFFFFF]">مدرس الرياضيات</span>
-                <span className="text-[10px] leading-none select-none text-[#2563EB] dark:text-[#00D878]">◆</span>
-                <span className="text-[#475569] dark:text-[#A3A3A3]">إعدادية داقوق للبنين</span>
+                <span className="app-nav-heading font-medium">مدرس الرياضيات</span>
+                <span className="app-nav-accent-text text-[10px] leading-none select-none">◆</span>
+                <span className="app-nav-subtext">إعدادية داقوق للبنين</span>
               </div>
 
-              <div className="border-t border-[#DCE3ED] dark:border-[#242424] my-1.5" />
+              <div className="app-nav-divider-t my-1.5" />
 
               <div className="flex items-center justify-between text-[10px] px-0.5">
-                <span className="text-[#475569] dark:text-[#A3A3A3]">
+                <span className="app-nav-subtext">
                   جميع الحقوق محفوظة © 2026
                 </span>
-                <span className="font-mono font-medium text-[#475569] dark:text-[#A3A3A3]">
+                <span className="app-nav-subtext font-mono tabular-nums font-medium">
                   v{__APP_VERSION__}
                 </span>
               </div>
             </div>
           ) : (
-            <div className="flex flex-col items-center justify-center py-1 group relative">
-              <span className="font-mono text-[10px] text-[#475569] dark:text-[#A3A3A3] font-medium">v{__APP_VERSION__}</span>
-              <div className="hidden md:flex flex-col absolute right-full bottom-0 mr-3 p-2.5 border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] text-[#1E293B] dark:text-[#FFFFFF] rounded-xl shadow-xl z-50 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 gap-1 min-w-[210px] text-center" dir="rtl">
+            <div className="flex flex-col items-center justify-center py-0.5 group relative">
+              <span className="app-nav-subtext font-mono tabular-nums text-[10px] font-medium">v{__APP_VERSION__}</span>
+              <div
+                className="app-nav-tooltip hidden md:flex flex-col absolute right-full bottom-0 mr-3.5 p-2.5 border rounded-xl shadow-lg z-50 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 gap-1 min-w-[210px] text-center"
+                dir="rtl"
+              >
                 <div className="flex items-center justify-center gap-1.5 text-xs whitespace-nowrap">
-                  <span className="text-[#475569] dark:text-[#A3A3A3]">فكرة وإشراف</span>
-                  <span className="text-[9px] leading-none select-none text-[#2563EB] dark:text-[#00D878]">◆</span>
-                  <span className="font-bold text-[#1E40AF] dark:text-[#00D878]">الأستاذ مصطفى</span>
+                  <span className="app-nav-subtext">فكرة وإشراف</span>
+                  <span className="app-nav-accent-text text-[9px] leading-none select-none">◆</span>
+                  <span className="app-nav-accent-text font-bold">الأستاذ مصطفى</span>
                 </div>
                 <div className="flex items-center justify-center gap-1.5 text-[11px] whitespace-nowrap">
-                  <span className="font-medium text-[#1E293B] dark:text-[#FFFFFF]">مدرس الرياضيات</span>
-                  <span className="text-[9px] leading-none select-none text-[#2563EB] dark:text-[#00D878]">◆</span>
-                  <span className="text-[#475569] dark:text-[#A3A3A3]">إعدادية داقوق للبنين</span>
+                  <span className="app-nav-heading font-medium">مدرس الرياضيات</span>
+                  <span className="app-nav-accent-text text-[9px] leading-none select-none">◆</span>
+                  <span className="app-nav-subtext">إعدادية داقوق للبنين</span>
                 </div>
-                <div className="border-t border-[#DCE3ED] dark:border-[#242424] my-1" />
-                <div className="flex items-center justify-between text-[9px] text-[#475569] dark:text-[#A3A3A3] gap-2">
+                <div className="app-nav-divider-t my-1" />
+                <div className="app-nav-subtext flex items-center justify-between text-[9px] gap-2">
                   <span>جميع الحقوق محفوظة © 2026</span>
-                  <span className="font-mono">v{__APP_VERSION__}</span>
+                  <span className="font-mono tabular-nums">v{__APP_VERSION__}</span>
                 </div>
-                <div className="absolute top-1/2 -translate-y-1/2 -right-1.5 w-3 h-3 border-t border-r rotate-45 bg-white dark:bg-[#0D0D0D] border-[#DCE3ED] dark:border-[#242424]" />
+                <div className="app-nav-tooltip-arrow absolute bottom-3 -right-1.5 w-2.5 h-2.5 border-t border-r rotate-45" />
               </div>
             </div>
           )}
         </div>
       </aside>
+
+      {/* Viewport-Fixed Tooltip for Collapsed Nav Items (avoids scroll-container clipping) */}
+      {isCollapsed && collapsedTooltip && (
+        <div
+          role="tooltip"
+          style={{ top: collapsedTooltip.top, right: collapsedTooltip.right }}
+          className="app-nav-tooltip no-print hidden md:flex fixed -translate-y-1/2 px-3 py-1.5 border text-xs font-bold rounded-xl shadow-lg whitespace-nowrap z-[60] pointer-events-none items-center"
+        >
+          <span>{collapsedTooltip.label}</span>
+          <div className="app-nav-tooltip-arrow absolute top-1/2 -translate-y-1/2 -right-1.5 w-2.5 h-2.5 border-t border-r rotate-45" />
+        </div>
+      )}
     </>
   );
 };

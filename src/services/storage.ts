@@ -88,6 +88,99 @@ export {
 
 
 const STORAGE_KEY = 'school_grades_offline_db_v3';
+const BROWSER_IDB_NAME = 'school_grades_browser_db_v1';
+const BROWSER_IDB_STORE = 'snapshots';
+const IDB_REDIRECT_FLAG = '__idbRedirect';
+
+function isQuotaExceededError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const e = err as { name?: string; code?: number; message?: string };
+  return (
+    e.name === 'QuotaExceededError' ||
+    e.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+    e.code === 22 ||
+    e.code === 1014 ||
+    /quota/i.test(String(e.message || ''))
+  );
+}
+
+function openBrowserSnapshotDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === 'undefined') {
+      reject(new Error('IndexedDB غير متاح في هذه البيئة'));
+      return;
+    }
+    const req = indexedDB.open(BROWSER_IDB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const idb = req.result;
+      if (!idb.objectStoreNames.contains(BROWSER_IDB_STORE)) {
+        idb.createObjectStore(BROWSER_IDB_STORE);
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error('فشل فتح قاعدة IndexedDB'));
+  });
+}
+
+async function saveStateToIndexedDb(snapshot: DatabaseState): Promise<void> {
+  const idb = await openBrowserSnapshotDb();
+  await new Promise<void>((resolve, reject) => {
+    const tx = idb.transaction(BROWSER_IDB_STORE, 'readwrite');
+    const store = tx.objectStore(BROWSER_IDB_STORE);
+    store.put(snapshot, STORAGE_KEY);
+    tx.oncomplete = () => {
+      idb.close();
+      resolve();
+    };
+    tx.onerror = () => {
+      const err = tx.error || new Error('فشل الحفظ في IndexedDB');
+      idb.close();
+      reject(err);
+    };
+    tx.onabort = () => {
+      const err = tx.error || new Error('تم إلغاء معاملة الحفظ في IndexedDB');
+      idb.close();
+      reject(err);
+    };
+  });
+}
+
+async function loadStateFromIndexedDb(): Promise<DatabaseState | null> {
+  const idb = await openBrowserSnapshotDb();
+  return new Promise<DatabaseState | null>((resolve, reject) => {
+    const tx = idb.transaction(BROWSER_IDB_STORE, 'readonly');
+    const store = tx.objectStore(BROWSER_IDB_STORE);
+    const req = store.get(STORAGE_KEY);
+    req.onsuccess = () => {
+      const val = (req.result as DatabaseState | undefined) || null;
+      idb.close();
+      resolve(val);
+    };
+    req.onerror = () => {
+      const err = req.error || new Error('فشل قراءة البيانات من IndexedDB');
+      idb.close();
+      reject(err);
+    };
+  });
+}
+
+async function clearStateFromIndexedDb(): Promise<void> {
+  if (typeof indexedDB === 'undefined') return;
+  const idb = await openBrowserSnapshotDb();
+  await new Promise<void>((resolve, reject) => {
+    const tx = idb.transaction(BROWSER_IDB_STORE, 'readwrite');
+    tx.objectStore(BROWSER_IDB_STORE).delete(STORAGE_KEY);
+    tx.oncomplete = () => {
+      idb.close();
+      resolve();
+    };
+    tx.onerror = () => {
+      const err = tx.error || new Error('فشل مسح النسخة المؤقتة في IndexedDB');
+      idb.close();
+      reject(err);
+    };
+  });
+}
 
 export const DEFAULT_CERTIFICATE_CONFIG: CertificateTemplateConfig = {
   templateImage: undefined,
@@ -179,6 +272,16 @@ export type DeltaPersistenceOperation =
   | { type: 'student_upsert'; data: Student; activityLog?: SystemActivityLog }
   | { type: 'students_batch'; data: Student[]; activityLog?: SystemActivityLog }
   | {
+      type: 'student_import_batch';
+      newStudents: Student[];
+      updatedStudents: Array<{
+        studentId: string;
+        academicYearId?: string;
+        fields: Partial<Pick<Student, 'name' | 'registrationNumber' | 'fatherPhone' | 'birthDate'>>;
+      }>;
+      activityLog?: SystemActivityLog;
+    }
+  | {
       type: 'student_transfer';
       student: Student;
       updatedGrades?: GradeRecord[];
@@ -186,6 +289,7 @@ export type DeltaPersistenceOperation =
       activityLog?: SystemActivityLog;
     }
   | { type: 'student_delete_cascade'; studentId: string; activityLog?: SystemActivityLog }
+  | { type: 'student_delete_batch'; studentIds: string[]; activityLog?: SystemActivityLog }
   | { type: 'class_upsert'; data: SchoolClass; activityLog?: SystemActivityLog }
   | {
       type: 'class_with_sections';
@@ -231,6 +335,7 @@ export class LocalStorageEngine {
   private isElectron = typeof window !== 'undefined' && !!(window.electronAPI && window.electronAPI.isElectron);
   private isReady = false;
   private isPromotionExecuting = false;
+  private isStudentImportExecuting = false;
   private syncedActivityLogIds = new Set<string>();
   private activityLogsRevision = 0;
   private initPromise: Promise<void>;
@@ -287,9 +392,26 @@ export class LocalStorageEngine {
         return; // Stop further execution
       }
     } else {
-      this.state = this.loadFromStorage();
-      // Browser demo seeding if empty
-      if (!this.state.users || this.state.users.length === 0) {
+      const rawMarker = this.readLocalStorageMarker();
+      if (rawMarker === 'idb_redirect') {
+        try {
+          const idbState = await loadStateFromIndexedDb();
+          if (idbState && idbState.academicYears && idbState.grades) {
+            this.state = this.normalizeLoadedBrowserState(idbState);
+          } else {
+            this.dbError = 'تعذر استرجاع قاعدة البيانات من مخزن المتصفح الممتد (IndexedDB).';
+            this.state = this.getInitialEmptyState();
+          }
+        } catch (err: any) {
+          this.dbError = err?.message || 'فشل قراءة البيانات من مخزن المتصفح الممتد (IndexedDB).';
+          console.error('IndexedDB load error', err);
+          this.state = this.getInitialEmptyState();
+        }
+      } else {
+        this.state = this.loadFromStorage();
+      }
+      // Browser demo seeding if genuinely empty (never overwrite when IndexedDB load failed)
+      if (!this.dbError && (!this.state.users || this.state.users.length === 0)) {
         completeDemoSeedData(this.state);
       }
       try {
@@ -839,6 +961,21 @@ export class LocalStorageEngine {
           return;
         }
 
+        case 'student_import_batch': {
+          if (typeof dbApi.executeStudentImportBatch !== 'function') {
+            throw new Error('واجهة استيراد وتحديث الطلبة داخل معاملة واحدة غير متاحة؛ أُوقف الحفظ لمنع عدم الاتساق.');
+          }
+          const result = await dbApi.executeStudentImportBatch(
+            operation.newStudents,
+            operation.updatedStudents,
+            operation.activityLog
+          );
+          if (!result || result.success !== true) {
+            throw new Error(result?.error || 'فشل تنفيذ معاملة استيراد الطلبة في SQLite.');
+          }
+          return;
+        }
+
         case 'student_transfer': {
           if (typeof dbApi.executeStudentTransferBatch !== 'function') {
             throw new Error('واجهة نقل الطالب ودرجاته داخل معاملة واحدة غير متاحة؛ أُوقف النقل لمنع تحديث جزئي.');
@@ -851,6 +988,17 @@ export class LocalStorageEngine {
         case 'student_delete_cascade': {
           const result = await dbApi.deleteStudentCascade(operation.studentId, operation.activityLog);
           if (!result || result.success !== true) throw new Error(result?.error || 'فشل تنفيذ حذف الطالب وسجلاته وسجل النشاط داخل معاملة SQLite');
+          return;
+        }
+
+        case 'student_delete_batch': {
+          if (typeof dbApi.executeStudentsDeleteBatch !== 'function') {
+            throw new Error('واجهة الحذف الجماعي للطلبة داخل معاملة واحدة غير متاحة؛ أُوقف الحذف لمنع حذف جزئي.');
+          }
+          const result = await dbApi.executeStudentsDeleteBatch(operation.studentIds, operation.activityLog);
+          if (!result || result.success !== true) {
+            throw new Error(result?.error || 'فشل تنفيذ الحذف الجماعي للطلبة داخل معاملة SQLite.');
+          }
           return;
         }
 
@@ -1011,34 +1159,52 @@ export class LocalStorageEngine {
     }
   }
 
+  private readLocalStorageMarker(): 'idb_redirect' | 'normal' | 'empty' {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return 'empty';
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed[IDB_REDIRECT_FLAG] === true) {
+        return 'idb_redirect';
+      }
+      return 'normal';
+    } catch {
+      return 'normal';
+    }
+  }
+
+  private normalizeLoadedBrowserState(parsed: any): DatabaseState {
+    if (!parsed.users) {
+      parsed.users = [];
+    }
+    if (!Array.isArray(parsed.activityLogs)) {
+      parsed.activityLogs = [];
+    }
+    if (!Array.isArray(parsed.systemNotifications)) {
+      parsed.systemNotifications = [];
+    }
+    if (Array.isArray(parsed.students)) {
+      parsed.students = parsed.students.map((s: any) => ({
+        ...s,
+        status: (s.status === 'affiliated' ? 'affiliated' : 'regular') as StudentStatus,
+      }));
+    }
+    if (localStorage.getItem('school_app_access_code_configured') === 'true') {
+      if (parsed.settings) parsed.settings.isAccessCodeConfigured = true;
+    }
+    if (parsed.settings) {
+      parsed.settings.numeralStyle = normalizeNumeralStyle(parsed.settings.numeralStyle);
+    }
+    return parsed as DatabaseState;
+  }
+
   private loadFromStorage(): DatabaseState {
     try {
       const data = localStorage.getItem(STORAGE_KEY);
       if (data) {
         const parsed = JSON.parse(data);
-        if (parsed.academicYears && parsed.grades) {
-          if (!parsed.users) {
-            parsed.users = [];
-          }
-          if (!Array.isArray(parsed.activityLogs)) {
-            parsed.activityLogs = [];
-          }
-          if (!Array.isArray(parsed.systemNotifications)) {
-            parsed.systemNotifications = [];
-          }
-          if (Array.isArray(parsed.students)) {
-            parsed.students = parsed.students.map((s: any) => ({
-              ...s,
-              status: (s.status === 'affiliated' ? 'affiliated' : 'regular') as StudentStatus,
-            }));
-          }
-          if (localStorage.getItem('school_app_access_code_configured') === 'true') {
-            if (parsed.settings) parsed.settings.isAccessCodeConfigured = true;
-          }
-          if (parsed.settings) {
-            parsed.settings.numeralStyle = normalizeNumeralStyle(parsed.settings.numeralStyle);
-          }
-          return parsed;
+        if (parsed && parsed[IDB_REDIRECT_FLAG] !== true && parsed.academicYears && parsed.grades) {
+          return this.normalizeLoadedBrowserState(parsed);
         }
       }
     } catch (e) { console.warn('localStorage load error', e); }
@@ -1137,15 +1303,33 @@ export class LocalStorageEngine {
     if (this.isElectron) {
       await this.persistToSqlite(state, operation);
     } else if (operation.type !== 'none') {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({
-          ...state,
-          certificateTemplate: state.certificateTemplate
-            ? { ...state.certificateTemplate, templateImage: undefined }
-            : undefined,
-        })
-      );
+      const serializableState: DatabaseState = {
+        ...state,
+        certificateTemplate: state.certificateTemplate
+          ? { ...state.certificateTemplate, templateImage: undefined }
+          : undefined,
+      };
+      const serialized = JSON.stringify(serializableState);
+      try {
+        localStorage.setItem(STORAGE_KEY, serialized);
+        void clearStateFromIndexedDb().catch(() => undefined);
+      } catch (err) {
+        if (isQuotaExceededError(err) && typeof indexedDB !== 'undefined') {
+          await saveStateToIndexedDb(serializableState);
+          const pointer = JSON.stringify({
+            [IDB_REDIRECT_FLAG]: true,
+            savedAt: new Date().toISOString(),
+          });
+          try {
+            localStorage.setItem(STORAGE_KEY, pointer);
+          } catch {
+            localStorage.removeItem(STORAGE_KEY);
+            localStorage.setItem(STORAGE_KEY, pointer);
+          }
+          return;
+        }
+        throw err;
+      }
     }
   }
 
@@ -2601,6 +2785,129 @@ export class LocalStorageEngine {
       };
     }
   }
+
+  public async deleteStudentsBatch(
+    ids: string[]
+  ): Promise<{ success: boolean; deletedCount: number; error?: string }> {
+    const perm = this.checkWritePermission();
+    if (!perm.allowed) return { success: false, deletedCount: 0, error: perm.error };
+
+    if (!Array.isArray(ids) || ids.length === 0) {
+      return { success: false, deletedCount: 0, error: 'لم يتم تحديد أي طالب للحذف.' };
+    }
+
+    const uniqueRequestedIds = Array.from(
+      new Set(ids.map((id) => (typeof id === 'string' ? id.trim() : '')).filter(Boolean))
+    );
+    if (uniqueRequestedIds.length === 0) {
+      return { success: false, deletedCount: 0, error: 'معرّفات الطلبة المحددين غير صالحة.' };
+    }
+
+    const targetIdSet = new Set(uniqueRequestedIds);
+    const targetStudents = this.state.students.filter((s) => targetIdSet.has(s.id));
+    if (targetStudents.length === 0) {
+      return { success: false, deletedCount: 0, error: 'الطلبة المحددون غير موجودين في قاعدة البيانات.' };
+    }
+
+    const validTargetIdSet = new Set(targetStudents.map((s) => s.id));
+    const validTargetIds = targetStudents.map((s) => s.id);
+
+    const prevState = {
+      students: [...this.state.students],
+      grades: { ...this.state.grades },
+      decisionGrants: this.state.decisionGrants ? { ...this.state.decisionGrants } : undefined,
+      ministerialAssistanceGrants: this.state.ministerialAssistanceGrants
+        ? { ...this.state.ministerialAssistanceGrants }
+        : undefined,
+      activityLogs: [...(this.state.activityLogs || [])],
+    };
+
+    try {
+      // 1. Memory update in a single pass for ONLY the selected students
+      this.state.students = this.state.students.filter((s) => !validTargetIdSet.has(s.id));
+
+      let linkedGradesCount = 0;
+      const remainingGrades: Record<string, GradeRecord> = {};
+      for (const [k, g] of Object.entries(this.state.grades)) {
+        if (validTargetIdSet.has(g.studentId)) {
+          linkedGradesCount++;
+        } else {
+          remainingGrades[k] = g;
+        }
+      }
+      this.state.grades = remainingGrades;
+
+      if (this.state.decisionGrants) {
+        const remainingGrants: Record<string, DecisionGrantRecord> = {};
+        for (const [k, g] of Object.entries(this.state.decisionGrants)) {
+          if (!validTargetIdSet.has(g.studentId)) {
+            remainingGrants[k] = g;
+          }
+        }
+        this.state.decisionGrants = remainingGrants;
+      }
+
+      if (this.state.ministerialAssistanceGrants) {
+        const remainingMinGrants: Record<string, MinisterialAssistanceGrant> = {};
+        for (const [k, g] of Object.entries(this.state.ministerialAssistanceGrants)) {
+          if (!validTargetIdSet.has(g.studentId)) {
+            remainingMinGrants[k] = g;
+          }
+        }
+        this.state.ministerialAssistanceGrants = remainingMinGrants;
+      }
+
+      // 2. Build ONE compact batch activity log instead of N separate logs
+      const sampleNames = targetStudents.slice(0, 5).map((st) => st.name).join('، ');
+      const extraSuffix = targetStudents.length > 5 ? ` و${targetStudents.length - 5} آخرين` : '';
+      const firstClass = this.state.classes.find((c) => c.id === targetStudents[0].classId)?.name;
+
+      const log = this.appendActivityLog({
+        actionType: 'delete',
+        sectionKey: 'students',
+        entityType: 'student_batch',
+        entityId: `bulk-del-${Date.now()}`,
+        entityName: `حذف جماعي لـ ${targetStudents.length} طالب`,
+        description: `حذف جماعي لـ ${targetStudents.length} طالب (${sampleNames}${extraSuffix})${
+          linkedGradesCount > 0 ? ` مع ${linkedGradesCount} سجل درجات مرتبط` : ''
+        }`,
+        changes: [
+          { field: 'batchCount', label: 'عدد الطلبة المحذوفين', oldValue: targetStudents.length, newValue: 0 },
+          { field: 'linkedGrades', label: 'سجلات الدرجات المحذوفة', oldValue: linkedGradesCount, newValue: 0 },
+        ],
+        metadata: {
+          batchCount: targetStudents.length,
+          className: firstClass || undefined,
+        },
+      });
+
+      // 3. Persist atomically ONCE — await full completion before returning success
+      await this.notify({
+        type: 'student_delete_batch',
+        studentIds: validTargetIds,
+        activityLog: log || undefined,
+      });
+
+      return { success: true, deletedCount: targetStudents.length };
+    } catch (error) {
+      // Full atomic rollback of memory state on ANY persistence failure
+      this.state.students = prevState.students;
+      this.state.grades = prevState.grades;
+      this.state.decisionGrants = prevState.decisionGrants;
+      this.state.ministerialAssistanceGrants = prevState.ministerialAssistanceGrants;
+      this.state.activityLogs = prevState.activityLogs;
+      this.notifyListenersOnly();
+      console.error('Failed to bulk delete students:', error);
+      return {
+        success: false,
+        deletedCount: 0,
+        error:
+          error instanceof Error
+            ? error.message
+            : 'فشل تنفيذ الحذف الجماعي للطلبة؛ تم التراجع عن العملية دون حذف جزئي.',
+      };
+    }
+  }
   public isRegistrationNumberTaken(n?: string, id?: string, ay?: string): { isTaken: boolean; existingStudent?: Student } {
     const clean = (n || '').trim();
     if (!clean) return { isTaken: false };
@@ -2730,6 +3037,7 @@ export class LocalStorageEngine {
         name: cleanName,
         registrationNumber: s.registrationNumber !== undefined && s.registrationNumber !== null ? String(s.registrationNumber) : undefined,
         fatherPhone: s.fatherPhone ?? undefined,
+        birthDate: s.birthDate ? String(s.birthDate).trim() : undefined,
         seatNumber: s.seatNumber !== undefined && s.seatNumber !== null ? Number(s.seatNumber) : 0,
         academicYearId: s.academicYearId || '',
         classId: s.classId || '',
@@ -2774,6 +3082,293 @@ export class LocalStorageEngine {
     }
 
     return { addedCount: addedStudents.length, rejectedCount: errors.length, errors };
+  }
+
+  public async executeStudentImportTransactionBatch(params: {
+    academicYearId: string;
+    academicYearName: string;
+    newStudents: Student[];
+    updates: Array<{
+      studentId: string;
+      studentName: string;
+      className: string;
+      sectionName: string;
+      academicYearId: string;
+      fields: Partial<Pick<Student, 'name' | 'registrationNumber' | 'fatherPhone' | 'birthDate'>>;
+      changes: Array<{
+        field: 'name' | 'registrationNumber' | 'fatherPhone' | 'birthDate';
+        label: string;
+        oldValue: string;
+        newValue: string;
+      }>;
+    }>;
+    skippedCount: number;
+    removedCount: number;
+  }): Promise<{
+    success: boolean;
+    rolledBack: boolean;
+    errorMessage?: string;
+    academicYearId: string;
+    academicYearName: string;
+    addedCount: number;
+    updatedCount: number;
+    skippedCount: number;
+    removedCount: number;
+    distribution: Array<{
+      classId: string;
+      className: string;
+      sectionId: string;
+      sectionName: string;
+      addedCount: number;
+    }>;
+    updatedDetails: Array<{
+      studentId: string;
+      studentName: string;
+      className: string;
+      sectionName: string;
+      changes: Array<{
+        field: 'name' | 'registrationNumber' | 'fatherPhone' | 'birthDate';
+        label: string;
+        oldValue: string;
+        newValue: string;
+      }>;
+    }>;
+  }> {
+    const emptyFailure = (errorMessage: string, rolledBack = false) => ({
+      success: false,
+      rolledBack,
+      errorMessage,
+      academicYearId: params.academicYearId,
+      academicYearName: params.academicYearName,
+      addedCount: 0,
+      updatedCount: 0,
+      skippedCount: 0,
+      removedCount: params.removedCount,
+      distribution: [],
+      updatedDetails: [],
+    });
+
+    const perm = this.checkWritePermission();
+    if (!perm.allowed) {
+      return emptyFailure(perm.error || 'ليس لديك صلاحية استيراد أو تعديل الطلبة.');
+    }
+
+    if (this.isStudentImportExecuting) {
+      return emptyFailure('عملية استيراد أخرى قيد التنفيذ حالياً. يرجى الانتظار حتى اكتمالها.');
+    }
+
+    const newStudents = params.newStudents || [];
+    const updates = params.updates || [];
+    if (newStudents.length === 0 && updates.length === 0) {
+      return emptyFailure('لا توجد سجلات للإضافة أو التحديث في هذه الدفعة.');
+    }
+
+    this.isStudentImportExecuting = true;
+
+    const prevStudents = this.state.students.map((st) => ({ ...st }));
+    const prevActivityLogs = [...(this.state.activityLogs || [])];
+
+    try {
+      // Pre-commit uniqueness & integrity checks against live in-memory state
+      const liveIds = new Set(this.state.students.map((st) => st.id));
+      const liveRegsByYear = new Map<string, Map<string, string>>();
+      for (const st of this.state.students) {
+        const reg = st.registrationNumber ? st.registrationNumber.trim() : '';
+        if (!reg) continue;
+        let map = liveRegsByYear.get(st.academicYearId);
+        if (!map) {
+          map = new Map<string, string>();
+          liveRegsByYear.set(st.academicYearId, map);
+        }
+        map.set(reg, st.id);
+      }
+
+      const appliedUpdatedDetails: Array<{
+        studentId: string;
+        studentName: string;
+        className: string;
+        sectionName: string;
+        changes: typeof updates[number]['changes'];
+      }> = [];
+
+      const ipcUpdates: Array<{
+        studentId: string;
+        academicYearId?: string;
+        fields: Partial<Pick<Student, 'name' | 'registrationNumber' | 'fatherPhone' | 'birthDate'>>;
+      }> = [];
+
+      // 1. Apply selective updates in memory (without altering id, classId, sectionId, academicYearId, or grades)
+      for (const upd of updates) {
+        const idx = this.state.students.findIndex((st) => st.id === upd.studentId);
+        if (idx === -1) {
+          throw new Error(`الطالب المستهدف بالتحديث (${upd.studentName}) غير موجود في قاعدة البيانات.`);
+        }
+        const current = this.state.students[idx];
+        const next: Student = { ...current };
+        const cleanFields: Partial<Pick<Student, 'name' | 'registrationNumber' | 'fatherPhone' | 'birthDate'>> = {};
+
+        for (const key of ['name', 'registrationNumber', 'fatherPhone', 'birthDate'] as const) {
+          const val = upd.fields[key];
+          if (typeof val !== 'string' || !val.trim()) continue;
+          const cleanVal = val.trim();
+          if (key === 'registrationNumber') {
+            let yearRegs = liveRegsByYear.get(current.academicYearId);
+            if (!yearRegs) {
+              yearRegs = new Map<string, string>();
+              liveRegsByYear.set(current.academicYearId, yearRegs);
+            }
+            const holder = yearRegs.get(cleanVal);
+            if (holder && holder !== current.id) {
+              throw new Error(`رقم القيد «${cleanVal}» مسجل مسبقاً لطالب آخر في نفس العام الدراسي.`);
+            }
+            if (current.registrationNumber) {
+              yearRegs.delete(current.registrationNumber.trim());
+            }
+            yearRegs.set(cleanVal, current.id);
+          }
+          next[key] = cleanVal;
+          cleanFields[key] = cleanVal;
+        }
+
+        if (Object.keys(cleanFields).length === 0) {
+          throw new Error(`لم يتم تحديد أي قيمة غير فارغة لتحديث الطالب (${upd.studentName}).`);
+        }
+
+        this.state.students[idx] = next;
+        ipcUpdates.push({
+          studentId: current.id,
+          academicYearId: current.academicYearId,
+          fields: cleanFields,
+        });
+        appliedUpdatedDetails.push({
+          studentId: current.id,
+          studentName: next.name,
+          className: upd.className,
+          sectionName: upd.sectionName,
+          changes: upd.changes,
+        });
+      }
+
+      // 2. Apply new student enrollments in memory
+      const preparedNewStudents: Student[] = [];
+      for (const s of newStudents) {
+        if (!s.id || liveIds.has(s.id)) {
+          throw new Error(`معرّف الطالب مكرر أو موجود مسبقاً: ${s.id}`);
+        }
+        liveIds.add(s.id);
+
+        const cleanReg = s.registrationNumber ? String(s.registrationNumber).trim() : '';
+        if (cleanReg) {
+          let yearRegs = liveRegsByYear.get(s.academicYearId);
+          if (!yearRegs) {
+            yearRegs = new Map<string, string>();
+            liveRegsByYear.set(s.academicYearId, yearRegs);
+          }
+          if (yearRegs.has(cleanReg)) {
+            throw new Error(`رقم القيد «${cleanReg}» مسجل مسبقاً في العام الدراسي المستهدف.`);
+          }
+          yearRegs.set(cleanReg, s.id);
+        }
+
+        const cleanStudent: Student = {
+          ...s,
+          name: s.name.trim(),
+          registrationNumber: cleanReg || undefined,
+          fatherPhone: s.fatherPhone ? String(s.fatherPhone).trim() : undefined,
+          birthDate: s.birthDate ? String(s.birthDate).trim() : undefined,
+          sectionId: s.sectionId || '',
+          status: s.status === 'affiliated' ? 'affiliated' : 'regular',
+          gender: s.gender === 'female' ? 'female' : 'male',
+          isGeneralExempt: Boolean(s.isGeneralExempt),
+          individualExemptions: Array.isArray(s.individualExemptions) ? s.individualExemptions : [],
+        };
+        preparedNewStudents.push(cleanStudent);
+        this.state.students.push(cleanStudent);
+      }
+
+      // 3. Build single atomic activity log
+      const sampleNames = [
+        ...preparedNewStudents.slice(0, 4).map((st) => st.name),
+        ...appliedUpdatedDetails.slice(0, 2).map((u) => `${u.studentName} (تحديث)`),
+      ].join('، ');
+      const actLog = this.appendActivityLog({
+        actionType: preparedNewStudents.length > 0 ? 'create' : 'update',
+        sectionKey: 'students',
+        entityType: 'student_import_batch',
+        entityId: `import-${Date.now()}`,
+        entityName: `استيراد Excel (${preparedNewStudents.length} إضافة · ${appliedUpdatedDetails.length} تحديث)`,
+        description: `استيراد طلبة من Excel في العام "${params.academicYearName}": إضافة ${preparedNewStudents.length} طالب، تحديث بيانات ${appliedUpdatedDetails.length} طالب (${sampleNames})`,
+        changes: [
+          { field: 'addedCount', label: 'الطلبة المضافون', oldValue: 0, newValue: preparedNewStudents.length },
+          { field: 'updatedCount', label: 'الطلبة المحدثون', oldValue: 0, newValue: appliedUpdatedDetails.length },
+        ],
+        metadata: {
+          academicYearName: params.academicYearName,
+          addedCount: preparedNewStudents.length,
+          updatedCount: appliedUpdatedDetails.length,
+        },
+      });
+
+      // 4. Commit atomically to SQLite / Storage and AWAIT commit before returning!
+      await this.notify({
+        type: 'student_import_batch',
+        newStudents: preparedNewStudents,
+        updatedStudents: ipcUpdates,
+        activityLog: actLog || undefined,
+      });
+
+      // 5. Compute distribution strictly from persisted records
+      const classMap = new Map(this.state.classes.map((c) => [c.id, c.name]));
+      const sectionMap = new Map(this.state.sections.map((sec) => [sec.id, sec.name]));
+      const distMap = new Map<
+        string,
+        { classId: string; className: string; sectionId: string; sectionName: string; addedCount: number }
+      >();
+
+      for (const st of preparedNewStudents) {
+        const key = `${st.classId}::${st.sectionId || ''}`;
+        const existingDist = distMap.get(key);
+        if (existingDist) {
+          existingDist.addedCount++;
+        } else {
+          distMap.set(key, {
+            classId: st.classId,
+            className: classMap.get(st.classId) || st.classId,
+            sectionId: st.sectionId || '',
+            sectionName: st.sectionId ? sectionMap.get(st.sectionId) || st.sectionId : 'بدون شعبة',
+            addedCount: 1,
+          });
+        }
+      }
+
+      const distribution = Array.from(distMap.values()).sort((a, b) => {
+        const cmp = a.className.localeCompare(b.className, 'ar');
+        return cmp !== 0 ? cmp : a.sectionName.localeCompare(b.sectionName, 'ar');
+      });
+
+      return {
+        success: true,
+        rolledBack: false,
+        academicYearId: params.academicYearId,
+        academicYearName: params.academicYearName,
+        addedCount: preparedNewStudents.length,
+        updatedCount: appliedUpdatedDetails.length,
+        skippedCount: params.skippedCount,
+        removedCount: params.removedCount,
+        distribution,
+        updatedDetails: appliedUpdatedDetails,
+      };
+    } catch (err: any) {
+      // Full atomic rollback of in-memory state if validation or SQLite transaction failed
+      this.state.students = prevStudents;
+      this.state.activityLogs = prevActivityLogs;
+      this.notifyListenersOnly();
+      const message =
+        err instanceof Error ? err.message : 'تعذر تنفيذ معاملة استيراد الطلبة؛ تم التراجع الكامل عن العملية.';
+      return emptyFailure(message, true);
+    } finally {
+      this.isStudentImportExecuting = false;
+    }
   }
 
   public addClass(c: Partial<SchoolClass>) {

@@ -1017,6 +1017,15 @@ declare global {
         upsertSubject: (sub: Subject) => Promise<any>;
         upsertStudent: (stu: Student) => Promise<any>;
         executeStudentsBatch: (students: Student[], activityLog?: SystemActivityLog) => Promise<{ success: boolean; count?: number; error?: string }>;
+        executeStudentImportBatch?: (
+          newStudents: Student[],
+          updatedStudents: Array<{
+            studentId: string;
+            academicYearId?: string;
+            fields: Partial<Pick<Student, 'name' | 'registrationNumber' | 'fatherPhone' | 'birthDate'>>;
+          }>,
+          activityLog?: SystemActivityLog
+        ) => Promise<{ success: boolean; addedCount?: number; updatedCount?: number; error?: string }>;
         executeClassWithSectionsBatch: (schoolClass: SchoolClass, sections: Section[], activityLogs?: SystemActivityLog[]) => Promise<{ success: boolean; sectionCount?: number; error?: string }>;
         executeSubjectsBatch: (classId: string, subjects: Subject[], activityLog?: SystemActivityLog) => Promise<{ success: boolean; count?: number; error?: string }>;
         executeStructureCopyBatch: (classes: SchoolClass[], sections: Section[], subjects: Subject[], activityLog?: SystemActivityLog) => Promise<{ success: boolean; classCount?: number; sectionCount?: number; subjectCount?: number; error?: string }>;
@@ -1034,6 +1043,10 @@ declare global {
         checkUserDeletion?: (id: string) => Promise<UserDeletionCheckResult>;
         deleteEntity: (table: string, id: string) => Promise<any>;
         deleteStudentCascade: (studentId: string, activityLog?: SystemActivityLog) => Promise<any>;
+        executeStudentsDeleteBatch?: (
+          studentIds: string[],
+          activityLog?: SystemActivityLog
+        ) => Promise<{ success: boolean; deletedCount?: number; error?: string }>;
         deleteClassCascade: (classId: string, activityLog?: SystemActivityLog) => Promise<any>;
         createBackup: () => Promise<any>;
         getBackupsInfo: () => Promise<any>;
