@@ -45,6 +45,7 @@ const ACTION_VISUALS: Record<
     badgeBg: string;
     badgeBorder: string;
     badgeText: string;
+    saBadge: 'success' | 'warning' | 'danger';
     Icon: React.ComponentType<{ className?: string }>;
   }
 > = {
@@ -52,18 +53,21 @@ const ACTION_VISUALS: Record<
     badgeBg: 'bg-emerald-50 dark:bg-[#00D878]/10',
     badgeBorder: 'border-emerald-200 dark:border-[#00D878]/30',
     badgeText: 'text-emerald-700 dark:text-[#00D878]',
+    saBadge: 'success',
     Icon: PlusCircle,
   },
   update: {
     badgeBg: 'bg-amber-50 dark:bg-[#D69B42]/10',
     badgeBorder: 'border-amber-200 dark:border-[#D69B42]/30',
     badgeText: 'text-amber-700 dark:text-[#D69B42]',
+    saBadge: 'warning',
     Icon: Edit3,
   },
   delete: {
     badgeBg: 'bg-rose-50 dark:bg-[#E35D6A]/10',
     badgeBorder: 'border-rose-200 dark:border-[#E35D6A]/30',
     badgeText: 'text-rose-700 dark:text-[#E35D6A]',
+    saBadge: 'danger',
     Icon: Trash2,
   },
 };
@@ -270,10 +274,10 @@ export const SystemActivityLogsView: React.FC<SystemActivityLogsViewProps> = ({
   return (
     <div className="flex flex-col gap-5 pb-12" dir="rtl">
       {/* Header Banner */}
-      <section className="rounded-2xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] p-5 sm:p-6 shadow-xs app-card-surface">
+      <section data-sa-surface="banner" className="rounded-2xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] p-5 sm:p-6 shadow-xs app-card-surface">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-lg border border-[#3156C9]/20 dark:border-[#00D878]/30 bg-[#3156C9]/8 dark:bg-[#00D878]/10 px-3 py-1 text-[11px] font-bold text-[#3156C9] dark:text-[#00D878] mb-2">
+            <div data-sa-badge="blue" className="inline-flex items-center gap-2 rounded-lg border border-[#3156C9]/20 dark:border-[#00D878]/30 bg-[#3156C9]/8 dark:bg-[#00D878]/10 px-3 py-1 text-[11px] font-bold text-[#3156C9] dark:text-[#00D878] mb-2">
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>سجل تدقيق موثوق للبيانات الفعلية</span>
             </div>
@@ -288,7 +292,7 @@ export const SystemActivityLogsView: React.FC<SystemActivityLogsViewProps> = ({
             </p>
           </div>
 
-          <div className="flex items-center gap-2 self-start md:self-center rounded-xl border border-emerald-200 dark:border-[#00D878]/30 bg-emerald-50/80 dark:bg-[#00D878]/10 px-3.5 py-2 text-xs font-bold text-emerald-700 dark:text-[#00D878] shrink-0">
+          <div data-sa-badge="success" className="flex items-center gap-2 self-start md:self-center rounded-xl border border-emerald-200 dark:border-[#00D878]/30 bg-emerald-50/80 dark:bg-[#00D878]/10 px-3.5 py-2 text-xs font-bold text-emerald-700 dark:text-[#00D878] shrink-0">
             <Lock className="w-4 h-4 shrink-0" />
             <span>سجل للقراءة فقط (محمي ضد التعديل أو الحذف)</span>
           </div>
@@ -369,7 +373,7 @@ export const SystemActivityLogsView: React.FC<SystemActivityLogsViewProps> = ({
       </section>
 
       {/* Filter & Search Bar */}
-      <section className="rounded-2xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] p-4 sm:p-5 shadow-xs space-y-3.5">
+      <section data-sa-surface="panel" className="rounded-2xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] p-4 sm:p-5 shadow-xs space-y-3.5 app-card-surface">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs font-bold text-[#1E293B] dark:text-[#FFFFFF]">
             <Filter className="w-4 h-4 text-[#3156C9] dark:text-[#00D878]" />
@@ -379,7 +383,7 @@ export const SystemActivityLogsView: React.FC<SystemActivityLogsViewProps> = ({
             <button
               type="button"
               onClick={resetFilters}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE3ED] dark:border-[#242424] bg-[#F4F6FA] dark:bg-[#080808] hover:border-[#3156C9] dark:hover:border-[#00D878] px-3 py-1.5 text-xs font-bold text-[#475569] dark:text-[#A3A3A3] dark:hover:text-[#FFFFFF] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE3ED] dark:border-[#242424] bg-[#F4F6FA] dark:bg-[#080808] hover:border-[#3156C9] dark:hover:border-[#00D878] hover:text-[#1E293B] px-3 py-1.5 text-xs font-bold text-[#475569] dark:text-[#A3A3A3] dark:hover:text-[#FFFFFF] transition-colors cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>مسح الفلاتر</span>
@@ -489,7 +493,7 @@ export const SystemActivityLogsView: React.FC<SystemActivityLogsViewProps> = ({
       </section>
 
       {/* Compact Logs Table */}
-      <section className="rounded-2xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] shadow-xs overflow-hidden">
+      <section data-sa-surface="panel" className="rounded-2xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] shadow-xs overflow-hidden app-card-surface">
         {isLoading && items.length === 0 ? (
           <div className="py-16 px-6 text-center flex flex-col items-center justify-center gap-3">
             <Loader2 className="w-7 h-7 animate-spin text-[#3156C9] dark:text-[#00D878]" />
@@ -547,10 +551,12 @@ export const SystemActivityLogsView: React.FC<SystemActivityLogsViewProps> = ({
                       <tr
                         key={log.id}
                         onClick={() => setSelectedLog(log)}
+                        data-sa-row-hover="true"
                         className="h-13 hover:bg-[#F8FAFF] dark:hover:bg-[#151515] transition-colors cursor-pointer group"
                       >
                         <td className="py-2.5 px-4 whitespace-nowrap align-middle">
                           <span
+                            data-sa-badge={visual.saBadge}
                             className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-bold ${visual.badgeBg} ${visual.badgeBorder} ${visual.badgeText}`}
                           >
                             <ActionIcon className="w-3.5 h-3.5 shrink-0" />
@@ -568,7 +574,7 @@ export const SystemActivityLogsView: React.FC<SystemActivityLogsViewProps> = ({
                         </td>
 
                         <td className="py-2.5 px-4 whitespace-nowrap align-middle">
-                          <span className="inline-flex items-center rounded-lg border border-[#DCE3ED] dark:border-[#242424] bg-[#F4F6FA] dark:bg-[#080808] px-2.5 py-1 text-[11px] font-bold text-[#334155] dark:text-[#A3A3A3]">
+                          <span data-sa-badge="neutral" className="inline-flex items-center rounded-lg border border-[#DCE3ED] dark:border-[#242424] bg-[#F4F6FA] dark:bg-[#080808] px-2.5 py-1 text-[11px] font-bold text-[#334155] dark:text-[#A3A3A3]">
                             {log.sectionLabel}
                           </span>
                         </td>
@@ -666,7 +672,7 @@ export const SystemActivityLogsView: React.FC<SystemActivityLogsViewProps> = ({
                   type="button"
                   disabled={safePage <= 1 || isLoading}
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#080808] hover:border-[#3156C9] dark:hover:border-[#00D878] px-2.5 py-1.5 font-bold text-[#475569] dark:text-[#A3A3A3] dark:hover:text-[#FFFFFF] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed transition-colors"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#080808] hover:border-[#3156C9] dark:hover:border-[#00D878] hover:text-[#1E293B] px-2.5 py-1.5 font-bold text-[#475569] dark:text-[#A3A3A3] dark:hover:text-[#FFFFFF] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed transition-colors"
                 >
                   <ChevronRight className="w-3.5 h-3.5" />
                   <span>السابق</span>
@@ -704,7 +710,7 @@ export const SystemActivityLogsView: React.FC<SystemActivityLogsViewProps> = ({
                   type="button"
                   disabled={safePage >= totalPages || isLoading}
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#080808] hover:border-[#3156C9] dark:hover:border-[#00D878] px-2.5 py-1.5 font-bold text-[#475569] dark:text-[#A3A3A3] dark:hover:text-[#FFFFFF] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed transition-colors"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#080808] hover:border-[#3156C9] dark:hover:border-[#00D878] hover:text-[#1E293B] px-2.5 py-1.5 font-bold text-[#475569] dark:text-[#A3A3A3] dark:hover:text-[#FFFFFF] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed transition-colors"
                 >
                   <span>التالي</span>
                   <ChevronLeft className="w-3.5 h-3.5" />

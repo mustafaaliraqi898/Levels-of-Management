@@ -398,36 +398,42 @@ export const GeneralExemptionPredictionView: React.FC<
         return {
           className:
             'bg-[#10B981]/12 dark:bg-[#00D878]/10 text-[#059669] dark:text-[#00D878] border-[#10B981]/30 dark:border-[#00D878]/30',
+          saBadge: 'success' as const,
           icon: Award,
         };
       case 'achievable':
         return {
           className:
             'bg-[#10B981]/12 dark:bg-[#00D878]/10 text-[#059669] dark:text-[#00D878] border-[#10B981]/30 dark:border-[#00D878]/30',
+          saBadge: 'success' as const,
           icon: CheckCircle2,
         };
       case 'needs_high_scores':
         return {
           className:
             'bg-[#D69B42]/12 text-[#B45309] dark:text-[#D69B42] border-[#D69B42]/35',
+          saBadge: 'warning' as const,
           icon: AlertTriangle,
         };
       case 'impossible':
         return {
           className:
             'bg-[#E35D6A]/12 text-[#C83D4B] dark:text-[#E35D6A] border-[#E35D6A]/35',
+          saBadge: 'danger' as const,
           icon: XCircle,
         };
       case 'system_disabled':
         return {
           className:
             'bg-[#D69B42]/12 text-[#B45309] dark:text-[#D69B42] border-[#D69B42]/35',
+          saBadge: 'warning' as const,
           icon: AlertTriangle,
         };
       case 'incomplete_data':
         return {
           className:
             'bg-[#EDF1F7] dark:bg-[#080808] text-[#475569] dark:text-[#A3A3A3] border-[#DCE3ED] dark:border-[#242424]',
+          saBadge: 'neutral' as const,
           icon: HelpCircle,
         };
     }
@@ -440,7 +446,7 @@ export const GeneralExemptionPredictionView: React.FC<
   return (
     <div className="space-y-4 pb-8" dir="rtl">
       {/* 1. Header Bar */}
-      <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE5F2] dark:border-[#242424] rounded-2xl px-4 py-3.5 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-3 app-card-surface">
+      <div data-sa-surface="banner" className="bg-white dark:bg-[#0D0D0D] border border-[#DCE5F2] dark:border-[#242424] rounded-2xl px-4 py-3.5 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-3 app-card-surface">
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 rounded-xl bg-[#3156C9]/10 dark:bg-[#080808] border border-[#3156C9]/25 dark:border-[#242424] flex items-center justify-center text-[#3156C9] dark:text-[#00D878] shadow-xs shrink-0">
             <TrendingUp className="w-6 h-6" />
@@ -448,7 +454,7 @@ export const GeneralExemptionPredictionView: React.FC<
           <div>
             <h1 className="text-xl sm:text-2xl font-black text-[#1E293B] dark:text-[#FFFFFF] flex items-center gap-2 flex-wrap">
               التنبؤ بالإعفاء العام
-              <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#3156C9]/10 dark:bg-[#080808] text-[#3156C9] dark:text-[#00D878] border border-[#3156C9]/25 dark:border-[#242424] font-bold">
+              <span data-sa-badge="blue" className="text-xs px-2.5 py-0.5 rounded-full bg-[#3156C9]/10 dark:bg-[#080808] text-[#3156C9] dark:text-[#00D878] border border-[#3156C9]/25 dark:border-[#242424] font-bold">
                 محاكاة وتحليل استباقي
               </span>
             </h1>
@@ -459,14 +465,14 @@ export const GeneralExemptionPredictionView: React.FC<
         </div>
 
         <div className="flex flex-wrap items-center gap-2 w-full md:w-auto justify-end">
-          <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#10B981]/10 dark:bg-[#080808] border border-[#10B981]/25 dark:border-[#00D878]/30 text-[#059669] dark:text-[#00D878] text-xs font-bold">
+          <span data-sa-badge="success" className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#10B981]/10 dark:bg-[#080808] border border-[#10B981]/25 dark:border-[#00D878]/30 text-[#059669] dark:text-[#00D878] text-xs font-bold">
             <ShieldCheck className="w-4 h-4 shrink-0" />
             <span>وضع قراءة ومحاكاة فقط — لا يُعدّل الدرجات الفعلية</span>
           </span>
         </div>
       </div>
 
-      <div className="bg-[#F5F8FD] dark:bg-[#0D0D0D] border border-[#DCE5F2] dark:border-[#242424] rounded-2xl px-4 py-3 flex flex-col gap-2.5 text-xs">
+      <div data-sa-surface="sub" className="bg-[#F5F8FD] dark:bg-[#0D0D0D] border border-[#DCE5F2] dark:border-[#242424] rounded-2xl px-4 py-3 flex flex-col gap-2.5 text-xs">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2.5 text-[#334155] dark:text-[#A3A3A3]">
             <span className="inline-flex items-center gap-1.5 font-extrabold text-[#3156C9] dark:text-[#00D878]">
@@ -511,11 +517,12 @@ export const GeneralExemptionPredictionView: React.FC<
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             {!exemptionSettings.isConfigured && (
-              <span className="px-2.5 py-1 rounded-lg bg-[#FFF5E5] dark:bg-[#080808] border border-[#F0D7A5] dark:border-[#D69B42]/40 text-[#A66A12] dark:text-[#D69B42] text-[11px] font-bold">
+              <span data-sa-badge="warning" className="px-2.5 py-1 rounded-lg bg-[#FFF5E5] dark:bg-[#080808] border border-[#F0D7A5] dark:border-[#D69B42]/40 text-[#A66A12] dark:text-[#D69B42] text-[11px] font-bold">
                 شروط افتراضية لنظام الإعفاء (لم تُعتمد يدوياً بعد)
               </span>
             )}
             <span
+              data-sa-badge={exemptionSettings.isGeneralExemptionEnabled ? 'success' : 'danger'}
               className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold ${
                 exemptionSettings.isGeneralExemptionEnabled
                   ? 'bg-[#10B981]/10 dark:bg-[#080808] border-[#10B981]/30 dark:border-[#00D878]/30 text-[#059669] dark:text-[#00D878]'
@@ -530,7 +537,7 @@ export const GeneralExemptionPredictionView: React.FC<
         </div>
 
         {!exemptionSettings.isGeneralExemptionEnabled && (
-          <div className="rounded-xl bg-[#FFF5F6] dark:bg-[#080808] border border-[#F3C5CA] dark:border-[#E35D6A]/40 px-3 py-2 text-[#C83D4B] dark:text-[#E35D6A] font-bold flex items-center gap-2">
+          <div data-sa-alert="danger" className="rounded-xl bg-[#FFF5F6] dark:bg-[#080808] border border-[#F3C5CA] dark:border-[#E35D6A]/40 px-3 py-2 text-[#C83D4B] dark:text-[#E35D6A] font-bold flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0" />
             <span>
               نظام الإعفاء العام معطّل حالياً لهذا العام الدراسي من صفحة «الإعفاء العام والفردي»؛ لذا لن يُشمَل أي طالب بالإعفاء العام ما لم يُفعّل النظام من صفحة الإعدادات الأصلية.
@@ -540,7 +547,7 @@ export const GeneralExemptionPredictionView: React.FC<
       </div>
 
       {/* 3. Filter Toolbar + Statistical Summary Cards */}
-      <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE5F2] dark:border-[#242424] rounded-2xl p-3.5 sm:p-4 shadow-sm space-y-4 app-card-surface">
+      <div data-sa-surface="panel" className="bg-white dark:bg-[#0D0D0D] border border-[#DCE5F2] dark:border-[#242424] rounded-2xl p-3.5 sm:p-4 shadow-sm space-y-4 app-card-surface">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-[#475569] dark:text-[#A3A3A3] flex items-center gap-1.5">
@@ -675,7 +682,7 @@ export const GeneralExemptionPredictionView: React.FC<
                 </span>
               </div>
               {stats.needsHigh > 0 && (
-                <p className="text-[10px] text-[#B45309] dark:text-[#D69B42] font-semibold mt-0.5">
+                <p data-sa-tone="amber" className="text-[10px] text-[#B45309] dark:text-[#D69B42] font-semibold mt-0.5">
                   منهم {formatDisplayNumber(stats.needsHigh, settings.numeralStyle)} يحتاجون درجات مرتفعة
                 </p>
               )}
@@ -745,7 +752,7 @@ export const GeneralExemptionPredictionView: React.FC<
               className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
                 isActive
                   ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black shadow-sm'
-                  : 'text-[#475569] dark:text-[#A3A3A3] bg-white dark:bg-[#0D0D0D] border border-[#DCE5F2] dark:border-[#242424] hover:bg-[#EDF1F7] dark:hover:bg-[#151515]'
+                  : 'text-[#475569] dark:text-[#A3A3A3] bg-white dark:bg-[#0D0D0D] border border-[#DCE5F2] dark:border-[#242424] hover:bg-[#EDF1F7] hover:text-[#1E293B] dark:hover:bg-[#151515] dark:hover:text-[#FFFFFF]'
               }`}
             >
               <span>{tab.label}</span>
@@ -763,12 +770,12 @@ export const GeneralExemptionPredictionView: React.FC<
         })}
       </div>
 
-      <div className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-2xl overflow-hidden shadow-sm app-card-surface">
-        <div className="px-4 py-3.5 bg-[#F5F8FD] dark:bg-[#151515] border-b border-[#DCE5F2] dark:border-[#242424] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div data-sa-surface="panel" className="bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-2xl overflow-hidden shadow-sm app-card-surface">
+        <div data-sa-surface="sub" className="px-4 py-3.5 bg-[#F5F8FD] dark:bg-[#151515] border-b border-[#DCE5F2] dark:border-[#242424] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <h3 className="font-bold text-[#1E293B] dark:text-[#FFFFFF] text-base flex items-center gap-2">
             <Award className="w-5 h-5 text-[#3156C9] dark:text-[#00D878]" />
             <span>نتائج تحليل وتنبؤ الإعفاء العام</span>
-            <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-white dark:bg-[#080808] text-[#3156C9] dark:text-[#00D878] border border-[#DCE3ED] dark:border-[#242424] font-mono tabular-nums">
+            <span data-sa-badge="blue" className="text-[11px] px-2.5 py-0.5 rounded-full bg-white dark:bg-[#080808] text-[#3156C9] dark:text-[#00D878] border border-[#DCE3ED] dark:border-[#242424] font-mono tabular-nums">
               {formatDisplayNumber(filteredPredictions.length, settings.numeralStyle)} طالب
             </span>
           </h3>
@@ -822,6 +829,7 @@ export const GeneralExemptionPredictionView: React.FC<
                     <tr
                       key={pred.student.id}
                       onClick={() => openStudentSimulator(pred)}
+                      data-sa-row-hover="true"
                       className="hover:bg-[#F5F8FD] dark:hover:bg-[#151515] transition-colors cursor-pointer"
                     >
                       <td className="py-3 px-3 text-center font-mono tabular-nums text-xs text-[#64748B] dark:text-[#A3A3A3]">
@@ -937,6 +945,7 @@ export const GeneralExemptionPredictionView: React.FC<
                       <td className="py-3 px-3 text-center">
                         <div className="inline-flex flex-col items-center gap-1">
                           <span
+                            data-sa-badge={badgeProps.saBadge}
                             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border ${badgeProps.className}`}
                           >
                             <StatusIcon className="w-3.5 h-3.5 shrink-0" />
@@ -983,7 +992,7 @@ export const GeneralExemptionPredictionView: React.FC<
           ariaLabelledBy="prediction-simulator-title"
         >
             {/* Modal Header */}
-            <div className="px-4 sm:px-5 py-3.5 bg-[#F5F8FD] dark:bg-[#151515] border-b border-[#DCE5F2] dark:border-[#242424] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div data-sa-surface="sub" className="px-4 sm:px-5 py-3.5 bg-[#F5F8FD] dark:bg-[#151515] border-b border-[#DCE5F2] dark:border-[#242424] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black flex items-center justify-center font-black text-base shadow-sm shrink-0">
                   {formatDisplayNumber(selectedPrediction.student.seatNumber, settings.numeralStyle)}
@@ -1039,7 +1048,16 @@ export const GeneralExemptionPredictionView: React.FC<
             <div className="p-4 space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {/* Simulated Average */}
-                <div className="bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl p-3 flex items-center justify-between">
+                <div
+                  data-sa-stat={
+                    liveSimulationSummary.simulatedAverage === null
+                      ? 'blue'
+                      : liveSimulationSummary.meetsAverage
+                      ? 'emerald'
+                      : 'rose'
+                  }
+                  className="bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl p-3 flex items-center justify-between"
+                >
                   <div>
                     <p className="text-[11px] text-[#64748B] dark:text-[#A3A3A3]">
                       {exemptionSettings.enableGeneralJabr
@@ -1074,7 +1092,16 @@ export const GeneralExemptionPredictionView: React.FC<
                 </div>
 
                 {/* Simulated Minimum Subject */}
-                <div className="bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl p-3 flex items-center justify-between">
+                <div
+                  data-sa-stat={
+                    liveSimulationSummary.minSubjectYearly === null
+                      ? 'amber'
+                      : liveSimulationSummary.meetsMinSubject
+                      ? 'emerald'
+                      : 'rose'
+                  }
+                  className="bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl p-3 flex items-center justify-between"
+                >
                   <div>
                     <p className="text-[11px] text-[#64748B] dark:text-[#A3A3A3]">
                       أدنى درجة سعي سنوي في المحاكاة
@@ -1109,6 +1136,15 @@ export const GeneralExemptionPredictionView: React.FC<
 
                 {/* Live Result Verdict */}
                 <div
+                  data-sa-stat={
+                    !selectedPrediction.isGeneralExemptionEnabled
+                      ? 'amber'
+                      : liveSimulationSummary.isSimulatedEligible
+                      ? 'emerald'
+                      : liveSimulationSummary.isComplete
+                      ? 'rose'
+                      : 'amber'
+                  }
                   className={`rounded-xl p-3 border flex items-center justify-between dark:bg-[#080808] ${
                     !selectedPrediction.isGeneralExemptionEnabled
                       ? 'bg-[#FFF8EB] border-[#F0D7A5] dark:border-[#D69B42]/40'
@@ -1142,7 +1178,7 @@ export const GeneralExemptionPredictionView: React.FC<
                         يستحق الإعفاء العام وفق المحاكاة
                       </p>
                     ) : liveSimulationSummary.hasInvalidInput ? (
-                      <p className="text-xs font-bold text-[#C83D4B] dark:text-[#E35D6A] mt-0.5">
+                      <p data-sa-tone="rose" className="text-xs font-bold text-[#C83D4B] dark:text-[#E35D6A] mt-0.5">
                         توجد درجة افتراضية خارج النطاق المسموح
                       </p>
                     ) : liveSimulationSummary.isComplete ? (
@@ -1260,6 +1296,7 @@ export const GeneralExemptionPredictionView: React.FC<
                                 </span>
                               ) : !detail.canMeetSubjectFloor ? (
                                 <span
+                                  data-sa-badge="danger"
                                   className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-sans font-bold bg-[#E35D6A]/12 text-[#C83D4B] dark:text-[#E35D6A]"
                                   title={`أقصى سعي سنوي ممكن هو ${formatDisplayNumber(detail.maxPossibleYearly, settings.numeralStyle)} وهو أقل من ${formatDisplayNumber(selectedPrediction.requiredMinSubjectScore, settings.numeralStyle)}`}
                                 >
@@ -1310,6 +1347,7 @@ export const GeneralExemptionPredictionView: React.FC<
                             <td className="py-2.5 px-2.5 text-center font-mono tabular-nums">
                               {simYearly !== null ? (
                                 <span
+                                  data-sa-badge={isSubjectFloorOk ? 'success' : 'danger'}
                                   className={`inline-flex items-center justify-center min-w-[44px] px-2 py-0.5 rounded-md text-sm font-black ${
                                     isSubjectFloorOk
                                       ? 'bg-[#10B981]/12 text-[#059669] dark:bg-[#00D878]/12 dark:text-[#00D878]'
@@ -1330,7 +1368,7 @@ export const GeneralExemptionPredictionView: React.FC<
                 </table>
               </div>
 
-              <div className="rounded-xl bg-[#F5F8FD] dark:bg-[#080808] border border-[#DCE5F2] dark:border-[#242424] px-3.5 py-2.5 text-[11px] text-[#475569] dark:text-[#A3A3A3] flex items-center gap-2">
+              <div data-sa-alert="info" className="rounded-xl bg-[#F5F8FD] dark:bg-[#080808] border border-[#DCE5F2] dark:border-[#242424] px-3.5 py-2.5 text-[11px] text-[#475569] dark:text-[#A3A3A3] flex items-center gap-2">
                 <Info className="w-4 h-4 text-[#3156C9] dark:text-[#00D878] shrink-0" />
                 <span>
                   جميع الدرجات المدخلة في عمود «الفصل الثاني الافتراضي» هي لأغراض المحاكاة الفورية فقط وتُلغى تلقائياً عند الإغلاق دون أي تعديل على قاعدة البيانات.

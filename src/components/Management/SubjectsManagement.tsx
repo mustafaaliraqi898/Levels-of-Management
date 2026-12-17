@@ -347,7 +347,7 @@ export const SubjectsManagement: React.FC<SubjectsManagementProps> = ({
   return (
     <div className="flex flex-col gap-5 pb-10" dir="rtl">
       {saveSuccessNotification && (
-        <div role="status" className="fixed top-5 left-5 z-[70] flex items-center gap-2 rounded-xl border border-emerald-200 dark:border-[#242424] bg-white dark:bg-[#0D0D0D] px-4 py-3 text-xs font-bold text-emerald-700 dark:text-[#00D878] shadow-lg">
+        <div role="status" data-sa-surface="panel" className="fixed top-5 left-5 z-[70] flex items-center gap-2 rounded-xl border border-emerald-200 dark:border-[#00D878]/35 bg-white dark:bg-[#0D0D0D] px-4 py-3 text-xs font-bold text-emerald-700 dark:text-[#00D878] shadow-lg">
           <Check className="w-4 h-4 shrink-0" />{saveSuccessNotification}
           <button type="button" onClick={() => setSaveSuccessNotification(null)} className="mr-2 text-slate-400 hover:text-slate-700 dark:text-[#A3A3A3] dark:hover:text-[#FFFFFF] cursor-pointer disabled:cursor-not-allowed"><X className="w-4 h-4" /></button>
         </div>
@@ -355,10 +355,10 @@ export const SubjectsManagement: React.FC<SubjectsManagementProps> = ({
 
       {!isAddPageOpen ? (
         <>
-          <section className="rounded-2xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] p-5 sm:p-6 shadow-sm app-card-surface">
+          <section data-sa-surface="banner" className="rounded-2xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] p-5 sm:p-6 shadow-sm app-card-surface">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <div className="inline-flex items-center gap-2 rounded-full border border-[#3156C9]/20 dark:border-[#00D878]/30 bg-[#3156C9]/8 dark:bg-[#00D878]/12 px-3 py-1 text-[11px] font-bold text-[#3156C9] dark:text-[#00D878] mb-2">
+                <div data-sa-badge="teal" className="inline-flex items-center gap-2 rounded-full border border-[#3156C9]/20 dark:border-[#00D878]/30 bg-[#3156C9]/8 dark:bg-[#00D878]/12 px-3 py-1 text-[11px] font-bold text-[#3156C9] dark:text-[#00D878] mb-2">
                   <BookOpen className="w-3.5 h-3.5" /> إدارة المناهج والمواد
                 </div>
                 <h1 className="text-xl sm:text-2xl font-black text-[#1E293B] dark:text-[#FFFFFF] flex items-center gap-2">
@@ -405,7 +405,7 @@ export const SubjectsManagement: React.FC<SubjectsManagementProps> = ({
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-[230px_minmax(0,1fr)] gap-4 items-start">
-            <aside className="rounded-2xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] p-4 shadow-sm app-card-surface">
+            <aside data-sa-surface="panel" className="rounded-2xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] p-4 shadow-sm app-card-surface">
               <div className="flex items-center justify-between mb-3">
                 <h2 className="font-black text-sm text-[#1E293B] dark:text-[#FFFFFF]">الصفوف الدراسية</h2>
                 <Layers className="w-4 h-4 text-[#3156C9] dark:text-[#00D878]" />
@@ -426,7 +426,7 @@ export const SubjectsManagement: React.FC<SubjectsManagementProps> = ({
               </div>
             </aside>
 
-            <section className="rounded-2xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] p-4 sm:p-5 shadow-sm min-w-0 app-card-surface">
+            <section data-sa-surface="panel" className="rounded-2xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] p-4 sm:p-5 shadow-sm min-w-0 app-card-surface">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#DCE3ED] dark:border-[#242424]">
                 <div>
                   <h2 className="text-base font-black text-[#1E293B] dark:text-[#FFFFFF]">مواد الصف: {activeClass?.name || '—'}</h2>
@@ -434,7 +434,7 @@ export const SubjectsManagement: React.FC<SubjectsManagementProps> = ({
                 </div>
                 <div className="flex items-center gap-2">
                   {academicYears && academicYears.length > 1 && (
-                    <select value={selectedYearId} onChange={(e) => setSelectedYearId(e.target.value)} className="h-9 rounded-lg border border-[#DCE3ED] dark:border-[#242424] bg-[#F8FAFC] dark:bg-[#080808] px-3 text-xs font-bold text-[#1E293B] dark:text-[#FFFFFF]">
+                    <select value={selectedYearId} onChange={(e) => setSelectedYearId(e.target.value)} className="h-9 rounded-lg border border-[#DCE3ED] dark:border-[#242424] bg-[#F8FAFC] dark:bg-[#080808] px-3 text-xs font-bold text-[#1E293B] dark:text-[#FFFFFF] focus:outline-hidden focus:border-[#3156C9] dark:focus:border-[#00D878]">
                       {academicYears.map((y) => <option key={y.id} value={y.id}>{y.name} {y.isCurrent ? '(الحالي)' : ''}</option>)}
                     </select>
                   )}
@@ -449,7 +449,7 @@ export const SubjectsManagement: React.FC<SubjectsManagementProps> = ({
                   <BookOpen className="w-10 h-10 mx-auto text-[#94A3B8] dark:text-[#A3A3A3] mb-3" />
                   <h3 className="font-bold text-sm text-[#1E293B] dark:text-[#FFFFFF]">لا توجد مواد لهذا الصف</h3>
                   <p className="text-xs text-[#64748B] dark:text-[#A3A3A3] mt-1 mb-4">ابدأ بإضافة المواد المقررة للصف.</p>
-                  <button type="button" onClick={openAddSubjectsPage} className="h-9 px-4 rounded-lg bg-[#3156C9] dark:bg-[#00D878] dark:hover:bg-[#00C06B] text-white dark:text-black text-xs font-bold cursor-pointer disabled:cursor-not-allowed"><Plus className="inline w-4 h-4 ml-1" /> إضافة مواد دراسية</button>
+                  <button type="button" onClick={openAddSubjectsPage} className="h-9 px-4 rounded-lg bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] text-white dark:text-black text-xs font-bold transition-colors cursor-pointer disabled:cursor-not-allowed"><Plus className="inline w-4 h-4 ml-1" /> إضافة مواد دراسية</button>
                 </div>
               ) : (
                 <div className="overflow-x-auto mt-4">
@@ -469,19 +469,19 @@ export const SubjectsManagement: React.FC<SubjectsManagementProps> = ({
                         const isOverThis = dragOverSubjectId === sub.id;
                         return (
                           <tr key={sub.id} draggable onDragStart={(e) => handleDragStart(e as any, sub.id)} onDragOver={(e) => handleDragOver(e as any, sub.id)} onDragLeave={handleDragLeave as any} onDrop={(e) => handleDrop(e as any, sub.id)} onDragEnd={handleDragEnd}
-                            className={`group h-14 transition-colors ${isBeingDragged ? 'opacity-40' : isOverThis ? 'bg-blue-50 dark:bg-[#00D878]/10' : 'hover:bg-[#F8FAFC] dark:hover:bg-[#151515]'}`}>
+                            className={`group h-14 transition-colors ${isBeingDragged ? 'opacity-40' : isOverThis ? 'bg-[#3156C9]/10 dark:bg-[#00D878]/10' : 'hover:bg-[#F8FAFC] dark:hover:bg-[#151515]'}`}>
                             <td className="p-3 text-center font-mono text-[#64748B] dark:text-[#A3A3A3] border-l border-[#DCE3ED] dark:border-[#242424]">
                               <span className="inline-flex items-center gap-1"><GripVertical className="w-3.5 h-3.5 text-slate-400 dark:text-[#A3A3A3] cursor-grab" />{idx + 1}</span>
                             </td>
                             <td className="p-3 font-bold text-[#1E293B] dark:text-[#FFFFFF]">{sub.name}</td>
-                            <td className="p-3 text-center"><span className="inline-flex min-w-14 justify-center rounded-full bg-blue-50 dark:bg-[#080808] border border-transparent dark:border-[#242424] text-blue-700 dark:text-[#FFFFFF] px-3 py-1 font-mono font-bold">{sub.maxScore}</span></td>
-                            <td className="p-3 text-center"><span className="inline-flex min-w-14 justify-center rounded-full bg-emerald-50 dark:bg-[#00D878]/12 text-emerald-700 dark:text-[#00D878] px-3 py-1 font-mono font-bold">{sub.passScore}</span></td>
+                            <td className="p-3 text-center"><span data-sa-badge="blue" className="inline-flex min-w-14 justify-center rounded-full bg-blue-50 dark:bg-[#080808] border border-transparent dark:border-[#242424] text-blue-700 dark:text-[#FFFFFF] px-3 py-1 font-mono font-bold">{sub.maxScore}</span></td>
+                            <td className="p-3 text-center"><span data-sa-badge="success" className="inline-flex min-w-14 justify-center rounded-full bg-emerald-50 dark:bg-[#00D878]/12 border border-emerald-200/70 dark:border-[#00D878]/30 text-emerald-700 dark:text-[#00D878] px-3 py-1 font-mono font-bold">{sub.passScore}</span></td>
                             <td className="p-2">
                               <div className="flex items-center justify-center gap-1">
                                 <button type="button" onClick={() => handleMove(sub.id, 'up')} disabled={idx === 0} title="تحريك لأعلى" className="p-2 rounded-lg text-slate-500 dark:text-[#A3A3A3] hover:bg-slate-100 dark:hover:bg-[#151515] dark:hover:text-[#FFFFFF] disabled:opacity-25 cursor-pointer disabled:cursor-not-allowed"><ChevronUp className="w-4 h-4" /></button>
                                 <button type="button" onClick={() => handleMove(sub.id, 'down')} disabled={idx === classSubjects.length - 1} title="تحريك لأسفل" className="p-2 rounded-lg text-slate-500 dark:text-[#A3A3A3] hover:bg-slate-100 dark:hover:bg-[#151515] dark:hover:text-[#FFFFFF] disabled:opacity-25 cursor-pointer disabled:cursor-not-allowed"><ChevronDown className="w-4 h-4" /></button>
-                                <button type="button" onClick={() => startEditing(sub)} title="تعديل" className="p-2 rounded-lg text-blue-600 dark:text-[#00D878] hover:bg-blue-50 dark:hover:bg-[#151515] cursor-pointer disabled:cursor-not-allowed"><Edit3 className="w-4 h-4" /></button>
-                                <button type="button" onClick={() => setDeletingSubject(sub)} title="حذف" className="p-2 rounded-lg text-red-500 dark:text-[#E35D6A] hover:bg-red-50 dark:hover:bg-[#E35D6A]/15 cursor-pointer disabled:cursor-not-allowed"><Trash2 className="w-4 h-4" /></button>
+                                <button type="button" onClick={() => startEditing(sub)} title="تعديل" className="p-2 rounded-lg text-[#3156C9] dark:text-[#00D878] hover:bg-[#3156C9]/10 dark:hover:bg-[#151515] transition-colors cursor-pointer disabled:cursor-not-allowed"><Edit3 className="w-4 h-4" /></button>
+                                <button type="button" onClick={() => setDeletingSubject(sub)} title="حذف" className="p-2 rounded-lg text-[#C83D4B] dark:text-[#E35D6A] hover:bg-[#E35D6A]/10 dark:hover:bg-[#E35D6A]/15 transition-colors cursor-pointer disabled:cursor-not-allowed"><Trash2 className="w-4 h-4" /></button>
                               </div>
                             </td>
                           </tr>
@@ -496,7 +496,7 @@ export const SubjectsManagement: React.FC<SubjectsManagementProps> = ({
           </div>
         </>
       ) : (
-        <section className="max-w-5xl w-full mx-auto rounded-2xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] shadow-sm overflow-hidden app-card-surface">
+        <section data-sa-surface="panel" className="max-w-5xl w-full mx-auto rounded-2xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] shadow-sm overflow-hidden app-card-surface">
           <div className="p-5 sm:p-6 border-b border-[#DCE3ED] dark:border-[#242424] flex items-start justify-between gap-3">
             <div>
               <button type="button" onClick={() => { setIsAddPageOpen(false); setAddStep(1); }} className="text-xs font-bold text-[#64748B] dark:text-[#A3A3A3] hover:text-[#3156C9] dark:hover:text-[#00D878] mb-3 inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed"><ArrowLeft className="w-4 h-4" /> العودة لإدارة المواد</button>
@@ -524,14 +524,14 @@ export const SubjectsManagement: React.FC<SubjectsManagementProps> = ({
               <div className="flex flex-col gap-5">
                 <div>
                   <label className="block text-xs font-bold text-[#475569] dark:text-[#A3A3A3] mb-2">الصف الدراسي</label>
-                  <select value={selectedClassId} onChange={(e) => { setSelectedClassId(e.target.value); setSelectedNewSubjects([]); }} className="w-full h-11 rounded-xl border border-[#DCE3ED] dark:border-[#242424] bg-[#F8FAFC] dark:bg-[#080808] px-3 text-sm font-bold text-[#1E293B] dark:text-[#FFFFFF]" disabled={availableClasses.length === 0}>
+                  <select value={selectedClassId} onChange={(e) => { setSelectedClassId(e.target.value); setSelectedNewSubjects([]); }} className="w-full h-11 rounded-xl border border-[#DCE3ED] dark:border-[#242424] bg-[#F8FAFC] dark:bg-[#080808] px-3 text-sm font-bold text-[#1E293B] dark:text-[#FFFFFF] focus:outline-hidden focus:border-[#3156C9] dark:focus:border-[#00D878]" disabled={availableClasses.length === 0}>
                     {availableClasses.map((cl) => <option key={cl.id} value={cl.id}>{cl.name} ({cl.stage})</option>)}
                   </select>
                 </div>
                 <div>
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
                     <div><h2 className="font-black text-sm text-[#1E293B] dark:text-[#FFFFFF]">المواد الجاهزة</h2><p className="text-[11px] text-[#64748B] dark:text-[#A3A3A3] mt-1">حدد مادة واحدة أو عدة مواد دفعة واحدة.</p></div>
-                    <div className="relative w-full sm:w-64"><input value={subjectSearch} onChange={(e) => setSubjectSearch(e.target.value)} placeholder="بحث عن مادة..." className="w-full h-9 rounded-lg border border-[#DCE3ED] dark:border-[#242424] bg-[#F8FAFC] dark:bg-[#080808] pr-9 pl-3 text-xs text-[#1E293B] dark:text-[#FFFFFF]" /><Search className="w-4 h-4 absolute right-3 top-2.5 text-slate-400 dark:text-[#A3A3A3]" /></div>
+                    <div className="relative w-full sm:w-64"><input value={subjectSearch} onChange={(e) => setSubjectSearch(e.target.value)} placeholder="بحث عن مادة..." className="w-full h-9 rounded-lg border border-[#DCE3ED] dark:border-[#242424] bg-[#F8FAFC] dark:bg-[#080808] pr-9 pl-3 text-xs text-[#1E293B] dark:text-[#FFFFFF] focus:outline-hidden focus:border-[#3156C9] dark:focus:border-[#00D878]" /><Search className="w-4 h-4 absolute right-3 top-2.5 text-slate-400 dark:text-[#A3A3A3]" /></div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                     {availableCatalogSubjects.map((name) => {
@@ -551,8 +551,8 @@ export const SubjectsManagement: React.FC<SubjectsManagementProps> = ({
                 <div className="rounded-xl border border-dashed border-[#B8C7E2] dark:border-[#242424] dark:bg-[#080808] p-4">
                   <h3 className="text-xs font-black text-[#1E293B] dark:text-[#FFFFFF] mb-2">إضافة مادة يدوية</h3>
                   <div className="flex flex-col sm:flex-row gap-2">
-                    <input value={customSubjectName} onChange={(e) => setCustomSubjectName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCustomCatalogSubject(); } }} placeholder="اكتب اسم المادة الجديدة..." className="flex-1 h-10 rounded-lg border border-[#DCE3ED] dark:border-[#242424] bg-[#F8FAFC] dark:bg-[#0D0D0D] px-3 text-xs text-[#1E293B] dark:text-[#FFFFFF]" />
-                    <button type="button" onClick={addCustomCatalogSubject} disabled={!customSubjectName.trim()} className="h-10 px-4 rounded-lg bg-[#EEF3FF] dark:bg-[#00D878] text-[#3156C9] dark:text-black text-xs font-bold disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"><Plus className="inline w-4 h-4 ml-1" /> إضافة للقائمة</button>
+                    <input value={customSubjectName} onChange={(e) => setCustomSubjectName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCustomCatalogSubject(); } }} placeholder="اكتب اسم المادة الجديدة..." className="flex-1 h-10 rounded-lg border border-[#DCE3ED] dark:border-[#242424] bg-[#F8FAFC] dark:bg-[#0D0D0D] px-3 text-xs text-[#1E293B] dark:text-[#FFFFFF] focus:outline-hidden focus:border-[#3156C9] dark:focus:border-[#00D878]" />
+                    <button type="button" onClick={addCustomCatalogSubject} disabled={!customSubjectName.trim()} className="h-10 px-4 rounded-lg bg-[#EEF3FF] hover:bg-[#E2EAFF] dark:bg-[#00D878] dark:hover:bg-[#00C06B] text-[#3156C9] dark:text-black text-xs font-bold transition-colors disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"><Plus className="inline w-4 h-4 ml-1" /> إضافة للقائمة</button>
                   </div>
                   <p className="text-[10px] text-slate-500 dark:text-[#A3A3A3] mt-2">المادة اليدوية تُحفظ في قائمة المواد الجاهزة على هذا الجهاز وتُحدد تلقائياً.</p>
                 </div>
@@ -570,8 +570,8 @@ export const SubjectsManagement: React.FC<SubjectsManagementProps> = ({
                       {selectedNewSubjects.map((name) => {
                         const grade = bulkGrades[name] || { maxScore: 100, passScore: 50 };
                         return <tr key={name}><td className="p-3 font-bold text-[#1E293B] dark:text-[#FFFFFF]">{name}</td>
-                          <td className="p-2"><input type="number" min={1} value={grade.maxScore} onChange={(e) => setBulkGrades((old) => ({ ...old, [name]: { ...grade, maxScore: Number(e.target.value) } }))} className="w-full h-9 rounded-lg border border-[#DCE3ED] dark:border-[#242424] bg-[#F8FAFC] dark:bg-[#080808] px-3 font-mono text-center text-[#1E293B] dark:text-[#FFFFFF]" /></td>
-                          <td className="p-2"><input type="number" min={1} max={grade.maxScore} value={grade.passScore} onChange={(e) => setBulkGrades((old) => ({ ...old, [name]: { ...grade, passScore: Number(e.target.value) } }))} className="w-full h-9 rounded-lg border border-[#DCE3ED] dark:border-[#242424] bg-[#F8FAFC] dark:bg-[#080808] px-3 font-mono text-center text-[#1E293B] dark:text-[#FFFFFF]" /></td>
+                          <td className="p-2"><input type="number" min={1} value={grade.maxScore} onChange={(e) => setBulkGrades((old) => ({ ...old, [name]: { ...grade, maxScore: Number(e.target.value) } }))} className="w-full h-9 rounded-lg border border-[#DCE3ED] dark:border-[#242424] bg-[#F8FAFC] dark:bg-[#080808] px-3 font-mono text-center text-[#1E293B] dark:text-[#FFFFFF] focus:outline-hidden focus:border-[#3156C9] dark:focus:border-[#00D878]" /></td>
+                          <td className="p-2"><input type="number" min={1} max={grade.maxScore} value={grade.passScore} onChange={(e) => setBulkGrades((old) => ({ ...old, [name]: { ...grade, passScore: Number(e.target.value) } }))} className="w-full h-9 rounded-lg border border-[#DCE3ED] dark:border-[#242424] bg-[#F8FAFC] dark:bg-[#080808] px-3 font-mono text-center text-[#1E293B] dark:text-[#FFFFFF] focus:outline-hidden focus:border-[#3156C9] dark:focus:border-[#00D878]" /></td>
                         </tr>;
                       })}
                     </tbody>
@@ -687,7 +687,7 @@ export const SubjectsManagement: React.FC<SubjectsManagementProps> = ({
               </div>
             </div>
 
-            <p className="text-xs text-[#C83D4B] dark:text-[#E35D6A] bg-[#E35D6A]/10 dark:bg-[#080808] border border-[#E35D6A]/30 p-3 rounded-[10px] leading-relaxed mb-4">
+            <p data-sa-alert="danger" className="text-xs text-[#C83D4B] dark:text-[#E35D6A] bg-[#E35D6A]/10 dark:bg-[#080808] border border-[#E35D6A]/30 p-3 rounded-[10px] leading-relaxed mb-4">
               سيتم حذف هذه المادة وإعادة ضبط تسلسل بقية المواد تلقائياً. تأكد من أنك لا تحتاج إلى الدرجات المرصودة مسبقاً لهذه المادة.
             </p>
 
@@ -702,7 +702,7 @@ export const SubjectsManagement: React.FC<SubjectsManagementProps> = ({
               <MotionButton
                 type="button"
                 onClick={confirmDelete}
-                className="px-4 py-2 rounded-[8px] text-xs font-bold bg-[#C83D4B] hover:bg-[#B02E3C] text-white cursor-pointer shadow-xs transition-colors disabled:cursor-not-allowed"
+                className="px-4 py-2 rounded-[8px] text-xs font-bold bg-[#C83D4B] hover:bg-[#B02E3C] dark:bg-[#E35D6A] dark:hover:bg-[#CE4A57] text-white dark:text-black cursor-pointer shadow-xs transition-colors disabled:cursor-not-allowed"
               >
                 تأكيد الحذف
               </MotionButton>

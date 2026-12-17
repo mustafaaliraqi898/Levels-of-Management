@@ -832,14 +832,14 @@ export const TeachersManagement: React.FC<Props> = ({
   return (
     <div className="space-y-5" dir="rtl">
       {lanStatus && (
-        <section className="mb-5 rounded-2xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] p-4 sm:p-5">
+        <section data-sa-surface="panel" className="mb-5 rounded-2xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] p-4 sm:p-5 app-card-surface">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 dark:bg-[#080808] dark:border dark:border-[#242424] text-emerald-600 dark:text-[#00D878]">
                 <Globe className="h-5 w-5" />
               </div>
               <div>
-                <h3 className="font-bold text-sm dark:text-[#FFFFFF]">
+                <h3 className="font-bold text-sm text-[#1E293B] dark:text-[#FFFFFF]">
                   شبكة المدرسين ورمز الدخول QR
                 </h3>
                 <p className="text-xs text-[#64748B] dark:text-[#A3A3A3]">
@@ -848,10 +848,11 @@ export const TeachersManagement: React.FC<Props> = ({
               </div>
             </div>
             <span
-              className={`rounded-full px-3 py-1 text-xs font-bold ${
+              data-sa-badge={lanStatus.enabled ? 'success' : 'danger'}
+              className={`rounded-full border px-3 py-1 text-xs font-bold ${
                 lanStatus.enabled
-                  ? 'bg-emerald-50 text-emerald-700 dark:bg-[#080808] dark:border dark:border-[#00D878]/40 dark:text-[#00D878]'
-                  : 'bg-rose-50 text-rose-700 dark:bg-[#080808] dark:border dark:border-[#E35D6A]/40 dark:text-[#E35D6A]'
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:bg-[#080808] dark:border-[#00D878]/40 dark:text-[#00D878]'
+                  : 'border-rose-200 bg-rose-50 text-rose-700 dark:bg-[#080808] dark:border-[#E35D6A]/40 dark:text-[#E35D6A]'
               }`}
             >
               {lanStatus.enabled ? 'خادم المدرسين يعمل' : 'الخادم غير متاح'}
@@ -872,7 +873,7 @@ export const TeachersManagement: React.FC<Props> = ({
               subtleHover
               onClick={openWindowsHotspotSettings}
               disabled={hotspotOpening}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#3156C9] dark:bg-[#00D878] dark:hover:bg-[#00C06B] px-4 py-2.5 text-xs font-bold text-white dark:text-black disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] px-4 py-2.5 text-xs font-bold text-white dark:text-black transition-colors disabled:opacity-50 cursor-pointer"
             >
               {hotspotOpening ? (
                 <RefreshCw className="h-4 w-4 animate-spin" />
@@ -901,7 +902,7 @@ export const TeachersManagement: React.FC<Props> = ({
                   <select
                     value={selectedLanUrl}
                     onChange={(e) => setSelectedLanUrl(e.target.value)}
-                    className="mt-2 w-full rounded-xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#080808] dark:text-[#FFFFFF] p-3 text-sm"
+                    className="mt-2 w-full rounded-xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#080808] text-[#1E293B] dark:text-[#FFFFFF] p-3 text-sm focus:outline-hidden focus:border-[#3156C9] dark:focus:border-[#00D878]"
                   >
                     {lanStatus.addresses.map((item) => (
                       <option key={item.url} value={item.url}>
@@ -919,7 +920,7 @@ export const TeachersManagement: React.FC<Props> = ({
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <p className="text-xs font-bold dark:text-[#FFFFFF]">{item.label}</p>
+                          <p className="text-xs font-bold text-[#1E293B] dark:text-[#FFFFFF]">{item.label}</p>
                           <p
                             dir="ltr"
                             className="mt-1 text-sm font-black text-[#3156C9] dark:text-[#00D878]"
@@ -938,7 +939,7 @@ export const TeachersManagement: React.FC<Props> = ({
                       </div>
                     </div>
                   ))}
-                <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-6 text-amber-900 dark:border-[#D69B42]/40 dark:bg-[#080808] dark:text-[#D69B42]">
+                <div data-sa-alert="warning" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-6 text-amber-900 dark:border-[#D69B42]/40 dark:bg-[#080808] dark:text-[#D69B42]">
                   <p className="font-black">طريقة اتصال المدرس</p>
                   <ol className="mr-4 mt-1 list-decimal">
                     <li>يشغّل Wi-Fi في الموبايل ويتصل بنفس نقطة الاتصال أو الراوتر.</li>
@@ -990,24 +991,24 @@ export const TeachersManagement: React.FC<Props> = ({
         {showTeacherPreview && (
           <MotionModal
             key="teacher-preview-modal"
-            backdropClassName="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-2 sm:p-5"
-            panelClassName="flex max-h-[96vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+            backdropClassName="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 dark:bg-black/80 backdrop-blur-xs p-2 sm:p-5"
+            panelClassName="flex max-h-[96vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] shadow-2xl"
             onBackdropClick={() => setShowTeacherPreview(false)}
           >
             <div
-              className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3"
+              className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 dark:border-[#242424] bg-white dark:bg-[#0D0D0D] px-4 py-3"
               dir="rtl"
             >
               <div>
-                <h3 className="text-sm font-black text-slate-800">معاينة صفحة المدرس</h3>
-                <p className="mt-1 text-[11px] text-slate-500">
+                <h3 className="text-sm font-black text-slate-800 dark:text-[#FFFFFF]">معاينة صفحة المدرس</h3>
+                <p className="mt-1 text-[11px] text-slate-500 dark:text-[#A3A3A3]">
                   معاينة حساب المدرس التجريبي — جميع الصفوف والمواد والشعب
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowTeacherPreview(false)}
-                className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-100 cursor-pointer"
+                className="rounded-xl border border-slate-200 dark:border-[#242424] p-2 text-slate-600 dark:text-[#A3A3A3] hover:bg-slate-100 dark:hover:bg-[#151515] dark:hover:text-[#FFFFFF] transition-colors cursor-pointer"
                 aria-label="إغلاق المعاينة"
               >
                 <X className="h-5 w-5" />
@@ -1021,7 +1022,7 @@ export const TeachersManagement: React.FC<Props> = ({
       </AnimatePresence>
 
       {/* Grade Entry Period Control */}
-      <section className="rounded-2xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] p-4 sm:p-5">
+      <section data-sa-surface="panel" className="rounded-2xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] p-4 sm:p-5 app-card-surface">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
             <h3 className="text-sm font-black text-[#1E293B] dark:text-[#FFFFFF]">
@@ -1032,10 +1033,11 @@ export const TeachersManagement: React.FC<Props> = ({
             </p>
           </div>
           <span
-            className={`rounded-full px-3 py-1 text-xs font-bold ${
+            data-sa-badge={savedGradeEntryField ? 'success' : 'warning'}
+            className={`rounded-full border px-3 py-1 text-xs font-bold ${
               savedGradeEntryField
-                ? 'bg-emerald-50 text-emerald-700 dark:bg-[#080808] dark:border dark:border-[#00D878]/40 dark:text-[#00D878]'
-                : 'bg-amber-50 text-amber-700 dark:bg-[#080808] dark:border dark:border-[#D69B42]/40 dark:text-[#D69B42]'
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:bg-[#080808] dark:border-[#00D878]/40 dark:text-[#00D878]'
+                : 'border-amber-200 bg-amber-50 text-amber-700 dark:bg-[#080808] dark:border-[#D69B42]/40 dark:text-[#D69B42]'
             }`}
           >
             {savedGradeEntryField ? 'الإدخال مفتوح' : 'الإدخال مغلق'}
@@ -1045,7 +1047,7 @@ export const TeachersManagement: React.FC<Props> = ({
           <label className="text-xs font-bold text-[#334155] dark:text-[#A3A3A3]">
             العام الدراسي
             <select
-              className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2.5 bg-transparent dark:bg-[#080808] dark:text-[#FFFFFF]"
+              className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2.5 bg-[#F8FAFC] text-[#1E293B] dark:bg-[#080808] dark:text-[#FFFFFF] focus:outline-hidden focus:border-[#3156C9] dark:focus:border-[#00D878]"
               value={controlYearId}
               onChange={(e) => setControlYearId(e.target.value)}
             >
@@ -1059,7 +1061,7 @@ export const TeachersManagement: React.FC<Props> = ({
           <label className="text-xs font-bold text-[#334155] dark:text-[#A3A3A3]">
             نوع الدرجة المسموح بإدخالها
             <select
-              className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2.5 bg-transparent dark:bg-[#080808] dark:text-[#FFFFFF]"
+              className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2.5 bg-[#F8FAFC] text-[#1E293B] dark:bg-[#080808] dark:text-[#FFFFFF] focus:outline-hidden focus:border-[#3156C9] dark:focus:border-[#00D878]"
               value={gradeEntryField || ''}
               onChange={(e) => setGradeEntryField(e.target.value || null)}
             >
@@ -1075,7 +1077,7 @@ export const TeachersManagement: React.FC<Props> = ({
             type="button"
             disabled={!controlYearId || controlLoading || controlSaving}
             onClick={saveGradeEntryPeriod}
-            className="rounded-lg bg-[#3156C9] dark:bg-[#00D878] dark:hover:bg-[#00C06B] px-4 py-2.5 text-xs font-bold text-white dark:text-black disabled:opacity-50 cursor-pointer"
+            className="rounded-lg bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] px-4 py-2.5 text-xs font-bold text-white dark:text-black transition-colors disabled:opacity-50 cursor-pointer"
           >
             {controlSaving ? 'جارٍ الحفظ...' : 'حفظ الفترة'}
           </button>
@@ -1088,7 +1090,7 @@ export const TeachersManagement: React.FC<Props> = ({
       </section>
 
       {/* Teacher Accounts Header & Create Modal */}
-      <section className="rounded-2xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] p-5">
+      <section data-sa-surface="panel" className="rounded-2xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] p-5 app-card-surface">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-xl bg-[#3156C9]/10 dark:bg-[#080808] dark:border dark:border-[#242424] text-[#3156C9] dark:text-[#00D878] flex items-center justify-center">
@@ -1110,19 +1112,19 @@ export const TeachersManagement: React.FC<Props> = ({
               setNotice('');
               setIsCreateModalOpen(true);
             }}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#3156C9] dark:bg-[#00D878] px-4 py-2.5 text-sm font-black text-white dark:text-black cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] px-4 py-2.5 text-sm font-black text-white dark:text-black transition-colors cursor-pointer"
           >
             <Plus className="h-4 w-4" />
             إنشاء حساب مدرس
           </MotionButton>
         </div>
         {error && (
-          <div role="alert" className="mt-4 rounded-xl border border-rose-300 bg-rose-50 dark:bg-[#080808] dark:border-[#E35D6A]/40 p-3 text-sm font-bold text-rose-700 dark:text-[#E35D6A]">
+          <div role="alert" data-sa-alert="danger" className="mt-4 rounded-xl border border-rose-300 bg-rose-50 dark:bg-[#080808] dark:border-[#E35D6A]/40 p-3 text-sm font-bold text-rose-700 dark:text-[#E35D6A]">
             {error}
           </div>
         )}
         {notice && (
-          <div role="status" className="mt-4 rounded-xl border border-emerald-300 bg-emerald-50 dark:bg-[#080808] dark:border-[#00D878]/40 p-3 text-sm font-bold text-emerald-700 dark:text-[#00D878]">
+          <div role="status" data-sa-alert="success" className="mt-4 rounded-xl border border-emerald-300 bg-emerald-50 dark:bg-[#080808] dark:border-[#00D878]/40 p-3 text-sm font-bold text-emerald-700 dark:text-[#00D878]">
             {notice}
           </div>
         )}
@@ -1142,74 +1144,74 @@ export const TeachersManagement: React.FC<Props> = ({
                   <UserPlus className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-black">إنشاء حساب مدرس</h3>
+                  <h3 className="text-base font-black text-[#1E293B] dark:text-[#FFFFFF]">إنشاء حساب مدرس</h3>
                   <p className="mt-1 text-xs text-[#64748B] dark:text-[#A3A3A3]">أدخل بيانات الدخول، ويمكنك إضافة التكليفات الآن أو لاحقاً.</p>
                 </div>
               </div>
-              <button type="button" onClick={() => !busy && setIsCreateModalOpen(false)} disabled={busy} aria-label="إغلاق نافذة إنشاء حساب المدرس" className="rounded-lg p-2 text-[#64748B] dark:text-[#A3A3A3] hover:bg-[#EDF1F7] dark:hover:bg-[#151515] disabled:opacity-50">
+              <button type="button" onClick={() => !busy && setIsCreateModalOpen(false)} disabled={busy} aria-label="إغلاق نافذة إنشاء حساب المدرس" className="rounded-lg p-2 text-[#64748B] dark:text-[#A3A3A3] hover:bg-[#EDF1F7] hover:text-[#1E293B] dark:hover:bg-[#151515] dark:hover:text-[#FFFFFF] transition-colors cursor-pointer disabled:opacity-50">
                 <X className="h-5 w-5" />
               </button>
             </div>
 
             <form onSubmit={createTeacher} className="flex min-h-0 flex-1 flex-col overflow-hidden" dir="rtl">
               <div className="flex-1 overflow-y-auto p-5 space-y-4">
-                {error && <div role="alert" className="rounded-xl border border-rose-300 bg-rose-50 dark:bg-[#080808] dark:border-[#E35D6A]/40 p-3 text-sm font-bold text-rose-700 dark:text-[#E35D6A]">{error}</div>}
+                {error && <div role="alert" data-sa-alert="danger" className="rounded-xl border border-rose-300 bg-rose-50 dark:bg-[#080808] dark:border-[#E35D6A]/40 p-3 text-sm font-bold text-rose-700 dark:text-[#E35D6A]">{error}</div>}
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                   <label className="text-xs font-bold text-[#334155] dark:text-[#A3A3A3]">
                     اسم المدرس
-                    <input type="text" className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2.5 bg-transparent dark:bg-[#080808] dark:text-[#FFFFFF]" value={name} onChange={(e) => setName(e.target.value)} required autoFocus />
+                    <input type="text" className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2.5 bg-[#F8FAFC] text-[#1E293B] dark:bg-[#080808] dark:text-[#FFFFFF] focus:outline-hidden focus:border-[#3156C9] dark:focus:border-[#00D878]" value={name} onChange={(e) => setName(e.target.value)} required autoFocus />
                   </label>
                   <label className="text-xs font-bold text-[#334155] dark:text-[#A3A3A3]">
                     اسم المستخدم
-                    <input dir="ltr" autoComplete="username" className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2.5 bg-transparent dark:bg-[#080808] dark:text-[#FFFFFF]" value={username} onChange={(e) => setUsername(e.target.value)} required />
+                    <input dir="ltr" autoComplete="username" className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2.5 bg-[#F8FAFC] text-[#1E293B] dark:bg-[#080808] dark:text-[#FFFFFF] focus:outline-hidden focus:border-[#3156C9] dark:focus:border-[#00D878]" value={username} onChange={(e) => setUsername(e.target.value)} required />
                   </label>
                   <label className="text-xs font-bold text-[#334155] dark:text-[#A3A3A3]">
                     كلمة المرور
-                    <input dir="ltr" type="password" minLength={6} autoComplete="new-password" className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2.5 bg-transparent dark:bg-[#080808] dark:text-[#FFFFFF]" value={password} onChange={(e) => setPassword(e.target.value)} required />
+                    <input dir="ltr" type="password" minLength={6} autoComplete="new-password" className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2.5 bg-[#F8FAFC] text-[#1E293B] dark:bg-[#080808] dark:text-[#FFFFFF] focus:outline-hidden focus:border-[#3156C9] dark:focus:border-[#00D878]" value={password} onChange={(e) => setPassword(e.target.value)} required />
                   </label>
                   <label className="text-xs font-bold text-[#334155] dark:text-[#A3A3A3]">
                     تأكيد كلمة المرور
-                    <input dir="ltr" type="password" minLength={6} autoComplete="new-password" className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2.5 bg-transparent dark:bg-[#080808] dark:text-[#FFFFFF]" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required />
+                    <input dir="ltr" type="password" minLength={6} autoComplete="new-password" className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2.5 bg-[#F8FAFC] text-[#1E293B] dark:bg-[#080808] dark:text-[#FFFFFF] focus:outline-hidden focus:border-[#3156C9] dark:focus:border-[#00D878]" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required />
                   </label>
                 </div>
 
                 <div className="rounded-xl border border-[#DCE3ED] dark:border-[#242424] dark:bg-[#080808] p-4 space-y-3">
                   <div>
-                    <h4 className="font-black text-sm dark:text-[#FFFFFF]">تكليفات أولية (اختياري)</h4>
+                    <h4 className="font-black text-sm text-[#1E293B] dark:text-[#FFFFFF]">تكليفات أولية (اختياري)</h4>
                     <p className="mt-1 text-[11px] text-[#64748B] dark:text-[#A3A3A3]">يمكنك تركها فارغة وإضافة التكليفات من تعديل الحساب لاحقاً.</p>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <label className="text-xs font-bold dark:text-[#A3A3A3]">
+                    <label className="text-xs font-bold text-[#334155] dark:text-[#A3A3A3]">
                       الصف
-                      <select className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2 bg-transparent dark:bg-[#0D0D0D] dark:text-[#FFFFFF]" value={createDraft.classId} onChange={(e) => setCreateDraft({ ...createDraft, classId: e.target.value, sectionIds: [], subjectId: '' })}>
+                      <select className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2 bg-[#F8FAFC] text-[#1E293B] dark:bg-[#0D0D0D] dark:text-[#FFFFFF] focus:outline-hidden focus:border-[#3156C9] dark:focus:border-[#00D878]" value={createDraft.classId} onChange={(e) => setCreateDraft({ ...createDraft, classId: e.target.value, sectionIds: [], subjectId: '' })}>
                         <option value="">اختر الصف</option>
                         {classes.filter((item) => !item.isArchived).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                       </select>
                     </label>
-                    <label className="text-xs font-bold dark:text-[#A3A3A3]">
+                    <label className="text-xs font-bold text-[#334155] dark:text-[#A3A3A3]">
                       المادة
-                      <select className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2 bg-transparent dark:bg-[#0D0D0D] dark:text-[#FFFFFF]" value={createDraft.subjectId} onChange={(e) => setCreateDraft({ ...createDraft, subjectId: e.target.value })}>
+                      <select className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2 bg-[#F8FAFC] text-[#1E293B] dark:bg-[#0D0D0D] dark:text-[#FFFFFF] focus:outline-hidden focus:border-[#3156C9] dark:focus:border-[#00D878]" value={createDraft.subjectId} onChange={(e) => setCreateDraft({ ...createDraft, subjectId: e.target.value })}>
                         <option value="">اختر المادة</option>
                         {subjectsForCreate.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                       </select>
                     </label>
-                    <label className="text-xs font-bold dark:text-[#A3A3A3]">
+                    <label className="text-xs font-bold text-[#334155] dark:text-[#A3A3A3]">
                       العام الدراسي
-                      <select className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2 bg-transparent dark:bg-[#0D0D0D] dark:text-[#FFFFFF]" value={createDraft.academicYearId} onChange={(e) => setCreateDraft({ ...createDraft, academicYearId: e.target.value })}>
+                      <select className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2 bg-[#F8FAFC] text-[#1E293B] dark:bg-[#0D0D0D] dark:text-[#FFFFFF] focus:outline-hidden focus:border-[#3156C9] dark:focus:border-[#00D878]" value={createDraft.academicYearId} onChange={(e) => setCreateDraft({ ...createDraft, academicYearId: e.target.value })}>
                         <option value="">اختر العام</option>
                         {academicYears.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                       </select>
                     </label>
-                    <div className="text-xs font-bold dark:text-[#A3A3A3]">
+                    <div className="text-xs font-bold text-[#334155] dark:text-[#A3A3A3]">
                       الشعب
                       <div className="mt-1 max-h-32 overflow-y-auto rounded-lg border border-[#DCE3ED] dark:border-[#242424] dark:bg-[#0D0D0D] dark:text-[#FFFFFF] p-2 space-y-2">
                         <label className="flex items-center gap-2">
-                          <input type="checkbox" className="dark:accent-[#00D878]" checked={allCreateSectionsSelected} disabled={!sectionsForCreate.length} onChange={(e) => setCreateDraft({ ...createDraft, sectionIds: e.target.checked ? sectionsForCreate.map((item) => item.id) : [] })} />
+                          <input type="checkbox" className="accent-[#3156C9] dark:accent-[#00D878]" checked={allCreateSectionsSelected} disabled={!sectionsForCreate.length} onChange={(e) => setCreateDraft({ ...createDraft, sectionIds: e.target.checked ? sectionsForCreate.map((item) => item.id) : [] })} />
                           تحديد جميع الشعب
                         </label>
                         {sectionsForCreate.map((item) => (
                           <label key={item.id} className="flex items-center gap-2">
-                            <input type="checkbox" className="dark:accent-[#00D878]" checked={createDraft.sectionIds.includes(item.id)} onChange={(e) => setCreateDraft({ ...createDraft, sectionIds: e.target.checked ? [...createDraft.sectionIds, item.id] : createDraft.sectionIds.filter((id) => id !== item.id) })} />
+                            <input type="checkbox" className="accent-[#3156C9] dark:accent-[#00D878]" checked={createDraft.sectionIds.includes(item.id)} onChange={(e) => setCreateDraft({ ...createDraft, sectionIds: e.target.checked ? [...createDraft.sectionIds, item.id] : createDraft.sectionIds.filter((id) => id !== item.id) })} />
                             {item.name}
                           </label>
                         ))}
@@ -1220,8 +1222,8 @@ export const TeachersManagement: React.FC<Props> = ({
                 </div>
               </div>
               <div className="flex shrink-0 items-center justify-between gap-3 border-t border-[#DCE3ED] dark:border-[#242424] px-5 py-4">
-                <button type="button" onClick={() => setIsCreateModalOpen(false)} disabled={busy} className="rounded-xl border border-[#DCE3ED] dark:border-[#242424] px-4 py-2.5 text-sm font-bold text-[#475569] dark:text-[#A3A3A3] disabled:opacity-50">إلغاء</button>
-                <button type="submit" disabled={busy} className="inline-flex items-center gap-2 rounded-xl bg-[#3156C9] dark:bg-[#00D878] px-5 py-2.5 text-sm font-black text-white dark:text-black disabled:opacity-50">
+                <button type="button" onClick={() => setIsCreateModalOpen(false)} disabled={busy} className="rounded-xl border border-[#DCE3ED] dark:border-[#242424] hover:bg-[#EDF1F7] hover:text-[#1E293B] dark:hover:bg-[#151515] dark:hover:text-[#FFFFFF] px-4 py-2.5 text-sm font-bold text-[#475569] dark:text-[#A3A3A3] transition-colors cursor-pointer disabled:opacity-50">إلغاء</button>
+                <button type="submit" disabled={busy} className="inline-flex items-center gap-2 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] px-5 py-2.5 text-sm font-black text-white dark:text-black transition-colors cursor-pointer disabled:opacity-50">
                   <UserPlus className="h-4 w-4" />
                   {busy ? 'جارٍ الحفظ...' : 'إنشاء الحساب'}
                 </button>
@@ -1232,23 +1234,23 @@ export const TeachersManagement: React.FC<Props> = ({
       </AnimatePresence>
 
       {/* Connected teachers and per-account grade-entry control */}
-      <section className="rounded-2xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] p-5 space-y-4">
+      <section data-sa-surface="panel" className="rounded-2xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] p-5 space-y-4 app-card-surface">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3"><div className="grid h-10 w-10 place-items-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-[#080808] dark:text-[#00D878]"><Wifi className="h-5 w-5" /></div><div><h3 className="text-base font-black text-[#1E293B] dark:text-white">المدرسون المتصلون حالياً</h3><p className="mt-0.5 text-xs text-[#64748B] dark:text-[#A3A3A3]">تتحدث الحالة تلقائياً كل 5 ثوانٍ، ويمكن التحكم بصلاحية إدخال الدرجات لكل مدرس.</p></div></div>
-          <button type="button" onClick={() => void refreshConnectedTeachers(true)} disabled={presenceLoading} className="inline-flex items-center gap-2 rounded-lg border border-[#DCE3ED] dark:border-[#242424] px-3 py-2 text-xs font-bold text-[#334155] dark:text-white disabled:opacity-50 cursor-pointer"><RefreshCw className={`h-4 w-4 ${presenceLoading ? 'animate-spin' : ''}`} /> تحديث</button>
+          <button type="button" onClick={() => void refreshConnectedTeachers(true)} disabled={presenceLoading} className="inline-flex items-center gap-2 rounded-lg border border-[#DCE3ED] dark:border-[#242424] hover:bg-[#EDF1F7] dark:hover:bg-[#151515] px-3 py-2 text-xs font-bold text-[#334155] dark:text-white transition-colors disabled:opacity-50 cursor-pointer"><RefreshCw className={`h-4 w-4 ${presenceLoading ? 'animate-spin' : ''}`} /> تحديث</button>
         </div>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <div data-sa-stat="blue" className="rounded-xl bg-[#F4F6FA] dark:bg-[#080808] p-3"><div className="text-xs text-[#64748B] dark:text-[#A3A3A3]">المتصلون الآن</div><div className="mt-1 text-xl font-black text-[#1E293B] dark:text-white">{connectedSummary.totalConnected}</div></div>
-          <div data-sa-stat="emerald" className="rounded-xl bg-emerald-50 dark:bg-[#080808] p-3"><div className="text-xs text-emerald-700 dark:text-[#00D878]">مسموح لهم بالإدخال</div><div className="mt-1 text-xl font-black text-emerald-800 dark:text-[#00D878]">{connectedSummary.allowedEntryCount}</div></div>
-          <div data-sa-stat="amber" className="rounded-xl bg-amber-50 dark:bg-[#080808] p-3"><div className="text-xs text-amber-700 dark:text-amber-400">موقوف إدخالهم</div><div className="mt-1 text-xl font-black text-amber-800 dark:text-amber-300">{connectedSummary.stoppedEntryCount}</div></div>
+          <div data-sa-stat="blue" className="rounded-xl border border-[#DCE3ED] dark:border-[#242424] bg-[#F4F6FA] dark:bg-[#080808] p-3"><div className="text-xs text-[#64748B] dark:text-[#A3A3A3]">المتصلون الآن</div><div className="mt-1 text-xl font-black tabular-nums text-[#1E293B] dark:text-white">{connectedSummary.totalConnected}</div></div>
+          <div data-sa-stat="emerald" className="rounded-xl border border-emerald-200 dark:border-[#242424] bg-emerald-50 dark:bg-[#080808] p-3"><div className="text-xs text-emerald-700 dark:text-[#00D878]">مسموح لهم بالإدخال</div><div className="mt-1 text-xl font-black tabular-nums text-emerald-800 dark:text-[#00D878]">{connectedSummary.allowedEntryCount}</div></div>
+          <div data-sa-stat="amber" className="rounded-xl border border-amber-200 dark:border-[#242424] bg-amber-50 dark:bg-[#080808] p-3"><div className="text-xs text-amber-700 dark:text-amber-400">موقوف إدخالهم</div><div className="mt-1 text-xl font-black tabular-nums text-amber-800 dark:text-amber-300">{connectedSummary.stoppedEntryCount}</div></div>
         </div>
-        {connectedTeachers.length === 0 ? <div className="rounded-xl border border-dashed border-[#CBD5E1] dark:border-[#242424] px-4 py-8 text-center"><Wifi className="mx-auto h-8 w-8 text-[#94A3B8]" /><p className="mt-2 text-sm font-bold text-[#475569] dark:text-[#A3A3A3]">لا يوجد مدرسون متصلون حالياً.</p><p className="mt-1 text-xs text-[#94A3B8]">تظهر الحسابات بعد تسجيل الدخول إلى بوابة المدرسين من الشبكة المحلية.</p></div> : (
-          <div className="overflow-x-auto rounded-xl border border-[#DCE3ED] dark:border-[#242424]"><table className="w-full border-collapse text-right" dir="rtl"><thead><tr className="border-b border-[#DCE3ED] bg-[#F4F6FA] text-xs font-black text-[#475569] dark:border-[#242424] dark:bg-[#151515] dark:text-[#A3A3A3]"><th className="px-4 py-3">المدرس</th><th className="px-4 py-3">الاتصال</th><th className="px-4 py-3">صلاحية الإدخال</th><th className="px-4 py-3">آخر اتصال</th><th className="px-4 py-3">الإجراء</th></tr></thead><tbody className="divide-y divide-[#DCE3ED] text-sm dark:divide-[#242424]">{connectedTeachers.map((teacher) => { const displayName = teacher.fullName || teacher.username; const busy = permissionBusyTeacherId === teacher.teacherId; return <tr key={teacher.teacherId}><td className="px-4 py-3"><div className="font-bold text-[#1E293B] dark:text-white">{displayName}</div><div dir="ltr" className="mt-0.5 text-[11px] text-[#64748B] dark:text-[#A3A3A3]">@{teacher.username}</div></td><td className="px-4 py-3"><span className="inline-flex items-center gap-1.5 text-xs font-black text-emerald-700 dark:text-[#00D878]"><span className="h-2 w-2 rounded-full bg-emerald-500" />متصل</span></td><td className="px-4 py-3"><span className={`text-xs font-bold ${teacher.gradeEntryEnabled ? 'text-emerald-700 dark:text-[#00D878]' : 'text-amber-700 dark:text-amber-400'}`}>{teacher.gradeEntryEnabled ? 'مسموح' : 'موقوف'}</span></td><td className="px-4 py-3 text-xs tabular-nums text-[#64748B] dark:text-[#A3A3A3]">{new Date(teacher.lastSeenAt).toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' })}</td><td className="px-4 py-3"><button type="button" disabled={busy} onClick={() => void toggleTeacherGradeEntry(teacher.teacherId, !teacher.gradeEntryEnabled)} className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-black disabled:opacity-50 cursor-pointer ${teacher.gradeEntryEnabled ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300' : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300'}`}><Power className="h-3.5 w-3.5" />{busy ? 'جارٍ التحديث...' : teacher.gradeEntryEnabled ? 'إيقاف الإدخال' : 'السماح بالإدخال'}</button></td></tr>; })}</tbody></table></div>
+        {connectedTeachers.length === 0 ? <div className="rounded-xl border border-dashed border-[#CBD5E1] dark:border-[#242424] px-4 py-8 text-center"><Wifi className="mx-auto h-8 w-8 text-[#94A3B8] dark:text-[#A3A3A3]" /><p className="mt-2 text-sm font-bold text-[#475569] dark:text-[#A3A3A3]">لا يوجد مدرسون متصلون حالياً.</p><p className="mt-1 text-xs text-[#94A3B8] dark:text-[#A3A3A3]">تظهر الحسابات بعد تسجيل الدخول إلى بوابة المدرسين من الشبكة المحلية.</p></div> : (
+          <div className="overflow-x-auto rounded-xl border border-[#DCE3ED] dark:border-[#242424]"><table className="w-full border-collapse text-right" dir="rtl"><thead><tr className="border-b border-[#DCE3ED] bg-[#F4F6FA] text-xs font-black text-[#475569] dark:border-[#242424] dark:bg-[#151515] dark:text-[#A3A3A3]"><th className="px-4 py-3">المدرس</th><th className="px-4 py-3">الاتصال</th><th className="px-4 py-3">صلاحية الإدخال</th><th className="px-4 py-3">آخر اتصال</th><th className="px-4 py-3">الإجراء</th></tr></thead><tbody className="divide-y divide-[#DCE3ED] text-sm dark:divide-[#242424]">{connectedTeachers.map((teacher) => { const displayName = teacher.fullName || teacher.username; const busy = permissionBusyTeacherId === teacher.teacherId; return <tr key={teacher.teacherId} className="hover:bg-[#F8FAFC] dark:hover:bg-[#121212] transition-colors"><td className="px-4 py-3"><div className="font-bold text-[#1E293B] dark:text-white">{displayName}</div><div dir="ltr" className="mt-0.5 text-[11px] text-[#64748B] dark:text-[#A3A3A3]">@{teacher.username}</div></td><td className="px-4 py-3"><span className="inline-flex items-center gap-1.5 text-xs font-black text-emerald-700 dark:text-[#00D878]"><span className="h-2 w-2 rounded-full bg-emerald-500" />متصل</span></td><td className="px-4 py-3"><span className={`text-xs font-bold ${teacher.gradeEntryEnabled ? 'text-emerald-700 dark:text-[#00D878]' : 'text-amber-700 dark:text-amber-400'}`}>{teacher.gradeEntryEnabled ? 'مسموح' : 'موقوف'}</span></td><td className="px-4 py-3 text-xs tabular-nums text-[#64748B] dark:text-[#A3A3A3]">{new Date(teacher.lastSeenAt).toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' })}</td><td className="px-4 py-3"><button type="button" disabled={busy} onClick={() => void toggleTeacherGradeEntry(teacher.teacherId, !teacher.gradeEntryEnabled)} data-sa-badge={teacher.gradeEntryEnabled ? 'warning' : 'success'} className={`inline-flex items-center gap-1.5 rounded-lg border border-transparent px-3 py-2 text-xs font-black hover:opacity-90 transition-opacity disabled:opacity-50 cursor-pointer ${teacher.gradeEntryEnabled ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300' : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300'}`}><Power className="h-3.5 w-3.5" />{busy ? 'جارٍ التحديث...' : teacher.gradeEntryEnabled ? 'إيقاف الإدخال' : 'السماح بالإدخال'}</button></td></tr>; })}</tbody></table></div>
         )}
       </section>
 
       {/* Teacher Accounts Table Section */}
-      <section className="rounded-2xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] p-5 space-y-4">
+      <section data-sa-surface="panel" className="rounded-2xl border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] p-5 space-y-4 app-card-surface">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-[#3156C9]/10 dark:bg-[#080808] dark:border dark:border-[#242424] text-[#3156C9] dark:text-[#00D878] flex items-center justify-center">
@@ -1466,7 +1468,7 @@ export const TeachersManagement: React.FC<Props> = ({
                 onClick={closeEditModal}
                 disabled={modalSaving}
                 aria-label="إغلاق نافذة التعديل"
-                className="p-2 rounded-lg hover:bg-[#EDF1F7] dark:hover:bg-[#151515] text-[#64748B] dark:text-[#A3A3A3] cursor-pointer"
+                className="p-2 rounded-lg hover:bg-[#EDF1F7] hover:text-[#1E293B] dark:hover:bg-[#151515] dark:hover:text-[#FFFFFF] text-[#64748B] dark:text-[#A3A3A3] transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1481,6 +1483,7 @@ export const TeachersManagement: React.FC<Props> = ({
                 {modalError && (
                   <div
                     role="alert"
+                    data-sa-alert="danger"
                     className="rounded-xl border border-rose-300 bg-rose-50 dark:bg-[#080808] dark:border-[#E35D6A]/40 p-3 text-xs font-bold text-rose-700 dark:text-[#E35D6A]"
                   >
                     {modalError}
@@ -1500,7 +1503,7 @@ export const TeachersManagement: React.FC<Props> = ({
                         required
                         value={editFullName}
                         onChange={(e) => setEditFullName(e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2.5 bg-white dark:bg-[#0D0D0D] text-[#1E293B] dark:text-[#FFFFFF]"
+                        className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2.5 bg-white dark:bg-[#0D0D0D] text-[#1E293B] dark:text-[#FFFFFF] focus:outline-hidden focus:border-[#3156C9] dark:focus:border-[#00D878]"
                       />
                     </label>
                     <label className="text-xs font-bold text-[#334155] dark:text-[#A3A3A3]">
@@ -1511,7 +1514,7 @@ export const TeachersManagement: React.FC<Props> = ({
                         required
                         value={editUsername}
                         onChange={(e) => setEditUsername(e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2.5 bg-white dark:bg-[#0D0D0D] text-[#1E293B] dark:text-[#FFFFFF] font-mono"
+                        className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2.5 bg-white dark:bg-[#0D0D0D] text-[#1E293B] dark:text-[#FFFFFF] font-mono focus:outline-hidden focus:border-[#3156C9] dark:focus:border-[#00D878]"
                       />
                     </label>
 
@@ -1531,7 +1534,7 @@ export const TeachersManagement: React.FC<Props> = ({
                           value={editNewPassword}
                           onChange={(e) => setEditNewPassword(e.target.value)}
                           placeholder="اتركه فارغاً للإبقاء على كلمة المرور الحالية"
-                          className="w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2.5 pl-10 bg-white dark:bg-[#0D0D0D] text-xs text-[#1E293B] dark:text-[#FFFFFF]"
+                          className="w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2.5 pl-10 bg-white dark:bg-[#0D0D0D] text-xs text-[#1E293B] dark:text-[#FFFFFF] focus:outline-hidden focus:border-[#3156C9] dark:focus:border-[#00D878]"
                         />
                         <button
                           type="button"
@@ -1566,7 +1569,7 @@ export const TeachersManagement: React.FC<Props> = ({
                           className={`flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2.5 text-xs font-black cursor-pointer transition-colors ${
                             editIsActive
                               ? 'border-emerald-600 bg-emerald-50 text-emerald-700 dark:border-[#00D878] dark:bg-[#00D878]/10 dark:text-[#00D878]'
-                              : 'border-[#DCE3ED] bg-white text-[#475569] dark:border-[#242424] dark:bg-[#0D0D0D] dark:text-[#A3A3A3]'
+                              : 'border-[#DCE3ED] bg-white hover:bg-[#F8FAFC] text-[#475569] dark:border-[#242424] dark:bg-[#0D0D0D] dark:hover:bg-[#151515] dark:text-[#A3A3A3]'
                           }`}
                         >
                           <Power className="w-3.5 h-3.5" />
@@ -1579,7 +1582,7 @@ export const TeachersManagement: React.FC<Props> = ({
                           className={`flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2.5 text-xs font-black cursor-pointer transition-colors ${
                             !editIsActive
                               ? 'border-[#C83D4B] bg-rose-50 text-[#C83D4B] dark:border-[#E35D6A] dark:bg-[#E35D6A]/10 dark:text-[#E35D6A]'
-                              : 'border-[#DCE3ED] bg-white text-[#475569] dark:border-[#242424] dark:bg-[#0D0D0D] dark:text-[#A3A3A3]'
+                              : 'border-[#DCE3ED] bg-white hover:bg-[#F8FAFC] text-[#475569] dark:border-[#242424] dark:bg-[#0D0D0D] dark:hover:bg-[#151515] dark:text-[#A3A3A3]'
                           }`}
                         >
                           <Power className="w-3.5 h-3.5" />
@@ -1611,10 +1614,10 @@ export const TeachersManagement: React.FC<Props> = ({
                   {/* Add assignment row */}
                   <div className="rounded-xl border border-[#DCE3ED] dark:border-[#242424] bg-[#F8FAFC] dark:bg-[#080808] p-3 space-y-3">
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
-                      <label className="text-xs font-bold dark:text-[#A3A3A3]">
+                      <label className="text-xs font-bold text-[#334155] dark:text-[#A3A3A3]">
                         الصف
                         <select
-                          className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2 bg-white dark:bg-[#0D0D0D] dark:text-[#FFFFFF]"
+                          className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2 bg-white text-[#1E293B] dark:bg-[#0D0D0D] dark:text-[#FFFFFF] focus:outline-hidden focus:border-[#3156C9] dark:focus:border-[#00D878]"
                           value={modalDraft.classId}
                           onChange={(e) =>
                             setModalDraft({
@@ -1636,13 +1639,13 @@ export const TeachersManagement: React.FC<Props> = ({
                         </select>
                       </label>
 
-                      <div className="text-xs font-bold dark:text-[#A3A3A3]">
+                      <div className="text-xs font-bold text-[#334155] dark:text-[#A3A3A3]">
                         الشعب
                         <div className="mt-1 max-h-24 overflow-y-auto rounded-lg border border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] dark:text-[#FFFFFF] p-2 space-y-1">
                           <label className="flex items-center gap-2">
                             <input
                               type="checkbox"
-                              className="dark:accent-[#00D878]"
+                              className="accent-[#3156C9] dark:accent-[#00D878]"
                               checked={allModalSectionsSelected}
                               disabled={!sectionsForModalDraft.length}
                               onChange={(e) =>
@@ -1660,7 +1663,7 @@ export const TeachersManagement: React.FC<Props> = ({
                             <label key={s.id} className="flex items-center gap-2">
                               <input
                                 type="checkbox"
-                                className="dark:accent-[#00D878]"
+                                className="accent-[#3156C9] dark:accent-[#00D878]"
                                 checked={modalDraft.sectionIds.includes(s.id)}
                                 onChange={(e) =>
                                   setModalDraft({
@@ -1682,10 +1685,10 @@ export const TeachersManagement: React.FC<Props> = ({
                         </div>
                       </div>
 
-                      <label className="text-xs font-bold dark:text-[#A3A3A3]">
+                      <label className="text-xs font-bold text-[#334155] dark:text-[#A3A3A3]">
                         المادة
                         <select
-                          className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2 bg-white dark:bg-[#0D0D0D] dark:text-[#FFFFFF]"
+                          className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2 bg-white text-[#1E293B] dark:bg-[#0D0D0D] dark:text-[#FFFFFF] focus:outline-hidden focus:border-[#3156C9] dark:focus:border-[#00D878]"
                           value={modalDraft.subjectId}
                           onChange={(e) =>
                             setModalDraft({ ...modalDraft, subjectId: e.target.value })
@@ -1700,10 +1703,10 @@ export const TeachersManagement: React.FC<Props> = ({
                         </select>
                       </label>
 
-                      <label className="text-xs font-bold dark:text-[#A3A3A3]">
+                      <label className="text-xs font-bold text-[#334155] dark:text-[#A3A3A3]">
                         العام الدراسي
                         <select
-                          className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2 bg-white dark:bg-[#0D0D0D] dark:text-[#FFFFFF]"
+                          className="mt-1 w-full rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2 bg-white text-[#1E293B] dark:bg-[#0D0D0D] dark:text-[#FFFFFF] focus:outline-hidden focus:border-[#3156C9] dark:focus:border-[#00D878]"
                           value={modalDraft.academicYearId}
                           onChange={(e) =>
                             setModalDraft({ ...modalDraft, academicYearId: e.target.value })
@@ -1721,7 +1724,7 @@ export const TeachersManagement: React.FC<Props> = ({
                     <button
                       type="button"
                       onClick={addStagedAssignments}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#3156C9] dark:bg-[#00D878] dark:hover:bg-[#00C06B] text-white dark:text-black px-3.5 py-2 text-xs font-bold cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] text-white dark:text-black px-3.5 py-2 text-xs font-bold transition-colors cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       إضافة التكليف إلى القائمة
@@ -1735,12 +1738,12 @@ export const TeachersManagement: React.FC<Props> = ({
                         placeholder="بحث ضمن التكليفات..."
                         value={modalAssignmentSearch}
                         onChange={(e) => setModalAssignmentSearch(e.target.value)}
-                        className="rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2 bg-transparent dark:bg-[#080808] dark:text-[#FFFFFF] text-xs"
+                        className="rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2 bg-[#F8FAFC] text-[#1E293B] dark:bg-[#080808] dark:text-[#FFFFFF] text-xs focus:outline-hidden focus:border-[#3156C9] dark:focus:border-[#00D878]"
                       />
                       <select
                         value={modalFilterClass}
                         onChange={(e) => setModalFilterClass(e.target.value)}
-                        className="rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2 bg-transparent dark:bg-[#080808] dark:text-[#FFFFFF] text-xs"
+                        className="rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2 bg-[#F8FAFC] text-[#1E293B] dark:bg-[#080808] dark:text-[#FFFFFF] text-xs focus:outline-hidden focus:border-[#3156C9] dark:focus:border-[#00D878]"
                       >
                         <option value="">كل الصفوف</option>
                         {classes.map((c) => (
@@ -1752,7 +1755,7 @@ export const TeachersManagement: React.FC<Props> = ({
                       <select
                         value={modalFilterSubject}
                         onChange={(e) => setModalFilterSubject(e.target.value)}
-                        className="rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2 bg-transparent dark:bg-[#080808] dark:text-[#FFFFFF] text-xs"
+                        className="rounded-lg border border-[#DCE3ED] dark:border-[#242424] p-2 bg-[#F8FAFC] text-[#1E293B] dark:bg-[#080808] dark:text-[#FFFFFF] text-xs focus:outline-hidden focus:border-[#3156C9] dark:focus:border-[#00D878]"
                       >
                         <option value="">كل المواد</option>
                         {subjects.map((s) => (
@@ -1842,7 +1845,7 @@ export const TeachersManagement: React.FC<Props> = ({
                                     >
                                       <div className="flex flex-wrap items-center gap-2">
                                         <select
-                                          className="rounded border border-[#DCE3ED] dark:border-[#242424] p-1.5 bg-white dark:bg-[#0D0D0D] dark:text-[#FFFFFF]"
+                                          className="rounded border border-[#DCE3ED] dark:border-[#242424] p-1.5 bg-white text-[#1E293B] dark:bg-[#0D0D0D] dark:text-[#FFFFFF] focus:outline-hidden focus:border-[#3156C9] dark:focus:border-[#00D878]"
                                           value={modalInlineDraft.classId}
                                           onChange={(e) =>
                                             setModalInlineDraft({
@@ -1861,7 +1864,7 @@ export const TeachersManagement: React.FC<Props> = ({
                                           ))}
                                         </select>
                                         <select
-                                          className="rounded border border-[#DCE3ED] dark:border-[#242424] p-1.5 bg-white dark:bg-[#0D0D0D] dark:text-[#FFFFFF]"
+                                          className="rounded border border-[#DCE3ED] dark:border-[#242424] p-1.5 bg-white text-[#1E293B] dark:bg-[#0D0D0D] dark:text-[#FFFFFF] focus:outline-hidden focus:border-[#3156C9] dark:focus:border-[#00D878]"
                                           value={modalInlineDraft.sectionId}
                                           onChange={(e) =>
                                             setModalInlineDraft({
@@ -1884,7 +1887,7 @@ export const TeachersManagement: React.FC<Props> = ({
                                             ))}
                                         </select>
                                         <select
-                                          className="rounded border border-[#DCE3ED] dark:border-[#242424] p-1.5 bg-white dark:bg-[#0D0D0D] dark:text-[#FFFFFF]"
+                                          className="rounded border border-[#DCE3ED] dark:border-[#242424] p-1.5 bg-white text-[#1E293B] dark:bg-[#0D0D0D] dark:text-[#FFFFFF] focus:outline-hidden focus:border-[#3156C9] dark:focus:border-[#00D878]"
                                           value={modalInlineDraft.subjectId}
                                           onChange={(e) =>
                                             setModalInlineDraft({
@@ -1903,7 +1906,7 @@ export const TeachersManagement: React.FC<Props> = ({
                                             ))}
                                         </select>
                                         <select
-                                          className="rounded border border-[#DCE3ED] dark:border-[#242424] p-1.5 bg-white dark:bg-[#0D0D0D] dark:text-[#FFFFFF]"
+                                          className="rounded border border-[#DCE3ED] dark:border-[#242424] p-1.5 bg-white text-[#1E293B] dark:bg-[#0D0D0D] dark:text-[#FFFFFF] focus:outline-hidden focus:border-[#3156C9] dark:focus:border-[#00D878]"
                                           value={modalInlineDraft.academicYearId}
                                           onChange={(e) =>
                                             setModalInlineDraft({
@@ -1921,7 +1924,7 @@ export const TeachersManagement: React.FC<Props> = ({
                                         <button
                                           type="button"
                                           onClick={applyInlineAssignmentEdit}
-                                          className="inline-flex items-center gap-1 rounded bg-[#3156C9] dark:bg-[#00D878] dark:text-black text-white px-3 py-1.5 font-bold cursor-pointer"
+                                          className="inline-flex items-center gap-1 rounded bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] dark:text-black text-white px-3 py-1.5 font-bold transition-colors cursor-pointer"
                                         >
                                           <Check className="w-3.5 h-3.5" /> اعتماد
                                         </button>
@@ -1940,7 +1943,7 @@ export const TeachersManagement: React.FC<Props> = ({
                                         <Copy className="w-3 h-3" />
                                         <span>نسخ إلى شعبة:</span>
                                         <select
-                                          className="rounded border border-[#DCE3ED] dark:border-[#242424] p-1 bg-white dark:bg-[#080808] dark:text-[#FFFFFF]"
+                                          className="rounded border border-[#DCE3ED] dark:border-[#242424] p-1 bg-white text-[#1E293B] dark:bg-[#080808] dark:text-[#FFFFFF] focus:outline-hidden focus:border-[#3156C9] dark:focus:border-[#00D878]"
                                           value={modalCopySections[item.id] || ''}
                                           onChange={(e) =>
                                             setModalCopySections((old) => ({
@@ -2032,7 +2035,7 @@ export const TeachersManagement: React.FC<Props> = ({
                   onClick={closeDeleteModal}
                   disabled={deleteActionBusy}
                   aria-label="إغلاق نافذة الحذف"
-                  className="p-1.5 rounded-lg hover:bg-[#EDF1F7] dark:hover:bg-[#151515] text-[#64748B] dark:text-[#A3A3A3] cursor-pointer"
+                  className="p-1.5 rounded-lg hover:bg-[#EDF1F7] hover:text-[#1E293B] dark:hover:bg-[#151515] dark:hover:text-[#FFFFFF] text-[#64748B] dark:text-[#A3A3A3] transition-colors cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -2050,6 +2053,7 @@ export const TeachersManagement: React.FC<Props> = ({
               {deleteModalError && (
                 <div
                   role="alert"
+                  data-sa-alert="danger"
                   className="rounded-xl border border-rose-300 bg-rose-50 dark:bg-[#080808] dark:border-[#E35D6A]/40 p-3 text-xs font-bold text-rose-700 dark:text-[#E35D6A]"
                 >
                   {deleteModalError}
@@ -2071,7 +2075,7 @@ export const TeachersManagement: React.FC<Props> = ({
                       type="button"
                       onClick={closeDeleteModal}
                       disabled={deleteActionBusy}
-                      className="px-4 py-2 rounded-xl bg-[#EDF1F7] dark:bg-[#080808] border border-transparent dark:border-[#242424] text-[#1E293B] dark:text-[#FFFFFF] text-xs font-bold cursor-pointer"
+                      className="px-4 py-2 rounded-xl bg-[#EDF1F7] hover:bg-[#DCE3ED]/70 dark:bg-[#080808] dark:hover:bg-[#151515] border border-transparent dark:border-[#242424] text-[#1E293B] dark:text-[#FFFFFF] text-xs font-bold transition-colors cursor-pointer"
                     >
                       إلغاء
                     </MotionButton>
@@ -2087,7 +2091,7 @@ export const TeachersManagement: React.FC<Props> = ({
                 </div>
               ) : (
                 <div className="space-y-4">
-                  <div className="rounded-xl border border-amber-300 bg-amber-50 dark:border-[#D69B42]/40 dark:bg-[#080808] p-3 text-xs leading-6 font-bold text-amber-900 dark:text-[#D69B42]">
+                  <div data-sa-alert="warning" className="rounded-xl border border-amber-300 bg-amber-50 dark:border-[#D69B42]/40 dark:bg-[#080808] p-3 text-xs leading-6 font-bold text-amber-900 dark:text-[#D69B42]">
                     {deleteCheckResult?.reason ||
                       'لا يمكن حذف هذا الحساب لارتباطه بسجلات قائمة. يمكنك تعطيل الحساب بدلاً من حذفه.'}
                   </div>
@@ -2096,7 +2100,7 @@ export const TeachersManagement: React.FC<Props> = ({
                       type="button"
                       onClick={closeDeleteModal}
                       disabled={deleteActionBusy}
-                      className="px-4 py-2 rounded-xl bg-[#EDF1F7] dark:bg-[#080808] border border-transparent dark:border-[#242424] text-[#1E293B] dark:text-[#FFFFFF] text-xs font-bold cursor-pointer"
+                      className="px-4 py-2 rounded-xl bg-[#EDF1F7] hover:bg-[#DCE3ED]/70 dark:bg-[#080808] dark:hover:bg-[#151515] border border-transparent dark:border-[#242424] text-[#1E293B] dark:text-[#FFFFFF] text-xs font-bold transition-colors cursor-pointer"
                     >
                       إلغاء
                     </MotionButton>

@@ -1403,6 +1403,83 @@ html.light.slate-emerald {
   --app-danger: #DC2626;
   --app-info: #0284C7;
   --app-purple: #7C3AED;
+
+  /* Centralized semantic & surface tokens (shared --sa-* system) */
+  --sa-bg: #F8FAFC;
+  --sa-surface: #FFFFFF;
+  --sa-surface-sub: #F1F5F9;
+  --sa-border: #E2E8F0;
+  --sa-border-strong: #CBD5E1;
+  --sa-text: #0F172A;
+  --sa-text-secondary: #475569;
+  --sa-text-muted: #64748B;
+  --sa-emerald: #059669;
+  --sa-emerald-hover: #047857;
+  --sa-on-emerald: #FFFFFF;
+  --sa-teal: #0F766E;
+  --sa-teal-hover: #115E59;
+
+  --sa-shadow-card: 0 2px 10px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.03);
+  --sa-shadow-card-hover: 0 8px 20px rgba(15, 23, 42, 0.06), 0 2px 4px rgba(15, 23, 42, 0.04);
+  --sa-shadow-modal: 0 24px 48px -12px rgba(15, 23, 42, 0.22), 0 4px 16px rgba(15, 23, 42, 0.08);
+  --sa-focus-ring: rgba(5, 150, 105, 0.16);
+  --sa-backdrop: rgba(15, 23, 42, 0.56);
+
+  --sa-emerald-bg: #ECFDF5;
+  --sa-emerald-bg-hover: #D1FAE5;
+  --sa-emerald-border: #A7F3D0;
+  --sa-emerald-text: #065F46;
+  --sa-emerald-icon-bg: #D1FAE5;
+  --sa-emerald-solid: #059669;
+  --sa-emerald-solid-hover: #047857;
+
+  --sa-teal-bg: #F0FDFA;
+  --sa-teal-bg-hover: #CCFBF1;
+  --sa-teal-border: #99F6E4;
+  --sa-teal-text: #115E59;
+  --sa-teal-icon-bg: #CCFBF1;
+  --sa-teal-solid: #0F766E;
+  --sa-teal-solid-hover: #115E59;
+
+  --sa-blue-bg: #EFF6FF;
+  --sa-blue-bg-hover: #DBEAFE;
+  --sa-blue-border: #BFDBFE;
+  --sa-blue-text: #1E40AF;
+  --sa-blue-icon-bg: #DBEAFE;
+  --sa-blue-solid: #0284C7;
+  --sa-blue-solid-hover: #0369A1;
+
+  --sa-violet-bg: #F5F3FF;
+  --sa-violet-bg-hover: #EDE9FE;
+  --sa-violet-border: #DDD6FE;
+  --sa-violet-text: #5B21B6;
+  --sa-violet-icon-bg: #EDE9FE;
+  --sa-violet-solid: #7C3AED;
+  --sa-violet-solid-hover: #6D28D9;
+
+  --sa-amber-bg: #FFFBEB;
+  --sa-amber-bg-hover: #FEF3C7;
+  --sa-amber-border: #FDE68A;
+  --sa-amber-text: #92400E;
+  --sa-amber-icon-bg: #FEF3C7;
+  --sa-amber-solid: #D97706;
+  --sa-amber-solid-hover: #B45309;
+
+  --sa-orange-bg: #FFF7ED;
+  --sa-orange-bg-hover: #FFEDD5;
+  --sa-orange-border: #FED7AA;
+  --sa-orange-text: #9A3412;
+  --sa-orange-icon-bg: #FFEDD5;
+  --sa-orange-solid: #EA580C;
+  --sa-orange-solid-hover: #C2410C;
+
+  --sa-rose-bg: #FEF2F2;
+  --sa-rose-bg-hover: #FEE2E2;
+  --sa-rose-border: #FECACA;
+  --sa-rose-text: #991B1B;
+  --sa-rose-icon-bg: #FEE2E2;
+  --sa-rose-solid: #DC2626;
+  --sa-rose-solid-hover: #B91C1C;
 }
 
 html.dark.slate-emerald {
@@ -1434,6 +1511,83 @@ html.dark.slate-emerald {
   --app-metric-purple: #A78BFA;
   --app-metric-green: #34D399;
   --app-metric-orange: #FBBF24;
+
+  /* Centralized semantic & surface tokens (shared --sa-* system, dark) */
+  --sa-bg: #020617;
+  --sa-surface: #0F172A;
+  --sa-surface-sub: #1E293B;
+  --sa-border: #1E293B;
+  --sa-border-strong: #334155;
+  --sa-text: #F1F5F9;
+  --sa-text-secondary: #94A3B8;
+  --sa-text-muted: #94A3B8;
+  --sa-emerald: #34D399;
+  --sa-emerald-hover: #10B981;
+  --sa-on-emerald: #020617;
+  --sa-teal: #2DD4BF;
+  --sa-teal-hover: #14B8A6;
+
+  --sa-shadow-card: 0 8px 24px rgba(2, 6, 23, 0.45);
+  --sa-shadow-card-hover: 0 12px 28px rgba(2, 6, 23, 0.58);
+  --sa-shadow-modal: 0 24px 56px -12px rgba(2, 6, 23, 0.78), 0 4px 20px rgba(2, 6, 23, 0.55);
+  --sa-focus-ring: rgba(52, 211, 153, 0.22);
+  --sa-backdrop: rgba(2, 6, 23, 0.80);
+
+  --sa-emerald-bg: rgba(52, 211, 153, 0.11);
+  --sa-emerald-bg-hover: rgba(52, 211, 153, 0.18);
+  --sa-emerald-border: rgba(52, 211, 153, 0.30);
+  --sa-emerald-text: #6EE7B7;
+  --sa-emerald-icon-bg: rgba(52, 211, 153, 0.16);
+  --sa-emerald-solid: #34D399;
+  --sa-emerald-solid-hover: #10B981;
+
+  --sa-teal-bg: rgba(45, 212, 191, 0.11);
+  --sa-teal-bg-hover: rgba(45, 212, 191, 0.18);
+  --sa-teal-border: rgba(45, 212, 191, 0.30);
+  --sa-teal-text: #5EEAD4;
+  --sa-teal-icon-bg: rgba(45, 212, 191, 0.16);
+  --sa-teal-solid: #2DD4BF;
+  --sa-teal-solid-hover: #14B8A6;
+
+  --sa-blue-bg: rgba(56, 189, 248, 0.11);
+  --sa-blue-bg-hover: rgba(56, 189, 248, 0.18);
+  --sa-blue-border: rgba(56, 189, 248, 0.30);
+  --sa-blue-text: #7DD3FC;
+  --sa-blue-icon-bg: rgba(56, 189, 248, 0.16);
+  --sa-blue-solid: #38BDF8;
+  --sa-blue-solid-hover: #0EA5E9;
+
+  --sa-violet-bg: rgba(167, 139, 250, 0.11);
+  --sa-violet-bg-hover: rgba(167, 139, 250, 0.18);
+  --sa-violet-border: rgba(167, 139, 250, 0.30);
+  --sa-violet-text: #C4B5FD;
+  --sa-violet-icon-bg: rgba(167, 139, 250, 0.16);
+  --sa-violet-solid: #A78BFA;
+  --sa-violet-solid-hover: #8B5CF6;
+
+  --sa-amber-bg: rgba(251, 191, 36, 0.11);
+  --sa-amber-bg-hover: rgba(251, 191, 36, 0.18);
+  --sa-amber-border: rgba(251, 191, 36, 0.30);
+  --sa-amber-text: #FCD34D;
+  --sa-amber-icon-bg: rgba(251, 191, 36, 0.16);
+  --sa-amber-solid: #FBBF24;
+  --sa-amber-solid-hover: #F59E0B;
+
+  --sa-orange-bg: rgba(251, 146, 60, 0.11);
+  --sa-orange-bg-hover: rgba(251, 146, 60, 0.18);
+  --sa-orange-border: rgba(251, 146, 60, 0.30);
+  --sa-orange-text: #FDBA74;
+  --sa-orange-icon-bg: rgba(251, 146, 60, 0.16);
+  --sa-orange-solid: #FB923C;
+  --sa-orange-solid-hover: #F97316;
+
+  --sa-rose-bg: rgba(248, 113, 113, 0.11);
+  --sa-rose-bg-hover: rgba(248, 113, 113, 0.18);
+  --sa-rose-border: rgba(248, 113, 113, 0.32);
+  --sa-rose-text: #FCA5A5;
+  --sa-rose-icon-bg: rgba(248, 113, 113, 0.16);
+  --sa-rose-solid: #F87171;
+  --sa-rose-solid-hover: #EF4444;
 }
 
 html.light.slate-emerald body,
@@ -1597,8 +1751,12 @@ html.dark.slate-emerald [class~="dark:text-[#525252]"] {
 html.dark.slate-emerald [class~="dark:placeholder-[#A3A3A3]"]::placeholder {
   color: #94A3B8 !important;
 }
-html.dark.slate-emerald [class~="dark:placeholder-[#A3A3A3]/70"]::placeholder {
-  color: rgba(148, 163, 184, 0.70) !important;
+html.dark.slate-emerald [class~="dark:placeholder-[#A3A3A3]/70"]::placeholder,
+html.dark.slate-emerald [class~="dark:placeholder:text-[#A3A3A3]/70"]::placeholder {
+  color: rgba(148, 163, 184, 0.72) !important;
+}
+html.dark.slate-emerald [class~="dark:placeholder:text-[#666666]"]::placeholder {
+  color: rgba(148, 163, 184, 0.62) !important;
 }
 
 /* Primary & Secondary Interactive Accents (Emerald #34D399 + Teal #2DD4BF) */
@@ -1738,10 +1896,54 @@ html.dark.slate-emerald [class~="dark:text-[#FBBF24]"],
 html.dark.slate-emerald [class~="dark:hover:text-[#D69B42]"]:hover {
   color: #FBBF24 !important;
 }
+html.dark.slate-emerald [class~="dark:text-[#D69B42]/80"],
+html.dark.slate-emerald [class~="dark:text-[#D69B42]/90"] {
+  color: rgba(251, 191, 36, 0.90) !important;
+}
+html.dark.slate-emerald [class~="dark:bg-[#D69B42]/10"],
+html.dark.slate-emerald [class~="dark:bg-[#D69B42]/12"],
+html.dark.slate-emerald [class~="dark:bg-[#D69B42]/15"],
+html.dark.slate-emerald [class~="dark:bg-amber-950/40"] {
+  background-color: var(--sa-amber-bg) !important;
+}
+html.dark.slate-emerald [class~="dark:border-[#D69B42]/30"],
+html.dark.slate-emerald [class~="dark:border-[#D69B42]/35"],
+html.dark.slate-emerald [class~="dark:border-[#D69B42]/40"] {
+  border-color: var(--sa-amber-border) !important;
+}
 html.dark.slate-emerald [class~="dark:text-[#E35D6A]"],
 html.dark.slate-emerald [class~="dark:text-[#F87171]"],
 html.dark.slate-emerald [class~="dark:hover:text-[#E35D6A]"]:hover {
   color: #F87171 !important;
+}
+html.dark.slate-emerald [class~="dark:text-[#E35D6A]/80"],
+html.dark.slate-emerald [class~="dark:text-[#E35D6A]/90"] {
+  color: rgba(248, 113, 113, 0.90) !important;
+}
+html.dark.slate-emerald [class~="dark:bg-[#E35D6A]"] {
+  background-color: var(--sa-rose-solid) !important;
+}
+html.dark.slate-emerald [class~="dark:hover:bg-[#CE4A57]"]:hover {
+  background-color: var(--sa-rose-solid-hover) !important;
+}
+html.dark.slate-emerald [class~="dark:bg-[#E35D6A]/10"],
+html.dark.slate-emerald [class~="dark:bg-[#E35D6A]/12"],
+html.dark.slate-emerald [class~="dark:bg-[#E35D6A]/15"] {
+  background-color: var(--sa-rose-bg) !important;
+}
+html.dark.slate-emerald [class~="dark:hover:bg-[#E35D6A]/15"]:hover {
+  background-color: var(--sa-rose-bg-hover) !important;
+}
+html.dark.slate-emerald [class~="dark:border-[#E35D6A]"] {
+  border-color: var(--sa-rose-solid) !important;
+}
+html.dark.slate-emerald [class~="dark:border-[#E35D6A]/30"],
+html.dark.slate-emerald [class~="dark:border-[#E35D6A]/35"],
+html.dark.slate-emerald [class~="dark:border-[#E35D6A]/40"] {
+  border-color: var(--sa-rose-border) !important;
+}
+html.dark.slate-emerald [class~="dark:bg-emerald-950/40"] {
+  background-color: var(--sa-emerald-bg) !important;
 }
 html.dark.slate-emerald [class~="dark:text-[#A78BFA]"] {
   color: #A78BFA !important;
@@ -2150,6 +2352,161 @@ html.light.slate-emerald [class~="to-[#EAF0FF]"] {
   --tw-gradient-to: #F0FDFA var(--tw-gradient-to-position) !important;
 }
 
+/* Light Slate Emerald Semantic & Legacy Surface Token Mappings (Exact token selectors only) */
+html.light.slate-emerald [class~="bg-[#E35D6A]"],
+html.light.slate-emerald [class~="bg-[#C83D4B]"] {
+  background-color: var(--sa-rose-solid) !important;
+}
+html.light.slate-emerald [class~="hover:bg-[#E35D6A]"]:hover,
+html.light.slate-emerald [class~="hover:bg-[#B02E3C]"]:hover,
+html.light.slate-emerald [class~="hover:bg-[#B0313E]"]:hover {
+  background-color: var(--sa-rose-solid-hover) !important;
+}
+html.light.slate-emerald [class~="bg-[#E35D6A]/5"],
+html.light.slate-emerald [class~="bg-[#E35D6A]/10"],
+html.light.slate-emerald [class~="bg-[#E35D6A]/12"],
+html.light.slate-emerald [class~="bg-[#E35D6A]/15"],
+html.light.slate-emerald [class~="bg-[#C83D4B]/10"],
+html.light.slate-emerald [class~="bg-[#FCE7E9]"],
+html.light.slate-emerald [class~="bg-[#FCECF1]"],
+html.light.slate-emerald [class~="bg-[#FFF1F2]"],
+html.light.slate-emerald [class~="bg-[#FFF5F6]"],
+html.light.slate-emerald [class~="bg-[#FFF8FA]"] {
+  background-color: var(--sa-rose-bg) !important;
+}
+html.light.slate-emerald [class~="hover:bg-[#E35D6A]/10"]:hover,
+html.light.slate-emerald [class~="hover:bg-[#E35D6A]/15"]:hover,
+html.light.slate-emerald [class~="hover:bg-[#E35D6A]/18"]:hover,
+html.light.slate-emerald [class~="hover:bg-[#E35D6A]/20"]:hover,
+html.light.slate-emerald [class~="hover:bg-[#FEE2E2]"]:hover {
+  background-color: var(--sa-rose-bg-hover) !important;
+}
+html.light.slate-emerald [class~="border-[#E35D6A]"],
+html.light.slate-emerald [class~="border-[#C83D4B]"],
+html.light.slate-emerald [class~="hover:border-[#E35D6A]/50"]:hover {
+  border-color: var(--sa-rose-solid) !important;
+}
+html.light.slate-emerald [class~="border-[#E35D6A]/25"],
+html.light.slate-emerald [class~="border-[#E35D6A]/30"],
+html.light.slate-emerald [class~="border-[#E35D6A]/35"],
+html.light.slate-emerald [class~="border-[#E35D6A]/40"],
+html.light.slate-emerald [class~="border-[#E35D6A]/45"],
+html.light.slate-emerald [class~="border-[#E35D6A]/50"],
+html.light.slate-emerald [class~="border-[#C83D4B]/40"],
+html.light.slate-emerald [class~="border-[#F1CCD9]"],
+html.light.slate-emerald [class~="border-[#F3C5CA]"] {
+  border-color: var(--sa-rose-border) !important;
+}
+html.light.slate-emerald [class~="text-[#C83D4B]"],
+html.light.slate-emerald [class~="text-[#BE3240]"],
+html.light.slate-emerald [class~="text-[#E35D6A]"],
+html.light.slate-emerald [class~="text-[#992A4F]"],
+html.light.slate-emerald [class~="text-[#B91C1C]"],
+html.light.slate-emerald [class~="text-[#C83D4B]/80"],
+html.light.slate-emerald [class~="text-[#C83D4B]/85"],
+html.light.slate-emerald [class~="text-[#C83D4B]/90"],
+html.light.slate-emerald [class~="text-[#992A4F]/80"],
+html.light.slate-emerald [class~="hover:text-[#C83D4B]"]:hover {
+  color: var(--sa-rose-text) !important;
+}
+html.light.slate-emerald [class~="bg-[#D69B42]"] {
+  background-color: var(--sa-amber-solid) !important;
+}
+html.light.slate-emerald [class~="hover:bg-[#D69B42]"]:hover,
+html.light.slate-emerald [class~="hover:bg-[#B45309]"]:hover {
+  background-color: var(--sa-amber-solid-hover) !important;
+}
+html.light.slate-emerald [class~="bg-[#D69B42]/5"],
+html.light.slate-emerald [class~="bg-[#D69B42]/10"],
+html.light.slate-emerald [class~="bg-[#D69B42]/12"],
+html.light.slate-emerald [class~="bg-[#D69B42]/15"],
+html.light.slate-emerald [class~="bg-[#D69B42]/20"],
+html.light.slate-emerald [class~="bg-[#FAF4E4]"],
+html.light.slate-emerald [class~="bg-[#FFF5E5]"],
+html.light.slate-emerald [class~="bg-[#FFF8EB]"],
+html.light.slate-emerald [class~="bg-[#FEF6E0]"] {
+  background-color: var(--sa-amber-bg) !important;
+}
+html.light.slate-emerald [class~="hover:bg-[#D69B42]/15"]:hover,
+html.light.slate-emerald [class~="hover:bg-[#D69B42]/20"]:hover {
+  background-color: var(--sa-amber-bg-hover) !important;
+}
+html.light.slate-emerald [class~="border-[#D69B42]"] {
+  border-color: var(--sa-amber-solid) !important;
+}
+html.light.slate-emerald [class~="border-[#D69B42]/25"],
+html.light.slate-emerald [class~="border-[#D69B42]/30"],
+html.light.slate-emerald [class~="border-[#D69B42]/35"],
+html.light.slate-emerald [class~="border-[#D69B42]/40"],
+html.light.slate-emerald [class~="border-[#D69B42]/50"],
+html.light.slate-emerald [class~="border-[#F0D7A5]"],
+html.light.slate-emerald [class~="border-[#E8DCB8]"],
+html.light.slate-emerald [class~="border-[#F4D9AD]"] {
+  border-color: var(--sa-amber-border) !important;
+}
+html.light.slate-emerald [class~="text-[#D69B42]"],
+html.light.slate-emerald [class~="text-[#B45309]"],
+html.light.slate-emerald [class~="text-[#B45309]/90"],
+html.light.slate-emerald [class~="text-[#B47A20]"],
+html.light.slate-emerald [class~="text-[#9A6715]"],
+html.light.slate-emerald [class~="text-[#875B0B]"],
+html.light.slate-emerald [class~="text-[#A66A12]"],
+html.light.slate-emerald [class~="text-[#926114]"],
+html.light.slate-emerald [class~="text-[#B7791F]"],
+html.light.slate-emerald [class~="text-[#875B0B]/80"] {
+  color: var(--sa-amber-text) !important;
+}
+html.light.slate-emerald [class~="bg-[#10B981]/5"],
+html.light.slate-emerald [class~="bg-[#10B981]/8"],
+html.light.slate-emerald [class~="bg-[#10B981]/10"],
+html.light.slate-emerald [class~="bg-[#10B981]/12"],
+html.light.slate-emerald [class~="bg-[#10B981]/15"],
+html.light.slate-emerald [class~="bg-[#E6F6EE]"],
+html.light.slate-emerald [class~="bg-[#EDFBF4]"],
+html.light.slate-emerald [class~="bg-[#E9F8F1]"],
+html.light.slate-emerald [class~="bg-[#DDF5EA]"] {
+  background-color: var(--sa-emerald-bg) !important;
+}
+html.light.slate-emerald [class~="border-[#10B981]/25"],
+html.light.slate-emerald [class~="border-[#10B981]/30"],
+html.light.slate-emerald [class~="border-[#10B981]/35"],
+html.light.slate-emerald [class~="border-[#10B981]/40"],
+html.light.slate-emerald [class~="border-[#10B981]/50"],
+html.light.slate-emerald [class~="border-[#B7E4D0]"],
+html.light.slate-emerald [class~="border-[#BFE8D7]"],
+html.light.slate-emerald [class~="border-[#C3E7D6]"] {
+  border-color: var(--sa-emerald-border) !important;
+}
+html.light.slate-emerald [class~="bg-[#FCFDFF]"],
+html.light.slate-emerald [class~="bg-[#F6F8FC]"],
+html.light.slate-emerald [class~="bg-[#EEF2FA]"] {
+  background-color: var(--sa-bg) !important;
+}
+html.light.slate-emerald [class~="border-[#B8C7E2]"] {
+  border-color: var(--sa-border-strong) !important;
+}
+html.light.slate-emerald [class~="border-[#5B8DEF]"] {
+  border-color: rgba(5, 150, 105, 0.65) !important;
+}
+html.light.slate-emerald [class~="text-[#172B4D]"],
+html.light.slate-emerald [class~="text-[#19345F]"],
+html.light.slate-emerald [class~="text-[#29466F]"],
+html.light.slate-emerald [class~="text-[#263B5A]"],
+html.light.slate-emerald [class~="text-[#334B6D]"],
+html.light.slate-emerald [class~="text-[#0F2347]"] {
+  color: var(--sa-text) !important;
+}
+html.light.slate-emerald [class~="text-[#94A3B8]"] {
+  color: var(--sa-text-muted) !important;
+}
+html.light.slate-emerald [class~="bg-[#111C2A]/75"],
+html.light.slate-emerald [class~="bg-[#111C2A]/80"],
+html.light.slate-emerald [class~="bg-[#111C2A]/70"],
+html.light.slate-emerald [class~="bg-[#111C2A]/60"],
+html.light.slate-emerald [class~="bg-[#111C2A]/50"] {
+  background-color: var(--sa-backdrop) !important;
+}
+
 /* Light Slate Emerald Component Primitives */
 html.light.slate-emerald .app-card-surface,
 html.light.slate-emerald .fluent-card {
@@ -2274,6 +2631,11 @@ html.light.slate-emerald .dashboard-warm > section:nth-of-type(3) [class~="hover
     background: #FFFFFF !important;
     color: #000000 !important;
   }
+  html.slate-emerald [data-sa-stat],
+  html.slate-emerald [data-sa-surface] {
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
 }
 
 
@@ -2320,6 +2682,7 @@ html.light.school-absence {
   --sa-text-muted: #94A3B8;
   --sa-emerald: #059669;
   --sa-emerald-hover: #047857;
+  --sa-on-emerald: #FFFFFF;
   --sa-teal: #0F766E;
   --sa-teal-hover: #115E59;
 
@@ -2961,6 +3324,7 @@ html.light.school-absence [class~="bg-[#E35D6A]/15"],
 html.light.school-absence [class~="bg-[#C83D4B]/10"],
 html.light.school-absence [class~="bg-[#FCE7E9]"],
 html.light.school-absence [class~="bg-[#FCECF1]"],
+html.light.school-absence [class~="bg-[#FFF1F2]"],
 html.light.school-absence [class~="bg-[#FFF5F6]"],
 html.light.school-absence [class~="bg-[#FFF8FA]"] {
   background-color: var(--sa-rose-bg) !important;
@@ -3038,6 +3402,8 @@ html.light.school-absence [class~="border-[#F4D9AD]"] {
   border-color: var(--sa-amber-border) !important;
 }
 html.light.school-absence [class~="text-[#D69B42]"],
+html.light.school-absence [class~="text-[#B45309]"],
+html.light.school-absence [class~="text-[#B45309]/90"],
 html.light.school-absence [class~="text-[#B47A20]"],
 html.light.school-absence [class~="text-[#9A6715]"],
 html.light.school-absence [class~="text-[#875B0B]"],
@@ -3147,6 +3513,7 @@ html.light.school-absence [class~="text-[#572BB5]/80"] {
 }
 
 /* Calm Neutral Replacements for Legacy Icy-Blue & Navy Tokens */
+html.light.school-absence [class~="bg-[#FCFDFF]"],
 html.light.school-absence [class~="bg-[#F6F8FC]"],
 html.light.school-absence [class~="bg-[#EEF2FA]"] {
   background-color: var(--sa-bg) !important;
@@ -3155,13 +3522,17 @@ html.light.school-absence [class~="bg-[#DCE3ED]"] {
   background-color: var(--sa-border) !important;
 }
 html.light.school-absence [class~="border-[#B7D2ED]"],
+html.light.school-absence [class~="border-[#B8C7E2]"],
 html.light.school-absence [class~="border-[#B9D1E8]"],
 html.light.school-absence [class~="border-[#BFD5FF]"],
 html.light.school-absence [class~="border-[#D3DFFF]"],
 html.light.school-absence [class~="border-[#AFC5F5]"],
 html.light.school-absence [class~="border-[#72B9D2]"],
 html.light.school-absence [class~="border-[#B8C4D3]"] {
-  border-color: var(--sa-border) !important;
+  border-color: var(--sa-border-strong) !important;
+}
+html.light.school-absence [class~="border-[#5B8DEF]"] {
+  border-color: rgba(5, 150, 105, 0.65) !important;
 }
 html.light.school-absence [class~="from-[#F1FBFF]"],
 html.light.school-absence [class~="from-[#F0FAF6]"] {
@@ -3194,6 +3565,7 @@ html.light.school-absence [class~="focus:ring-[#3976DB]/25"]:focus,
 html.light.school-absence [class~="ring-[#3156C9]/25"] {
   --tw-ring-color: var(--sa-focus-ring) !important;
 }
+html.light.school-absence [class~="bg-[#111C2A]/75"],
 html.light.school-absence [class~="bg-[#111C2A]/80"],
 html.light.school-absence [class~="bg-[#111C2A]/70"],
 html.light.school-absence [class~="bg-[#111C2A]/60"],
@@ -3290,7 +3662,9 @@ html.light.school-absence [data-sa-kpi] > div:first-child:not([data-sa-kpi-icon]
   flex-shrink: 0;
 }
 
-/* Secondary Statistical / Summary Cards (7 Soft Semantic Tints) */
+/* Secondary Statistical / Summary Cards (7 Soft Semantic Tints — Shared across Slate Emerald & School Absence) */
+html.light.slate-emerald [data-sa-stat="emerald"],
+html.dark.slate-emerald [data-sa-stat="emerald"],
 html.light.school-absence [data-sa-stat="emerald"] {
   --sa-card-bg: var(--sa-emerald-bg);
   --sa-card-bg-hover: var(--sa-emerald-bg-hover);
@@ -3299,6 +3673,8 @@ html.light.school-absence [data-sa-stat="emerald"] {
   --sa-card-icon-bg: var(--sa-emerald-icon-bg);
   --sa-card-solid: var(--sa-emerald-solid);
 }
+html.light.slate-emerald [data-sa-stat="teal"],
+html.dark.slate-emerald [data-sa-stat="teal"],
 html.light.school-absence [data-sa-stat="teal"] {
   --sa-card-bg: var(--sa-teal-bg);
   --sa-card-bg-hover: var(--sa-teal-bg-hover);
@@ -3307,6 +3683,8 @@ html.light.school-absence [data-sa-stat="teal"] {
   --sa-card-icon-bg: var(--sa-teal-icon-bg);
   --sa-card-solid: var(--sa-teal-solid);
 }
+html.light.slate-emerald [data-sa-stat="blue"],
+html.dark.slate-emerald [data-sa-stat="blue"],
 html.light.school-absence [data-sa-stat="blue"] {
   --sa-card-bg: var(--sa-blue-bg);
   --sa-card-bg-hover: var(--sa-blue-bg-hover);
@@ -3315,6 +3693,8 @@ html.light.school-absence [data-sa-stat="blue"] {
   --sa-card-icon-bg: var(--sa-blue-icon-bg);
   --sa-card-solid: var(--sa-blue-solid);
 }
+html.light.slate-emerald [data-sa-stat="violet"],
+html.dark.slate-emerald [data-sa-stat="violet"],
 html.light.school-absence [data-sa-stat="violet"] {
   --sa-card-bg: var(--sa-violet-bg);
   --sa-card-bg-hover: var(--sa-violet-bg-hover);
@@ -3323,6 +3703,8 @@ html.light.school-absence [data-sa-stat="violet"] {
   --sa-card-icon-bg: var(--sa-violet-icon-bg);
   --sa-card-solid: var(--sa-violet-solid);
 }
+html.light.slate-emerald [data-sa-stat="amber"],
+html.dark.slate-emerald [data-sa-stat="amber"],
 html.light.school-absence [data-sa-stat="amber"] {
   --sa-card-bg: var(--sa-amber-bg);
   --sa-card-bg-hover: var(--sa-amber-bg-hover);
@@ -3331,6 +3713,8 @@ html.light.school-absence [data-sa-stat="amber"] {
   --sa-card-icon-bg: var(--sa-amber-icon-bg);
   --sa-card-solid: var(--sa-amber-solid);
 }
+html.light.slate-emerald [data-sa-stat="orange"],
+html.dark.slate-emerald [data-sa-stat="orange"],
 html.light.school-absence [data-sa-stat="orange"] {
   --sa-card-bg: var(--sa-orange-bg);
   --sa-card-bg-hover: var(--sa-orange-bg-hover);
@@ -3339,6 +3723,8 @@ html.light.school-absence [data-sa-stat="orange"] {
   --sa-card-icon-bg: var(--sa-orange-icon-bg);
   --sa-card-solid: var(--sa-orange-solid);
 }
+html.light.slate-emerald [data-sa-stat="rose"],
+html.dark.slate-emerald [data-sa-stat="rose"],
 html.light.school-absence [data-sa-stat="rose"] {
   --sa-card-bg: var(--sa-rose-bg);
   --sa-card-bg-hover: var(--sa-rose-bg-hover);
@@ -3347,6 +3733,7 @@ html.light.school-absence [data-sa-stat="rose"] {
   --sa-card-icon-bg: var(--sa-rose-icon-bg);
   --sa-card-solid: var(--sa-rose-solid);
 }
+html.light.slate-emerald [data-sa-stat],
 html.light.school-absence [data-sa-stat] {
   background: var(--sa-card-bg) !important;
   background-image: none !important;
@@ -3355,9 +3742,32 @@ html.light.school-absence [data-sa-stat] {
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;
   transition: background-color 150ms ease, border-color 150ms ease;
 }
+html.light.slate-emerald [data-sa-stat]:hover,
 html.light.school-absence [data-sa-stat]:hover {
   background-color: var(--sa-card-bg-hover) !important;
 }
+html.dark.slate-emerald [data-sa-stat] {
+  background: linear-gradient(var(--sa-card-bg), var(--sa-card-bg)), var(--sa-surface) !important;
+  border: 1px solid var(--sa-card-border) !important;
+  color: var(--sa-card-text) !important;
+  box-shadow: 0 4px 14px rgba(2, 6, 23, 0.30) !important;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+html.dark.slate-emerald [data-sa-stat]:hover {
+  background: linear-gradient(var(--sa-card-bg-hover), var(--sa-card-bg-hover)), var(--sa-surface) !important;
+}
+html.light.slate-emerald [data-sa-stat] h3,
+html.light.slate-emerald [data-sa-stat] h4,
+html.light.slate-emerald [data-sa-stat] p,
+html.light.slate-emerald [data-sa-stat] span,
+html.light.slate-emerald [data-sa-stat] div,
+html.light.slate-emerald [data-sa-stat] strong,
+html.dark.slate-emerald [data-sa-stat] h3,
+html.dark.slate-emerald [data-sa-stat] h4,
+html.dark.slate-emerald [data-sa-stat] p,
+html.dark.slate-emerald [data-sa-stat] span,
+html.dark.slate-emerald [data-sa-stat] div,
+html.dark.slate-emerald [data-sa-stat] strong,
 html.light.school-absence [data-sa-stat] h3,
 html.light.school-absence [data-sa-stat] h4,
 html.light.school-absence [data-sa-stat] p,
@@ -3366,12 +3776,29 @@ html.light.school-absence [data-sa-stat] div,
 html.light.school-absence [data-sa-stat] strong {
   color: var(--sa-card-text) !important;
 }
+html.dark.slate-emerald [data-sa-stat] [class~="text-2xl"],
+html.dark.slate-emerald [data-sa-stat] [class~="text-xl"],
+html.dark.slate-emerald [data-sa-stat] [class~="text-lg"] {
+  color: var(--sa-text) !important;
+}
+html.dark.slate-emerald [data-sa-stat] [class~="text-[11px]"],
+html.dark.slate-emerald [data-sa-stat] [class~="text-[10px]"] {
+  color: #CBD5E1 !important;
+}
+html.light.slate-emerald [data-sa-stat] > :is(div, span):has(> svg:only-child),
+html.light.slate-emerald [data-sa-stat] > div:first-child > :is(div, span):has(> svg:only-child),
+html.dark.slate-emerald [data-sa-stat] > :is(div, span):has(> svg:only-child),
+html.dark.slate-emerald [data-sa-stat] > div:first-child > :is(div, span):has(> svg:only-child),
 html.light.school-absence [data-sa-stat] > :is(div, span):has(> svg:only-child),
 html.light.school-absence [data-sa-stat] > div:first-child > :is(div, span):has(> svg:only-child) {
   background-color: var(--sa-card-icon-bg) !important;
   border: 1px solid var(--sa-card-border) !important;
   color: var(--sa-card-solid) !important;
 }
+html.light.slate-emerald [data-sa-stat] > svg,
+html.light.slate-emerald [data-sa-stat] > div:first-child > svg:last-child,
+html.dark.slate-emerald [data-sa-stat] > svg,
+html.dark.slate-emerald [data-sa-stat] > div:first-child > svg:last-child,
 html.light.school-absence [data-sa-stat] > svg,
 html.light.school-absence [data-sa-stat] > div:first-child > svg:last-child {
   color: var(--sa-card-solid) !important;
@@ -3385,27 +3812,82 @@ html.light.school-absence [data-sa-stat] > div:first-child > svg:last-child {
   opacity: 1 !important;
   flex-shrink: 0;
 }
+html.light.slate-emerald [data-sa-stat] svg,
+html.dark.slate-emerald [data-sa-stat] svg,
 html.light.school-absence [data-sa-stat] svg {
   color: var(--sa-card-solid) !important;
 }
 
-/* Inline Semantic Sub-Metric Tones */
+/* Inline Semantic Sub-Metric Tones (including override inside stat cards) */
+html.light.slate-emerald [data-sa-tone="emerald"],
+html.light.slate-emerald [data-sa-tone="emerald"] > *,
+html.light.slate-emerald [data-sa-stat] [data-sa-tone="emerald"],
+html.dark.slate-emerald [data-sa-tone="emerald"],
+html.dark.slate-emerald [data-sa-tone="emerald"] > *,
+html.dark.slate-emerald [data-sa-stat] [data-sa-tone="emerald"],
 html.light.school-absence [data-sa-tone="emerald"],
-html.light.school-absence [data-sa-tone="emerald"] > * { color: var(--sa-emerald-text) !important; }
+html.light.school-absence [data-sa-tone="emerald"] > *,
+html.light.school-absence [data-sa-stat] [data-sa-tone="emerald"] { color: var(--sa-emerald-text) !important; }
+html.light.slate-emerald [data-sa-tone="teal"],
+html.light.slate-emerald [data-sa-tone="teal"] > *,
+html.light.slate-emerald [data-sa-stat] [data-sa-tone="teal"],
+html.dark.slate-emerald [data-sa-tone="teal"],
+html.dark.slate-emerald [data-sa-tone="teal"] > *,
+html.dark.slate-emerald [data-sa-stat] [data-sa-tone="teal"],
 html.light.school-absence [data-sa-tone="teal"],
-html.light.school-absence [data-sa-tone="teal"] > * { color: var(--sa-teal-text) !important; }
+html.light.school-absence [data-sa-tone="teal"] > *,
+html.light.school-absence [data-sa-stat] [data-sa-tone="teal"] { color: var(--sa-teal-text) !important; }
+html.light.slate-emerald [data-sa-tone="blue"],
+html.light.slate-emerald [data-sa-tone="blue"] > *,
+html.light.slate-emerald [data-sa-stat] [data-sa-tone="blue"],
+html.dark.slate-emerald [data-sa-tone="blue"],
+html.dark.slate-emerald [data-sa-tone="blue"] > *,
+html.dark.slate-emerald [data-sa-stat] [data-sa-tone="blue"],
 html.light.school-absence [data-sa-tone="blue"],
-html.light.school-absence [data-sa-tone="blue"] > * { color: var(--sa-blue-text) !important; }
+html.light.school-absence [data-sa-tone="blue"] > *,
+html.light.school-absence [data-sa-stat] [data-sa-tone="blue"] { color: var(--sa-blue-text) !important; }
+html.light.slate-emerald [data-sa-tone="violet"],
+html.light.slate-emerald [data-sa-tone="violet"] > *,
+html.light.slate-emerald [data-sa-stat] [data-sa-tone="violet"],
+html.dark.slate-emerald [data-sa-tone="violet"],
+html.dark.slate-emerald [data-sa-tone="violet"] > *,
+html.dark.slate-emerald [data-sa-stat] [data-sa-tone="violet"],
 html.light.school-absence [data-sa-tone="violet"],
-html.light.school-absence [data-sa-tone="violet"] > * { color: var(--sa-violet-text) !important; }
+html.light.school-absence [data-sa-tone="violet"] > *,
+html.light.school-absence [data-sa-stat] [data-sa-tone="violet"] { color: var(--sa-violet-text) !important; }
+html.light.slate-emerald [data-sa-tone="amber"],
+html.light.slate-emerald [data-sa-tone="amber"] > *,
+html.light.slate-emerald [data-sa-stat] [data-sa-tone="amber"],
+html.dark.slate-emerald [data-sa-tone="amber"],
+html.dark.slate-emerald [data-sa-tone="amber"] > *,
+html.dark.slate-emerald [data-sa-stat] [data-sa-tone="amber"],
 html.light.school-absence [data-sa-tone="amber"],
-html.light.school-absence [data-sa-tone="amber"] > * { color: var(--sa-amber-text) !important; }
+html.light.school-absence [data-sa-tone="amber"] > *,
+html.light.school-absence [data-sa-stat] [data-sa-tone="amber"] { color: var(--sa-amber-text) !important; }
+html.light.slate-emerald [data-sa-tone="orange"],
+html.light.slate-emerald [data-sa-tone="orange"] > *,
+html.light.slate-emerald [data-sa-stat] [data-sa-tone="orange"],
+html.dark.slate-emerald [data-sa-tone="orange"],
+html.dark.slate-emerald [data-sa-tone="orange"] > *,
+html.dark.slate-emerald [data-sa-stat] [data-sa-tone="orange"],
 html.light.school-absence [data-sa-tone="orange"],
-html.light.school-absence [data-sa-tone="orange"] > * { color: var(--sa-orange-text) !important; }
+html.light.school-absence [data-sa-tone="orange"] > *,
+html.light.school-absence [data-sa-stat] [data-sa-tone="orange"] { color: var(--sa-orange-text) !important; }
+html.light.slate-emerald [data-sa-tone="rose"],
+html.light.slate-emerald [data-sa-tone="rose"] > *,
+html.light.slate-emerald [data-sa-stat] [data-sa-tone="rose"],
+html.dark.slate-emerald [data-sa-tone="rose"],
+html.dark.slate-emerald [data-sa-tone="rose"] > *,
+html.dark.slate-emerald [data-sa-stat] [data-sa-tone="rose"],
 html.light.school-absence [data-sa-tone="rose"],
-html.light.school-absence [data-sa-tone="rose"] > * { color: var(--sa-rose-text) !important; }
+html.light.school-absence [data-sa-tone="rose"] > *,
+html.light.school-absence [data-sa-stat] [data-sa-tone="rose"] { color: var(--sa-rose-text) !important; }
 
-/* Regular Content Panels & Section Banners (Calm White Surface) */
+/* Regular Content Panels, Sub-Strips & Section Banners */
+html.light.slate-emerald [data-sa-surface="panel"],
+html.light.slate-emerald [data-sa-surface="banner"],
+html.dark.slate-emerald [data-sa-surface="panel"],
+html.dark.slate-emerald [data-sa-surface="banner"],
 html.light.school-absence [data-sa-surface="panel"],
 html.light.school-absence [data-sa-surface="banner"] {
   background: var(--sa-surface) !important;
@@ -3414,114 +3896,189 @@ html.light.school-absence [data-sa-surface="banner"] {
   box-shadow: var(--sa-shadow-card) !important;
   --tw-ring-color: transparent !important;
 }
+html.light.slate-emerald [data-sa-surface="sub"],
+html.dark.slate-emerald [data-sa-surface="sub"],
+html.light.school-absence [data-sa-surface="sub"] {
+  background-color: var(--sa-surface-sub) !important;
+  border-color: var(--sa-border) !important;
+}
+html.light.slate-emerald [data-sa-row-hover="true"]:hover,
+html.light.school-absence [data-sa-row-hover="true"]:hover {
+  background-color: var(--sa-surface-sub) !important;
+}
+html.dark.slate-emerald [data-sa-row-hover="true"]:hover {
+  background-color: rgba(30, 41, 59, 0.85) !important;
+}
+html.light.slate-emerald [data-sa-surface] > [aria-hidden="true"][class~="blur-3xl"],
+html.dark.slate-emerald [data-sa-surface] > [aria-hidden="true"][class~="blur-3xl"],
 html.light.school-absence [data-sa-surface] > [aria-hidden="true"][class~="blur-3xl"] {
   display: none !important;
 }
+html.light.slate-emerald [data-sa-surface] > div[aria-hidden="true"][class~="rounded-full"],
 html.light.school-absence [data-sa-surface] > div[aria-hidden="true"][class~="rounded-full"] {
   border-color: rgba(226, 232, 240, 0.80) !important;
   background-color: transparent !important;
   opacity: 0.55;
 }
+html.light.slate-emerald [data-sa-surface] > span[aria-hidden="true"][class~="rounded-full"],
 html.light.school-absence [data-sa-surface] > span[aria-hidden="true"][class~="rounded-full"] {
   background-color: rgba(241, 245, 249, 0.85) !important;
 }
 
 /* Shared Fluent UI Primitives */
+html.light.slate-emerald [data-sa-fluent-card="primary"],
+html.dark.slate-emerald [data-sa-fluent-card="primary"],
 html.light.school-absence [data-sa-fluent-card="primary"] {
   background-color: var(--sa-surface) !important;
   border-color: var(--sa-border) !important;
   box-shadow: var(--sa-shadow-card);
 }
+html.light.slate-emerald [data-sa-fluent-card="secondary"],
+html.dark.slate-emerald [data-sa-fluent-card="secondary"],
 html.light.school-absence [data-sa-fluent-card="secondary"] {
   background-color: var(--sa-bg) !important;
   border-color: var(--sa-border) !important;
 }
+html.light.slate-emerald [data-sa-fluent-card="inner"],
+html.dark.slate-emerald [data-sa-fluent-card="inner"],
 html.light.school-absence [data-sa-fluent-card="inner"] {
   background-color: var(--sa-surface-sub) !important;
   border-color: var(--sa-border) !important;
 }
+html.light.slate-emerald [data-sa-btn="primary"],
+html.light.slate-emerald [data-sa-btn="success"],
+html.dark.slate-emerald [data-sa-btn="primary"],
+html.dark.slate-emerald [data-sa-btn="success"],
 html.light.school-absence [data-sa-btn="primary"],
 html.light.school-absence [data-sa-btn="success"] {
   background-color: var(--sa-emerald) !important;
-  color: #FFFFFF !important;
+  color: var(--sa-on-emerald) !important;
   border-color: transparent !important;
 }
+html.light.slate-emerald [data-sa-btn="primary"]:hover:not(:disabled),
+html.light.slate-emerald [data-sa-btn="success"]:hover:not(:disabled),
+html.dark.slate-emerald [data-sa-btn="primary"]:hover:not(:disabled),
+html.dark.slate-emerald [data-sa-btn="success"]:hover:not(:disabled),
 html.light.school-absence [data-sa-btn="primary"]:hover:not(:disabled),
 html.light.school-absence [data-sa-btn="success"]:hover:not(:disabled) {
   background-color: var(--sa-emerald-hover) !important;
 }
+html.light.slate-emerald [data-sa-btn="secondary"],
+html.dark.slate-emerald [data-sa-btn="secondary"],
 html.light.school-absence [data-sa-btn="secondary"] {
   background-color: var(--sa-surface) !important;
   border-color: var(--sa-border) !important;
   color: var(--sa-text) !important;
 }
+html.light.slate-emerald [data-sa-btn="secondary"]:hover:not(:disabled),
+html.dark.slate-emerald [data-sa-btn="secondary"]:hover:not(:disabled),
 html.light.school-absence [data-sa-btn="secondary"]:hover:not(:disabled) {
   background-color: var(--sa-surface-sub) !important;
   border-color: var(--sa-border-strong) !important;
 }
+html.light.slate-emerald [data-sa-btn="danger"],
+html.dark.slate-emerald [data-sa-btn="danger"],
 html.light.school-absence [data-sa-btn="danger"] {
   background-color: var(--sa-rose-bg) !important;
   border-color: var(--sa-rose-border) !important;
   color: var(--sa-rose-text) !important;
 }
+html.light.slate-emerald [data-sa-btn="danger"]:hover:not(:disabled),
+html.dark.slate-emerald [data-sa-btn="danger"]:hover:not(:disabled),
 html.light.school-absence [data-sa-btn="danger"]:hover:not(:disabled) {
   background-color: var(--sa-rose-bg-hover) !important;
 }
+html.light.slate-emerald [data-sa-btn="ghost"],
+html.dark.slate-emerald [data-sa-btn="ghost"],
 html.light.school-absence [data-sa-btn="ghost"] {
   background-color: transparent !important;
   color: var(--sa-text-secondary) !important;
 }
+html.light.slate-emerald [data-sa-btn="ghost"]:hover:not(:disabled),
+html.dark.slate-emerald [data-sa-btn="ghost"]:hover:not(:disabled),
 html.light.school-absence [data-sa-btn="ghost"]:hover:not(:disabled) {
   background-color: var(--sa-surface-sub) !important;
   color: var(--sa-text) !important;
 }
 
 /* Badges & Alerts (Distinct 7-Family Semantics) */
+html.light.slate-emerald [data-sa-badge="blue"],
+html.dark.slate-emerald [data-sa-badge="blue"],
 html.light.school-absence [data-sa-badge="blue"] {
   background-color: var(--sa-blue-bg) !important;
   border-color: var(--sa-blue-border) !important;
   color: var(--sa-blue-text) !important;
 }
+html.light.slate-emerald [data-sa-badge="teal"],
+html.dark.slate-emerald [data-sa-badge="teal"],
+html.light.school-absence [data-sa-badge="teal"] {
+  background-color: var(--sa-teal-bg) !important;
+  border-color: var(--sa-teal-border) !important;
+  color: var(--sa-teal-text) !important;
+}
+html.light.slate-emerald [data-sa-badge="success"],
+html.dark.slate-emerald [data-sa-badge="success"],
 html.light.school-absence [data-sa-badge="success"] {
   background-color: var(--sa-emerald-bg) !important;
   border-color: var(--sa-emerald-border) !important;
   color: var(--sa-emerald-text) !important;
 }
+html.light.slate-emerald [data-sa-badge="warning"],
+html.dark.slate-emerald [data-sa-badge="warning"],
 html.light.school-absence [data-sa-badge="warning"] {
   background-color: var(--sa-amber-bg) !important;
   border-color: var(--sa-amber-border) !important;
   color: var(--sa-amber-text) !important;
 }
+html.light.slate-emerald [data-sa-badge="danger"],
+html.dark.slate-emerald [data-sa-badge="danger"],
 html.light.school-absence [data-sa-badge="danger"] {
   background-color: var(--sa-rose-bg) !important;
   border-color: var(--sa-rose-border) !important;
   color: var(--sa-rose-text) !important;
 }
+html.light.slate-emerald [data-sa-badge="purple"],
+html.dark.slate-emerald [data-sa-badge="purple"],
 html.light.school-absence [data-sa-badge="purple"] {
   background-color: var(--sa-violet-bg) !important;
   border-color: var(--sa-violet-border) !important;
   color: var(--sa-violet-text) !important;
 }
+html.light.slate-emerald [data-sa-badge="neutral"],
+html.dark.slate-emerald [data-sa-badge="neutral"],
 html.light.school-absence [data-sa-badge="neutral"] {
   background-color: var(--sa-surface-sub) !important;
   border-color: var(--sa-border) !important;
   color: var(--sa-text-secondary) !important;
 }
+html.light.slate-emerald [data-sa-alert="info"],
+html.dark.slate-emerald [data-sa-alert="info"],
 html.light.school-absence [data-sa-alert="info"] {
   background-color: var(--sa-blue-bg) !important;
   border-color: var(--sa-blue-border) !important;
   color: var(--sa-blue-text) !important;
 }
+html.light.slate-emerald [data-sa-alert="info"] svg,
+html.dark.slate-emerald [data-sa-alert="info"] svg,
+html.light.school-absence [data-sa-alert="info"] svg {
+  color: var(--sa-blue-solid) !important;
+}
+html.light.slate-emerald [data-sa-alert="success"],
+html.dark.slate-emerald [data-sa-alert="success"],
 html.light.school-absence [data-sa-alert="success"] {
   background-color: var(--sa-emerald-bg) !important;
   border-color: var(--sa-emerald-border) !important;
   color: var(--sa-emerald-text) !important;
 }
+html.light.slate-emerald [data-sa-alert="warning"],
+html.dark.slate-emerald [data-sa-alert="warning"],
 html.light.school-absence [data-sa-alert="warning"] {
   background-color: var(--sa-amber-bg) !important;
   border-color: var(--sa-amber-border) !important;
   color: var(--sa-amber-text) !important;
 }
+html.light.slate-emerald [data-sa-alert="danger"],
+html.dark.slate-emerald [data-sa-alert="danger"],
 html.light.school-absence [data-sa-alert="danger"] {
   background-color: var(--sa-rose-bg) !important;
   border-color: var(--sa-rose-border) !important;
@@ -3529,26 +4086,42 @@ html.light.school-absence [data-sa-alert="danger"] {
 }
 
 /* Tables, Inputs, Grade-Entry Focus & Modals (Excluding Printable Paper Sheets) */
+html.light.slate-emerald :where(table):not([data-sa-print-paper="true"] *):not(.printable-paper-sheet *):not(.honor-print-page *):not(.index-print-page *):not(.student-grade-card-batch-page *),
+html.dark.slate-emerald :where(table):not([data-sa-print-paper="true"] *):not(.printable-paper-sheet *):not(.honor-print-page *):not(.index-print-page *):not(.student-grade-card-batch-page *),
 html.light.school-absence :where(table):not([data-sa-print-paper="true"] *):not(.printable-paper-sheet *):not(.honor-print-page *):not(.index-print-page *):not(.student-grade-card-batch-page *) {
   border-color: var(--sa-border);
 }
+html.light.slate-emerald :where(thead th):not([data-sa-print-paper="true"] *):not(.printable-paper-sheet *):not(.honor-print-page *):not(.index-print-page *):not(.student-grade-card-batch-page *),
+html.dark.slate-emerald :where(thead th):not([data-sa-print-paper="true"] *):not(.printable-paper-sheet *):not(.honor-print-page *):not(.index-print-page *):not(.student-grade-card-batch-page *),
 html.light.school-absence :where(thead th):not([data-sa-print-paper="true"] *):not(.printable-paper-sheet *):not(.honor-print-page *):not(.index-print-page *):not(.student-grade-card-batch-page *) {
   background-color: var(--sa-surface-sub);
   border-color: var(--sa-border);
   color: var(--sa-text);
 }
+html.light.slate-emerald :where(tbody tr):not([data-sa-print-paper="true"] *):not(.printable-paper-sheet *):not(.honor-print-page *):not(.index-print-page *):not(.student-grade-card-batch-page *):hover,
 html.light.school-absence :where(tbody tr):not([data-sa-print-paper="true"] *):not(.printable-paper-sheet *):not(.honor-print-page *):not(.index-print-page *):not(.student-grade-card-batch-page *):hover {
   background-color: rgba(241, 245, 249, 0.72);
 }
+html.dark.slate-emerald :where(tbody tr):not([data-sa-print-paper="true"] *):not(.printable-paper-sheet *):not(.honor-print-page *):not(.index-print-page *):not(.student-grade-card-batch-page *):hover {
+  background-color: rgba(30, 41, 59, 0.72);
+}
+html.light.slate-emerald :where(td):not([data-sa-print-paper="true"] *):not(.printable-paper-sheet *):not(.honor-print-page *):not(.index-print-page *):not(.student-grade-card-batch-page *):has(> input:focus),
+html.light.slate-emerald :where(td):not([data-sa-print-paper="true"] *):not(.printable-paper-sheet *):not(.honor-print-page *):not(.index-print-page *):not(.student-grade-card-batch-page *):has(> select:focus),
+html.dark.slate-emerald :where(td):not([data-sa-print-paper="true"] *):not(.printable-paper-sheet *):not(.honor-print-page *):not(.index-print-page *):not(.student-grade-card-batch-page *):has(> input:focus),
+html.dark.slate-emerald :where(td):not([data-sa-print-paper="true"] *):not(.printable-paper-sheet *):not(.honor-print-page *):not(.index-print-page *):not(.student-grade-card-batch-page *):has(> select:focus),
 html.light.school-absence :where(td):not([data-sa-print-paper="true"] *):not(.printable-paper-sheet *):not(.honor-print-page *):not(.index-print-page *):not(.student-grade-card-batch-page *):has(> input:focus),
 html.light.school-absence :where(td):not([data-sa-print-paper="true"] *):not(.printable-paper-sheet *):not(.honor-print-page *):not(.index-print-page *):not(.student-grade-card-batch-page *):has(> select:focus) {
   background-color: var(--sa-emerald-bg);
 }
+html.light.slate-emerald :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), select, textarea):not([data-sa-print-paper="true"] *):not(.printable-paper-sheet *):not(.honor-print-page *):not(.index-print-page *):not(.student-grade-card-batch-page *):focus,
+html.dark.slate-emerald :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), select, textarea):not([data-sa-print-paper="true"] *):not(.printable-paper-sheet *):not(.honor-print-page *):not(.index-print-page *):not(.student-grade-card-batch-page *):focus,
 html.light.school-absence :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), select, textarea):not([data-sa-print-paper="true"] *):not(.printable-paper-sheet *):not(.honor-print-page *):not(.index-print-page *):not(.student-grade-card-batch-page *):focus {
   border-color: var(--sa-emerald) !important;
   box-shadow: 0 0 0 3px var(--sa-focus-ring) !important;
   outline: none;
 }
+html.light.slate-emerald [role="dialog"] > div,
+html.dark.slate-emerald [role="dialog"] > div,
 html.light.school-absence [role="dialog"] > div {
   box-shadow: var(--sa-shadow-modal);
 }

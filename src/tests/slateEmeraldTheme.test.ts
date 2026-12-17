@@ -320,7 +320,14 @@ console.log('Test 5: Verify SCHOOL_ABSENCE_THEME centralization, 5 KPI gradients
     assert.ok(css.includes(selector), `Missing expected School Absence CSS rule/token: ${selector}`);
   }
 
-  // Every selector line referencing data-sa- in src/index.css must be scoped under html.light.school-absence or html.school-absence
+  // Every selector line referencing data-sa- in src/index.css must be scoped strictly under School Absence or Slate Emerald (never classic/blue-trade)
+  const allowedDataSaPrefixes = [
+    'html.light.school-absence',
+    'html.school-absence',
+    'html.light.slate-emerald',
+    'html.dark.slate-emerald',
+    'html.slate-emerald',
+  ];
   const dataSaLines = css
     .split('\n')
     .map((line, i) => ({ line: line.trim(), num: i + 1 }))
@@ -328,9 +335,15 @@ console.log('Test 5: Verify SCHOOL_ABSENCE_THEME centralization, 5 KPI gradients
   assert.ok(dataSaLines.length > 20, 'Expected comprehensive data-sa-* selector coverage');
   for (const { line, num } of dataSaLines) {
     assert.ok(
-      line.startsWith('html.light.school-absence') || line.startsWith('html.school-absence'),
-      `Line ${num} leaks [data-sa-*] outside html.light.school-absence: ${line}`
+      allowedDataSaPrefixes.some((prefix) => line.startsWith(prefix)),
+      `Line ${num} leaks [data-sa-*] outside School Absence / Slate Emerald: ${line}`
     );
+    if (line.includes('[data-sa-kpi')) {
+      assert.ok(
+        line.startsWith('html.light.school-absence') || line.startsWith('html.school-absence'),
+        `Line ${num} leaks [data-sa-kpi] outside School Absence: ${line}`
+      );
+    }
   }
 
   // Confirm other 6 themes stay untouched and no dark:school-absence or 5th light theme exists
@@ -344,4 +357,78 @@ console.log('Test 5: Verify SCHOOL_ABSENCE_THEME centralization, 5 KPI gradients
   assert.strictEqual(THEME_TOKENS['dark:slate-emerald'].primary, '#34D399');
 }
 
-console.log('✅ All 7-Theme & School Absence Identity tests passed.');
+// 6. Verify Slate Emerald --sa-* mirroring, mapped legacy tokens, and alignment across the 4 audited views
+console.log('Test 6: Verify Slate Emerald alignment across ActivityLogs, GeneralExemption, Teachers, and Subjects...');
+{
+  const css = fs.readFileSync(path.join(process.cwd(), 'src/index.css'), 'utf-8');
+  const extractBlock = (selector: string): string => {
+    const start = css.indexOf(`${selector} {`);
+    assert.ok(start >= 0, `Expected CSS block for ${selector}`);
+    const end = css.indexOf('\n}', start);
+    assert.ok(end > start, `Expected closing brace for ${selector}`);
+    return css.slice(start, end);
+  };
+
+  for (const selector of ['html.light.slate-emerald', 'html.dark.slate-emerald']) {
+    const block = extractBlock(selector);
+    for (const varName of [
+      '--sa-bg:',
+      '--sa-surface:',
+      '--sa-on-emerald:',
+      '--sa-blue-bg:',
+      '--sa-amber-text:',
+      '--sa-rose-solid:',
+      '--sa-teal-bg:',
+      '--sa-emerald-bg:',
+    ]) {
+      assert.ok(block.includes(varName), `Missing ${varName} inside ${selector}`);
+    }
+  }
+
+  for (const mappedToken of [
+    'border-[#5B8DEF]',
+    'border-[#B8C7E2]',
+    'bg-[#FCFDFF]',
+    'bg-[#111C2A]/75',
+    'dark:bg-[#E35D6A]/10',
+    'dark:bg-[#D69B42]/10',
+    'dark:placeholder:text-[#A3A3A3]/70',
+    'dark:placeholder:text-[#666666]',
+    'dark:bg-[#E35D6A]',
+    'dark:hover:bg-[#CE4A57]',
+  ]) {
+    assert.ok(css.includes(`[class~="${mappedToken}"]`), `Missing exact CSS mapping for ${mappedToken}`);
+  }
+
+  const read = (rel: string) => fs.readFileSync(path.join(process.cwd(), rel), 'utf-8');
+
+  const logsSrc = read('src/components/ActivityLogs/SystemActivityLogsView.tsx');
+  for (const marker of ['data-sa-surface="banner"', 'data-sa-surface="panel"', 'data-sa-badge="blue"', 'data-sa-badge="neutral"', 'data-sa-row-hover="true"']) {
+    assert.ok(logsSrc.includes(marker), `SystemActivityLogsView missing ${marker}`);
+  }
+
+  const exemptionSrc = read('src/components/Exemption/GeneralExemptionPredictionView.tsx');
+  for (const marker of ['data-sa-surface="banner"', 'data-sa-surface="sub"', 'data-sa-surface="panel"', 'data-sa-alert="danger"', 'data-sa-alert="info"', 'data-sa-tone="amber"', 'data-sa-row-hover="true"']) {
+    assert.ok(exemptionSrc.includes(marker), `GeneralExemptionPredictionView missing ${marker}`);
+  }
+
+  const teachersSrc = read('src/components/Management/TeachersManagement.tsx');
+  for (const marker of ['data-sa-surface="panel"', 'data-sa-alert="warning"', 'data-sa-alert="danger"', 'data-sa-alert="success"', 'accent-[#3156C9]', 'bg-white p-4 dark:bg-white']) {
+    assert.ok(teachersSrc.includes(marker), `TeachersManagement missing ${marker}`);
+  }
+  const previewStart = teachersSrc.indexOf('key="teacher-preview-modal"');
+  assert.ok(previewStart > 0, 'Expected teacher-preview-modal in TeachersManagement');
+  const previewSnippet = teachersSrc.slice(previewStart, previewStart + 900);
+  assert.ok(previewSnippet.includes('dark:bg-[#0D0D0D]'), 'Teacher preview modal must include dark:bg-[#0D0D0D]');
+  assert.ok(previewSnippet.includes('dark:border-[#242424]'), 'Teacher preview modal must include dark:border-[#242424]');
+
+  const subjectsSrc = read('src/components/Management/SubjectsManagement.tsx');
+  for (const marker of ['data-sa-surface="banner"', 'data-sa-surface="panel"', 'data-sa-badge="teal"', 'data-sa-badge="blue"', 'data-sa-badge="success"', 'data-sa-alert="danger"', 'bg-[#3156C9]/10']) {
+    assert.ok(subjectsSrc.includes(marker), `SubjectsManagement missing ${marker}`);
+  }
+  for (const forbidden of ['text-blue-600', 'hover:bg-blue-50', 'text-red-500', 'hover:bg-red-50']) {
+    assert.ok(!subjectsSrc.includes(forbidden), `SubjectsManagement must not contain hardcoded ${forbidden}`);
+  }
+}
+
+console.log('✅ All 7-Theme, Slate Emerald & School Absence Identity tests passed.');
