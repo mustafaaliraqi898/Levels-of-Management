@@ -372,33 +372,50 @@ export const SubjectsManagement: React.FC<SubjectsManagementProps> = ({
             </div>
           </section>
 
-          <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
-            {[
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            {([
               { label: 'إجمالي المواد', value: subjects.length, icon: BookOpen, tone: 'blue' },
-              { label: 'الصفوف الدراسية', value: availableClasses.length, icon: GraduationCap, tone: 'violet' },
-              { label: 'صفوف لديها مواد', value: availableClasses.filter((cl) => subjects.some((s) => s.classId === cl.id)).length, icon: Layers, tone: 'green' },
+              { label: 'الصفوف الدراسية', value: availableClasses.length, icon: GraduationCap, tone: 'sky' },
+              { label: 'صفوف لديها مواد', value: availableClasses.filter((cl) => subjects.some((s) => s.classId === cl.id)).length, icon: Layers, tone: 'emerald' },
               { label: 'مواد الصف المحدد', value: classSubjects.length, icon: ListChecks, tone: 'amber' },
-            ].map((item) => {
-              const tones: Record<string, string> = {
-                blue: 'bg-blue-50 dark:bg-[#0D0D0D] text-blue-700 dark:text-[#FFFFFF] border-blue-100 dark:border-[#242424]',
-                violet: 'bg-violet-50 dark:bg-[#0D0D0D] text-violet-700 dark:text-[#FFFFFF] border-violet-100 dark:border-[#242424]',
-                green: 'bg-emerald-50 dark:bg-[#0D0D0D] text-emerald-700 dark:text-[#00D878] border-emerald-100 dark:border-[#242424]',
-                amber: 'bg-amber-50 dark:bg-[#0D0D0D] text-amber-700 dark:text-[#D69B42] border-amber-100 dark:border-[#242424]',
+            ] as const).map((item) => {
+              const tones = {
+                blue: {
+                  card: 'border-[#C9DDFB] dark:border-[#242424] bg-[#E8F1FE] dark:bg-[#0D0D0D]',
+                  title: 'text-[#2648B3] dark:text-[#A3A3A3]',
+                  icon: 'bg-[#3156C9]/12 dark:bg-[#00D878]/12 text-[#2648B3] dark:text-[#00D878]',
+                  value: 'text-[#1E293B] dark:text-[#FFFFFF]',
+                },
+                sky: {
+                  card: 'border-[#DAD0FA] dark:border-[#242424] bg-[#F0EBFF] dark:bg-[#0D0D0D]',
+                  title: 'text-[#572BB5] dark:text-[#A3A3A3]',
+                  icon: 'bg-[#6D3FD6]/12 dark:bg-[#00D878]/12 text-[#572BB5] dark:text-[#00D878]',
+                  value: 'text-[#572BB5] dark:text-[#00D878]',
+                },
+                emerald: {
+                  card: 'border-[#C3E7D6] dark:border-[#242424] bg-[#E6F6EE] dark:bg-[#0D0D0D]',
+                  title: 'text-[#0D6A4B] dark:text-[#A3A3A3]',
+                  icon: 'bg-[#12805C]/12 dark:bg-[#00D878]/12 text-[#0D6A4B] dark:text-[#00D878]',
+                  value: 'text-[#0D6A4B] dark:text-[#00D878]',
+                },
+                amber: {
+                  card: 'border-[#E8DCB8] dark:border-[#242424] bg-[#FAF4E4] dark:bg-[#0D0D0D]',
+                  title: 'text-[#875B0B] dark:text-[#A3A3A3]',
+                  icon: 'bg-[#A87515]/12 dark:bg-amber-500/12 text-[#875B0B] dark:text-amber-400',
+                  value: 'text-[#875B0B] dark:text-amber-400',
+                },
               };
-              const saTones: Record<string, string> = {
-                blue: 'blue',
-                violet: 'violet',
-                green: 'emerald',
-                amber: 'amber',
-              };
+              const style = tones[item.tone];
               const Icon = item.icon;
               return (
-                <div key={item.label} data-sa-stat={saTones[item.tone]} className={`rounded-2xl border p-4 ${tones[item.tone]}`}>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold opacity-85 dark:text-[#A3A3A3] dark:opacity-100">{item.label}</span>
-                    <Icon className="w-5 h-5 opacity-95 text-current dark:text-[#00D878] dark:opacity-100" />
+                <div key={item.label} data-sa-kpi={item.tone} className={`rounded-2xl border p-4 shadow-xs ${style.card}`}>
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <span className={`text-xs font-bold leading-snug ${style.title}`}>{item.label}</span>
+                    <div data-sa-kpi-icon="true" className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${style.icon}`}>
+                      <Icon className="w-4 h-4" />
+                    </div>
                   </div>
-                  <div className="text-2xl font-black font-mono tabular-nums mt-2">{item.value}</div>
+                  <div className={`text-2xl font-black font-mono tabular-nums ${style.value}`}>{item.value}</div>
                 </div>
               );
             })}

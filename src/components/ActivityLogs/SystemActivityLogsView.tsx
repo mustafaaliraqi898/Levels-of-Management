@@ -301,72 +301,72 @@ export const SystemActivityLogsView: React.FC<SystemActivityLogsViewProps> = ({
 
       {/* Summary KPI Cards */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div data-sa-stat="blue" className="rounded-2xl border border-[#DCE3ED] dark:border-[#242424] bg-gradient-to-br from-[#F4F7FF] to-white dark:bg-none dark:bg-[#0D0D0D] p-4 shadow-xs">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-[#64748B] dark:text-[#A3A3A3]">
+        <div data-sa-kpi="blue" className="rounded-2xl border border-[#C9DDFB] dark:border-[#242424] bg-[#E8F1FE] dark:bg-[#0D0D0D] p-4 shadow-xs">
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <span className="text-xs font-bold leading-snug text-[#2648B3] dark:text-[#A3A3A3]">
               إجمالي العمليات المسجلة
             </span>
-            <div className="w-9 h-9 rounded-xl bg-[#3156C9]/12 dark:bg-[#080808] dark:border dark:border-[#242424] text-[#3156C9] dark:text-[#00D878] flex items-center justify-center">
+            <div data-sa-kpi-icon="true" className="w-8 h-8 rounded-xl bg-[#3156C9]/12 dark:bg-[#00D878]/12 text-[#2648B3] dark:text-[#00D878] flex items-center justify-center shrink-0">
               <History className="w-4 h-4" />
             </div>
           </div>
           <div className="text-2xl font-black font-mono tabular-nums text-[#1E293B] dark:text-[#FFFFFF]">
             {stats.total}
           </div>
-          <div className="text-[11px] text-[#64748B] dark:text-[#A3A3A3] mt-1">
+          <div className="text-[11px] text-[#475569] dark:text-[#A3A3A3] mt-1">
             {hasActiveFilters
               ? `النتائج المطابقة: ${totalFiltered}`
               : 'كافة التغييرات المحفوظة'}
           </div>
         </div>
 
-        <div data-sa-stat="emerald" className="rounded-2xl border border-emerald-200/80 dark:border-[#242424] bg-gradient-to-br from-emerald-50/80 to-white dark:bg-none dark:bg-[#0D0D0D] p-4 shadow-xs">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-emerald-700 dark:text-[#00D878]">
+        <div data-sa-kpi="emerald" className="rounded-2xl border border-[#C3E7D6] dark:border-[#242424] bg-[#E6F6EE] dark:bg-[#0D0D0D] p-4 shadow-xs">
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <span className="text-xs font-bold leading-snug text-[#0D6A4B] dark:text-[#A3A3A3]">
               عمليات الإضافة
             </span>
-            <div className="w-9 h-9 rounded-xl bg-emerald-500/15 dark:bg-[#080808] dark:border dark:border-[#242424] text-emerald-600 dark:text-[#00D878] flex items-center justify-center">
+            <div data-sa-kpi-icon="true" className="w-8 h-8 rounded-xl bg-[#12805C]/12 dark:bg-[#00D878]/12 text-[#0D6A4B] dark:text-[#00D878] flex items-center justify-center shrink-0">
               <PlusCircle className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl font-black font-mono tabular-nums text-emerald-800 dark:text-[#FFFFFF]">
+          <div className="text-2xl font-black font-mono tabular-nums text-[#0D6A4B] dark:text-[#00D878]">
             {stats.createCount}
           </div>
-          <div className="text-[11px] text-emerald-700/75 dark:text-[#A3A3A3] mt-1">
+          <div className="text-[11px] text-[#0D6A4B]/80 dark:text-[#A3A3A3] mt-1">
             إضافة سجلات أو بيانات جديدة
           </div>
         </div>
 
-        <div data-sa-stat="amber" className="rounded-2xl border border-amber-200/80 dark:border-[#242424] bg-gradient-to-br from-amber-50/80 to-white dark:bg-none dark:bg-[#0D0D0D] p-4 shadow-xs">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-amber-700 dark:text-[#D69B42]">
+        <div data-sa-kpi="amber" className="rounded-2xl border border-[#E8DCB8] dark:border-[#242424] bg-[#FAF4E4] dark:bg-[#0D0D0D] p-4 shadow-xs">
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <span className="text-xs font-bold leading-snug text-[#875B0B] dark:text-[#A3A3A3]">
               عمليات التعديل
             </span>
-            <div className="w-9 h-9 rounded-xl bg-amber-500/15 dark:bg-[#080808] dark:border dark:border-[#242424] text-amber-600 dark:text-[#D69B42] flex items-center justify-center">
+            <div data-sa-kpi-icon="true" className="w-8 h-8 rounded-xl bg-[#A87515]/12 dark:bg-amber-500/12 text-[#875B0B] dark:text-amber-400 flex items-center justify-center shrink-0">
               <Edit3 className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl font-black font-mono tabular-nums text-amber-800 dark:text-[#FFFFFF]">
+          <div className="text-2xl font-black font-mono tabular-nums text-[#875B0B] dark:text-amber-400">
             {stats.updateCount}
           </div>
-          <div className="text-[11px] text-amber-700/75 dark:text-[#A3A3A3] mt-1">
+          <div className="text-[11px] text-[#875B0B]/80 dark:text-[#A3A3A3] mt-1">
             تحديثات الدرجات والبيانات
           </div>
         </div>
 
-        <div data-sa-stat="rose" className="rounded-2xl border border-rose-200/80 dark:border-[#242424] bg-gradient-to-br from-rose-50/80 to-white dark:bg-none dark:bg-[#0D0D0D] p-4 shadow-xs">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-rose-700 dark:text-[#E35D6A]">
+        <div data-sa-kpi="rose" className="rounded-2xl border border-[#F1CCD9] dark:border-[#242424] bg-[#FCECF1] dark:bg-[#0D0D0D] p-4 shadow-xs">
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <span className="text-xs font-bold leading-snug text-[#992A4F] dark:text-[#A3A3A3]">
               عمليات الحذف
             </span>
-            <div className="w-9 h-9 rounded-xl bg-rose-500/15 dark:bg-[#080808] dark:border dark:border-[#242424] text-rose-600 dark:text-[#E35D6A] flex items-center justify-center">
+            <div data-sa-kpi-icon="true" className="w-8 h-8 rounded-xl bg-[#C2406A]/12 dark:bg-rose-500/12 text-[#992A4F] dark:text-rose-400 flex items-center justify-center shrink-0">
               <Trash2 className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl font-black font-mono tabular-nums text-rose-800 dark:text-[#FFFFFF]">
+          <div className="text-2xl font-black font-mono tabular-nums text-[#992A4F] dark:text-rose-400">
             {stats.deleteCount}
           </div>
-          <div className="text-[11px] text-rose-700/75 dark:text-[#A3A3A3] mt-1">
+          <div className="text-[11px] text-[#992A4F]/80 dark:text-[#A3A3A3] mt-1">
             سجلات محفوظة حتى بعد الحذف
           </div>
         </div>

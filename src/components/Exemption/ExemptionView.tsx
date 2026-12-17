@@ -859,47 +859,67 @@ export const ExemptionView: React.FC<ExemptionViewProps> = ({
           <Award className="w-4 h-4 text-[#3156C9] dark:text-[#00D878]" />
           <h3 className="text-xs font-black text-[#29466F] dark:text-[#FFFFFF]">ملخص نتائج الشعبة</h3>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div data-sa-stat="blue" className="bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl p-3 flex items-center justify-between">
-            <div>
-              <p className="text-[11px] text-[#64748B] dark:text-[#A3A3A3]">إجمالي طلاب الشعبة</p>
-              <p className="text-lg font-black font-mono tabular-nums text-[#1E293B] dark:text-[#FFFFFF]">{formatDisplayNumber(stats.totalStudents, settings.numeralStyle)}</p>
-            </div>
-            <Users className="w-6 h-6 text-[#64748B] dark:text-[#A3A3A3]" />
-          </div>
-
-          <div data-sa-stat="emerald" className="bg-[#FFF5E5] dark:bg-[#080808] border border-[#F0D7A5] dark:border-[#242424] rounded-xl p-3 flex items-center justify-between shadow-sm">
-            <div>
-              <p className="text-[11px] text-[#B45309] dark:text-[#D69B42] font-semibold">المعفون عاماً</p>
-              <div className="flex items-baseline gap-1.5">
-                <p className="text-lg font-black font-mono tabular-nums text-[#B45309] dark:text-[#D69B42]">{formatDisplayNumber(stats.generalExempt, settings.numeralStyle)}</p>
-                <span className="text-[10px] font-mono tabular-nums text-[#B45309]/80 dark:text-[#D69B42]/80">
-                  ({formatDisplayNumber(stats.totalStudents > 0 ? Math.round((stats.generalExempt / stats.totalStudents) * 100) : 0, settings.numeralStyle)}%)
-                </span>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div data-sa-kpi="blue" className="rounded-2xl border border-[#C9DDFB] dark:border-[#242424] bg-[#E8F1FE] dark:bg-[#080808] p-4 shadow-xs">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <span className="text-xs font-bold leading-snug text-[#2648B3] dark:text-[#A3A3A3]">
+                إجمالي طلاب الشعبة
+              </span>
+              <div data-sa-kpi-icon="true" className="w-8 h-8 rounded-xl bg-[#3156C9]/12 dark:bg-[#00D878]/12 text-[#2648B3] dark:text-[#00D878] flex items-center justify-center shrink-0">
+                <Users className="w-4 h-4" />
               </div>
             </div>
-            <Award className="w-6 h-6 text-[#B45309] dark:text-[#D69B42]" />
+            <div className="text-2xl font-black font-mono tabular-nums text-[#1E293B] dark:text-[#FFFFFF]">
+              {formatDisplayNumber(stats.totalStudents, settings.numeralStyle)}
+            </div>
           </div>
 
-          <div data-sa-stat="teal" className="bg-[#EDF4FF] dark:bg-[#080808] border border-[#C9D8FF] dark:border-[#242424] rounded-xl p-3 flex items-center justify-between shadow-sm">
-            <div>
-              <p className="text-[11px] text-[#3156C9] dark:text-[#00D878] font-semibold">مستحقون لإعفاء فردي</p>
-              <div className="flex items-baseline gap-1.5">
-                <p className="text-lg font-black font-mono tabular-nums text-[#3156C9] dark:text-[#00D878]">{formatDisplayNumber(stats.individualExemptCount, settings.numeralStyle)}</p>
-                <span className="text-[10px] text-[#3156C9]/80 dark:text-[#A3A3A3]">
-                  {savedSettings.isIndividualExemptionEnabled ? 'طالب مستحق' : '(معطّل)'}
-                </span>
+          <div data-sa-kpi="emerald" className="rounded-2xl border border-[#C3E7D6] dark:border-[#242424] bg-[#E6F6EE] dark:bg-[#080808] p-4 shadow-xs">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <span className="text-xs font-bold leading-snug text-[#0D6A4B] dark:text-[#A3A3A3]">
+                المعفون عاماً
+              </span>
+              <div data-sa-kpi-icon="true" className="w-8 h-8 rounded-xl bg-[#12805C]/12 dark:bg-[#00D878]/12 text-[#0D6A4B] dark:text-[#00D878] flex items-center justify-center shrink-0">
+                <Award className="w-4 h-4" />
               </div>
             </div>
-            <CheckCircle2 className="w-6 h-6 text-[#3156C9] dark:text-[#00D878]" />
+            <div className="text-2xl font-black font-mono tabular-nums text-[#0D6A4B] dark:text-[#00D878]">
+              {formatDisplayNumber(stats.generalExempt, settings.numeralStyle)}
+            </div>
+            <div className="text-[11px] font-mono tabular-nums text-[#0D6A4B]/80 dark:text-[#A3A3A3] mt-1">
+              ({formatDisplayNumber(stats.totalStudents > 0 ? Math.round((stats.generalExempt / stats.totalStudents) * 100) : 0, settings.numeralStyle)}%)
+            </div>
           </div>
 
-          <div data-sa-stat="amber" className="bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl p-3 flex items-center justify-between">
-            <div>
-              <p className="text-[11px] text-[#64748B] dark:text-[#A3A3A3]">غير المشمولين</p>
-              <p className="text-lg font-black font-mono tabular-nums text-[#475569] dark:text-[#A3A3A3]">{formatDisplayNumber(stats.generalNotEligible, settings.numeralStyle)}</p>
+          <div data-sa-kpi="sky" className="rounded-2xl border border-[#DAD0FA] dark:border-[#242424] bg-[#F0EBFF] dark:bg-[#080808] p-4 shadow-xs">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <span className="text-xs font-bold leading-snug text-[#572BB5] dark:text-[#A3A3A3]">
+                مستحقون لإعفاء فردي
+              </span>
+              <div data-sa-kpi-icon="true" className="w-8 h-8 rounded-xl bg-[#6D3FD6]/12 dark:bg-[#00D878]/12 text-[#572BB5] dark:text-[#00D878] flex items-center justify-center shrink-0">
+                <CheckCircle2 className="w-4 h-4" />
+              </div>
             </div>
-            <XCircle className="w-6 h-6 text-[#64748B] dark:text-[#A3A3A3]" />
+            <div className="text-2xl font-black font-mono tabular-nums text-[#572BB5] dark:text-[#00D878]">
+              {formatDisplayNumber(stats.individualExemptCount, settings.numeralStyle)}
+            </div>
+            <div className="text-[11px] text-[#572BB5]/80 dark:text-[#A3A3A3] mt-1">
+              {savedSettings.isIndividualExemptionEnabled ? 'طالب مستحق' : '(معطّل)'}
+            </div>
+          </div>
+
+          <div data-sa-kpi="amber" className="rounded-2xl border border-[#E8DCB8] dark:border-[#242424] bg-[#FAF4E4] dark:bg-[#080808] p-4 shadow-xs">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <span className="text-xs font-bold leading-snug text-[#875B0B] dark:text-[#A3A3A3]">
+                غير المشمولين
+              </span>
+              <div data-sa-kpi-icon="true" className="w-8 h-8 rounded-xl bg-[#A87515]/12 dark:bg-amber-500/12 text-[#875B0B] dark:text-amber-400 flex items-center justify-center shrink-0">
+                <XCircle className="w-4 h-4" />
+              </div>
+            </div>
+            <div className="text-2xl font-black font-mono tabular-nums text-[#875B0B] dark:text-amber-400">
+              {formatDisplayNumber(stats.generalNotEligible, settings.numeralStyle)}
+            </div>
           </div>
         </div>
       </div>

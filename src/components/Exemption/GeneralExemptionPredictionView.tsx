@@ -648,82 +648,86 @@ export const GeneralExemptionPredictionView: React.FC<
           </h3>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div data-sa-stat="blue" className="bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-xl p-3 flex items-center justify-between">
-            <div>
-              <p className="text-[11px] text-[#64748B] dark:text-[#A3A3A3]">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div data-sa-kpi="blue" className="rounded-2xl border border-[#C9DDFB] dark:border-[#242424] bg-[#E8F1FE] dark:bg-[#080808] p-4 shadow-xs">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <span className="text-xs font-bold leading-snug text-[#2648B3] dark:text-[#A3A3A3]">
                 الطلاب الذين تمت دراسة وضعهم
-              </p>
-              <p className="text-lg font-black font-mono tabular-nums text-[#1E293B] dark:text-[#FFFFFF]">
-                {formatDisplayNumber(stats.studiedCount, settings.numeralStyle)}
-              </p>
+              </span>
+              <div data-sa-kpi-icon="true" className="w-8 h-8 rounded-xl bg-[#3156C9]/12 dark:bg-[#00D878]/12 text-[#2648B3] dark:text-[#00D878] flex items-center justify-center shrink-0">
+                <Users className="w-4 h-4" />
+              </div>
             </div>
-            <Users className="w-6 h-6 text-[#64748B] dark:text-[#A3A3A3] shrink-0" />
+            <div className="text-2xl font-black font-mono tabular-nums text-[#1E293B] dark:text-[#FFFFFF]">
+              {formatDisplayNumber(stats.studiedCount, settings.numeralStyle)}
+            </div>
           </div>
 
-          <div data-sa-stat="emerald" className="bg-[#EDFBF4] dark:bg-[#080808] border border-[#B7E4D0] dark:border-[#242424] rounded-xl p-3 flex items-center justify-between shadow-sm">
-            <div>
-              <p className="text-[11px] text-[#059669] dark:text-[#00D878] font-semibold">
+          <div data-sa-kpi="emerald" className="rounded-2xl border border-[#C3E7D6] dark:border-[#242424] bg-[#E6F6EE] dark:bg-[#080808] p-4 shadow-xs">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <span className="text-xs font-bold leading-snug text-[#0D6A4B] dark:text-[#A3A3A3]">
                 يمكنهم تحقيق شرط الإعفاء
-              </p>
-              <div className="flex items-baseline gap-1.5">
-                <p className="text-lg font-black font-mono tabular-nums text-[#059669] dark:text-[#00D878]">
-                  {formatDisplayNumber(stats.canAchieveTotal, settings.numeralStyle)}
-                </p>
-                <span className="text-[10px] font-mono tabular-nums text-[#059669]/80 dark:text-[#00D878]/80">
-                  (
-                  {formatDisplayNumber(
-                    stats.studiedCount > 0
-                      ? Math.round((stats.canAchieveTotal / stats.studiedCount) * 100)
-                      : 0,
-                    settings.numeralStyle
-                  )}
-                  %)
-                </span>
+              </span>
+              <div data-sa-kpi-icon="true" className="w-8 h-8 rounded-xl bg-[#12805C]/12 dark:bg-[#00D878]/12 text-[#0D6A4B] dark:text-[#00D878] flex items-center justify-center shrink-0">
+                <CheckCircle2 className="w-4 h-4" />
               </div>
-              {stats.needsHigh > 0 && (
-                <p data-sa-tone="amber" className="text-[10px] text-[#B45309] dark:text-[#D69B42] font-semibold mt-0.5">
-                  منهم {formatDisplayNumber(stats.needsHigh, settings.numeralStyle)} يحتاجون درجات مرتفعة
-                </p>
+            </div>
+            <div className="text-2xl font-black font-mono tabular-nums text-[#0D6A4B] dark:text-[#00D878]">
+              {formatDisplayNumber(stats.canAchieveTotal, settings.numeralStyle)}
+            </div>
+            <div className="text-[11px] font-mono tabular-nums text-[#0D6A4B]/80 dark:text-[#A3A3A3] mt-1">
+              (
+              {formatDisplayNumber(
+                stats.studiedCount > 0
+                  ? Math.round((stats.canAchieveTotal / stats.studiedCount) * 100)
+                  : 0,
+                settings.numeralStyle
               )}
+              %)
             </div>
-            <CheckCircle2 className="w-6 h-6 text-[#059669] dark:text-[#00D878] shrink-0" />
+            {stats.needsHigh > 0 && (
+              <p className="text-[11px] text-[#875B0B] dark:text-amber-400 font-semibold mt-0.5">
+                منهم {formatDisplayNumber(stats.needsHigh, settings.numeralStyle)} يحتاجون درجات مرتفعة
+              </p>
+            )}
           </div>
 
-          <div data-sa-stat="rose" className="bg-[#FFF5F6] dark:bg-[#080808] border border-[#F3C5CA] dark:border-[#242424] rounded-xl p-3 flex items-center justify-between shadow-sm">
-            <div>
-              <p className="text-[11px] text-[#C83D4B] dark:text-[#E35D6A] font-semibold">
+          <div data-sa-kpi="rose" className="rounded-2xl border border-[#F1CCD9] dark:border-[#242424] bg-[#FCECF1] dark:bg-[#080808] p-4 shadow-xs">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <span className="text-xs font-bold leading-snug text-[#992A4F] dark:text-[#A3A3A3]">
                 لا يمكنهم تحقيق الشرط حسابياً
-              </p>
-              <div className="flex items-baseline gap-1.5">
-                <p className="text-lg font-black font-mono tabular-nums text-[#C83D4B] dark:text-[#E35D6A]">
-                  {formatDisplayNumber(stats.impossibleCount, settings.numeralStyle)}
-                </p>
-                <span className="text-[10px] font-mono tabular-nums text-[#C83D4B]/80 dark:text-[#E35D6A]/80">
-                  (
-                  {formatDisplayNumber(
-                    stats.studiedCount > 0
-                      ? Math.round((stats.impossibleCount / stats.studiedCount) * 100)
-                      : 0,
-                    settings.numeralStyle
-                  )}
-                  %)
-                </span>
+              </span>
+              <div data-sa-kpi-icon="true" className="w-8 h-8 rounded-xl bg-[#C2406A]/12 dark:bg-rose-500/12 text-[#992A4F] dark:text-rose-400 flex items-center justify-center shrink-0">
+                <XCircle className="w-4 h-4" />
               </div>
             </div>
-            <XCircle className="w-6 h-6 text-[#C83D4B] dark:text-[#E35D6A] shrink-0" />
+            <div className="text-2xl font-black font-mono tabular-nums text-[#992A4F] dark:text-rose-400">
+              {formatDisplayNumber(stats.impossibleCount, settings.numeralStyle)}
+            </div>
+            <div className="text-[11px] font-mono tabular-nums text-[#992A4F]/80 dark:text-[#A3A3A3] mt-1">
+              (
+              {formatDisplayNumber(
+                stats.studiedCount > 0
+                  ? Math.round((stats.impossibleCount / stats.studiedCount) * 100)
+                  : 0,
+                settings.numeralStyle
+              )}
+              %)
+            </div>
           </div>
 
-          <div data-sa-stat="amber" className="bg-[#FFF8EB] dark:bg-[#080808] border border-[#F0D7A5] dark:border-[#242424] rounded-xl p-3 flex items-center justify-between">
-            <div>
-              <p className="text-[11px] text-[#B45309] dark:text-[#D69B42] font-semibold">
+          <div data-sa-kpi="amber" className="rounded-2xl border border-[#E8DCB8] dark:border-[#242424] bg-[#FAF4E4] dark:bg-[#080808] p-4 shadow-xs">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <span className="text-xs font-bold leading-snug text-[#875B0B] dark:text-[#A3A3A3]">
                 نقص بيانات (فصل 1 / نصف سنة)
-              </p>
-              <p className="text-lg font-black font-mono tabular-nums text-[#B45309] dark:text-[#D69B42]">
-                {formatDisplayNumber(stats.incompleteCount, settings.numeralStyle)}
-              </p>
+              </span>
+              <div data-sa-kpi-icon="true" className="w-8 h-8 rounded-xl bg-[#A87515]/12 dark:bg-amber-500/12 text-[#875B0B] dark:text-amber-400 flex items-center justify-center shrink-0">
+                <HelpCircle className="w-4 h-4" />
+              </div>
             </div>
-            <HelpCircle className="w-6 h-6 text-[#B45309] dark:text-[#D69B42] shrink-0" />
+            <div className="text-2xl font-black font-mono tabular-nums text-[#875B0B] dark:text-amber-400">
+              {formatDisplayNumber(stats.incompleteCount, settings.numeralStyle)}
+            </div>
           </div>
         </div>
       </div>

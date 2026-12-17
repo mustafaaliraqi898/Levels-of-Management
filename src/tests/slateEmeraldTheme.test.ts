@@ -403,13 +403,24 @@ console.log('Test 6: Verify Slate Emerald alignment across ActivityLogs, General
   const read = (rel: string) => fs.readFileSync(path.join(process.cwd(), rel), 'utf-8');
 
   const logsSrc = read('src/components/ActivityLogs/SystemActivityLogsView.tsx');
-  for (const marker of ['data-sa-surface="banner"', 'data-sa-surface="panel"', 'data-sa-badge="blue"', 'data-sa-badge="neutral"', 'data-sa-row-hover="true"']) {
+  for (const marker of ['data-sa-surface="banner"', 'data-sa-surface="panel"', 'data-sa-badge="blue"', 'data-sa-badge="neutral"', 'data-sa-row-hover="true"', 'data-sa-kpi="blue"', 'data-sa-kpi="emerald"', 'data-sa-kpi="amber"', 'data-sa-kpi="rose"', 'data-sa-kpi-icon="true"']) {
     assert.ok(logsSrc.includes(marker), `SystemActivityLogsView missing ${marker}`);
   }
 
   const exemptionSrc = read('src/components/Exemption/GeneralExemptionPredictionView.tsx');
-  for (const marker of ['data-sa-surface="banner"', 'data-sa-surface="sub"', 'data-sa-surface="panel"', 'data-sa-alert="danger"', 'data-sa-alert="info"', 'data-sa-tone="amber"', 'data-sa-row-hover="true"']) {
+  for (const marker of ['data-sa-surface="banner"', 'data-sa-surface="sub"', 'data-sa-surface="panel"', 'data-sa-alert="danger"', 'data-sa-alert="info"', 'data-sa-tone="rose"', 'data-sa-row-hover="true"', 'data-sa-kpi="blue"', 'data-sa-kpi="emerald"', 'data-sa-kpi="rose"', 'data-sa-kpi="amber"', 'data-sa-kpi-icon="true"']) {
     assert.ok(exemptionSrc.includes(marker), `GeneralExemptionPredictionView missing ${marker}`);
+  }
+  const predictionKpiBlockStart = exemptionSrc.indexOf('ملخص توقعات الإعفاء العام للشعبة');
+  const predictionKpiBlockEnd = exemptionSrc.indexOf('5. Status Filter Tabs', predictionKpiBlockStart);
+  assert.ok(predictionKpiBlockStart > 0 && predictionKpiBlockEnd > predictionKpiBlockStart, 'Expected prediction KPI summary block');
+  const predictionKpiBlock = exemptionSrc.slice(predictionKpiBlockStart, predictionKpiBlockEnd);
+  assert.ok(!predictionKpiBlock.includes('data-sa-tone='), 'Prediction KPI gradient cards must not contain data-sa-tone overrides');
+  assert.ok(!predictionKpiBlock.includes('data-sa-stat='), 'Prediction main KPI cards must use data-sa-kpi instead of data-sa-stat');
+
+  const exemptionViewSrc = read('src/components/Exemption/ExemptionView.tsx');
+  for (const marker of ['data-sa-kpi="blue"', 'data-sa-kpi="emerald"', 'data-sa-kpi="sky"', 'data-sa-kpi="amber"', 'data-sa-kpi-icon="true"']) {
+    assert.ok(exemptionViewSrc.includes(marker), `ExemptionView missing ${marker}`);
   }
 
   const teachersSrc = read('src/components/Management/TeachersManagement.tsx');
@@ -423,7 +434,7 @@ console.log('Test 6: Verify Slate Emerald alignment across ActivityLogs, General
   assert.ok(previewSnippet.includes('dark:border-[#242424]'), 'Teacher preview modal must include dark:border-[#242424]');
 
   const subjectsSrc = read('src/components/Management/SubjectsManagement.tsx');
-  for (const marker of ['data-sa-surface="banner"', 'data-sa-surface="panel"', 'data-sa-badge="teal"', 'data-sa-badge="blue"', 'data-sa-badge="success"', 'data-sa-alert="danger"', 'bg-[#3156C9]/10']) {
+  for (const marker of ['data-sa-surface="banner"', 'data-sa-surface="panel"', 'data-sa-badge="teal"', 'data-sa-badge="blue"', 'data-sa-badge="success"', 'data-sa-alert="danger"', 'bg-[#3156C9]/10', 'data-sa-kpi={item.tone}', 'data-sa-kpi-icon="true"']) {
     assert.ok(subjectsSrc.includes(marker), `SubjectsManagement missing ${marker}`);
   }
   for (const forbidden of ['text-blue-600', 'hover:bg-blue-50', 'text-red-500', 'hover:bg-red-50']) {
