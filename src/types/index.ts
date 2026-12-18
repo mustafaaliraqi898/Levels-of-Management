@@ -901,6 +901,7 @@ export type ActiveTab =
   | 'admin_grade_card'
   | 'teacher_grade_record'
   | 'certificate_template'
+  | 'exam_slips'
   | 'student_promotion'
   | 'ministerial_eligibility'
   | 'activity_logs'

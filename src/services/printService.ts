@@ -318,7 +318,13 @@ export function buildIsolatedReportHtml(
     element.classList?.contains?.('honor-print-page') ||
       element.querySelector?.('.honor-print-page')
   );
-  const preserveModernTailwindAndAlmarai = isAdminGradeCard || isStudentIndex || isHonorRoll;
+  const isExamSlips = Boolean(
+    element.classList?.contains?.('exam-slips-print-root') ||
+      element.classList?.contains?.('exam-slips-page') ||
+      element.querySelector?.('.exam-slips-print-root, .exam-slips-page')
+  );
+  const preserveModernTailwindAndAlmarai =
+    isAdminGradeCard || isStudentIndex || isHonorRoll || isExamSlips;
 
   // 1. Gather and inline all CSS rules from document.styleSheets
   // This guarantees Tailwind classes and custom table styles are 100% self-contained
@@ -410,13 +416,13 @@ export function buildIsolatedReportHtml(
   // The administrative student index and honor roll are already divided into complete A4 pages.
   // They must use their dedicated stylesheets only; applying the generic batch-card
   // or full-page sheet rules strips the page padding or clips multi-page ties.
-  const isBatchCards = !isStudentIndex && !isHonorRoll && Boolean(
+  const isBatchCards = !isStudentIndex && !isHonorRoll && !isExamSlips && Boolean(
     element.classList?.contains?.('student-grade-card-batch') ||
       (element.querySelector && element.querySelector('.student-grade-card-batch')) ||
       sheetNodes.length > 1
   );
   const isFullPageSheet =
-    !isStudentIndex && !isHonorRoll && !isBatchCards &&
+    !isStudentIndex && !isHonorRoll && !isExamSlips && !isBatchCards &&
     Boolean(
       element.classList?.contains?.('student-grade-card-sheet') ||
         sheetNodes.length === 1
@@ -440,12 +446,13 @@ export function buildIsolatedReportHtml(
       (firstCardSheet as HTMLElement).getAttribute('data-margin-top-mm') !== null
   );
   const isFixedA4ZeroMarginDoc = isStudentIndex || isHonorRoll;
-  const pageMarginTopMm = isFixedA4ZeroMarginDoc ? 0 : hasCustomCardMargins ? parseSheetMarginMm('data-margin-top-mm', 0) : marginMm;
-  const pageMarginRightMm = isFixedA4ZeroMarginDoc ? 0 : hasCustomCardMargins ? parseSheetMarginMm('data-margin-right-mm', 0) : marginMm;
-  const pageMarginBottomMm = isFixedA4ZeroMarginDoc ? 0 : hasCustomCardMargins ? parseSheetMarginMm('data-margin-bottom-mm', 0) : marginMm;
-  const pageMarginLeftMm = isFixedA4ZeroMarginDoc ? 0 : hasCustomCardMargins ? parseSheetMarginMm('data-margin-left-mm', 0) : marginMm;
+  const isZeroMarginDoc = isFixedA4ZeroMarginDoc || isExamSlips;
+  const pageMarginTopMm = isZeroMarginDoc ? 0 : hasCustomCardMargins ? parseSheetMarginMm('data-margin-top-mm', 0) : marginMm;
+  const pageMarginRightMm = isZeroMarginDoc ? 0 : hasCustomCardMargins ? parseSheetMarginMm('data-margin-right-mm', 0) : marginMm;
+  const pageMarginBottomMm = isZeroMarginDoc ? 0 : hasCustomCardMargins ? parseSheetMarginMm('data-margin-bottom-mm', 0) : marginMm;
+  const pageMarginLeftMm = isZeroMarginDoc ? 0 : hasCustomCardMargins ? parseSheetMarginMm('data-margin-left-mm', 0) : marginMm;
 
-  const { heightMm } = getPaperDimensionsMm(pageSize, landscape);
+  const { widthMm: paperWidthMm, heightMm } = getPaperDimensionsMm(pageSize, landscape);
   const printablePageHeightMm = Math.max(
     40,
     Math.round((heightMm - pageMarginTopMm - pageMarginBottomMm - 0.5) * 10) / 10
@@ -886,6 +893,69 @@ export function buildIsolatedReportHtml(
     `
     : '';
 
+  const examSlipsCss = isExamSlips
+    ? `
+    @page {
+      size: ${spec.cssSize} ${orientation} !important;
+      margin: 0 !important;
+    }
+    html, body {
+      width: ${paperWidthMm}mm !important;
+      min-width: ${paperWidthMm}mm !important;
+      max-width: ${paperWidthMm}mm !important;
+      height: auto !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow: visible !important;
+      background: #ffffff !important;
+      font-family: 'Zahra Arabic', 'Almarai', 'Cairo', 'Tajawal', Tahoma, Arial, sans-serif !important;
+    }
+    .print-isolated-sheet {
+      width: ${paperWidthMm}mm !important;
+      min-width: ${paperWidthMm}mm !important;
+      max-width: ${paperWidthMm}mm !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+    .exam-slips-print-root {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: stretch !important;
+      gap: 0 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      width: ${paperWidthMm}mm !important;
+    }
+    .exam-slips-page {
+      box-sizing: border-box !important;
+      width: ${paperWidthMm}mm !important;
+      min-width: ${paperWidthMm}mm !important;
+      max-width: ${paperWidthMm}mm !important;
+      height: ${heightMm}mm !important;
+      min-height: ${heightMm}mm !important;
+      max-height: ${heightMm}mm !important;
+      margin: 0 !important;
+      border: none !important;
+      box-shadow: none !important;
+      overflow: hidden !important;
+      transform: none !important;
+      break-inside: avoid !important;
+      page-break-inside: avoid !important;
+      break-after: page !important;
+      page-break-after: always !important;
+    }
+    .exam-slips-page:last-child {
+      break-after: auto !important;
+      page-break-after: auto !important;
+    }
+    .exam-slip-card {
+      break-inside: avoid !important;
+      page-break-inside: avoid !important;
+      overflow: hidden !important;
+    }
+    `
+    : '';
+
   const pageRuleDeclaration = isAdminGradeCard
     ? `size: ${spec.cssSize} ${orientation};
       margin: ${pageMarginTopMm}mm ${pageMarginRightMm}mm ${pageMarginBottomMm}mm ${pageMarginLeftMm}mm;`
@@ -961,6 +1031,7 @@ export function buildIsolatedReportHtml(
     ${studentIndexCss}
     ${honorRollCss}
     ${adminCardPrintCss}
+    ${examSlipsCss}
     table {
       border-collapse: collapse !important;
       width: 100% !important;
@@ -1102,6 +1173,12 @@ export async function executePrint(
       (options.element.classList?.contains?.('honor-print-page') ||
         options.element.querySelector?.('.honor-print-page'))
   );
+  const isExamSlips = Boolean(
+    options.element &&
+      (options.element.classList?.contains?.('exam-slips-print-root') ||
+        options.element.classList?.contains?.('exam-slips-page') ||
+        options.element.querySelector?.('.exam-slips-print-root, .exam-slips-page'))
+  );
   const isFixedA4Portrait = isStudentIndex || isHonorRoll;
   const landscape = isFixedA4Portrait ? false : options.landscape !== false;
   const pageSize: PaperSize = isFixedA4Portrait ? 'A4' : options.pageSize || 'A4';
@@ -1140,7 +1217,7 @@ export async function executePrint(
         pageSize,
         copies: options.copies || 1,
         margins: {
-          marginType: hasCustomCardMargins || isFixedA4Portrait ? 'none' : 'printableArea',
+          marginType: hasCustomCardMargins || isFixedA4Portrait || isExamSlips ? 'none' : 'printableArea',
         },
         html: isolatedHtml,
       });
@@ -1184,6 +1261,12 @@ export async function exportToPdf(
       (options.element.classList?.contains?.('honor-print-page') ||
         options.element.querySelector?.('.honor-print-page'))
   );
+  const isExamSlips = Boolean(
+    options.element &&
+      (options.element.classList?.contains?.('exam-slips-print-root') ||
+        options.element.classList?.contains?.('exam-slips-page') ||
+        options.element.querySelector?.('.exam-slips-print-root, .exam-slips-page'))
+  );
   const isFixedA4Portrait = isStudentIndex || isHonorRoll;
   const landscape = isFixedA4Portrait ? false : options.landscape !== false;
   const pageSize: PaperSize = isFixedA4Portrait ? 'A4' : options.pageSize || 'A4';
@@ -1215,7 +1298,7 @@ export async function exportToPdf(
         landscape,
         printBackground: true,
         pageSize,
-        ...(isAdminGradeCard || isFixedA4Portrait ? { margins: { top: 0, bottom: 0, left: 0, right: 0 } } : {}),
+        ...(isAdminGradeCard || isFixedA4Portrait || isExamSlips ? { margins: { top: 0, bottom: 0, left: 0, right: 0 } } : {}),
         html: isolatedHtml,
       });
 

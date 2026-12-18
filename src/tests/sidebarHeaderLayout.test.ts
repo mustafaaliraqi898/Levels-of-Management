@@ -411,6 +411,7 @@ console.log('Test 8: Strict preservation of groups, items, active states, logout
         'admin_grade_card',
         'teacher_grade_record',
         'certificate_template',
+        'exam_slips',
       ],
     },
     {
@@ -466,7 +467,7 @@ console.log('Test 8: Strict preservation of groups, items, active states, logout
   });
 
   const adminItems = Array.from(adminDoc.querySelectorAll('[data-sidebar-item]'));
-  assert.strictEqual(adminItems.length, 22, 'Admin sidebar must have strictly 22 items');
+  assert.strictEqual(adminItems.length, 23, 'Admin sidebar must have strictly 23 items');
   const activeItem = adminDoc.querySelector('[data-sidebar-item="students"]');
   assert.strictEqual(activeItem?.getAttribute('data-active'), 'true');
   assert.strictEqual(activeItem?.getAttribute('aria-current'), 'page');
@@ -487,7 +488,7 @@ console.log('Test 8: Strict preservation of groups, items, active states, logout
     )
   );
   const viewerItems = viewerDom.window.document.querySelectorAll('[data-sidebar-item]');
-  assert.strictEqual(viewerItems.length, 21, 'Non-admin sidebar must have strictly 21 items');
+  assert.strictEqual(viewerItems.length, 22, 'Non-admin sidebar must have strictly 22 items');
 
   // Collapsed sidebar hides group titles, preserves all 22 items with title tooltips, and avoids w-full conflict
   const collapsedDom = new JSDOM(
@@ -508,7 +509,7 @@ console.log('Test 8: Strict preservation of groups, items, active states, logout
   assert.strictEqual(collapsedDoc.querySelector('aside')?.getAttribute('data-collapsed'), 'true');
   assert.strictEqual(collapsedDoc.querySelectorAll('.app-nav-group-title').length, 0, 'Collapsed sidebar must hide group titles');
   const collapsedItems = Array.from(collapsedDoc.querySelectorAll('[data-sidebar-item]'));
-  assert.strictEqual(collapsedItems.length, 22, 'Collapsed admin sidebar must retain all 22 items');
+  assert.strictEqual(collapsedItems.length, 23, 'Collapsed admin sidebar must retain all 23 items');
   collapsedItems.forEach((btn) => {
     assert.ok(btn.getAttribute('title'), `Collapsed item ${btn.getAttribute('data-sidebar-item')} must expose title tooltip`);
     const classes = btn.className.split(/\s+/);

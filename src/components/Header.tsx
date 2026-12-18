@@ -79,6 +79,7 @@ export const Header: React.FC<HeaderProps> = ({
     teacher_grade_record: 'سجل درجات المدرسين',
     ministerial_eligibility: 'أهلية الدخول للامتحان الوزاري',
     certificate_template: 'ضبط وتصميم قالب الشهادات التكريمية',
+    exam_slips: 'القصاصات الامتحانية',
     student_promotion: 'ترحيل الطلبة وترقيتهم للأعوام الدراسية',
     activity_logs: 'سجلات النظام ومتابعة التغييرات',
     backup: 'النسخ الاحتياطي واستعادة البيانات',

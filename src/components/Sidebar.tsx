@@ -26,6 +26,7 @@ import {
   BarChart3,
   GitCompare,
   ClipboardList,
+  Scissors,
 } from 'lucide-react';
 import { formatNumeralString, getActiveNumeralStyle } from '../utils/numberFormat';
 import { SchoolLogo } from './Common/SchoolLogo';
@@ -133,6 +134,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         { id: 'admin_grade_card', label: 'بطاقة درجات الإدارة', icon: IdCard },
         { id: 'teacher_grade_record', label: 'سجل درجات المدرسين', icon: ClipboardList },
         { id: 'certificate_template', label: 'ضبط قالب الشهادات', icon: Sparkles },
+        { id: 'exam_slips', label: 'القصاصات الامتحانية', icon: Scissors },
       ],
     },
     {

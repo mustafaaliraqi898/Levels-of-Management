@@ -24,6 +24,7 @@ import { TeachersManagement } from './components/Management/TeachersManagement';
 import { BackupRestoreView } from './components/Backup/BackupRestoreView';
 import { SettingsView } from './components/Settings/SettingsView';
 import { CertificateTemplateView } from './components/CertificateTemplate/CertificateTemplateView';
+import { ExamSlipsView } from './components/ExamSlips/ExamSlipsView';
 import { StudentPromotionView } from './components/Management/StudentPromotionView';
 import { LoginView } from './components/Auth/LoginView';
 import { LicenseActivationView } from './components/Auth/LicenseActivationView';
@@ -692,6 +693,18 @@ export default function App() {
               classes={dbState.classes}
               sections={dbState.sections}
               students={dbState.students}
+            />
+          )}
+
+          {activeTab === 'exam_slips' && (
+            <ExamSlipsView
+              academicYears={dbState.academicYears}
+              classes={dbState.classes}
+              sections={dbState.sections}
+              subjects={dbState.subjects}
+              students={dbState.students}
+              grades={dbState.grades}
+              settings={dbState.settings}
             />
           )}
 
