@@ -35,8 +35,16 @@ const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', 
 (globalThis as any).HTMLImageElement = dom.window.HTMLImageElement;
 
 const {
+  DEFAULT_EXAM_SLIP_CLASS_LABEL_STYLE,
+  DEFAULT_EXAM_SLIP_CLASS_NAME_STYLE,
   DEFAULT_EXAM_SLIP_CLASS_SECTION_STYLE,
+  DEFAULT_EXAM_SLIP_FIELD_LABELS_STYLE,
   DEFAULT_EXAM_SLIP_LAYOUT,
+  DEFAULT_EXAM_SLIP_NAME_LABEL_STYLE,
+  DEFAULT_EXAM_SLIP_SECTION_LABEL_STYLE,
+  DEFAULT_EXAM_SLIP_SECTION_NAME_STYLE,
+  DEFAULT_EXAM_SLIP_SEQUENCE_LABEL_STYLE,
+  DEFAULT_EXAM_SLIP_SEQUENCE_NUMBER_STYLE,
   DEFAULT_EXAM_SLIP_STUDENT_NAME_STYLE,
   DEFAULT_EXAM_SLIPS_TEXT_STYLES,
   EXAM_SLIPS_CUSTOM_ORDER_STORAGE_KEY,
@@ -46,6 +54,7 @@ const {
   calculateExamSlipLayout,
   checkExamSlipTextFit,
   computeExamSlipTypography,
+  createDefaultExamSlipsTextStyles,
   generateExamSlips,
   getOrderedSectionsForExamSlips,
   loadExamSlipsCustomOrder,
@@ -1117,8 +1126,8 @@ console.log('Test 8: Drag & Drop custom ordering, persistence, cross-class rejec
   localStorage.removeItem(EXAM_SLIPS_CUSTOM_ORDER_STORAGE_KEY);
 }
 
-// Test 9: Independent Student Name vs Class & Section formatting, persistence, overflow alerts, and preview/print/PDF parity
-console.log('Test 9: Independent text formatting (Student Name vs Class & Section), persistence, and print/PDF parity...');
+// Test 9: Complete 8-element independence (Student Data, Fixed Labels, Sequence Label & Number), migration, overflow, persistence, and print/PDF parity
+console.log('Test 9: Complete 8-element independent text formatting, migration, overflow, and print/PDF parity...');
 {
   localStorage.removeItem(EXAM_SLIPS_TEXT_STYLES_STORAGE_KEY);
 
@@ -1137,206 +1146,290 @@ console.log('Test 9: Independent text formatting (Student Name vs Class & Sectio
     layout: DEFAULT_EXAM_SLIP_LAYOUT,
   });
 
-  // 9a. Default style rendering baseline
-  const defaultHtml = ReactDOMServer.renderToStaticMarkup(
-    React.createElement(ExamSlipsDocument, {
-      pages: res.pages,
-      layout: res.layout,
-      textStyles: DEFAULT_EXAM_SLIPS_TEXT_STYLES,
-      isPreview: false,
-    })
-  );
-  const defaultDoc = new JSDOM(defaultHtml).window.document;
-  const defaultNameEl = defaultDoc.querySelector('[data-slip-field="name"]') as HTMLElement;
-  const defaultClassEl = defaultDoc.querySelector('[data-slip-field="class"]') as HTMLElement;
-  const defaultSecEl = defaultDoc.querySelector('[data-slip-field="section"]') as HTMLElement;
-  const defaultClassStyle = defaultClassEl.getAttribute('style') || '';
-  const defaultSecStyle = defaultSecEl.getAttribute('style') || '';
-  const defaultNameStyle = defaultNameEl.getAttribute('style') || '';
+  const renderDoc = (textStyles: typeof DEFAULT_EXAM_SLIPS_TEXT_STYLES, isPreview = false) =>
+    ReactDOMServer.renderToStaticMarkup(
+      React.createElement(ExamSlipsDocument, {
+        pages: res.pages,
+        layout: res.layout,
+        textStyles,
+        isPreview,
+      })
+    );
 
-  // 9b. Modify ONLY Student Name -> Class & Section MUST stay 100% identical
-  const nameOnlyConfig = {
-    studentName: {
-      ...DEFAULT_EXAM_SLIP_STUDENT_NAME_STYLE,
-      fontFamily: 'Amiri' as const,
-      fontSizeMm: 5.5,
-      fontWeight: 'normal' as const,
-      color: '#b91c1c',
-      textAlign: 'center' as const,
-      verticalAlign: 'center' as const,
-      offsetXMm: 2,
-      offsetYMm: -1,
-      marginTopMm: 1.5,
-      marginBottomMm: 1,
-      paddingXMm: 2,
-    },
-    classSection: { ...DEFAULT_EXAM_SLIP_CLASS_SECTION_STYLE },
+  const snapshotStyles = (html: string) => {
+    const doc = new JSDOM(html).window.document;
+    const styleOf = (sel: string) => (doc.querySelector(sel) as HTMLElement)?.getAttribute('style') || '';
+    return {
+      nameVal: styleOf('[data-slip-field="name"]'),
+      classVal: styleOf('[data-slip-field="class"]'),
+      sectionVal: styleOf('[data-slip-field="section"]'),
+      nameLabel: styleOf('[data-slip-label="name"]'),
+      classLabel: styleOf('[data-slip-label="class"]'),
+      sectionLabel: styleOf('[data-slip-label="section"]'),
+      seqLabel: styleOf('[data-slip-label="sequence"]'),
+      seqNum: styleOf('[data-slip-field="sequence"]'),
+      html,
+      doc,
+    };
   };
-  const nameOnlyHtml = ReactDOMServer.renderToStaticMarkup(
-    React.createElement(ExamSlipsDocument, {
-      pages: res.pages,
-      layout: res.layout,
-      textStyles: nameOnlyConfig,
-      isPreview: false,
-    })
-  );
-  const nameOnlyDoc = new JSDOM(nameOnlyHtml).window.document;
-  const changedNameEl = nameOnlyDoc.querySelector('[data-slip-field="name"]') as HTMLElement;
-  const changedNameStyle = changedNameEl.getAttribute('style') || '';
-  assert.ok(changedNameStyle.includes('Amiri'));
-  assert.ok(changedNameStyle.includes('font-size:5.5mm'));
-  assert.ok(changedNameStyle.includes('font-weight:400'));
-  assert.ok(changedNameStyle.includes('color:#b91c1c'));
-  assert.ok(changedNameStyle.includes('text-align:center'));
-  const changedNameZone = nameOnlyDoc.querySelector('[data-slip-zone="name"]') as HTMLElement;
-  assert.ok(changedNameZone.getAttribute('style')?.includes('justify-content:center'));
-  assert.ok(changedNameZone.getAttribute('style')?.includes('padding-top:1.5mm'));
-  assert.ok(changedNameZone.getAttribute('style')?.includes('padding-left:2mm'));
-  assert.ok(nameOnlyHtml.includes('translate(2mm, -1mm)'));
 
-  // Verify Class & Section styles are BYTE-FOR-BYTE untouched!
-  assert.strictEqual(
-    (nameOnlyDoc.querySelector('[data-slip-field="class"]') as HTMLElement).getAttribute('style'),
-    defaultClassStyle,
-    'Class style must NOT change when Student Name style changes'
-  );
-  assert.strictEqual(
-    (nameOnlyDoc.querySelector('[data-slip-field="section"]') as HTMLElement).getAttribute('style'),
-    defaultSecStyle,
-    'Section style must NOT change when Student Name style changes'
-  );
+  const base = snapshotStyles(renderDoc(DEFAULT_EXAM_SLIPS_TEXT_STYLES));
+  const ALL_KEYS = [
+    'nameVal',
+    'classVal',
+    'sectionVal',
+    'nameLabel',
+    'classLabel',
+    'sectionLabel',
+    'seqLabel',
+    'seqNum',
+  ] as const;
 
-  // 9c. Modify ONLY Class & Section -> Student Name MUST stay 100% identical
-  const metaOnlyConfig = {
-    studentName: { ...DEFAULT_EXAM_SLIP_STUDENT_NAME_STYLE },
+  const assertOnlyChanged = (
+    snap: ReturnType<typeof snapshotStyles>,
+    changedKey: (typeof ALL_KEYS)[number],
+    desc: string
+  ) => {
+    for (const k of ALL_KEYS) {
+      if (k === changedKey) {
+        assert.notStrictEqual(snap[k], base[k], `${desc}: ${k} must change`);
+      } else {
+        assert.strictEqual(snap[k], base[k], `${desc}: ${k} must remain BYTE-FOR-BYTE untouched`);
+      }
+    }
+  };
+
+  // 1. Change ONLY Student Name value -> label "اسم الطالب" and all other 6 elements UNTOUCHED
+  const onlyNameValCfg = createDefaultExamSlipsTextStyles();
+  onlyNameValCfg.studentName = {
+    ...DEFAULT_EXAM_SLIP_STUDENT_NAME_STYLE,
+    fontFamily: 'Amiri',
+    fontSizeMm: 5.5,
+    fontWeight: 'normal',
+    color: '#b91c1c',
+    textAlign: 'center',
+    verticalAlign: 'center',
+    offsetXMm: 2,
+    offsetYMm: -1,
+    marginTopMm: 1.5,
+    marginBottomMm: 1,
+    paddingXMm: 2,
+  };
+  const snapNameVal = snapshotStyles(renderDoc(onlyNameValCfg));
+  assertOnlyChanged(snapNameVal, 'nameVal', 'Student Name value');
+  assert.ok(snapNameVal.nameVal.includes('Amiri'));
+  assert.ok(snapNameVal.nameVal.includes('font-size:5.5mm'));
+  assert.ok(snapNameVal.nameVal.includes('color:#b91c1c'));
+  assert.ok(snapNameVal.html.includes('translate(2mm, -1mm)'));
+
+  // 2. Change ONLY Class value -> Class label & Section value UNTOUCHED
+  const onlyClassValCfg = createDefaultExamSlipsTextStyles();
+  onlyClassValCfg.className = {
+    ...DEFAULT_EXAM_SLIP_CLASS_NAME_STYLE,
+    fontFamily: 'Cairo',
+    fontSizeMm: 4.1,
+    fontWeight: 'normal',
+    color: '#0369a1',
+    textAlign: 'center',
+  };
+  const snapClassVal = snapshotStyles(renderDoc(onlyClassValCfg));
+  assertOnlyChanged(snapClassVal, 'classVal', 'Class Name value');
+  assert.ok(snapClassVal.classVal.includes('Cairo'));
+  assert.ok(snapClassVal.classVal.includes('color:#0369a1'));
+
+  // 3. Change ONLY Section value -> Section label & Class value UNTOUCHED
+  const onlySecValCfg = createDefaultExamSlipsTextStyles();
+  onlySecValCfg.sectionName = {
+    ...DEFAULT_EXAM_SLIP_SECTION_NAME_STYLE,
+    fontFamily: 'Tajawal',
+    fontSizeMm: 3.9,
+    fontWeight: 'normal',
+    color: '#047857',
+    textAlign: 'left',
+  };
+  const snapSecVal = snapshotStyles(renderDoc(onlySecValCfg));
+  assertOnlyChanged(snapSecVal, 'sectionVal', 'Section Name value');
+  assert.ok(snapSecVal.sectionVal.includes('Tajawal'));
+  assert.ok(snapSecVal.sectionVal.includes('color:#047857'));
+
+  // 4. Change ONLY static label "اسم الطالب"
+  const onlyNameLblCfg = createDefaultExamSlipsTextStyles();
+  onlyNameLblCfg.fieldLabels.nameLabel = {
+    ...DEFAULT_EXAM_SLIP_NAME_LABEL_STYLE,
+    fontFamily: 'Amiri',
+    fontSizeMm: 2.7,
+    fontWeight: 'normal',
+    color: '#b45309',
+    textAlign: 'left',
+  };
+  const snapNameLbl = snapshotStyles(renderDoc(onlyNameLblCfg));
+  assertOnlyChanged(snapNameLbl, 'nameLabel', 'Fixed label اسم الطالب');
+  assert.ok(snapNameLbl.nameLabel.includes('color:#b45309'));
+
+  // 5. Change ONLY static label "الصف"
+  const onlyClassLblCfg = createDefaultExamSlipsTextStyles();
+  onlyClassLblCfg.fieldLabels.classLabel = {
+    ...DEFAULT_EXAM_SLIP_CLASS_LABEL_STYLE,
+    fontFamily: 'Almarai',
+    fontSizeMm: 2.5,
+    fontWeight: 'normal',
+    color: '#9333ea',
+    textAlign: 'center',
+  };
+  const snapClassLbl = snapshotStyles(renderDoc(onlyClassLblCfg));
+  assertOnlyChanged(snapClassLbl, 'classLabel', 'Fixed label الصف');
+  assert.ok(snapClassLbl.classLabel.includes('color:#9333ea'));
+
+  // 6. Change ONLY static label "الشعبة"
+  const onlySecLblCfg = createDefaultExamSlipsTextStyles();
+  onlySecLblCfg.fieldLabels.sectionLabel = {
+    ...DEFAULT_EXAM_SLIP_SECTION_LABEL_STYLE,
+    fontFamily: 'Cairo',
+    fontSizeMm: 2.6,
+    fontWeight: 'normal',
+    color: '#be123c',
+    textAlign: 'left',
+  };
+  const snapSecLbl = snapshotStyles(renderDoc(onlySecLblCfg));
+  assertOnlyChanged(snapSecLbl, 'sectionLabel', 'Fixed label الشعبة');
+  assert.ok(snapSecLbl.sectionLabel.includes('color:#be123c'));
+
+  // 7. Change ONLY Sequence Label "التسلسل" -> Sequence Number UNTOUCHED
+  const onlySeqLblCfg = createDefaultExamSlipsTextStyles();
+  onlySeqLblCfg.sequence.label = {
+    ...DEFAULT_EXAM_SLIP_SEQUENCE_LABEL_STYLE,
+    fontFamily: 'Tajawal',
+    fontSizeMm: 2.9,
+    fontWeight: 'normal',
+    color: '#6d28d9',
+    textAlign: 'right',
+  };
+  const snapSeqLbl = snapshotStyles(renderDoc(onlySeqLblCfg));
+  assertOnlyChanged(snapSeqLbl, 'seqLabel', 'Sequence label التسلسل');
+  assert.ok(snapSeqLbl.seqLabel.includes('color:#6d28d9'));
+
+  // 8. Change ONLY Sequence Number (including position inside sequence space) -> Sequence Label UNTOUCHED
+  const onlySeqNumCfg = createDefaultExamSlipsTextStyles();
+  onlySeqNumCfg.sequence.number = {
+    ...DEFAULT_EXAM_SLIP_SEQUENCE_NUMBER_STYLE,
+    fontFamily: 'Amiri',
+    fontSizeMm: 6.4,
+    fontWeight: 'normal',
+    color: '#0f766e',
+    textAlign: 'left',
+    verticalAlign: 'flex-end',
+    offsetXMm: 1,
+    offsetYMm: -2,
+  };
+  const snapSeqNum = snapshotStyles(renderDoc(onlySeqNumCfg));
+  assertOnlyChanged(snapSeqNum, 'seqNum', 'Sequence Number');
+  assert.ok(snapSeqNum.seqNum.includes('Amiri'));
+  assert.ok(snapSeqNum.seqNum.includes('font-size:6.4mm'));
+  assert.ok(snapSeqNum.seqNum.includes('color:#0f766e'));
+  assert.ok(snapSeqNum.html.includes('translate(1mm, -2mm)'));
+  assert.ok(snapSeqNum.html.includes('justify-content:flex-end'));
+
+  // Combined full-custom config -> Preview, Print & isolated PDF HTML parity across ALL 9 slips
+  const fullCustom = {
+    studentName: onlyNameValCfg.studentName,
     classSection: {
       ...DEFAULT_EXAM_SLIP_CLASS_SECTION_STYLE,
-      fontFamily: 'Cairo' as const,
-      fontSizeMm: 4.2,
-      fontWeight: 'normal' as const,
-      color: '#0369a1',
-      textAlign: 'left' as const,
-      verticalAlign: 'flex-start' as const,
-      offsetXMm: -1.5,
-      offsetYMm: 1,
-      itemGapXMm: 6,
-      itemGapYMm: 1.8,
-      paddingTopMm: 2,
+      itemGapXMm: 5,
+      itemGapYMm: 1.5,
+      paddingTopMm: 1.5,
+    },
+    className: onlyClassValCfg.className,
+    sectionName: onlySecValCfg.sectionName,
+    fieldLabels: {
+      nameLabel: onlyNameLblCfg.fieldLabels.nameLabel,
+      classLabel: onlyClassLblCfg.fieldLabels.classLabel,
+      sectionLabel: onlySecLblCfg.fieldLabels.sectionLabel,
+    },
+    sequence: {
+      label: onlySeqLblCfg.sequence.label,
+      number: onlySeqNumCfg.sequence.number,
     },
   };
-  const metaOnlyHtml = ReactDOMServer.renderToStaticMarkup(
-    React.createElement(ExamSlipsDocument, {
-      pages: res.pages,
-      layout: res.layout,
-      textStyles: metaOnlyConfig,
-      isPreview: false,
-    })
-  );
-  const metaOnlyDoc = new JSDOM(metaOnlyHtml).window.document;
-  const changedClassStyle = (metaOnlyDoc.querySelector('[data-slip-field="class"]') as HTMLElement).getAttribute('style') || '';
-  const changedSecStyle = (metaOnlyDoc.querySelector('[data-slip-field="section"]') as HTMLElement).getAttribute('style') || '';
-  assert.ok(changedClassStyle.includes('Cairo'));
-  assert.ok(changedClassStyle.includes('font-size:4.2mm'));
-  assert.ok(changedClassStyle.includes('font-weight:400'));
-  assert.ok(changedClassStyle.includes('color:#0369a1'));
-  assert.ok(changedSecStyle.includes('Cairo'));
-  assert.ok(changedSecStyle.includes('font-size:4.2mm'));
-  assert.ok(changedSecStyle.includes('color:#0369a1'));
-  assert.ok(metaOnlyHtml.includes('column-gap:6mm'));
-  assert.ok(metaOnlyHtml.includes('row-gap:1.8mm'));
-  assert.ok(metaOnlyHtml.includes('translate(-1.5mm, 1mm)'));
-  const changedMetaZone = metaOnlyDoc.querySelector('[data-slip-zone="class-section"]') as HTMLElement;
-  assert.ok(changedMetaZone.getAttribute('style')?.includes('justify-content:flex-start'));
-  assert.ok(changedMetaZone.getAttribute('style')?.includes('padding-top:2mm'));
 
-  // Verify Student Name style is BYTE-FOR-BYTE untouched!
-  assert.strictEqual(
-    (metaOnlyDoc.querySelector('[data-slip-field="name"]') as HTMLElement).getAttribute('style'),
-    defaultNameStyle,
-    'Student Name style must NOT change when Class & Section style changes'
-  );
-
-  // 9d. Combined distinct styles applied across ALL slips + preview/print/PDF parity
-  const combinedConfig = {
-    studentName: nameOnlyConfig.studentName,
-    classSection: metaOnlyConfig.classSection,
-  };
-  const previewFrag = ReactDOMServer.renderToStaticMarkup(
-    React.createElement(ExamSlipsDocument, {
-      pages: res.pages,
-      layout: res.layout,
-      textStyles: combinedConfig,
-      isPreview: true,
-    })
-  );
-  const printFrag = ReactDOMServer.renderToStaticMarkup(
-    React.createElement(ExamSlipsDocument, {
-      pages: res.pages,
-      layout: res.layout,
-      textStyles: combinedConfig,
-      isPreview: false,
-    })
-  );
+  const previewFrag = renderDoc(fullCustom, true);
+  const printFrag = renderDoc(fullCustom, false);
   const previewCards = Array.from(new JSDOM(previewFrag).window.document.querySelectorAll('.exam-slip-card'));
   const printCards = Array.from(new JSDOM(printFrag).window.document.querySelectorAll('.exam-slip-card'));
   assert.strictEqual(previewCards.length, 9);
   assert.strictEqual(printCards.length, 9);
   for (let i = 0; i < 9; i++) {
-    assert.strictEqual(
-      previewCards[i].querySelector('[data-slip-field="name"]')?.getAttribute('style'),
-      printCards[i].querySelector('[data-slip-field="name"]')?.getAttribute('style')
-    );
-    assert.strictEqual(
-      previewCards[i].querySelector('[data-slip-field="class"]')?.getAttribute('style'),
-      printCards[i].querySelector('[data-slip-field="class"]')?.getAttribute('style')
-    );
-    assert.strictEqual(
-      previewCards[i].querySelector('[data-slip-field="section"]')?.getAttribute('style'),
-      printCards[i].querySelector('[data-slip-field="section"]')?.getAttribute('style')
-    );
+    for (const sel of [
+      '[data-slip-field="name"]',
+      '[data-slip-field="class"]',
+      '[data-slip-field="section"]',
+      '[data-slip-label="name"]',
+      '[data-slip-label="class"]',
+      '[data-slip-label="section"]',
+      '[data-slip-label="sequence"]',
+      '[data-slip-field="sequence"]',
+    ]) {
+      assert.strictEqual(
+        previewCards[i].querySelector(sel)?.getAttribute('style'),
+        printCards[i].querySelector(sel)?.getAttribute('style'),
+        `Preview vs Print mismatch on card ${i} selector ${sel}`
+      );
+    }
   }
 
-  // Isolated PDF HTML preserves both independent styles verbatim
   const holder = document.createElement('div');
   holder.innerHTML = printFrag;
   const isolatedHtml = buildIsolatedReportHtml(holder.firstElementChild as HTMLElement, false, 'A4');
-  assert.ok(isolatedHtml.includes('color:#b91c1c'));
-  assert.ok(isolatedHtml.includes('color:#0369a1'));
-  assert.ok(isolatedHtml.includes('font-size:5.5mm'));
-  assert.ok(isolatedHtml.includes('font-size:4.2mm'));
-  assert.ok(isolatedHtml.includes('Amiri'));
-  assert.ok(isolatedHtml.includes('Cairo'));
+  for (const hex of ['#b91c1c', '#0369a1', '#047857', '#b45309', '#9333ea', '#be123c', '#6d28d9', '#0f766e']) {
+    assert.ok(isolatedHtml.includes(hex), `Isolated PDF HTML missing independent color ${hex}`);
+  }
 
-  // 9e. Overflow warning triggers for oversized text without breaking validity
+  // Overflow checks for ALL 3 zones (Name, Class/Section, Sequence)
   const normalFit = checkExamSlipTextFit(res.layout, res.entries, DEFAULT_EXAM_SLIPS_TEXT_STYLES);
   assert.strictEqual(normalFit.hasWarning, false);
-  const oversizedFit = checkExamSlipTextFit(res.layout, res.entries, {
-    studentName: { ...DEFAULT_EXAM_SLIP_STUDENT_NAME_STYLE, fontSizeMm: 11 },
-    classSection: { ...DEFAULT_EXAM_SLIP_CLASS_SECTION_STYLE, fontSizeMm: 9.5 },
-  });
+  const overCfg = createDefaultExamSlipsTextStyles();
+  overCfg.studentName.fontSizeMm = 11;
+  overCfg.className.fontSizeMm = 9.5;
+  overCfg.sequence.number.fontSizeMm = 13;
+  const oversizedFit = checkExamSlipTextFit(res.layout, res.entries, overCfg);
   assert.strictEqual(oversizedFit.hasWarning, true);
   assert.strictEqual(oversizedFit.nameOverflow, true);
   assert.strictEqual(oversizedFit.classSectionOverflow, true);
-  assert.ok(oversizedFit.warnings.length >= 2);
+  assert.strictEqual(oversizedFit.sequenceOverflow, true);
+  assert.strictEqual(oversizedFit.warnings.length, 3);
 
-  // 9f. Persistence, sanitization, and ExamSlipsView panels rendering
-  saveExamSlipsTextStyles(combinedConfig);
+  // Persistence & backward-compatible migration of legacy v1 config
+  saveExamSlipsTextStyles(fullCustom);
   assert.ok(localStorage.getItem(EXAM_SLIPS_TEXT_STYLES_STORAGE_KEY));
-  const reloadedStyles = loadExamSlipsTextStyles();
-  assert.deepStrictEqual(reloadedStyles, combinedConfig);
+  assert.deepStrictEqual(loadExamSlipsTextStyles(), fullCustom);
+
+  const migratedLegacy = sanitizeExamSlipsTextStyles({
+    studentName: { fontFamily: 'Amiri', fontSizeMm: 5 },
+    classSection: { fontFamily: 'Cairo', fontSizeMm: 3.8, color: '#0369a1' },
+  });
+  assert.strictEqual(migratedLegacy.studentName.fontFamily, 'Amiri');
+  assert.strictEqual(migratedLegacy.className.color, '#0369a1');
+  assert.strictEqual(migratedLegacy.sectionName.color, '#0369a1');
+  assert.deepStrictEqual(migratedLegacy.fieldLabels, DEFAULT_EXAM_SLIP_FIELD_LABELS_STYLE);
+  assert.deepStrictEqual(migratedLegacy.sequence.label, DEFAULT_EXAM_SLIP_SEQUENCE_LABEL_STYLE);
 
   const sanitizedBad = sanitizeExamSlipsTextStyles({
     studentName: { fontFamily: 'UNKNOWN', fontSizeMm: 999, color: 'bad', offsetXMm: -99 },
-    classSection: { fontWeight: 'super', textAlign: 'justify', itemGapXMm: 99 },
+    className: { fontSizeMm: 999 },
+    sectionName: { color: 'nope' },
+    fieldLabels: { nameLabel: { fontSizeMm: 0.1 }, classLabel: { color: 'bad' } },
+    sequence: { label: { fontWeight: 'huge' }, number: { fontSizeMm: 999, offsetYMm: 50 } },
   });
   assert.strictEqual(sanitizedBad.studentName.fontFamily, 'Zahra Arabic');
   assert.strictEqual(sanitizedBad.studentName.fontSizeMm, 12);
-  assert.strictEqual(sanitizedBad.studentName.color, '#0f172a');
-  assert.strictEqual(sanitizedBad.studentName.offsetXMm, -15);
-  assert.strictEqual(sanitizedBad.classSection.fontWeight, 'bold');
-  assert.strictEqual(sanitizedBad.classSection.textAlign, 'right');
-  assert.strictEqual(sanitizedBad.classSection.itemGapXMm, 15);
+  assert.strictEqual(sanitizedBad.className.fontSizeMm, 10);
+  assert.strictEqual(sanitizedBad.sectionName.color, '#0f172a');
+  assert.strictEqual(sanitizedBad.fieldLabels.nameLabel.fontSizeMm, 1.4);
+  assert.strictEqual(sanitizedBad.fieldLabels.classLabel.color, '#475569');
+  assert.strictEqual(sanitizedBad.sequence.label.fontWeight, 'bold');
+  assert.strictEqual(sanitizedBad.sequence.number.fontSizeMm, 14);
+  assert.strictEqual(sanitizedBad.sequence.number.offsetYMm, 10);
 
+  // Verify ExamSlipsView renders all 4 independent panels and 4 per-group reset buttons
   const viewHtml = ReactDOMServer.renderToStaticMarkup(
     React.createElement(ExamSlipsView, {
       academicYears,
@@ -1348,11 +1441,30 @@ console.log('Test 9: Independent text formatting (Student Name vs Class & Sectio
       settings: baseSettings,
     })
   );
-  assert.ok(viewHtml.includes('data-testid="panel-student-name-style"'));
-  assert.ok(viewHtml.includes('data-testid="panel-class-section-style"'));
-  assert.ok(viewHtml.includes('data-testid="exam-slip-style-live-preview"'));
-  assert.ok(viewHtml.includes('تنسيق اسم الطالب'));
-  assert.ok(viewHtml.includes('تنسيق الصف والشعبة'));
+  for (const testId of [
+    'exam-slip-style-live-preview',
+    'panel-student-name-style',
+    'reset-student-name-style',
+    'panel-class-section-style',
+    'reset-class-section-style',
+    'panel-field-labels-style',
+    'reset-field-labels-style',
+    'panel-sequence-style',
+    'reset-sequence-style',
+    'class-value-style-font-family',
+    'section-value-style-font-family',
+    'label-name-style-font-family',
+    'label-class-style-font-family',
+    'label-section-style-font-family',
+    'seq-label-style-font-family',
+    'seq-number-style-font-family',
+    'seq-number-offset-x',
+    'seq-number-offset-y',
+  ]) {
+    assert.ok(viewHtml.includes(`data-testid="${testId}"`), `Missing UI control: ${testId}`);
+  }
+  assert.ok(viewHtml.includes('تنسيق عناوين الحقول'));
+  assert.ok(viewHtml.includes('تنسيق التسلسل'));
 
   localStorage.removeItem(EXAM_SLIPS_TEXT_STYLES_STORAGE_KEY);
 }

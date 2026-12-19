@@ -34,9 +34,24 @@ export const ExamSlipCard: React.FC<ExamSlipCardProps> = ({
   textStyles = DEFAULT_EXAM_SLIPS_TEXT_STYLES,
 }) => {
   const displaySeq = formatNumeralString(String(slip.sequence));
-  const nameStyle = textStyles.studentName;
-  const metaStyle = textStyles.classSection;
 
+  // 1. Student Data Elements (100% independent)
+  const nameStyle = textStyles.studentName;
+  const classValStyle = textStyles.className;
+  const sectionValStyle = textStyles.sectionName;
+  // Row container layout/spacing/position for Class & Section zone
+  const metaZoneStyle = textStyles.classSection;
+
+  // 2. Fixed Field Labels (100% independent from student data!)
+  const nameLabelStyle = textStyles.fieldLabels.nameLabel;
+  const classLabelStyle = textStyles.fieldLabels.classLabel;
+  const sectionLabelStyle = textStyles.fieldLabels.sectionLabel;
+
+  // 3. Sequence Elements (label & number 100% independent!)
+  const seqLabelStyle = textStyles.sequence.label;
+  const seqNumStyle = textStyles.sequence.number;
+
+  // Computed styles — Student Name
   const nameFontCss = resolveExamSlipFontCss(nameStyle.fontFamily);
   const nameFontMm = nameStyle.fontSizeMm ?? typography.nameFontMm;
   const nameWeightNum = nameStyle.fontWeight === 'bold' ? 700 : 400;
@@ -51,30 +66,69 @@ export const ExamSlipCard: React.FC<ExamSlipCardProps> = ({
       ? `translate(${nameStyle.offsetXMm}mm, ${nameStyle.offsetYMm}mm)`
       : undefined;
 
-  const metaFontCss = resolveExamSlipFontCss(metaStyle.fontFamily);
-  const metaFontMm = metaStyle.fontSizeMm ?? typography.metaFontMm;
-  const metaLabelFontMm = Math.min(
-    typography.labelFontMm,
-    Math.round(Math.max(1.5, metaFontMm * 0.92) * 100) / 100
-  );
-  const metaWeightNum = metaStyle.fontWeight === 'bold' ? 700 : 400;
+  // Computed styles — Fixed Name Label (NO coupling to nameStyle!)
+  const nameLabelFontCss = resolveExamSlipFontCss(nameLabelStyle.fontFamily);
+  const nameLabelFontMm = nameLabelStyle.fontSizeMm ?? typography.labelFontMm;
+  const nameLabelWeightNum = nameLabelStyle.fontWeight === 'bold' ? 700 : 400;
+
+  // Computed styles — Class & Section Zone layout
   const metaJustifyContent =
-    metaStyle.textAlign === 'right'
+    metaZoneStyle.textAlign === 'right'
       ? 'flex-start'
-      : metaStyle.textAlign === 'left'
+      : metaZoneStyle.textAlign === 'left'
       ? 'flex-end'
       : 'center';
   const metaColumnGapMm =
-    metaStyle.itemGapXMm !== null
-      ? metaStyle.itemGapXMm
+    metaZoneStyle.itemGapXMm !== null
+      ? metaZoneStyle.itemGapXMm
       : Math.max(1.2, typography.gapMm * 1.1);
   const metaPaddingTopMm =
-    metaStyle.paddingTopMm !== null
-      ? metaStyle.paddingTopMm
+    metaZoneStyle.paddingTopMm !== null
+      ? metaZoneStyle.paddingTopMm
       : Math.max(0.5, typography.paddingYmm * 0.45);
   const metaTransform =
-    metaStyle.offsetXMm !== 0 || metaStyle.offsetYMm !== 0
-      ? `translate(${metaStyle.offsetXMm}mm, ${metaStyle.offsetYMm}mm)`
+    metaZoneStyle.offsetXMm !== 0 || metaZoneStyle.offsetYMm !== 0
+      ? `translate(${metaZoneStyle.offsetXMm}mm, ${metaZoneStyle.offsetYMm}mm)`
+      : undefined;
+
+  // Computed styles — Fixed Class Label (independent!)
+  const classLabelFontCss = resolveExamSlipFontCss(classLabelStyle.fontFamily);
+  const classLabelFontMm = classLabelStyle.fontSizeMm ?? typography.labelFontMm;
+  const classLabelWeightNum = classLabelStyle.fontWeight === 'bold' ? 700 : 400;
+
+  // Computed styles — Class Name Value (independent!)
+  const classValFontCss = resolveExamSlipFontCss(classValStyle.fontFamily);
+  const classValFontMm = classValStyle.fontSizeMm ?? typography.metaFontMm;
+  const classValWeightNum = classValStyle.fontWeight === 'bold' ? 700 : 400;
+
+  // Computed styles — Fixed Section Label (independent!)
+  const sectionLabelFontCss = resolveExamSlipFontCss(sectionLabelStyle.fontFamily);
+  const sectionLabelFontMm = sectionLabelStyle.fontSizeMm ?? typography.labelFontMm;
+  const sectionLabelWeightNum = sectionLabelStyle.fontWeight === 'bold' ? 700 : 400;
+
+  // Computed styles — Section Name Value (independent!)
+  const sectionValFontCss = resolveExamSlipFontCss(sectionValStyle.fontFamily);
+  const sectionValFontMm = sectionValStyle.fontSizeMm ?? typography.metaFontMm;
+  const sectionValWeightNum = sectionValStyle.fontWeight === 'bold' ? 700 : 400;
+
+  // Computed styles — Sequence Label (independent!)
+  const seqLabelFontCss = resolveExamSlipFontCss(seqLabelStyle.fontFamily);
+  const seqLabelFontMm = seqLabelStyle.fontSizeMm ?? typography.labelFontMm;
+  const seqLabelWeightNum = seqLabelStyle.fontWeight === 'bold' ? 700 : 400;
+
+  // Computed styles — Sequence Number (independent!)
+  const seqNumFontCss = resolveExamSlipFontCss(seqNumStyle.fontFamily);
+  const seqNumFontMm = seqNumStyle.fontSizeMm ?? typography.seqFontMm;
+  const seqNumWeightNum = seqNumStyle.fontWeight === 'bold' ? 800 : 400;
+  const seqNumAlignItems =
+    seqNumStyle.textAlign === 'right'
+      ? 'flex-start'
+      : seqNumStyle.textAlign === 'left'
+      ? 'flex-end'
+      : 'center';
+  const seqNumTransform =
+    seqNumStyle.offsetXMm !== 0 || seqNumStyle.offsetYMm !== 0
+      ? `translate(${seqNumStyle.offsetXMm}mm, ${seqNumStyle.offsetYMm}mm)`
       : undefined;
 
   return (
@@ -117,7 +171,7 @@ export const ExamSlipCard: React.FC<ExamSlipCardProps> = ({
           overflow: 'hidden',
         }}
       >
-        {/* Zone 1: Student Name (100% independent styling & position) */}
+        {/* Zone 1: Name Label (independent) + Student Name (independent) */}
         <div
           data-slip-zone="name"
           style={{
@@ -153,13 +207,16 @@ export const ExamSlipCard: React.FC<ExamSlipCardProps> = ({
               <span
                 data-slip-label="name"
                 style={{
-                  fontFamily: nameFontCss,
-                  fontSize: `${typography.labelFontMm}mm`,
+                  fontFamily: nameLabelFontCss,
+                  fontSize: `${nameLabelFontMm}mm`,
                   lineHeight: 1.1,
-                  color: '#475569',
-                  fontWeight: 700,
+                  color: nameLabelStyle.color,
+                  fontWeight: nameLabelWeightNum,
                   width: '100%',
-                  textAlign: nameStyle.textAlign,
+                  textAlign: nameLabelStyle.textAlign,
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
                 }}
               >
                 اسم الطالب
@@ -187,7 +244,7 @@ export const ExamSlipCard: React.FC<ExamSlipCardProps> = ({
           </div>
         </div>
 
-        {/* Zone 2: Class & Section (100% independent styling & position) */}
+        {/* Zone 2: Independent Class Label/Value + Independent Section Label/Value */}
         <div
           data-slip-zone="class-section"
           style={{
@@ -199,7 +256,7 @@ export const ExamSlipCard: React.FC<ExamSlipCardProps> = ({
             paddingTop: `${metaPaddingTopMm}mm`,
             display: 'flex',
             flexDirection: 'column',
-            justifyContent: metaStyle.verticalAlign,
+            justifyContent: metaZoneStyle.verticalAlign,
             boxSizing: 'border-box',
           }}
         >
@@ -210,11 +267,10 @@ export const ExamSlipCard: React.FC<ExamSlipCardProps> = ({
               alignItems: 'baseline',
               justifyContent: metaJustifyContent,
               columnGap: `${metaColumnGapMm}mm`,
-              rowGap: `${metaStyle.itemGapYMm}mm`,
+              rowGap: `${metaZoneStyle.itemGapYMm}mm`,
               width: '100%',
               minWidth: 0,
-              fontFamily: metaFontCss,
-              textAlign: metaStyle.textAlign,
+              textAlign: metaZoneStyle.textAlign,
               transform: metaTransform,
             }}
           >
@@ -230,11 +286,11 @@ export const ExamSlipCard: React.FC<ExamSlipCardProps> = ({
               <span
                 data-slip-label="class"
                 style={{
-                  fontFamily: metaFontCss,
-                  fontSize: `${metaLabelFontMm}mm`,
-                  color: metaStyle.color,
-                  opacity: 0.78,
-                  fontWeight: metaWeightNum,
+                  fontFamily: classLabelFontCss,
+                  fontSize: `${classLabelFontMm}mm`,
+                  color: classLabelStyle.color,
+                  fontWeight: classLabelWeightNum,
+                  textAlign: classLabelStyle.textAlign,
                   whiteSpace: 'nowrap',
                 }}
               >
@@ -243,10 +299,11 @@ export const ExamSlipCard: React.FC<ExamSlipCardProps> = ({
               <span
                 data-slip-field="class"
                 style={{
-                  fontFamily: metaFontCss,
-                  fontSize: `${metaFontMm}mm`,
-                  color: metaStyle.color,
-                  fontWeight: metaWeightNum,
+                  fontFamily: classValFontCss,
+                  fontSize: `${classValFontMm}mm`,
+                  color: classValStyle.color,
+                  fontWeight: classValWeightNum,
+                  textAlign: classValStyle.textAlign,
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
                   whiteSpace: 'nowrap',
@@ -268,11 +325,11 @@ export const ExamSlipCard: React.FC<ExamSlipCardProps> = ({
               <span
                 data-slip-label="section"
                 style={{
-                  fontFamily: metaFontCss,
-                  fontSize: `${metaLabelFontMm}mm`,
-                  color: metaStyle.color,
-                  opacity: 0.78,
-                  fontWeight: metaWeightNum,
+                  fontFamily: sectionLabelFontCss,
+                  fontSize: `${sectionLabelFontMm}mm`,
+                  color: sectionLabelStyle.color,
+                  fontWeight: sectionLabelWeightNum,
+                  textAlign: sectionLabelStyle.textAlign,
                   whiteSpace: 'nowrap',
                 }}
               >
@@ -281,10 +338,11 @@ export const ExamSlipCard: React.FC<ExamSlipCardProps> = ({
               <span
                 data-slip-field="section"
                 style={{
-                  fontFamily: metaFontCss,
-                  fontSize: `${metaFontMm}mm`,
-                  color: metaStyle.color,
-                  fontWeight: metaWeightNum,
+                  fontFamily: sectionValFontCss,
+                  fontSize: `${sectionValFontMm}mm`,
+                  color: sectionValStyle.color,
+                  fontWeight: sectionValWeightNum,
+                  textAlign: sectionValStyle.textAlign,
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
                   whiteSpace: 'nowrap',
@@ -297,45 +355,72 @@ export const ExamSlipCard: React.FC<ExamSlipCardProps> = ({
         </div>
       </div>
 
-      {/* Field 4: Sequence Number (Strictly untouched) */}
+      {/* Zone 3: Sequence Label (independent) + Sequence Number (independent & repositionable) */}
       <div
+        data-slip-zone="sequence"
         style={{
           flex: '0 0 auto',
           minWidth: `${typography.seqBoxMinWidthMm}mm`,
+          maxWidth: '40%',
           borderRight: '0.25mm solid #cbd5e1',
           paddingRight: `${Math.max(1.2, typography.paddingXmm * 0.7)}mm`,
           display: 'flex',
           flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
+          alignItems: 'stretch',
+          justifyContent: 'flex-start',
           gap: '0.4mm',
-          textAlign: 'center',
+          overflow: 'hidden',
+          boxSizing: 'border-box',
         }}
       >
         <span
+          data-slip-label="sequence"
           style={{
-            fontSize: `${typography.labelFontMm}mm`,
+            fontFamily: seqLabelFontCss,
+            fontSize: `${seqLabelFontMm}mm`,
             lineHeight: 1.1,
-            color: '#475569',
-            fontWeight: 700,
+            color: seqLabelStyle.color,
+            fontWeight: seqLabelWeightNum,
+            textAlign: seqLabelStyle.textAlign,
+            width: '100%',
             whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            flexShrink: 0,
           }}
         >
           التسلسل
         </span>
-        <span
-          data-slip-field="sequence"
+        <div
           style={{
-            fontSize: `${typography.seqFontMm}mm`,
-            lineHeight: 1.05,
-            fontWeight: 800,
-            color: '#0f172a',
-            fontVariantNumeric: 'tabular-nums',
-            whiteSpace: 'nowrap',
+            flex: '1 1 0%',
+            minHeight: 0,
+            width: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: seqNumAlignItems,
+            justifyContent: seqNumStyle.verticalAlign,
+            overflow: 'hidden',
           }}
         >
-          {displaySeq}
-        </span>
+          <span
+            data-slip-field="sequence"
+            style={{
+              fontFamily: seqNumFontCss,
+              fontSize: `${seqNumFontMm}mm`,
+              lineHeight: 1.05,
+              fontWeight: seqNumWeightNum,
+              color: seqNumStyle.color,
+              textAlign: seqNumStyle.textAlign,
+              fontVariantNumeric: 'tabular-nums',
+              whiteSpace: 'nowrap',
+              width: '100%',
+              transform: seqNumTransform,
+            }}
+          >
+            {displaySeq}
+          </span>
+        </div>
       </div>
     </article>
   );

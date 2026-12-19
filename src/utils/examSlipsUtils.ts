@@ -933,8 +933,8 @@ export function generateExamSlips(params: GenerateExamSlipsParams): ExamSlipsGen
 }
 
 // ---------------------------------------------------------------------------
-// Independent Text Formatting Settings (Student Name vs Class & Section)
-// Strictly scoped to Exam Slips — zero coupling between the two groups.
+// Independent Text Formatting Settings (ALL 8 visible elements on Exam Slips)
+// Strictly scoped to Exam Slips — zero coupling between any elements or groups.
 // ---------------------------------------------------------------------------
 
 export type ExamSlipFontFamily =
@@ -985,14 +985,18 @@ export function resolveExamSlipFontCss(fontFamily: ExamSlipFontFamily): string {
   return match ? match.cssFamily : EXAM_SLIP_FONT_OPTIONS[0].cssFamily;
 }
 
-/** Independent formatting configuration strictly for Student Name inside Exam Slips */
-export interface ExamSlipStudentNameStyle {
+/** Shared independent style shape for any single text element */
+export interface ExamSlipElementTextStyle {
   fontFamily: ExamSlipFontFamily;
   /** Explicit font size in mm; null means automatic calculation from slip dimensions */
   fontSizeMm: number | null;
   fontWeight: ExamSlipFontWeight;
   color: string;
   textAlign: ExamSlipTextAlign;
+}
+
+/** Independent formatting configuration strictly for Student Name inside Exam Slips */
+export interface ExamSlipStudentNameStyle extends ExamSlipElementTextStyle {
   verticalAlign: ExamSlipVerticalAlign;
   /** Horizontal nudge in mm inside the name zone (-15..15) */
   offsetXMm: number;
@@ -1004,10 +1008,10 @@ export interface ExamSlipStudentNameStyle {
   paddingXMm: number;
 }
 
-/** Independent formatting configuration strictly for Class & Section inside Exam Slips */
+/** Layout/spacing/position configuration strictly for the Class & Section row container */
 export interface ExamSlipClassSectionStyle {
   fontFamily: ExamSlipFontFamily;
-  /** Explicit font size in mm; null means automatic calculation from slip dimensions */
+  /** Legacy fallback retained only for migrating older saved configs */
   fontSizeMm: number | null;
   fontWeight: ExamSlipFontWeight;
   color: string;
@@ -1025,9 +1029,35 @@ export interface ExamSlipClassSectionStyle {
   paddingTopMm: number | null;
 }
 
+/** Independent formatting for the 3 static field labels (NOT student data!) */
+export interface ExamSlipFieldLabelsConfig {
+  nameLabel: ExamSlipElementTextStyle;
+  classLabel: ExamSlipElementTextStyle;
+  sectionLabel: ExamSlipElementTextStyle;
+}
+
+/** Independent formatting for the Sequence Number inside the sequence space */
+export interface ExamSlipSequenceNumberStyle extends ExamSlipElementTextStyle {
+  verticalAlign: ExamSlipVerticalAlign;
+  /** Horizontal nudge in mm inside the sequence space (-10..10) */
+  offsetXMm: number;
+  /** Vertical nudge in mm inside the sequence space (-10..10) */
+  offsetYMm: number;
+}
+
+/** Independent formatting for Sequence label vs Sequence number */
+export interface ExamSlipSequenceStylesConfig {
+  label: ExamSlipElementTextStyle;
+  number: ExamSlipSequenceNumberStyle;
+}
+
 export interface ExamSlipsTextStylesConfig {
   studentName: ExamSlipStudentNameStyle;
   classSection: ExamSlipClassSectionStyle;
+  className: ExamSlipElementTextStyle;
+  sectionName: ExamSlipElementTextStyle;
+  fieldLabels: ExamSlipFieldLabelsConfig;
+  sequence: ExamSlipSequenceStylesConfig;
 }
 
 export const DEFAULT_EXAM_SLIP_STUDENT_NAME_STYLE: ExamSlipStudentNameStyle = {
@@ -1058,10 +1088,96 @@ export const DEFAULT_EXAM_SLIP_CLASS_SECTION_STYLE: ExamSlipClassSectionStyle = 
   paddingTopMm: null,
 };
 
-export const DEFAULT_EXAM_SLIPS_TEXT_STYLES: ExamSlipsTextStylesConfig = {
-  studentName: { ...DEFAULT_EXAM_SLIP_STUDENT_NAME_STYLE },
-  classSection: { ...DEFAULT_EXAM_SLIP_CLASS_SECTION_STYLE },
+export const DEFAULT_EXAM_SLIP_CLASS_NAME_STYLE: ExamSlipElementTextStyle = {
+  fontFamily: 'Zahra Arabic',
+  fontSizeMm: null,
+  fontWeight: 'bold',
+  color: '#0f172a',
+  textAlign: 'right',
 };
+
+export const DEFAULT_EXAM_SLIP_SECTION_NAME_STYLE: ExamSlipElementTextStyle = {
+  fontFamily: 'Zahra Arabic',
+  fontSizeMm: null,
+  fontWeight: 'bold',
+  color: '#0f172a',
+  textAlign: 'right',
+};
+
+export const DEFAULT_EXAM_SLIP_NAME_LABEL_STYLE: ExamSlipElementTextStyle = {
+  fontFamily: 'Zahra Arabic',
+  fontSizeMm: null,
+  fontWeight: 'bold',
+  color: '#475569',
+  textAlign: 'right',
+};
+
+export const DEFAULT_EXAM_SLIP_CLASS_LABEL_STYLE: ExamSlipElementTextStyle = {
+  fontFamily: 'Zahra Arabic',
+  fontSizeMm: null,
+  fontWeight: 'bold',
+  color: '#475569',
+  textAlign: 'right',
+};
+
+export const DEFAULT_EXAM_SLIP_SECTION_LABEL_STYLE: ExamSlipElementTextStyle = {
+  fontFamily: 'Zahra Arabic',
+  fontSizeMm: null,
+  fontWeight: 'bold',
+  color: '#475569',
+  textAlign: 'right',
+};
+
+export const DEFAULT_EXAM_SLIP_FIELD_LABELS_STYLE: ExamSlipFieldLabelsConfig = {
+  nameLabel: { ...DEFAULT_EXAM_SLIP_NAME_LABEL_STYLE },
+  classLabel: { ...DEFAULT_EXAM_SLIP_CLASS_LABEL_STYLE },
+  sectionLabel: { ...DEFAULT_EXAM_SLIP_SECTION_LABEL_STYLE },
+};
+
+export const DEFAULT_EXAM_SLIP_SEQUENCE_LABEL_STYLE: ExamSlipElementTextStyle = {
+  fontFamily: 'Zahra Arabic',
+  fontSizeMm: null,
+  fontWeight: 'bold',
+  color: '#475569',
+  textAlign: 'center',
+};
+
+export const DEFAULT_EXAM_SLIP_SEQUENCE_NUMBER_STYLE: ExamSlipSequenceNumberStyle = {
+  fontFamily: 'Zahra Arabic',
+  fontSizeMm: null,
+  fontWeight: 'bold',
+  color: '#0f172a',
+  textAlign: 'center',
+  verticalAlign: 'center',
+  offsetXMm: 0,
+  offsetYMm: 0,
+};
+
+export const DEFAULT_EXAM_SLIP_SEQUENCE_STYLE: ExamSlipSequenceStylesConfig = {
+  label: { ...DEFAULT_EXAM_SLIP_SEQUENCE_LABEL_STYLE },
+  number: { ...DEFAULT_EXAM_SLIP_SEQUENCE_NUMBER_STYLE },
+};
+
+export function createDefaultExamSlipsTextStyles(): ExamSlipsTextStylesConfig {
+  return {
+    studentName: { ...DEFAULT_EXAM_SLIP_STUDENT_NAME_STYLE },
+    classSection: { ...DEFAULT_EXAM_SLIP_CLASS_SECTION_STYLE },
+    className: { ...DEFAULT_EXAM_SLIP_CLASS_NAME_STYLE },
+    sectionName: { ...DEFAULT_EXAM_SLIP_SECTION_NAME_STYLE },
+    fieldLabels: {
+      nameLabel: { ...DEFAULT_EXAM_SLIP_NAME_LABEL_STYLE },
+      classLabel: { ...DEFAULT_EXAM_SLIP_CLASS_LABEL_STYLE },
+      sectionLabel: { ...DEFAULT_EXAM_SLIP_SECTION_LABEL_STYLE },
+    },
+    sequence: {
+      label: { ...DEFAULT_EXAM_SLIP_SEQUENCE_LABEL_STYLE },
+      number: { ...DEFAULT_EXAM_SLIP_SEQUENCE_NUMBER_STYLE },
+    },
+  };
+}
+
+export const DEFAULT_EXAM_SLIPS_TEXT_STYLES: ExamSlipsTextStylesConfig =
+  createDefaultExamSlipsTextStyles();
 
 export const EXAM_SLIPS_TEXT_STYLES_STORAGE_KEY = 'school_grades_exam_slips_text_styles_v1';
 
@@ -1106,15 +1222,27 @@ function sanitizeHexColor(value: unknown, fallback: string): string {
   return typeof value === 'string' && HEX_COLOR_RE.test(value.trim()) ? value.trim() : fallback;
 }
 
+export function sanitizeExamSlipElementTextStyle(
+  raw: unknown,
+  fallback: ExamSlipElementTextStyle,
+  minSizeMm = 1.4,
+  maxSizeMm = 12
+): ExamSlipElementTextStyle {
+  const src = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  return {
+    fontFamily: sanitizeFontFamily(src.fontFamily, fallback.fontFamily),
+    fontSizeMm: clampNullableNum(src.fontSizeMm, minSizeMm, maxSizeMm),
+    fontWeight: sanitizeFontWeight(src.fontWeight, fallback.fontWeight),
+    color: sanitizeHexColor(src.color, fallback.color),
+    textAlign: sanitizeTextAlign(src.textAlign, fallback.textAlign),
+  };
+}
+
 export function sanitizeExamSlipStudentNameStyle(raw: unknown): ExamSlipStudentNameStyle {
   const src = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
   const d = DEFAULT_EXAM_SLIP_STUDENT_NAME_STYLE;
   return {
-    fontFamily: sanitizeFontFamily(src.fontFamily, d.fontFamily),
-    fontSizeMm: clampNullableNum(src.fontSizeMm, 1.8, 12),
-    fontWeight: sanitizeFontWeight(src.fontWeight, d.fontWeight),
-    color: sanitizeHexColor(src.color, d.color),
-    textAlign: sanitizeTextAlign(src.textAlign, d.textAlign),
+    ...sanitizeExamSlipElementTextStyle(src, d, 1.8, 12),
     verticalAlign: sanitizeVerticalAlign(src.verticalAlign, d.verticalAlign),
     offsetXMm: clampNum(src.offsetXMm, d.offsetXMm, -15, 15),
     offsetYMm: clampNum(src.offsetYMm, d.offsetYMm, -10, 10),
@@ -1128,11 +1256,7 @@ export function sanitizeExamSlipClassSectionStyle(raw: unknown): ExamSlipClassSe
   const src = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
   const d = DEFAULT_EXAM_SLIP_CLASS_SECTION_STYLE;
   return {
-    fontFamily: sanitizeFontFamily(src.fontFamily, d.fontFamily),
-    fontSizeMm: clampNullableNum(src.fontSizeMm, 1.6, 10),
-    fontWeight: sanitizeFontWeight(src.fontWeight, d.fontWeight),
-    color: sanitizeHexColor(src.color, d.color),
-    textAlign: sanitizeTextAlign(src.textAlign, d.textAlign),
+    ...sanitizeExamSlipElementTextStyle(src, d, 1.6, 10),
     verticalAlign: sanitizeVerticalAlign(src.verticalAlign, d.verticalAlign),
     offsetXMm: clampNum(src.offsetXMm, d.offsetXMm, -15, 15),
     offsetYMm: clampNum(src.offsetYMm, d.offsetYMm, -10, 10),
@@ -1142,11 +1266,83 @@ export function sanitizeExamSlipClassSectionStyle(raw: unknown): ExamSlipClassSe
   };
 }
 
-export function sanitizeExamSlipsTextStyles(raw: unknown): ExamSlipsTextStylesConfig {
+export function sanitizeExamSlipFieldLabelsConfig(raw: unknown): ExamSlipFieldLabelsConfig {
   const src = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
   return {
+    nameLabel: sanitizeExamSlipElementTextStyle(
+      src.nameLabel,
+      DEFAULT_EXAM_SLIP_NAME_LABEL_STYLE,
+      1.4,
+      8
+    ),
+    classLabel: sanitizeExamSlipElementTextStyle(
+      src.classLabel,
+      DEFAULT_EXAM_SLIP_CLASS_LABEL_STYLE,
+      1.4,
+      8
+    ),
+    sectionLabel: sanitizeExamSlipElementTextStyle(
+      src.sectionLabel,
+      DEFAULT_EXAM_SLIP_SECTION_LABEL_STYLE,
+      1.4,
+      8
+    ),
+  };
+}
+
+export function sanitizeExamSlipSequenceStylesConfig(raw: unknown): ExamSlipSequenceStylesConfig {
+  const src = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const numSrc =
+    src.number && typeof src.number === 'object' ? (src.number as Record<string, unknown>) : {};
+  const dNum = DEFAULT_EXAM_SLIP_SEQUENCE_NUMBER_STYLE;
+  return {
+    label: sanitizeExamSlipElementTextStyle(
+      src.label,
+      DEFAULT_EXAM_SLIP_SEQUENCE_LABEL_STYLE,
+      1.4,
+      8
+    ),
+    number: {
+      ...sanitizeExamSlipElementTextStyle(numSrc, dNum, 2.0, 14),
+      verticalAlign: sanitizeVerticalAlign(numSrc.verticalAlign, dNum.verticalAlign),
+      offsetXMm: clampNum(numSrc.offsetXMm, dNum.offsetXMm, -10, 10),
+      offsetYMm: clampNum(numSrc.offsetYMm, dNum.offsetYMm, -10, 10),
+    },
+  };
+}
+
+export function sanitizeExamSlipsTextStyles(raw: unknown): ExamSlipsTextStylesConfig {
+  const src = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const classSection = sanitizeExamSlipClassSectionStyle(src.classSection);
+
+  // Backward-compatible migration: if className/sectionName weren't saved yet in v1,
+  // initialize them from legacy classSection so previously saved user styles are never lost.
+  const legacySeed: ExamSlipElementTextStyle = {
+    fontFamily: classSection.fontFamily,
+    fontSizeMm: classSection.fontSizeMm,
+    fontWeight: classSection.fontWeight,
+    color: classSection.color,
+    textAlign: classSection.textAlign,
+  };
+
+  return {
     studentName: sanitizeExamSlipStudentNameStyle(src.studentName),
-    classSection: sanitizeExamSlipClassSectionStyle(src.classSection),
+    classSection,
+    className:
+      src.className !== undefined
+        ? sanitizeExamSlipElementTextStyle(src.className, DEFAULT_EXAM_SLIP_CLASS_NAME_STYLE, 1.6, 10)
+        : { ...legacySeed },
+    sectionName:
+      src.sectionName !== undefined
+        ? sanitizeExamSlipElementTextStyle(
+            src.sectionName,
+            DEFAULT_EXAM_SLIP_SECTION_NAME_STYLE,
+            1.6,
+            10
+          )
+        : { ...legacySeed },
+    fieldLabels: sanitizeExamSlipFieldLabelsConfig(src.fieldLabels),
+    sequence: sanitizeExamSlipSequenceStylesConfig(src.sequence),
   };
 }
 
@@ -1155,25 +1351,16 @@ export function sanitizeExamSlipsTextStyles(raw: unknown): ExamSlipsTextStylesCo
  */
 export function loadExamSlipsTextStyles(): ExamSlipsTextStylesConfig {
   if (typeof localStorage === 'undefined') {
-    return {
-      studentName: { ...DEFAULT_EXAM_SLIP_STUDENT_NAME_STYLE },
-      classSection: { ...DEFAULT_EXAM_SLIP_CLASS_SECTION_STYLE },
-    };
+    return createDefaultExamSlipsTextStyles();
   }
   try {
     const raw = localStorage.getItem(EXAM_SLIPS_TEXT_STYLES_STORAGE_KEY);
     if (!raw) {
-      return {
-        studentName: { ...DEFAULT_EXAM_SLIP_STUDENT_NAME_STYLE },
-        classSection: { ...DEFAULT_EXAM_SLIP_CLASS_SECTION_STYLE },
-      };
+      return createDefaultExamSlipsTextStyles();
     }
     return sanitizeExamSlipsTextStyles(JSON.parse(raw));
   } catch {
-    return {
-      studentName: { ...DEFAULT_EXAM_SLIP_STUDENT_NAME_STYLE },
-      classSection: { ...DEFAULT_EXAM_SLIP_CLASS_SECTION_STYLE },
-    };
+    return createDefaultExamSlipsTextStyles();
   }
 }
 
@@ -1195,12 +1382,13 @@ export interface ExamSlipTextFitReport {
   hasWarning: boolean;
   nameOverflow: boolean;
   classSectionOverflow: boolean;
+  sequenceOverflow: boolean;
   warnings: string[];
 }
 
 /**
- * Estimates whether the configured font sizes, spacing, or offsets may exceed
- * the available space inside a single slip for the currently included students.
+ * Estimates whether any element's configured font size, spacing, or offset may exceed
+ * its available space inside a slip for the currently included students.
  * Provides clear non-blocking alerts without distorting the slip grid or print layout.
  */
 export function checkExamSlipTextFit(
@@ -1213,18 +1401,25 @@ export function checkExamSlipTextFit(
       hasWarning: false,
       nameOverflow: false,
       classSectionOverflow: false,
+      sequenceOverflow: false,
       warnings: [],
     };
   }
 
   const typo = computeExamSlipTypography(layout.slipWidthMm, layout.slipHeightMm);
   const nameFontMm = textStyles.studentName.fontSizeMm ?? typo.nameFontMm;
-  const metaFontMm = textStyles.classSection.fontSizeMm ?? typo.metaFontMm;
-  const labelFontMm = Math.min(typo.labelFontMm, roundMm(Math.max(1.5, metaFontMm * 0.92)));
+  const nameLabelFontMm = textStyles.fieldLabels.nameLabel.fontSizeMm ?? typo.labelFontMm;
+  const classFontMm = textStyles.className.fontSizeMm ?? typo.metaFontMm;
+  const classLabelFontMm = textStyles.fieldLabels.classLabel.fontSizeMm ?? typo.labelFontMm;
+  const sectionFontMm = textStyles.sectionName.fontSizeMm ?? typo.metaFontMm;
+  const sectionLabelFontMm = textStyles.fieldLabels.sectionLabel.fontSizeMm ?? typo.labelFontMm;
+  const seqLabelFontMm = textStyles.sequence.label.fontSizeMm ?? typo.labelFontMm;
+  const seqNumFontMm = textStyles.sequence.number.fontSizeMm ?? typo.seqFontMm;
 
   // Inner primary column dimensions (excluding slip padding & sequence box)
+  const seqInnerWidthMm = typo.seqBoxMinWidthMm;
   const seqReservedWidthMm =
-    typo.seqBoxMinWidthMm + Math.max(1.2, typo.paddingXmm * 0.7) + typo.gapMm + 1.5;
+    seqInnerWidthMm + Math.max(1.2, typo.paddingXmm * 0.7) + typo.gapMm + 1.5;
   const primaryWidthMm = Math.max(
     10,
     layout.slipWidthMm - typo.paddingXmm * 2 - seqReservedWidthMm
@@ -1240,9 +1435,10 @@ export function checkExamSlipTextFit(
   const warnings: string[] = [];
   let nameOverflow = false;
   let classSectionOverflow = false;
+  let sequenceOverflow = false;
 
-  // Estimate Student Name height (label + 1..2 lines + margins)
-  const nameLabelHeightMm = typo.isVeryCompact ? 0 : typo.labelFontMm * 1.15 + 0.25;
+  // 1. Estimate Student Name + Name Label height
+  const nameLabelHeightMm = typo.isVeryCompact ? 0 : nameLabelFontMm * 1.15 + 0.25;
   const nameUsableWidthMm = Math.max(6, primaryWidthMm - textStyles.studentName.paddingXMm * 2);
   const nameCharWidthMm = nameFontMm * (textStyles.studentName.fontWeight === 'bold' ? 0.56 : 0.51);
   const longestName = entries.reduce(
@@ -1268,11 +1464,11 @@ export function checkExamSlipTextFit(
   ) {
     nameOverflow = true;
     warnings.push(
-      'حجم خط «اسم الطالب» أو مسافاته قد تتجاوز المساحة المتاحة داخل القصاصة؛ سيتم قص النص الزائد للحفاظ على حدود المربع.'
+      'حجم خط «اسم الطالب» أو عنوانه أو مسافاته قد تتجاوز المساحة المتاحة داخل القصاصة؛ سيتم قص النص الزائد للحفاظ على أبعاد المربع.'
     );
   }
 
-  // Estimate Class & Section height / wrap width
+  // 2. Estimate Class & Section (labels + independent values) height & wrap width
   const itemGapXMm =
     textStyles.classSection.itemGapXMm !== null
       ? textStyles.classSection.itemGapXMm
@@ -1288,32 +1484,65 @@ export function checkExamSlipTextFit(
     },
     { len: 22, cls: 'الرابع العلمي', sec: 'أ' }
   );
-  const metaCharWidthMm = metaFontMm * (textStyles.classSection.fontWeight === 'bold' ? 0.56 : 0.51);
-  const estClassItemWidthMm = 'الصف: '.length * labelFontMm * 0.5 + longestMetaPair.cls.length * metaCharWidthMm;
-  const estSecItemWidthMm = 'الشعبة: '.length * labelFontMm * 0.5 + longestMetaPair.sec.length * metaCharWidthMm;
+  const classCharW = classFontMm * (textStyles.className.fontWeight === 'bold' ? 0.56 : 0.51);
+  const secCharW = sectionFontMm * (textStyles.sectionName.fontWeight === 'bold' ? 0.56 : 0.51);
+  const estClassItemWidthMm =
+    'الصف: '.length * classLabelFontMm * 0.5 + longestMetaPair.cls.length * classCharW;
+  const estSecItemWidthMm =
+    'الشعبة: '.length * sectionLabelFontMm * 0.5 + longestMetaPair.sec.length * secCharW;
   const wrapsTwoLines = estClassItemWidthMm + itemGapXMm + estSecItemWidthMm > primaryWidthMm;
-  const estMetaLineHeightMm = Math.max(metaFontMm, labelFontMm) * 1.2;
+  const estMetaLineHeightMm =
+    Math.max(classFontMm, classLabelFontMm, sectionFontMm, sectionLabelFontMm) * 1.2;
   const estMetaTotalHeightMm =
     metaPaddingTopMm +
     0.25 +
-    (wrapsTwoLines ? estMetaLineHeightMm * 2 + textStyles.classSection.itemGapYMm : estMetaLineHeightMm) +
+    (wrapsTwoLines
+      ? estMetaLineHeightMm * 2 + textStyles.classSection.itemGapYMm
+      : estMetaLineHeightMm) +
     Math.abs(textStyles.classSection.offsetYMm);
 
   if (
     estMetaTotalHeightMm > metaZoneHeightMm + 0.8 ||
     estClassItemWidthMm > primaryWidthMm + 1 ||
+    estSecItemWidthMm > primaryWidthMm + 1 ||
     Math.abs(textStyles.classSection.offsetXMm) > primaryWidthMm * 0.45
   ) {
     classSectionOverflow = true;
     warnings.push(
-      'حجم خط «الصف والشعبة» أو المسافات قد تتجاوز المساحة المتاحة داخل القصاصة؛ يُفضّل تقليل الحجم أو زيادة أبعاد القصاصة.'
+      'حجم خط «الصف والشعبة» أو عناوينهما أو المسافات قد تتجاوز المساحة المتاحة داخل القصاصة؛ يُفضّل تقليل الحجم أو زيادة أبعاد القصاصة.'
+    );
+  }
+
+  // 3. Estimate Sequence Box (label + number + offset)
+  const maxSeqDigits = entries.reduce(
+    (max, e) => Math.max(max, String(e.sequence).length),
+    3
+  );
+  const estSeqLabelWidthMm = 'التسلسل'.length * seqLabelFontMm * 0.52;
+  const estSeqNumWidthMm = maxSeqDigits * seqNumFontMm * 0.62;
+  const estSeqTotalHeightMm =
+    seqLabelFontMm * 1.15 +
+    0.4 +
+    seqNumFontMm * 1.1 +
+    Math.abs(textStyles.sequence.number.offsetYMm);
+
+  if (
+    estSeqTotalHeightMm > primaryHeightMm + 0.8 ||
+    estSeqNumWidthMm > seqInnerWidthMm + 1.5 ||
+    estSeqLabelWidthMm > seqInnerWidthMm + 1.5 ||
+    Math.abs(textStyles.sequence.number.offsetXMm) > seqInnerWidthMm * 0.55
+  ) {
+    sequenceOverflow = true;
+    warnings.push(
+      'حجم خط «التسلسل» أو الرقم التسلسلي قد يتجاوز مساحة خانة التسلسل؛ يُفضّل تقليل الحجم أو الإزاحة.'
     );
   }
 
   return {
-    hasWarning: nameOverflow || classSectionOverflow,
+    hasWarning: nameOverflow || classSectionOverflow || sequenceOverflow,
     nameOverflow,
     classSectionOverflow,
+    sequenceOverflow,
     warnings,
   };
 }

@@ -40,12 +40,15 @@ import {
   EXAM_SLIP_NUMBERING_LABELS,
   EXAM_SLIP_PAPER_SIZE_OPTIONS,
   ExamSlipClassSectionStyle,
+  ExamSlipElementTextStyle,
   ExamSlipEntry,
+  ExamSlipFieldLabelsConfig,
   ExamSlipLayoutSettings,
   ExamSlipNumberingMode,
   ExamSlipOrderedSection,
   ExamSlipOrientation,
   ExamSlipPaperSize,
+  ExamSlipSequenceStylesConfig,
   ExamSlipStudentNameStyle,
   ExamSlipsCustomOrderConfig,
   ExamSlipsTextStylesConfig,
@@ -168,21 +171,40 @@ export const ExamSlipsView: React.FC<ExamSlipsViewProps> = ({
 
   const handleStudentNameStyleChange = (studentName: ExamSlipStudentNameStyle) => {
     setTextStyles((prev) => {
+      const next: ExamSlipsTextStylesConfig = { ...prev, studentName };
+      saveExamSlipsTextStyles(next);
+      return next;
+    });
+  };
+
+  const handleClassSectionGroupChange = (patch: {
+    classSection?: ExamSlipClassSectionStyle;
+    className?: ExamSlipElementTextStyle;
+    sectionName?: ExamSlipElementTextStyle;
+  }) => {
+    setTextStyles((prev) => {
       const next: ExamSlipsTextStylesConfig = {
-        studentName,
-        classSection: prev.classSection,
+        ...prev,
+        ...(patch.classSection ? { classSection: patch.classSection } : {}),
+        ...(patch.className ? { className: patch.className } : {}),
+        ...(patch.sectionName ? { sectionName: patch.sectionName } : {}),
       };
       saveExamSlipsTextStyles(next);
       return next;
     });
   };
 
-  const handleClassSectionStyleChange = (classSection: ExamSlipClassSectionStyle) => {
+  const handleFieldLabelsStyleChange = (fieldLabels: ExamSlipFieldLabelsConfig) => {
     setTextStyles((prev) => {
-      const next: ExamSlipsTextStylesConfig = {
-        studentName: prev.studentName,
-        classSection,
-      };
+      const next: ExamSlipsTextStylesConfig = { ...prev, fieldLabels };
+      saveExamSlipsTextStyles(next);
+      return next;
+    });
+  };
+
+  const handleSequenceStyleChange = (sequence: ExamSlipSequenceStylesConfig) => {
+    setTextStyles((prev) => {
+      const next: ExamSlipsTextStylesConfig = { ...prev, sequence };
       saveExamSlipsTextStyles(next);
       return next;
     });
@@ -1625,14 +1647,16 @@ export const ExamSlipsView: React.FC<ExamSlipsViewProps> = ({
             )}
           </section>
 
-          {/* 5b. Independent Text Formatting Panels (Student Name vs Class & Section) */}
+          {/* 5b. Independent Text Formatting Panels (All 8 visible slip elements) */}
           <ExamSlipsTextStylePanels
             textStyles={textStyles}
             layout={result.layout}
             sampleEntry={sampleEntry}
             fitReport={fitReport}
             onChangeStudentNameStyle={handleStudentNameStyleChange}
-            onChangeClassSectionStyle={handleClassSectionStyleChange}
+            onChangeClassSectionGroup={handleClassSectionGroupChange}
+            onChangeFieldLabelsStyle={handleFieldLabelsStyleChange}
+            onChangeSequenceStyle={handleSequenceStyleChange}
           />
         </div>
 
