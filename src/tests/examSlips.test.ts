@@ -35,10 +35,25 @@ const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', 
 (globalThis as any).HTMLImageElement = dom.window.HTMLImageElement;
 
 const {
+  DEFAULT_EXAM_SLIP_CLASS_SECTION_STYLE,
   DEFAULT_EXAM_SLIP_LAYOUT,
+  DEFAULT_EXAM_SLIP_STUDENT_NAME_STYLE,
+  DEFAULT_EXAM_SLIPS_TEXT_STYLES,
+  EXAM_SLIPS_CUSTOM_ORDER_STORAGE_KEY,
+  EXAM_SLIPS_TEXT_STYLES_STORAGE_KEY,
+  applyCustomOrderToExamSlipSections,
+  buildReorderedClassConfig,
   calculateExamSlipLayout,
+  checkExamSlipTextFit,
   computeExamSlipTypography,
   generateExamSlips,
+  getOrderedSectionsForExamSlips,
+  loadExamSlipsCustomOrder,
+  loadExamSlipsTextStyles,
+  reorderExamSlipSectionsInClass,
+  sanitizeExamSlipsTextStyles,
+  saveExamSlipsCustomOrder,
+  saveExamSlipsTextStyles,
 } = await import('../utils/examSlipsUtils');
 const { getSectionStudentKey } = await import('../utils/adminSequenceUtils');
 const { buildGradeKey } = await import('../services/storage');
@@ -840,6 +855,506 @@ console.log('Test 7: ExamSlipsView, Sidebar, and Header SSR rendering...');
     );
     assert.ok(headerHtml.includes('القصاصات الامتحانية'));
   }
+}
+
+// Test 8: Drag & Drop custom ordering (classes, intra-class sections, cross-class rejection, persistence, zero arrows, full pipeline impact)
+console.log('Test 8: Drag & Drop custom ordering, persistence, cross-class rejection, and numbering/print impact...');
+{
+  localStorage.removeItem(EXAM_SLIPS_CUSTOM_ORDER_STORAGE_KEY);
+  assert.strictEqual(loadExamSlipsCustomOrder(yearId), null, 'No custom order should exist initially');
+
+  const { orderedSections: baseSecs } = getOrderedSectionsForExamSlips(
+    classes,
+    sections,
+    subjects,
+    students,
+    grades,
+    yearId,
+    null,
+    exemptionSettings,
+    'standard'
+  );
+  assert.deepStrictEqual(
+    baseSecs.map((s) => s.key),
+    ['c1__s1a', 'c1__s1b', 'c2__s2a', 'c2__s2b', 'c3__s3a']
+  );
+
+  // 8a. Reorder classes: move c2 before c1
+  const classMovedConfig = buildReorderedClassConfig(baseSecs, null, 'c2', 'c1', 'before');
+  assert.deepStrictEqual(classMovedConfig.classOrder, ['c2', 'c1', 'c3']);
+  const afterClassMove = applyCustomOrderToExamSlipSections(baseSecs, classMovedConfig);
+  assert.deepStrictEqual(
+    afterClassMove.map((s) => s.key),
+    ['c2__s2a', 'c2__s2b', 'c1__s1a', 'c1__s1b', 'c3__s3a']
+  );
+
+  // 8b. Reorder sections strictly within c1: move c1__s1b before c1__s1a
+  const secMovedConfig = reorderExamSlipSectionsInClass(
+    baseSecs,
+    classMovedConfig,
+    'c1',
+    'c1__s1b',
+    'c1__s1a',
+    'before'
+  );
+  const afterSecMove = applyCustomOrderToExamSlipSections(baseSecs, secMovedConfig);
+  assert.deepStrictEqual(
+    afterSecMove.map((s) => s.key),
+    ['c2__s2a', 'c2__s2b', 'c1__s1b', 'c1__s1a', 'c3__s3a']
+  );
+
+  // 8c. Cross-class section move MUST be strictly rejected
+  const crossClassAttempt = reorderExamSlipSectionsInClass(
+    baseSecs,
+    secMovedConfig,
+    'c1',
+    'c2__s2a',
+    'c1__s1a',
+    'before'
+  );
+  assert.deepStrictEqual(
+    applyCustomOrderToExamSlipSections(baseSecs, crossClassAttempt).map((s) => s.key),
+    ['c2__s2a', 'c2__s2b', 'c1__s1b', 'c1__s1a', 'c3__s3a'],
+    'Cross-class section drop must be strictly ignored'
+  );
+
+  // Corrupted storage entry containing cross-class key must also be ignored
+  const corruptedOrder = {
+    classOrder: ['c1', 'c2', 'c3'],
+    sectionOrderByClass: {
+      c1: ['c2__s2a', 'c1__s1b', 'c1__s1a'],
+    },
+  };
+  assert.deepStrictEqual(
+    applyCustomOrderToExamSlipSections(baseSecs, corruptedOrder).map((s) => s.key),
+    ['c1__s1b', 'c1__s1a', 'c2__s2a', 'c2__s2b', 'c3__s3a']
+  );
+
+  // 8d. Independent persistence (save/load) never modifies original class order or seatNumbers
+  saveExamSlipsCustomOrder(yearId, secMovedConfig);
+  const reloaded = loadExamSlipsCustomOrder(yearId);
+  assert.deepStrictEqual(reloaded, secMovedConfig);
+  assert.deepStrictEqual(
+    classes.map((c) => c.id),
+    ['c1', 'c2', 'c3'],
+    'Original classes array order must never be mutated'
+  );
+  assert.deepStrictEqual(
+    students.map((s) => s.seatNumber),
+    snapshotSeatNumbers,
+    'Original student seatNumbers must never be mutated'
+  );
+
+  // 8e. Custom order drives global, per-class, per-section, global start point, preview, and print/PDF HTML
+  const customGlobal = generateExamSlips({
+    academicYearId: yearId,
+    classes,
+    sections,
+    subjects,
+    students,
+    grades,
+    exemptionSettings,
+    roundingRule: 'standard',
+    customOrder: reloaded,
+    selectedSectionKeys: allKeys,
+    excludeGeneralExempt: false,
+    numberingMode: 'global',
+    layout: DEFAULT_EXAM_SLIP_LAYOUT,
+  });
+  assert.deepStrictEqual(
+    customGlobal.entries.map((e) => [e.classId, e.sectionId, e.studentId, e.sequence]),
+    [
+      ['c2', 's2a', 'st-6', 1],
+      ['c2', 's2a', 'st-7', 2],
+      ['c2', 's2b', 'st-8', 3],
+      ['c1', 's1b', 'st-4', 4],
+      ['c1', 's1b', 'st-5', 5],
+      ['c1', 's1a', 'st-2', 6],
+      ['c1', 's1a', 'st-3', 7],
+      ['c1', 's1a', 'st-1', 8],
+      ['c3', 's3a', 'st-9', 9],
+    ]
+  );
+
+  // Global start point respects custom order (start at c1__s1b -> skips c2 entirely!)
+  const customStart = generateExamSlips({
+    academicYearId: yearId,
+    classes,
+    sections,
+    subjects,
+    students,
+    grades,
+    exemptionSettings,
+    roundingRule: 'standard',
+    customOrder: reloaded,
+    selectedSectionKeys: allKeys,
+    excludeGeneralExempt: false,
+    numberingMode: 'global',
+    globalStartKey: 'c1__s1b',
+    layout: DEFAULT_EXAM_SLIP_LAYOUT,
+  });
+  assert.strictEqual(customStart.excludedBeforeStartPointCount, 3);
+  assert.strictEqual(customStart.entries[0].studentId, 'st-4');
+  assert.strictEqual(customStart.entries[0].sequence, 1);
+
+  // Per-class respects custom section order inside c1 (s1b gets 1..2, s1a gets 3..5)
+  const customPerClass = generateExamSlips({
+    academicYearId: yearId,
+    classes,
+    sections,
+    subjects,
+    students,
+    grades,
+    exemptionSettings,
+    roundingRule: 'standard',
+    customOrder: reloaded,
+    selectedSectionKeys: allKeys,
+    excludeGeneralExempt: false,
+    numberingMode: 'per_class',
+    layout: DEFAULT_EXAM_SLIP_LAYOUT,
+  });
+  const c1Entries = customPerClass.entries.filter((e) => e.classId === 'c1');
+  assert.deepStrictEqual(
+    c1Entries.map((e) => [e.sectionId, e.sequence]),
+    [
+      ['s1b', 1],
+      ['s1b', 2],
+      ['s1a', 3],
+      ['s1a', 4],
+      ['s1a', 5],
+    ]
+  );
+
+  // Per-section resets to 1 per section in custom order
+  const customPerSection = generateExamSlips({
+    academicYearId: yearId,
+    classes,
+    sections,
+    subjects,
+    students,
+    grades,
+    exemptionSettings,
+    roundingRule: 'standard',
+    customOrder: reloaded,
+    selectedSectionKeys: allKeys,
+    excludeGeneralExempt: false,
+    numberingMode: 'per_section',
+    layout: DEFAULT_EXAM_SLIP_LAYOUT,
+  });
+  assert.deepStrictEqual(
+    customPerSection.entries.map((e) => [e.sectionId, e.sequence]),
+    [
+      ['s2a', 1],
+      ['s2a', 2],
+      ['s2b', 1],
+      ['s1b', 1],
+      ['s1b', 2],
+      ['s1a', 1],
+      ['s1a', 2],
+      ['s1a', 3],
+      ['s3a', 1],
+    ]
+  );
+
+  // Print/PDF HTML reflects exact custom order
+  const customFrag = ReactDOMServer.renderToStaticMarkup(
+    React.createElement(ExamSlipsDocument, {
+      pages: customGlobal.pages,
+      layout: customGlobal.layout,
+      isPreview: false,
+    })
+  );
+  const customHolder = document.createElement('div');
+  customHolder.innerHTML = customFrag;
+  const isoCustom = buildIsolatedReportHtml(customHolder.firstElementChild as HTMLElement, false, 'A4');
+  const isoDoc = new JSDOM(isoCustom).window.document;
+  const printedIds = Array.from(isoDoc.querySelectorAll('.exam-slip-card')).map((el) =>
+    el.getAttribute('data-student-id')
+  );
+  assert.deepStrictEqual(printedIds, customGlobal.entries.map((e) => e.studentId));
+
+  // 8f. Verify ExamSlipsView renders grip handles with touch-none, independent checkboxes, persisted order, and ZERO arrow/move buttons
+  const viewWithOrder = ReactDOMServer.renderToStaticMarkup(
+    React.createElement(ExamSlipsView, {
+      academicYears,
+      classes,
+      sections,
+      subjects,
+      students,
+      grades,
+      settings: baseSettings,
+    })
+  );
+  const viewDom = new JSDOM(viewWithOrder).window.document;
+  const renderedClassIds = Array.from(viewDom.querySelectorAll('[data-dnd-class-id]')).map((el) =>
+    el.getAttribute('data-dnd-class-id')
+  );
+  assert.deepStrictEqual(renderedClassIds, ['c2', 'c1', 'c3'], 'UI must render persisted custom class order');
+  const c1SecKeys = Array.from(
+    viewDom.querySelectorAll('[data-dnd-class-id="c1"] [data-dnd-section-key]')
+  ).map((el) => el.getAttribute('data-dnd-section-key'));
+  assert.deepStrictEqual(c1SecKeys, ['c1__s1b', 'c1__s1a'], 'UI must render persisted custom section order');
+
+  // Verify touch-none drag handles & independent checkboxes exist
+  for (const cid of ['c1', 'c2', 'c3']) {
+    const handle = viewDom.querySelector(`[data-testid="class-drag-handle-${cid}"]`);
+    assert.ok(handle && handle.className.includes('touch-none'), `Class grip handle ${cid} must use touch-none`);
+    assert.ok(viewDom.querySelector(`[data-testid="class-toggle-${cid}"]`), `Independent class checkbox ${cid} must exist`);
+  }
+  for (const sk of allKeys) {
+    const sHandle = viewDom.querySelector(`[data-testid="section-drag-handle-${sk}"]`);
+    assert.ok(sHandle && sHandle.className.includes('touch-none'), `Section grip handle ${sk} must use touch-none`);
+    assert.ok(viewDom.querySelector(`[data-testid="section-toggle-${sk}"]`), `Independent section checkbox ${sk} must exist`);
+  }
+
+  // Strictly NO move up / move down buttons inside the Classes & Sections panel
+  const panel = viewDom.querySelector('section[aria-label="اختيار الصفوف والشعب"]');
+  assert.ok(panel);
+  assert.ok(!panel.textContent?.includes('تحريك لأعلى') && !panel.textContent?.includes('تحريك لأسفل'));
+  assert.strictEqual(panel.querySelectorAll('[aria-label*="لأعلى"], [aria-label*="لأسفل"]').length, 0);
+
+  // Clean up test localStorage
+  localStorage.removeItem(EXAM_SLIPS_CUSTOM_ORDER_STORAGE_KEY);
+}
+
+// Test 9: Independent Student Name vs Class & Section formatting, persistence, overflow alerts, and preview/print/PDF parity
+console.log('Test 9: Independent text formatting (Student Name vs Class & Section), persistence, and print/PDF parity...');
+{
+  localStorage.removeItem(EXAM_SLIPS_TEXT_STYLES_STORAGE_KEY);
+
+  const res = generateExamSlips({
+    academicYearId: yearId,
+    classes,
+    sections,
+    subjects,
+    students,
+    grades,
+    exemptionSettings,
+    roundingRule: 'standard',
+    selectedSectionKeys: allKeys,
+    excludeGeneralExempt: false,
+    numberingMode: 'global',
+    layout: DEFAULT_EXAM_SLIP_LAYOUT,
+  });
+
+  // 9a. Default style rendering baseline
+  const defaultHtml = ReactDOMServer.renderToStaticMarkup(
+    React.createElement(ExamSlipsDocument, {
+      pages: res.pages,
+      layout: res.layout,
+      textStyles: DEFAULT_EXAM_SLIPS_TEXT_STYLES,
+      isPreview: false,
+    })
+  );
+  const defaultDoc = new JSDOM(defaultHtml).window.document;
+  const defaultNameEl = defaultDoc.querySelector('[data-slip-field="name"]') as HTMLElement;
+  const defaultClassEl = defaultDoc.querySelector('[data-slip-field="class"]') as HTMLElement;
+  const defaultSecEl = defaultDoc.querySelector('[data-slip-field="section"]') as HTMLElement;
+  const defaultClassStyle = defaultClassEl.getAttribute('style') || '';
+  const defaultSecStyle = defaultSecEl.getAttribute('style') || '';
+  const defaultNameStyle = defaultNameEl.getAttribute('style') || '';
+
+  // 9b. Modify ONLY Student Name -> Class & Section MUST stay 100% identical
+  const nameOnlyConfig = {
+    studentName: {
+      ...DEFAULT_EXAM_SLIP_STUDENT_NAME_STYLE,
+      fontFamily: 'Amiri' as const,
+      fontSizeMm: 5.5,
+      fontWeight: 'normal' as const,
+      color: '#b91c1c',
+      textAlign: 'center' as const,
+      verticalAlign: 'center' as const,
+      offsetXMm: 2,
+      offsetYMm: -1,
+      marginTopMm: 1.5,
+      marginBottomMm: 1,
+      paddingXMm: 2,
+    },
+    classSection: { ...DEFAULT_EXAM_SLIP_CLASS_SECTION_STYLE },
+  };
+  const nameOnlyHtml = ReactDOMServer.renderToStaticMarkup(
+    React.createElement(ExamSlipsDocument, {
+      pages: res.pages,
+      layout: res.layout,
+      textStyles: nameOnlyConfig,
+      isPreview: false,
+    })
+  );
+  const nameOnlyDoc = new JSDOM(nameOnlyHtml).window.document;
+  const changedNameEl = nameOnlyDoc.querySelector('[data-slip-field="name"]') as HTMLElement;
+  const changedNameStyle = changedNameEl.getAttribute('style') || '';
+  assert.ok(changedNameStyle.includes('Amiri'));
+  assert.ok(changedNameStyle.includes('font-size:5.5mm'));
+  assert.ok(changedNameStyle.includes('font-weight:400'));
+  assert.ok(changedNameStyle.includes('color:#b91c1c'));
+  assert.ok(changedNameStyle.includes('text-align:center'));
+  const changedNameZone = nameOnlyDoc.querySelector('[data-slip-zone="name"]') as HTMLElement;
+  assert.ok(changedNameZone.getAttribute('style')?.includes('justify-content:center'));
+  assert.ok(changedNameZone.getAttribute('style')?.includes('padding-top:1.5mm'));
+  assert.ok(changedNameZone.getAttribute('style')?.includes('padding-left:2mm'));
+  assert.ok(nameOnlyHtml.includes('translate(2mm, -1mm)'));
+
+  // Verify Class & Section styles are BYTE-FOR-BYTE untouched!
+  assert.strictEqual(
+    (nameOnlyDoc.querySelector('[data-slip-field="class"]') as HTMLElement).getAttribute('style'),
+    defaultClassStyle,
+    'Class style must NOT change when Student Name style changes'
+  );
+  assert.strictEqual(
+    (nameOnlyDoc.querySelector('[data-slip-field="section"]') as HTMLElement).getAttribute('style'),
+    defaultSecStyle,
+    'Section style must NOT change when Student Name style changes'
+  );
+
+  // 9c. Modify ONLY Class & Section -> Student Name MUST stay 100% identical
+  const metaOnlyConfig = {
+    studentName: { ...DEFAULT_EXAM_SLIP_STUDENT_NAME_STYLE },
+    classSection: {
+      ...DEFAULT_EXAM_SLIP_CLASS_SECTION_STYLE,
+      fontFamily: 'Cairo' as const,
+      fontSizeMm: 4.2,
+      fontWeight: 'normal' as const,
+      color: '#0369a1',
+      textAlign: 'left' as const,
+      verticalAlign: 'flex-start' as const,
+      offsetXMm: -1.5,
+      offsetYMm: 1,
+      itemGapXMm: 6,
+      itemGapYMm: 1.8,
+      paddingTopMm: 2,
+    },
+  };
+  const metaOnlyHtml = ReactDOMServer.renderToStaticMarkup(
+    React.createElement(ExamSlipsDocument, {
+      pages: res.pages,
+      layout: res.layout,
+      textStyles: metaOnlyConfig,
+      isPreview: false,
+    })
+  );
+  const metaOnlyDoc = new JSDOM(metaOnlyHtml).window.document;
+  const changedClassStyle = (metaOnlyDoc.querySelector('[data-slip-field="class"]') as HTMLElement).getAttribute('style') || '';
+  const changedSecStyle = (metaOnlyDoc.querySelector('[data-slip-field="section"]') as HTMLElement).getAttribute('style') || '';
+  assert.ok(changedClassStyle.includes('Cairo'));
+  assert.ok(changedClassStyle.includes('font-size:4.2mm'));
+  assert.ok(changedClassStyle.includes('font-weight:400'));
+  assert.ok(changedClassStyle.includes('color:#0369a1'));
+  assert.ok(changedSecStyle.includes('Cairo'));
+  assert.ok(changedSecStyle.includes('font-size:4.2mm'));
+  assert.ok(changedSecStyle.includes('color:#0369a1'));
+  assert.ok(metaOnlyHtml.includes('column-gap:6mm'));
+  assert.ok(metaOnlyHtml.includes('row-gap:1.8mm'));
+  assert.ok(metaOnlyHtml.includes('translate(-1.5mm, 1mm)'));
+  const changedMetaZone = metaOnlyDoc.querySelector('[data-slip-zone="class-section"]') as HTMLElement;
+  assert.ok(changedMetaZone.getAttribute('style')?.includes('justify-content:flex-start'));
+  assert.ok(changedMetaZone.getAttribute('style')?.includes('padding-top:2mm'));
+
+  // Verify Student Name style is BYTE-FOR-BYTE untouched!
+  assert.strictEqual(
+    (metaOnlyDoc.querySelector('[data-slip-field="name"]') as HTMLElement).getAttribute('style'),
+    defaultNameStyle,
+    'Student Name style must NOT change when Class & Section style changes'
+  );
+
+  // 9d. Combined distinct styles applied across ALL slips + preview/print/PDF parity
+  const combinedConfig = {
+    studentName: nameOnlyConfig.studentName,
+    classSection: metaOnlyConfig.classSection,
+  };
+  const previewFrag = ReactDOMServer.renderToStaticMarkup(
+    React.createElement(ExamSlipsDocument, {
+      pages: res.pages,
+      layout: res.layout,
+      textStyles: combinedConfig,
+      isPreview: true,
+    })
+  );
+  const printFrag = ReactDOMServer.renderToStaticMarkup(
+    React.createElement(ExamSlipsDocument, {
+      pages: res.pages,
+      layout: res.layout,
+      textStyles: combinedConfig,
+      isPreview: false,
+    })
+  );
+  const previewCards = Array.from(new JSDOM(previewFrag).window.document.querySelectorAll('.exam-slip-card'));
+  const printCards = Array.from(new JSDOM(printFrag).window.document.querySelectorAll('.exam-slip-card'));
+  assert.strictEqual(previewCards.length, 9);
+  assert.strictEqual(printCards.length, 9);
+  for (let i = 0; i < 9; i++) {
+    assert.strictEqual(
+      previewCards[i].querySelector('[data-slip-field="name"]')?.getAttribute('style'),
+      printCards[i].querySelector('[data-slip-field="name"]')?.getAttribute('style')
+    );
+    assert.strictEqual(
+      previewCards[i].querySelector('[data-slip-field="class"]')?.getAttribute('style'),
+      printCards[i].querySelector('[data-slip-field="class"]')?.getAttribute('style')
+    );
+    assert.strictEqual(
+      previewCards[i].querySelector('[data-slip-field="section"]')?.getAttribute('style'),
+      printCards[i].querySelector('[data-slip-field="section"]')?.getAttribute('style')
+    );
+  }
+
+  // Isolated PDF HTML preserves both independent styles verbatim
+  const holder = document.createElement('div');
+  holder.innerHTML = printFrag;
+  const isolatedHtml = buildIsolatedReportHtml(holder.firstElementChild as HTMLElement, false, 'A4');
+  assert.ok(isolatedHtml.includes('color:#b91c1c'));
+  assert.ok(isolatedHtml.includes('color:#0369a1'));
+  assert.ok(isolatedHtml.includes('font-size:5.5mm'));
+  assert.ok(isolatedHtml.includes('font-size:4.2mm'));
+  assert.ok(isolatedHtml.includes('Amiri'));
+  assert.ok(isolatedHtml.includes('Cairo'));
+
+  // 9e. Overflow warning triggers for oversized text without breaking validity
+  const normalFit = checkExamSlipTextFit(res.layout, res.entries, DEFAULT_EXAM_SLIPS_TEXT_STYLES);
+  assert.strictEqual(normalFit.hasWarning, false);
+  const oversizedFit = checkExamSlipTextFit(res.layout, res.entries, {
+    studentName: { ...DEFAULT_EXAM_SLIP_STUDENT_NAME_STYLE, fontSizeMm: 11 },
+    classSection: { ...DEFAULT_EXAM_SLIP_CLASS_SECTION_STYLE, fontSizeMm: 9.5 },
+  });
+  assert.strictEqual(oversizedFit.hasWarning, true);
+  assert.strictEqual(oversizedFit.nameOverflow, true);
+  assert.strictEqual(oversizedFit.classSectionOverflow, true);
+  assert.ok(oversizedFit.warnings.length >= 2);
+
+  // 9f. Persistence, sanitization, and ExamSlipsView panels rendering
+  saveExamSlipsTextStyles(combinedConfig);
+  assert.ok(localStorage.getItem(EXAM_SLIPS_TEXT_STYLES_STORAGE_KEY));
+  const reloadedStyles = loadExamSlipsTextStyles();
+  assert.deepStrictEqual(reloadedStyles, combinedConfig);
+
+  const sanitizedBad = sanitizeExamSlipsTextStyles({
+    studentName: { fontFamily: 'UNKNOWN', fontSizeMm: 999, color: 'bad', offsetXMm: -99 },
+    classSection: { fontWeight: 'super', textAlign: 'justify', itemGapXMm: 99 },
+  });
+  assert.strictEqual(sanitizedBad.studentName.fontFamily, 'Zahra Arabic');
+  assert.strictEqual(sanitizedBad.studentName.fontSizeMm, 12);
+  assert.strictEqual(sanitizedBad.studentName.color, '#0f172a');
+  assert.strictEqual(sanitizedBad.studentName.offsetXMm, -15);
+  assert.strictEqual(sanitizedBad.classSection.fontWeight, 'bold');
+  assert.strictEqual(sanitizedBad.classSection.textAlign, 'right');
+  assert.strictEqual(sanitizedBad.classSection.itemGapXMm, 15);
+
+  const viewHtml = ReactDOMServer.renderToStaticMarkup(
+    React.createElement(ExamSlipsView, {
+      academicYears,
+      classes,
+      sections,
+      subjects,
+      students,
+      grades,
+      settings: baseSettings,
+    })
+  );
+  assert.ok(viewHtml.includes('data-testid="panel-student-name-style"'));
+  assert.ok(viewHtml.includes('data-testid="panel-class-section-style"'));
+  assert.ok(viewHtml.includes('data-testid="exam-slip-style-live-preview"'));
+  assert.ok(viewHtml.includes('تنسيق اسم الطالب'));
+  assert.ok(viewHtml.includes('تنسيق الصف والشعبة'));
+
+  localStorage.removeItem(EXAM_SLIPS_TEXT_STYLES_STORAGE_KEY);
 }
 
 console.log('✓ All Exam Slips tests passed successfully!');

@@ -131,6 +131,13 @@ export interface ExamSlipTypography {
   isVeryCompact: boolean;
 }
 
+export interface ExamSlipsCustomOrderConfig {
+  classOrder: string[];
+  sectionOrderByClass: Record<string, string[]>;
+}
+
+export const EXAM_SLIPS_CUSTOM_ORDER_STORAGE_KEY = 'school_grades_exam_slips_custom_order_v1';
+
 export interface GenerateExamSlipsParams {
   academicYearId: string;
   defaultYearId?: string;
@@ -142,6 +149,8 @@ export interface GenerateExamSlipsParams {
   exemptionSettings?: ExemptionSettings;
   roundingRule: RoundingRule;
   savedOrder?: AdminCardSequenceOrderConfig | null;
+  /** Independent custom Drag & Drop order exclusively for Exam Slips */
+  customOrder?: ExamSlipsCustomOrderConfig | null;
   selectedSectionKeys: Iterable<string>;
   excludeGeneralExempt: boolean;
   numberingMode: ExamSlipNumberingMode;
@@ -547,6 +556,237 @@ export function getOrderedSectionsForExamSlips(
 }
 
 /**
+ * Loads the independent custom Drag & Drop order saved exclusively for Exam Slips
+ * for a specific academic year. Never touches the original administrative order.
+ */
+export function loadExamSlipsCustomOrder(
+  academicYearId: string
+): ExamSlipsCustomOrderConfig | null {
+  if (!academicYearId || typeof localStorage === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(EXAM_SLIPS_CUSTOM_ORDER_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    const entry = parsed && typeof parsed === 'object' ? parsed[academicYearId] : null;
+    if (!entry || typeof entry !== 'object') return null;
+    const classOrder = Array.isArray(entry.classOrder)
+      ? entry.classOrder.filter((id: unknown): id is string => typeof id === 'string' && id.length > 0)
+      : [];
+    const sectionOrderByClass: Record<string, string[]> = {};
+    if (entry.sectionOrderByClass && typeof entry.sectionOrderByClass === 'object') {
+      Object.entries(entry.sectionOrderByClass).forEach(([clsId, list]) => {
+        if (Array.isArray(list)) {
+          sectionOrderByClass[clsId] = list.filter(
+            (key: unknown): key is string => typeof key === 'string' && key.length > 0
+          );
+        }
+      });
+    }
+    return { classOrder, sectionOrderByClass };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Persists the independent custom Drag & Drop order exclusively for Exam Slips
+ * for a specific academic year in localStorage (zero DB/admin-order mutation).
+ */
+export function saveExamSlipsCustomOrder(
+  academicYearId: string,
+  config: ExamSlipsCustomOrderConfig
+): void {
+  if (!academicYearId || typeof localStorage === 'undefined') return;
+  try {
+    const raw = localStorage.getItem(EXAM_SLIPS_CUSTOM_ORDER_STORAGE_KEY);
+    const store = raw ? JSON.parse(raw) : {};
+    const nextStore = store && typeof store === 'object' ? { ...store } : {};
+    nextStore[academicYearId] = {
+      classOrder: Array.isArray(config.classOrder) ? [...config.classOrder] : [],
+      sectionOrderByClass: config.sectionOrderByClass
+        ? Object.fromEntries(
+            Object.entries(config.sectionOrderByClass).map(([k, v]) => [k, [...v]])
+          )
+        : {},
+    };
+    localStorage.setItem(EXAM_SLIPS_CUSTOM_ORDER_STORAGE_KEY, JSON.stringify(nextStore));
+  } catch {
+    // Ignore storage quota / disabled errors cleanly
+  }
+}
+
+/**
+ * Reconciles a base administrative section list with an optional independent custom
+ * Exam Slips order:
+ * - Preserves custom class order while keeping all sections grouped inside their own class.
+ * - Preserves custom section order strictly inside each class (cross-class keys ignored).
+ * - Automatically appends newly added classes/sections in their administrative order.
+ */
+export function applyCustomOrderToExamSlipSections(
+  baseOrderedSections: ExamSlipOrderedSection[],
+  customOrder?: ExamSlipsCustomOrderConfig | null
+): ExamSlipOrderedSection[] {
+  if (!customOrder || baseOrderedSections.length === 0) {
+    return baseOrderedSections.slice();
+  }
+
+  const baseClassOrder: string[] = [];
+  const sectionsByClass = new Map<string, ExamSlipOrderedSection[]>();
+
+  baseOrderedSections.forEach((sec) => {
+    let list = sectionsByClass.get(sec.classId);
+    if (!list) {
+      list = [];
+      sectionsByClass.set(sec.classId, list);
+      baseClassOrder.push(sec.classId);
+    }
+    list.push(sec);
+  });
+
+  // Reconcile class order
+  const orderedClassIds: string[] = [];
+  const seenClasses = new Set<string>();
+
+  if (Array.isArray(customOrder.classOrder)) {
+    for (const cid of customOrder.classOrder) {
+      if (sectionsByClass.has(cid) && !seenClasses.has(cid)) {
+        orderedClassIds.push(cid);
+        seenClasses.add(cid);
+      }
+    }
+  }
+  for (const cid of baseClassOrder) {
+    if (!seenClasses.has(cid)) {
+      orderedClassIds.push(cid);
+      seenClasses.add(cid);
+    }
+  }
+
+  // Flatten sections while reconciling section order strictly within each class
+  const result: ExamSlipOrderedSection[] = [];
+  for (const cid of orderedClassIds) {
+    const classSections = sectionsByClass.get(cid) || [];
+    const savedKeys = customOrder.sectionOrderByClass?.[cid];
+
+    if (!Array.isArray(savedKeys) || savedKeys.length === 0) {
+      result.push(...classSections);
+      continue;
+    }
+
+    const byKey = new Map<string, ExamSlipOrderedSection>();
+    classSections.forEach((s) => byKey.set(s.key, s));
+
+    const seenKeys = new Set<string>();
+    for (const k of savedKeys) {
+      // Strictly ignore keys that do not belong to this class
+      const match = byKey.get(k);
+      if (match && !seenKeys.has(k)) {
+        result.push(match);
+        seenKeys.add(k);
+      }
+    }
+    for (const s of classSections) {
+      if (!seenKeys.has(s.key)) {
+        result.push(s);
+        seenKeys.add(s.key);
+      }
+    }
+  }
+
+  return result;
+}
+
+function moveItemRelative(
+  items: string[],
+  draggedItem: string,
+  targetItem: string,
+  position: 'before' | 'after'
+): string[] {
+  if (!draggedItem || !targetItem || draggedItem === targetItem) {
+    return items.slice();
+  }
+  const fromIdx = items.indexOf(draggedItem);
+  const targetIdx = items.indexOf(targetItem);
+  if (fromIdx === -1 || targetIdx === -1) {
+    return items.slice();
+  }
+  const next = items.slice();
+  const [moved] = next.splice(fromIdx, 1);
+  let insertIdx = next.indexOf(targetItem);
+  if (position === 'after') {
+    insertIdx += 1;
+  }
+  next.splice(insertIdx, 0, moved);
+  return next;
+}
+
+/**
+ * Returns a complete normalized ExamSlipsCustomOrderConfig snapshot from the current
+ * reconciled section list so edits always start from the live displayed order.
+ */
+function snapshotOrderConfig(
+  sections: ExamSlipOrderedSection[]
+): ExamSlipsCustomOrderConfig {
+  const classOrder: string[] = [];
+  const sectionOrderByClass: Record<string, string[]> = {};
+  sections.forEach((sec) => {
+    if (!sectionOrderByClass[sec.classId]) {
+      classOrder.push(sec.classId);
+      sectionOrderByClass[sec.classId] = [];
+    }
+    sectionOrderByClass[sec.classId].push(sec.key);
+  });
+  return { classOrder, sectionOrderByClass };
+}
+
+/**
+ * Reorders classes relative to each other while keeping every class's sections grouped intact.
+ */
+export function buildReorderedClassConfig(
+  baseOrderedSections: ExamSlipOrderedSection[],
+  currentConfig: ExamSlipsCustomOrderConfig | null | undefined,
+  draggedClassId: string,
+  targetClassId: string,
+  position: 'before' | 'after'
+): ExamSlipsCustomOrderConfig {
+  const liveSections = applyCustomOrderToExamSlipSections(baseOrderedSections, currentConfig);
+  const snapshot = snapshotOrderConfig(liveSections);
+  return {
+    classOrder: moveItemRelative(snapshot.classOrder, draggedClassId, targetClassId, position),
+    sectionOrderByClass: snapshot.sectionOrderByClass,
+  };
+}
+
+/**
+ * Reorders sections strictly within a single class. Cross-class moves are rejected cleanly.
+ */
+export function reorderExamSlipSectionsInClass(
+  baseOrderedSections: ExamSlipOrderedSection[],
+  currentConfig: ExamSlipsCustomOrderConfig | null | undefined,
+  classId: string,
+  draggedSectionKey: string,
+  targetSectionKey: string,
+  position: 'before' | 'after'
+): ExamSlipsCustomOrderConfig {
+  const liveSections = applyCustomOrderToExamSlipSections(baseOrderedSections, currentConfig);
+  const snapshot = snapshotOrderConfig(liveSections);
+  const classKeys = snapshot.sectionOrderByClass[classId] || [];
+
+  // Strictly forbid moving a section into another class
+  if (!classKeys.includes(draggedSectionKey) || !classKeys.includes(targetSectionKey)) {
+    return snapshot;
+  }
+
+  return {
+    classOrder: snapshot.classOrder,
+    sectionOrderByClass: {
+      ...snapshot.sectionOrderByClass,
+      [classId]: moveItemRelative(classKeys, draggedSectionKey, targetSectionKey, position),
+    },
+  };
+}
+
+/**
  * Single source of truth for generating exam slip entries and pages.
  * Preview, Print, and PDF Export all consume this exact result so counts,
  * ordering, sequences, dimensions, and page breaks are always 100% identical.
@@ -563,6 +803,7 @@ export function generateExamSlips(params: GenerateExamSlipsParams): ExamSlipsGen
     exemptionSettings,
     roundingRule,
     savedOrder,
+    customOrder,
     selectedSectionKeys,
     excludeGeneralExempt,
     numberingMode,
@@ -572,7 +813,7 @@ export function generateExamSlips(params: GenerateExamSlipsParams): ExamSlipsGen
 
   const layout = calculateExamSlipLayout(layoutSettings);
 
-  const { orderedSections, studentsBySectionKey, generalExemptIds } =
+  const { orderedSections: baseOrderedSections, studentsBySectionKey, generalExemptIds } =
     getOrderedSectionsForExamSlips(
       classes,
       sections,
@@ -585,6 +826,8 @@ export function generateExamSlips(params: GenerateExamSlipsParams): ExamSlipsGen
       roundingRule,
       defaultYearId
     );
+
+  const orderedSections = applyCustomOrderToExamSlipSections(baseOrderedSections, customOrder);
 
   const selectedSet = new Set(selectedSectionKeys);
   const selectedOrderedSections = orderedSections.filter((sec) => selectedSet.has(sec.key));
@@ -686,5 +929,391 @@ export function generateExamSlips(params: GenerateExamSlipsParams): ExamSlipsGen
     includedStudentCount: entries.length,
     totalPages: pages.length,
     numberingMode,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Independent Text Formatting Settings (Student Name vs Class & Section)
+// Strictly scoped to Exam Slips — zero coupling between the two groups.
+// ---------------------------------------------------------------------------
+
+export type ExamSlipFontFamily =
+  | 'Zahra Arabic'
+  | 'Almarai'
+  | 'Cairo'
+  | 'Tajawal'
+  | 'Amiri';
+
+export type ExamSlipFontWeight = 'normal' | 'bold';
+export type ExamSlipTextAlign = 'right' | 'center' | 'left';
+export type ExamSlipVerticalAlign = 'flex-start' | 'center' | 'flex-end';
+
+export const EXAM_SLIP_FONT_OPTIONS: Array<{
+  id: ExamSlipFontFamily;
+  label: string;
+  cssFamily: string;
+}> = [
+  {
+    id: 'Zahra Arabic',
+    label: 'Zahra Arabic (الخط الرسمي المدمج)',
+    cssFamily: "'Zahra Arabic', 'Almarai', 'Cairo', 'Tajawal', Tahoma, Arial, sans-serif",
+  },
+  {
+    id: 'Almarai',
+    label: 'Almarai (واضح وعصري)',
+    cssFamily: "'Almarai', 'Zahra Arabic', 'Cairo', Tahoma, Arial, sans-serif",
+  },
+  {
+    id: 'Cairo',
+    label: 'Cairo (متوازن ومقروء)',
+    cssFamily: "'Cairo', 'Almarai', 'Zahra Arabic', Tahoma, Arial, sans-serif",
+  },
+  {
+    id: 'Tajawal',
+    label: 'Tajawal (هندسي أنيق)',
+    cssFamily: "'Tajawal', 'Almarai', 'Zahra Arabic', Tahoma, Arial, sans-serif",
+  },
+  {
+    id: 'Amiri',
+    label: 'Amiri (نسخ كلاسيكي)',
+    cssFamily: "'Amiri', 'Zahra Arabic', 'Times New Roman', serif",
+  },
+];
+
+export function resolveExamSlipFontCss(fontFamily: ExamSlipFontFamily): string {
+  const match = EXAM_SLIP_FONT_OPTIONS.find((f) => f.id === fontFamily);
+  return match ? match.cssFamily : EXAM_SLIP_FONT_OPTIONS[0].cssFamily;
+}
+
+/** Independent formatting configuration strictly for Student Name inside Exam Slips */
+export interface ExamSlipStudentNameStyle {
+  fontFamily: ExamSlipFontFamily;
+  /** Explicit font size in mm; null means automatic calculation from slip dimensions */
+  fontSizeMm: number | null;
+  fontWeight: ExamSlipFontWeight;
+  color: string;
+  textAlign: ExamSlipTextAlign;
+  verticalAlign: ExamSlipVerticalAlign;
+  /** Horizontal nudge in mm inside the name zone (-15..15) */
+  offsetXMm: number;
+  /** Vertical nudge in mm inside the name zone (-10..10) */
+  offsetYMm: number;
+  /** Spacing around student name (mm) */
+  marginTopMm: number;
+  marginBottomMm: number;
+  paddingXMm: number;
+}
+
+/** Independent formatting configuration strictly for Class & Section inside Exam Slips */
+export interface ExamSlipClassSectionStyle {
+  fontFamily: ExamSlipFontFamily;
+  /** Explicit font size in mm; null means automatic calculation from slip dimensions */
+  fontSizeMm: number | null;
+  fontWeight: ExamSlipFontWeight;
+  color: string;
+  textAlign: ExamSlipTextAlign;
+  verticalAlign: ExamSlipVerticalAlign;
+  /** Horizontal nudge in mm inside the class/section zone (-15..15) */
+  offsetXMm: number;
+  /** Vertical nudge in mm inside the class/section zone (-10..10) */
+  offsetYMm: number;
+  /** Horizontal gap between Class and Section items (mm); null means automatic */
+  itemGapXMm: number | null;
+  /** Vertical gap when Class and Section wrap into two lines (mm) */
+  itemGapYMm: number;
+  /** Top padding/spacing inside the Class & Section zone (mm); null means automatic */
+  paddingTopMm: number | null;
+}
+
+export interface ExamSlipsTextStylesConfig {
+  studentName: ExamSlipStudentNameStyle;
+  classSection: ExamSlipClassSectionStyle;
+}
+
+export const DEFAULT_EXAM_SLIP_STUDENT_NAME_STYLE: ExamSlipStudentNameStyle = {
+  fontFamily: 'Zahra Arabic',
+  fontSizeMm: null,
+  fontWeight: 'bold',
+  color: '#0f172a',
+  textAlign: 'right',
+  verticalAlign: 'flex-start',
+  offsetXMm: 0,
+  offsetYMm: 0,
+  marginTopMm: 0,
+  marginBottomMm: 0,
+  paddingXMm: 0,
+};
+
+export const DEFAULT_EXAM_SLIP_CLASS_SECTION_STYLE: ExamSlipClassSectionStyle = {
+  fontFamily: 'Zahra Arabic',
+  fontSizeMm: null,
+  fontWeight: 'bold',
+  color: '#0f172a',
+  textAlign: 'right',
+  verticalAlign: 'flex-end',
+  offsetXMm: 0,
+  offsetYMm: 0,
+  itemGapXMm: null,
+  itemGapYMm: 0.4,
+  paddingTopMm: null,
+};
+
+export const DEFAULT_EXAM_SLIPS_TEXT_STYLES: ExamSlipsTextStylesConfig = {
+  studentName: { ...DEFAULT_EXAM_SLIP_STUDENT_NAME_STYLE },
+  classSection: { ...DEFAULT_EXAM_SLIP_CLASS_SECTION_STYLE },
+};
+
+export const EXAM_SLIPS_TEXT_STYLES_STORAGE_KEY = 'school_grades_exam_slips_text_styles_v1';
+
+const VALID_FONT_IDS = new Set<ExamSlipFontFamily>(
+  EXAM_SLIP_FONT_OPTIONS.map((f) => f.id)
+);
+const HEX_COLOR_RE = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+
+function clampNum(value: unknown, fallback: number, min: number, max: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+  return roundMm(Math.max(min, Math.min(max, value)));
+}
+
+function clampNullableNum(value: unknown, min: number, max: number): number | null {
+  if (value === null || value === undefined || value === '') return null;
+  if (typeof value !== 'number' || !Number.isFinite(value)) return null;
+  return roundMm(Math.max(min, Math.min(max, value)));
+}
+
+function sanitizeFontFamily(value: unknown, fallback: ExamSlipFontFamily): ExamSlipFontFamily {
+  return typeof value === 'string' && VALID_FONT_IDS.has(value as ExamSlipFontFamily)
+    ? (value as ExamSlipFontFamily)
+    : fallback;
+}
+
+function sanitizeFontWeight(value: unknown, fallback: ExamSlipFontWeight): ExamSlipFontWeight {
+  return value === 'normal' || value === 'bold' ? value : fallback;
+}
+
+function sanitizeTextAlign(value: unknown, fallback: ExamSlipTextAlign): ExamSlipTextAlign {
+  return value === 'right' || value === 'center' || value === 'left' ? value : fallback;
+}
+
+function sanitizeVerticalAlign(
+  value: unknown,
+  fallback: ExamSlipVerticalAlign
+): ExamSlipVerticalAlign {
+  return value === 'flex-start' || value === 'center' || value === 'flex-end' ? value : fallback;
+}
+
+function sanitizeHexColor(value: unknown, fallback: string): string {
+  return typeof value === 'string' && HEX_COLOR_RE.test(value.trim()) ? value.trim() : fallback;
+}
+
+export function sanitizeExamSlipStudentNameStyle(raw: unknown): ExamSlipStudentNameStyle {
+  const src = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const d = DEFAULT_EXAM_SLIP_STUDENT_NAME_STYLE;
+  return {
+    fontFamily: sanitizeFontFamily(src.fontFamily, d.fontFamily),
+    fontSizeMm: clampNullableNum(src.fontSizeMm, 1.8, 12),
+    fontWeight: sanitizeFontWeight(src.fontWeight, d.fontWeight),
+    color: sanitizeHexColor(src.color, d.color),
+    textAlign: sanitizeTextAlign(src.textAlign, d.textAlign),
+    verticalAlign: sanitizeVerticalAlign(src.verticalAlign, d.verticalAlign),
+    offsetXMm: clampNum(src.offsetXMm, d.offsetXMm, -15, 15),
+    offsetYMm: clampNum(src.offsetYMm, d.offsetYMm, -10, 10),
+    marginTopMm: clampNum(src.marginTopMm, d.marginTopMm, 0, 10),
+    marginBottomMm: clampNum(src.marginBottomMm, d.marginBottomMm, 0, 10),
+    paddingXMm: clampNum(src.paddingXMm, d.paddingXMm, 0, 10),
+  };
+}
+
+export function sanitizeExamSlipClassSectionStyle(raw: unknown): ExamSlipClassSectionStyle {
+  const src = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const d = DEFAULT_EXAM_SLIP_CLASS_SECTION_STYLE;
+  return {
+    fontFamily: sanitizeFontFamily(src.fontFamily, d.fontFamily),
+    fontSizeMm: clampNullableNum(src.fontSizeMm, 1.6, 10),
+    fontWeight: sanitizeFontWeight(src.fontWeight, d.fontWeight),
+    color: sanitizeHexColor(src.color, d.color),
+    textAlign: sanitizeTextAlign(src.textAlign, d.textAlign),
+    verticalAlign: sanitizeVerticalAlign(src.verticalAlign, d.verticalAlign),
+    offsetXMm: clampNum(src.offsetXMm, d.offsetXMm, -15, 15),
+    offsetYMm: clampNum(src.offsetYMm, d.offsetYMm, -10, 10),
+    itemGapXMm: clampNullableNum(src.itemGapXMm, 0, 15),
+    itemGapYMm: clampNum(src.itemGapYMm, d.itemGapYMm, 0, 8),
+    paddingTopMm: clampNullableNum(src.paddingTopMm, 0, 8),
+  };
+}
+
+export function sanitizeExamSlipsTextStyles(raw: unknown): ExamSlipsTextStylesConfig {
+  const src = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  return {
+    studentName: sanitizeExamSlipStudentNameStyle(src.studentName),
+    classSection: sanitizeExamSlipClassSectionStyle(src.classSection),
+  };
+}
+
+/**
+ * Loads persisted independent text formatting settings for Exam Slips.
+ */
+export function loadExamSlipsTextStyles(): ExamSlipsTextStylesConfig {
+  if (typeof localStorage === 'undefined') {
+    return {
+      studentName: { ...DEFAULT_EXAM_SLIP_STUDENT_NAME_STYLE },
+      classSection: { ...DEFAULT_EXAM_SLIP_CLASS_SECTION_STYLE },
+    };
+  }
+  try {
+    const raw = localStorage.getItem(EXAM_SLIPS_TEXT_STYLES_STORAGE_KEY);
+    if (!raw) {
+      return {
+        studentName: { ...DEFAULT_EXAM_SLIP_STUDENT_NAME_STYLE },
+        classSection: { ...DEFAULT_EXAM_SLIP_CLASS_SECTION_STYLE },
+      };
+    }
+    return sanitizeExamSlipsTextStyles(JSON.parse(raw));
+  } catch {
+    return {
+      studentName: { ...DEFAULT_EXAM_SLIP_STUDENT_NAME_STYLE },
+      classSection: { ...DEFAULT_EXAM_SLIP_CLASS_SECTION_STYLE },
+    };
+  }
+}
+
+/**
+ * Saves independent text formatting settings for Exam Slips in localStorage
+ * without touching ordering, numbering, seating map, or database records.
+ */
+export function saveExamSlipsTextStyles(config: ExamSlipsTextStylesConfig): void {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    const sanitized = sanitizeExamSlipsTextStyles(config);
+    localStorage.setItem(EXAM_SLIPS_TEXT_STYLES_STORAGE_KEY, JSON.stringify(sanitized));
+  } catch {
+    // Ignore storage quota / disabled errors cleanly
+  }
+}
+
+export interface ExamSlipTextFitReport {
+  hasWarning: boolean;
+  nameOverflow: boolean;
+  classSectionOverflow: boolean;
+  warnings: string[];
+}
+
+/**
+ * Estimates whether the configured font sizes, spacing, or offsets may exceed
+ * the available space inside a single slip for the currently included students.
+ * Provides clear non-blocking alerts without distorting the slip grid or print layout.
+ */
+export function checkExamSlipTextFit(
+  layout: ExamSlipLayoutMetrics,
+  entries: ExamSlipEntry[],
+  textStyles: ExamSlipsTextStylesConfig
+): ExamSlipTextFitReport {
+  if (!layout.valid) {
+    return {
+      hasWarning: false,
+      nameOverflow: false,
+      classSectionOverflow: false,
+      warnings: [],
+    };
+  }
+
+  const typo = computeExamSlipTypography(layout.slipWidthMm, layout.slipHeightMm);
+  const nameFontMm = textStyles.studentName.fontSizeMm ?? typo.nameFontMm;
+  const metaFontMm = textStyles.classSection.fontSizeMm ?? typo.metaFontMm;
+  const labelFontMm = Math.min(typo.labelFontMm, roundMm(Math.max(1.5, metaFontMm * 0.92)));
+
+  // Inner primary column dimensions (excluding slip padding & sequence box)
+  const seqReservedWidthMm =
+    typo.seqBoxMinWidthMm + Math.max(1.2, typo.paddingXmm * 0.7) + typo.gapMm + 1.5;
+  const primaryWidthMm = Math.max(
+    10,
+    layout.slipWidthMm - typo.paddingXmm * 2 - seqReservedWidthMm
+  );
+  const primaryHeightMm = Math.max(6, layout.slipHeightMm - typo.paddingYmm * 2);
+
+  // Zone heights reflect the clean two-zone flex ratio (1.3 : 1)
+  const interZoneGapMm = Math.max(0.5, typo.gapMm * 0.55);
+  const availableForZonesMm = Math.max(4, primaryHeightMm - interZoneGapMm);
+  const nameZoneHeightMm = availableForZonesMm * (1.3 / 2.3);
+  const metaZoneHeightMm = availableForZonesMm * (1.0 / 2.3);
+
+  const warnings: string[] = [];
+  let nameOverflow = false;
+  let classSectionOverflow = false;
+
+  // Estimate Student Name height (label + 1..2 lines + margins)
+  const nameLabelHeightMm = typo.isVeryCompact ? 0 : typo.labelFontMm * 1.15 + 0.25;
+  const nameUsableWidthMm = Math.max(6, primaryWidthMm - textStyles.studentName.paddingXMm * 2);
+  const nameCharWidthMm = nameFontMm * (textStyles.studentName.fontWeight === 'bold' ? 0.56 : 0.51);
+  const longestName = entries.reduce(
+    (longest, e) => (e.studentName.length > longest.length ? e.studentName : longest),
+    'اسم الطالب الكامل'
+  );
+  const estNameLines = Math.min(
+    typo.isVeryCompact ? 1 : 2,
+    Math.max(1, Math.ceil((longestName.length * nameCharWidthMm) / nameUsableWidthMm))
+  );
+  const rawNameLines = Math.ceil((longestName.length * nameCharWidthMm) / nameUsableWidthMm);
+  const estNameTotalHeightMm =
+    nameLabelHeightMm +
+    estNameLines * nameFontMm * 1.22 +
+    textStyles.studentName.marginTopMm +
+    textStyles.studentName.marginBottomMm +
+    Math.abs(textStyles.studentName.offsetYMm);
+
+  if (
+    estNameTotalHeightMm > nameZoneHeightMm + 0.8 ||
+    (rawNameLines > (typo.isVeryCompact ? 1 : 2) && nameFontMm >= typo.nameFontMm * 1.05) ||
+    Math.abs(textStyles.studentName.offsetXMm) > primaryWidthMm * 0.45
+  ) {
+    nameOverflow = true;
+    warnings.push(
+      'حجم خط «اسم الطالب» أو مسافاته قد تتجاوز المساحة المتاحة داخل القصاصة؛ سيتم قص النص الزائد للحفاظ على حدود المربع.'
+    );
+  }
+
+  // Estimate Class & Section height / wrap width
+  const itemGapXMm =
+    textStyles.classSection.itemGapXMm !== null
+      ? textStyles.classSection.itemGapXMm
+      : Math.max(1.2, typo.gapMm * 1.1);
+  const metaPaddingTopMm =
+    textStyles.classSection.paddingTopMm !== null
+      ? textStyles.classSection.paddingTopMm
+      : Math.max(0.5, typo.paddingYmm * 0.45);
+  const longestMetaPair = entries.reduce(
+    (best, e) => {
+      const len = e.className.length + e.sectionName.length + 12;
+      return len > best.len ? { len, cls: e.className, sec: e.sectionName } : best;
+    },
+    { len: 22, cls: 'الرابع العلمي', sec: 'أ' }
+  );
+  const metaCharWidthMm = metaFontMm * (textStyles.classSection.fontWeight === 'bold' ? 0.56 : 0.51);
+  const estClassItemWidthMm = 'الصف: '.length * labelFontMm * 0.5 + longestMetaPair.cls.length * metaCharWidthMm;
+  const estSecItemWidthMm = 'الشعبة: '.length * labelFontMm * 0.5 + longestMetaPair.sec.length * metaCharWidthMm;
+  const wrapsTwoLines = estClassItemWidthMm + itemGapXMm + estSecItemWidthMm > primaryWidthMm;
+  const estMetaLineHeightMm = Math.max(metaFontMm, labelFontMm) * 1.2;
+  const estMetaTotalHeightMm =
+    metaPaddingTopMm +
+    0.25 +
+    (wrapsTwoLines ? estMetaLineHeightMm * 2 + textStyles.classSection.itemGapYMm : estMetaLineHeightMm) +
+    Math.abs(textStyles.classSection.offsetYMm);
+
+  if (
+    estMetaTotalHeightMm > metaZoneHeightMm + 0.8 ||
+    estClassItemWidthMm > primaryWidthMm + 1 ||
+    Math.abs(textStyles.classSection.offsetXMm) > primaryWidthMm * 0.45
+  ) {
+    classSectionOverflow = true;
+    warnings.push(
+      'حجم خط «الصف والشعبة» أو المسافات قد تتجاوز المساحة المتاحة داخل القصاصة؛ يُفضّل تقليل الحجم أو زيادة أبعاد القصاصة.'
+    );
+  }
+
+  return {
+    hasWarning: nameOverflow || classSectionOverflow,
+    nameOverflow,
+    classSectionOverflow,
+    warnings,
   };
 }

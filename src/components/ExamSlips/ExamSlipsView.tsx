@@ -9,6 +9,7 @@ import {
   Eye,
   FileDown,
   Grid3X3,
+  GripVertical,
   Hash,
   Info,
   Layers,
@@ -38,15 +39,29 @@ import {
   DEFAULT_EXAM_SLIP_LAYOUT,
   EXAM_SLIP_NUMBERING_LABELS,
   EXAM_SLIP_PAPER_SIZE_OPTIONS,
+  ExamSlipClassSectionStyle,
+  ExamSlipEntry,
   ExamSlipLayoutSettings,
   ExamSlipNumberingMode,
   ExamSlipOrderedSection,
   ExamSlipOrientation,
   ExamSlipPaperSize,
+  ExamSlipStudentNameStyle,
+  ExamSlipsCustomOrderConfig,
+  ExamSlipsTextStylesConfig,
+  buildReorderedClassConfig,
+  checkExamSlipTextFit,
   generateExamSlips,
+  loadExamSlipsCustomOrder,
+  loadExamSlipsTextStyles,
+  reorderExamSlipSectionsInClass,
+  saveExamSlipsCustomOrder,
+  saveExamSlipsTextStyles,
 } from '../../utils/examSlipsUtils';
 import { formatNumeralString } from '../../utils/numberFormat';
 import { ExamSlipsDocument } from './ExamSlipsDocument';
+import { ExamSlipsTextStylePanels } from './ExamSlipsTextStylePanels';
+import { SeatingMapSection } from './SeatingMapSection';
 
 interface ExamSlipsViewProps {
   academicYears: AcademicYear[];
@@ -74,6 +89,7 @@ export const ExamSlipsView: React.FC<ExamSlipsViewProps> = ({
     return active?.id || '';
   }, [academicYears]);
 
+  const [activeSectionTab, setActiveSectionTab] = useState<'slips' | 'seating_map'>('slips');
   const [selectedYearId, setSelectedYearId] = useState<string>(defaultYearId);
 
   useEffect(() => {
@@ -90,6 +106,51 @@ export const ExamSlipsView: React.FC<ExamSlipsViewProps> = ({
     return selectedYearId ? db.getAdminCardSequenceOrder(selectedYearId) : null;
   }, [selectedYearId]);
 
+  // Independent custom Drag & Drop order for Exam Slips (never mutates original admin order)
+  const [customOrder, setCustomOrder] = useState<ExamSlipsCustomOrderConfig | null>(() =>
+    defaultYearId ? loadExamSlipsCustomOrder(defaultYearId) : null
+  );
+
+  useEffect(() => {
+    setCustomOrder(selectedYearId ? loadExamSlipsCustomOrder(selectedYearId) : null);
+  }, [selectedYearId]);
+
+  // Unified Pointer Drag & Drop state (Mouse, Pen, Tablet & Mobile Touch)
+  type DragPayload =
+    | {
+        type: 'class';
+        id: string;
+        label: string;
+      }
+    | {
+        type: 'section';
+        id: string;
+        parentClassId: string;
+        label: string;
+      };
+
+  type ActiveDragState = DragPayload & {
+    clientX: number;
+    clientY: number;
+    targetId: string | null;
+    position: 'before' | 'after' | null;
+  };
+
+  const [activeDrag, setActiveDrag] = useState<ActiveDragState | null>(null);
+  const activeDragRef = useRef<ActiveDragState | null>(null);
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingLongPressRef = useRef<{
+    startX: number;
+    startY: number;
+    payload: DragPayload;
+  } | null>(null);
+  const suppressClickRef = useRef<boolean>(false);
+  const classesListRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    activeDragRef.current = activeDrag;
+  }, [activeDrag]);
+
   // Layout, numbering, and exemption state (strictly local read-only — zero DB writes)
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
   const [hasInitializedYearSelection, setHasInitializedYearSelection] = useState<string>('');
@@ -99,6 +160,33 @@ export const ExamSlipsView: React.FC<ExamSlipsViewProps> = ({
   const [layoutSettings, setLayoutSettings] = useState<ExamSlipLayoutSettings>(
     DEFAULT_EXAM_SLIP_LAYOUT
   );
+
+  // Independent persisted text formatting for Student Name vs Class & Section
+  const [textStyles, setTextStyles] = useState<ExamSlipsTextStylesConfig>(() =>
+    loadExamSlipsTextStyles()
+  );
+
+  const handleStudentNameStyleChange = (studentName: ExamSlipStudentNameStyle) => {
+    setTextStyles((prev) => {
+      const next: ExamSlipsTextStylesConfig = {
+        studentName,
+        classSection: prev.classSection,
+      };
+      saveExamSlipsTextStyles(next);
+      return next;
+    });
+  };
+
+  const handleClassSectionStyleChange = (classSection: ExamSlipClassSectionStyle) => {
+    setTextStyles((prev) => {
+      const next: ExamSlipsTextStylesConfig = {
+        studentName: prev.studentName,
+        classSection,
+      };
+      saveExamSlipsTextStyles(next);
+      return next;
+    });
+  };
 
   // Preview navigation & zoom state
   const [previewScale, setPreviewScale] = useState<number>(0.78);
@@ -129,6 +217,7 @@ export const ExamSlipsView: React.FC<ExamSlipsViewProps> = ({
         exemptionSettings,
         roundingRule: settings.roundingRule,
         savedOrder: savedAdminOrder,
+        customOrder,
         selectedSectionKeys: selectedKeys,
         excludeGeneralExempt,
         numberingMode,
@@ -146,6 +235,7 @@ export const ExamSlipsView: React.FC<ExamSlipsViewProps> = ({
       exemptionSettings,
       settings.roundingRule,
       savedAdminOrder,
+      customOrder,
       selectedKeys,
       excludeGeneralExempt,
       numberingMode,
@@ -153,6 +243,213 @@ export const ExamSlipsView: React.FC<ExamSlipsViewProps> = ({
       layoutSettings,
     ]
   );
+
+  const orderedAllSectionsRef = useRef<ExamSlipOrderedSection[]>(result.orderedAllSections);
+  useEffect(() => {
+    orderedAllSectionsRef.current = result.orderedAllSections;
+  }, [result.orderedAllSections]);
+
+  // Keep latest selectedYearId in ref for window pointer listeners
+  const selectedYearIdRef = useRef<string>(selectedYearId);
+  useEffect(() => {
+    selectedYearIdRef.current = selectedYearId;
+  }, [selectedYearId]);
+
+  // Pointer & touch Drag & Drop helpers (works cleanly on Desktop, Electron, Tablet & Phone)
+  const clearLongPress = () => {
+    if (longPressTimerRef.current !== null) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+    pendingLongPressRef.current = null;
+  };
+
+  const detectDropTarget = (
+    drag: ActiveDragState,
+    clientX: number,
+    clientY: number
+  ): { targetId: string | null; position: 'before' | 'after' | null } => {
+    if (typeof document === 'undefined' || typeof document.elementFromPoint !== 'function') {
+      return { targetId: null, position: null };
+    }
+    const hit = document.elementFromPoint(clientX, clientY) as HTMLElement | null;
+    if (!hit) return { targetId: null, position: null };
+
+    if (drag.type === 'class') {
+      const classEl = hit.closest('[data-dnd-class-id]') as HTMLElement | null;
+      if (!classEl) return { targetId: null, position: null };
+      const targetId = classEl.getAttribute('data-dnd-class-id');
+      if (!targetId || targetId === drag.id) return { targetId: null, position: null };
+      const rect = classEl.getBoundingClientRect();
+      const midY = rect.top + rect.height / 2;
+      return { targetId, position: clientY < midY ? 'before' : 'after' };
+    }
+
+    // Section drag: strictly disallow dropping into a different class
+    const secEl = hit.closest('[data-dnd-section-key]') as HTMLElement | null;
+    if (!secEl) return { targetId: null, position: null };
+    const targetParentClassId = secEl.getAttribute('data-dnd-parent-class-id');
+    if (targetParentClassId !== drag.parentClassId) {
+      return { targetId: null, position: null };
+    }
+    const targetId = secEl.getAttribute('data-dnd-section-key');
+    if (!targetId || targetId === drag.id) return { targetId: null, position: null };
+    const rect = secEl.getBoundingClientRect();
+    const midX = rect.left + rect.width / 2;
+    // RTL horizontal layout: right side of target = 'before', left side = 'after'
+    return { targetId, position: clientX > midX ? 'before' : 'after' };
+  };
+
+  const commitDragOrder = (drag: ActiveDragState) => {
+    if (!drag.targetId || !drag.position || drag.targetId === drag.id) return;
+    const liveSections = orderedAllSectionsRef.current;
+    const nextConfig =
+      drag.type === 'class'
+        ? buildReorderedClassConfig(liveSections, null, drag.id, drag.targetId, drag.position)
+        : reorderExamSlipSectionsInClass(
+            liveSections,
+            null,
+            drag.parentClassId,
+            drag.id,
+            drag.targetId,
+            drag.position
+          );
+    setCustomOrder(nextConfig);
+    saveExamSlipsCustomOrder(selectedYearIdRef.current, nextConfig);
+    setStatusMessage(null);
+  };
+
+  const startActiveDrag = (
+    payload: DragPayload,
+    clientX: number,
+    clientY: number
+  ) => {
+    clearLongPress();
+    const baseState = {
+      ...payload,
+      clientX,
+      clientY,
+      targetId: null,
+      position: null,
+    } as ActiveDragState;
+    const drop = detectDropTarget(baseState, clientX, clientY);
+    const nextState: ActiveDragState = { ...baseState, ...drop };
+    activeDragRef.current = nextState;
+    setActiveDrag(nextState);
+    if (typeof document !== 'undefined') {
+      document.body.style.userSelect = 'none';
+    }
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      try {
+        navigator.vibrate(12);
+      } catch {
+        // Ignore vibrate restrictions
+      }
+    }
+  };
+
+  const handleGripPointerDown = (
+    e: React.PointerEvent,
+    payload: DragPayload
+  ) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.stopPropagation();
+    e.preventDefault();
+    startActiveDrag(payload, e.clientX, e.clientY);
+  };
+
+  const handleLabelPointerDown = (
+    e: React.PointerEvent,
+    payload: DragPayload
+  ) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.stopPropagation();
+    clearLongPress();
+    const startX = e.clientX;
+    const startY = e.clientY;
+    pendingLongPressRef.current = { startX, startY, payload };
+    // Long-press avoids conflicting with normal vertical scrolling on touch devices
+    longPressTimerRef.current = setTimeout(() => {
+      const pending = pendingLongPressRef.current;
+      if (!pending) return;
+      suppressClickRef.current = true;
+      startActiveDrag(pending.payload, pending.startX, pending.startY);
+    }, 220);
+  };
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const handleWindowPointerMove = (e: PointerEvent) => {
+      // Cancel pending long-press if user starts scrolling vertically/horizontally
+      const pending = pendingLongPressRef.current;
+      if (pending && !activeDragRef.current) {
+        const dx = Math.abs(e.clientX - pending.startX);
+        const dy = Math.abs(e.clientY - pending.startY);
+        if (dx > 8 || dy > 8) {
+          clearLongPress();
+        }
+        return;
+      }
+
+      const drag = activeDragRef.current;
+      if (!drag) return;
+
+      e.preventDefault();
+
+      // Auto-scroll the class list container when dragging close to its vertical edges
+      const listEl = classesListRef.current;
+      if (listEl) {
+        const listRect = listEl.getBoundingClientRect();
+        const edge = 36;
+        if (e.clientY < listRect.top + edge) {
+          listEl.scrollTop -= 8;
+        } else if (e.clientY > listRect.bottom - edge) {
+          listEl.scrollTop += 8;
+        }
+      }
+
+      const drop = detectDropTarget(drag, e.clientX, e.clientY);
+      const nextDrag: ActiveDragState = {
+        ...drag,
+        clientX: e.clientX,
+        clientY: e.clientY,
+        targetId: drop.targetId,
+        position: drop.position,
+      };
+      activeDragRef.current = nextDrag;
+      setActiveDrag(nextDrag);
+    };
+
+    const handleWindowPointerEnd = () => {
+      clearLongPress();
+      const drag = activeDragRef.current;
+      if (drag) {
+        commitDragOrder(drag);
+        activeDragRef.current = null;
+        setActiveDrag(null);
+        if (typeof document !== 'undefined') {
+          document.body.style.userSelect = '';
+        }
+        setTimeout(() => {
+          suppressClickRef.current = false;
+        }, 60);
+      }
+    };
+
+    window.addEventListener('pointermove', handleWindowPointerMove, { passive: false });
+    window.addEventListener('pointerup', handleWindowPointerEnd);
+    window.addEventListener('pointercancel', handleWindowPointerEnd);
+    return () => {
+      clearLongPress();
+      window.removeEventListener('pointermove', handleWindowPointerMove);
+      window.removeEventListener('pointerup', handleWindowPointerEnd);
+      window.removeEventListener('pointercancel', handleWindowPointerEnd);
+      if (typeof document !== 'undefined') {
+        document.body.style.userSelect = '';
+      }
+    };
+  }, []);
 
   // Auto-select all sections once per academic year so the user sees immediate results
   useEffect(() => {
@@ -283,6 +580,24 @@ export const ExamSlipsView: React.FC<ExamSlipsViewProps> = ({
 
   const canOutput = result.layout.valid && result.includedStudentCount > 0 && result.totalPages > 0;
 
+  const sampleEntry: ExamSlipEntry = useMemo(() => {
+    if (result.entries.length > 0) return result.entries[0];
+    return {
+      studentId: 'sample',
+      studentName: 'محمد أحمد علي حسين',
+      classId: 'sample-class',
+      className: 'الرابع العلمي',
+      sectionId: 'sample-section',
+      sectionName: 'أ',
+      sequence: 1,
+    };
+  }, [result.entries]);
+
+  const fitReport = useMemo(
+    () => checkExamSlipTextFit(result.layout, result.entries, textStyles),
+    [result.layout, result.entries, textStyles]
+  );
+
   const selectedYearName = useMemo(() => {
     return academicYears.find((y) => y.id === selectedYearId)?.name || '';
   }, [academicYears, selectedYearId]);
@@ -370,6 +685,47 @@ export const ExamSlipsView: React.FC<ExamSlipsViewProps> = ({
 
   return (
     <div className="space-y-4 sm:space-y-5 pb-8" dir="rtl">
+      {/* Independent Section Switcher (Exam Slips vs Seating Maps) */}
+      <div
+        role="tablist"
+        aria-label="أقسام القصاصات الامتحانية"
+        className="inline-flex flex-wrap items-center gap-1 p-1 rounded-2xl border border-slate-200/80 dark:border-slate-700/70 bg-white dark:bg-slate-900 shadow-sm"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeSectionTab === 'slips'}
+          data-testid="tab-exam-slips"
+          onClick={() => setActiveSectionTab('slips')}
+          className={`inline-flex items-center gap-2 h-10 px-4 rounded-xl text-sm font-bold transition-colors whitespace-nowrap shrink-0 ${
+            activeSectionTab === 'slips'
+              ? 'bg-emerald-600 text-white shadow-sm'
+              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
+          }`}
+        >
+          <Scissors className="w-4 h-4" />
+          <span>القصاصات الامتحانية</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeSectionTab === 'seating_map'}
+          data-testid="tab-seating-map"
+          onClick={() => setActiveSectionTab('seating_map')}
+          className={`inline-flex items-center gap-2 h-10 px-4 rounded-xl text-sm font-bold transition-colors whitespace-nowrap shrink-0 ${
+            activeSectionTab === 'seating_map'
+              ? 'bg-emerald-600 text-white shadow-sm'
+              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
+          }`}
+        >
+          <Grid3X3 className="w-4 h-4" />
+          <span>ترتيب خرائط الشعب</span>
+        </button>
+      </div>
+
+      {/* Existing Exam Slips Section (100% preserved & isolated) */}
+      <div className={activeSectionTab === 'slips' ? 'space-y-4 sm:space-y-5' : 'hidden'}>
       {/* Header Hero Card */}
       <div className="rounded-2xl border border-slate-200/80 dark:border-slate-700/70 bg-white dark:bg-slate-900 shadow-sm p-4 sm:p-5">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -669,13 +1025,17 @@ export const ExamSlipsView: React.FC<ExamSlipsViewProps> = ({
               </div>
             )}
 
-            {/* Grouped Class/Section Checkboxes */}
+            {/* Grouped Class/Section Checkboxes with Drag & Drop Reordering Only */}
             {groupedClasses.length === 0 ? (
               <div className="rounded-xl border border-dashed border-slate-200 dark:border-slate-700 p-4 text-center text-xs text-slate-500 dark:text-slate-400">
                 لا توجد صفوف أو شعب.
               </div>
             ) : (
-              <div className="space-y-2 max-h-64 overflow-y-auto pl-1">
+              <div
+                ref={classesListRef}
+                data-dnd-list="classes"
+                className="space-y-2 max-h-64 overflow-y-auto pl-1"
+              >
                 {groupedClasses.map((group) => {
                   const selectedInClass = group.sections.filter((s) =>
                     selectedKeySet.has(s.key)
@@ -685,18 +1045,56 @@ export const ExamSlipsView: React.FC<ExamSlipsViewProps> = ({
                   const someClassSelected =
                     selectedInClass > 0 && selectedInClass < group.sections.length;
 
+                  const isClassDragged =
+                    activeDrag?.type === 'class' && activeDrag.id === group.classId;
+                  const classDropPos =
+                    activeDrag?.type === 'class' && activeDrag.targetId === group.classId
+                      ? activeDrag.position
+                      : null;
+
                   return (
                     <div
                       key={group.classId}
-                      className="rounded-xl border border-slate-200/80 dark:border-slate-700/70 bg-slate-50/70 dark:bg-slate-800/40 p-2.5 space-y-2"
+                      data-dnd-class-id={group.classId}
+                      data-drop-position={classDropPos || undefined}
+                      className={`relative rounded-xl border p-2.5 space-y-2 transition-[opacity,transform,border-color,box-shadow] duration-150 ${
+                        isClassDragged
+                          ? 'opacity-45 scale-[0.99] border-emerald-400 bg-emerald-50/40 dark:border-emerald-500/50 dark:bg-emerald-500/10'
+                          : 'border-slate-200/80 dark:border-slate-700/70 bg-slate-50/70 dark:bg-slate-800/40'
+                      } ${
+                        classDropPos === 'before'
+                          ? 'border-t-[3px] border-t-emerald-500 shadow-[0_-4px_10px_rgba(16,185,129,0.22)]'
+                          : classDropPos === 'after'
+                          ? 'border-b-[3px] border-b-emerald-500 shadow-[0_4px_10px_rgba(16,185,129,0.22)]'
+                          : ''
+                      }`}
                     >
-                      <button
-                        type="button"
-                        onClick={() => toggleClass(group.sections)}
-                        className="w-full flex items-center justify-between gap-2 text-right"
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
+                      <div className="w-full flex items-center justify-between gap-2 text-right">
+                        <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                          {/* Class Drag Handle (touch-none for immediate drag with zero scroll conflict) */}
                           <span
+                            role="button"
+                            tabIndex={-1}
+                            aria-label={`سحب لإعادة ترتيب ${group.className}`}
+                            data-testid={`class-drag-handle-${group.classId}`}
+                            onPointerDown={(e) =>
+                              handleGripPointerDown(e, {
+                                type: 'class',
+                                id: group.classId,
+                                label: group.className,
+                              })
+                            }
+                            className="touch-none select-none cursor-grab active:cursor-grabbing p-1 -mr-1 rounded-md text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:text-slate-500 dark:hover:text-emerald-300 dark:hover:bg-emerald-500/15 shrink-0 transition-colors"
+                          >
+                            <GripVertical className="w-3.5 h-3.5" />
+                          </span>
+
+                          {/* Independent Class Checkbox Button */}
+                          <button
+                            type="button"
+                            aria-label={`تحديد ${group.className}`}
+                            data-testid={`class-toggle-${group.classId}`}
+                            onClick={() => toggleClass(group.sections)}
                             className={`w-4 h-4 rounded flex items-center justify-center border shrink-0 transition-colors ${
                               allClassSelected
                                 ? 'bg-emerald-600 border-emerald-600 text-white'
@@ -710,47 +1108,140 @@ export const ExamSlipsView: React.FC<ExamSlipsViewProps> = ({
                             ) : someClassSelected ? (
                               <span className="w-2 h-0.5 rounded bg-current" />
                             ) : null}
-                          </span>
-                          <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 truncate">
+                          </button>
+
+                          {/* Class Name: Long-press drags, quick tap toggles selection */}
+                          <span
+                            onPointerDown={(e) =>
+                              handleLabelPointerDown(e, {
+                                type: 'class',
+                                id: group.classId,
+                                label: group.className,
+                              })
+                            }
+                            onClick={() => {
+                              if (suppressClickRef.current) return;
+                              toggleClass(group.sections);
+                            }}
+                            className="select-none cursor-grab active:cursor-grabbing text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 truncate flex-1"
+                          >
                             {group.className}
                           </span>
                         </div>
                         <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 shrink-0 tabular-nums">
                           {fmt(group.totalStudents)} طالب
                         </span>
-                      </button>
+                      </div>
 
                       <div className="flex flex-wrap gap-1.5 pr-6">
                         {group.sections.map((sec) => {
                           const isChecked = selectedKeySet.has(sec.key);
+                          const isSecDragged =
+                            activeDrag?.type === 'section' && activeDrag.id === sec.key;
+                          const secDropPos =
+                            activeDrag?.type === 'section' &&
+                            activeDrag.parentClassId === group.classId &&
+                            activeDrag.targetId === sec.key
+                              ? activeDrag.position
+                              : null;
+
                           return (
-                            <button
+                            <div
                               key={sec.key}
-                              type="button"
-                              onClick={() => toggleSection(sec.key)}
-                              data-testid={`section-toggle-${sec.key}`}
-                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${
-                                isChecked
+                              data-dnd-section-key={sec.key}
+                              data-dnd-parent-class-id={group.classId}
+                              data-drop-position={secDropPos || undefined}
+                              className={`inline-flex items-center gap-1 pr-1 pl-2 py-1 rounded-lg text-xs font-medium border transition-[opacity,transform,border-color,box-shadow] duration-150 ${
+                                isSecDragged
+                                  ? 'opacity-45 scale-[0.97] border-emerald-400 bg-emerald-50/70 dark:border-emerald-500/60 dark:bg-emerald-500/20'
+                                  : isChecked
                                   ? 'bg-emerald-50 border-emerald-300 text-emerald-800 dark:bg-emerald-500/20 dark:border-emerald-500/40 dark:text-emerald-200'
                                   : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100 dark:bg-slate-900 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800'
+                              } ${
+                                secDropPos === 'before'
+                                  ? 'border-r-[3px] border-r-emerald-500 shadow-[3px_0_8px_rgba(16,185,129,0.28)]'
+                                  : secDropPos === 'after'
+                                  ? 'border-l-[3px] border-l-emerald-500 shadow-[-3px_0_8px_rgba(16,185,129,0.28)]'
+                                  : ''
                               }`}
                             >
-                              {isChecked ? (
-                                <CheckSquare className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-300" />
-                              ) : (
-                                <Square className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
-                              )}
-                              <span>{sec.sectionName}</span>
-                              <span className="text-[10px] opacity-75 tabular-nums">
-                                ({fmt(sec.studentCount)})
+                              {/* Section Drag Handle */}
+                              <span
+                                role="button"
+                                tabIndex={-1}
+                                aria-label={`سحب لإعادة ترتيب شعبة ${sec.sectionName}`}
+                                data-testid={`section-drag-handle-${sec.key}`}
+                                onPointerDown={(e) =>
+                                  handleGripPointerDown(e, {
+                                    type: 'section',
+                                    id: sec.key,
+                                    parentClassId: group.classId,
+                                    label: `${group.className} — ${sec.sectionName}`,
+                                  })
+                                }
+                                className="touch-none select-none cursor-grab active:cursor-grabbing p-0.5 rounded text-slate-400 hover:text-emerald-600 dark:text-slate-500 dark:hover:text-emerald-300 shrink-0"
+                              >
+                                <GripVertical className="w-3 h-3" />
                               </span>
-                            </button>
+
+                              {/* Independent Section Checkbox Toggle */}
+                              <button
+                                type="button"
+                                onClick={() => toggleSection(sec.key)}
+                                data-testid={`section-toggle-${sec.key}`}
+                                aria-label={`تحديد شعبة ${sec.sectionName}`}
+                                className="shrink-0 flex items-center justify-center"
+                              >
+                                {isChecked ? (
+                                  <CheckSquare className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-300" />
+                                ) : (
+                                  <Square className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
+                                )}
+                              </button>
+
+                              {/* Section Name: Long-press drags within same class, quick tap toggles */}
+                              <span
+                                onPointerDown={(e) =>
+                                  handleLabelPointerDown(e, {
+                                    type: 'section',
+                                    id: sec.key,
+                                    parentClassId: group.classId,
+                                    label: `${group.className} — ${sec.sectionName}`,
+                                  })
+                                }
+                                onClick={() => {
+                                  if (suppressClickRef.current) return;
+                                  toggleSection(sec.key);
+                                }}
+                                className="select-none cursor-grab active:cursor-grabbing inline-flex items-center gap-1"
+                              >
+                                <span>{sec.sectionName}</span>
+                                <span className="text-[10px] opacity-75 tabular-nums">
+                                  ({fmt(sec.studentCount)})
+                                </span>
+                              </span>
+                            </div>
                           );
                         })}
                       </div>
                     </div>
                   );
                 })}
+              </div>
+            )}
+
+            {/* Floating Drag Ghost Indicator */}
+            {activeDrag && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-emerald-400 bg-white/95 dark:bg-slate-900/95 text-emerald-800 dark:text-emerald-200 text-xs font-bold shadow-lg backdrop-blur-sm"
+                style={{
+                  left: `${activeDrag.clientX}px`,
+                  top: `${activeDrag.clientY - 18}px`,
+                }}
+              >
+                <GripVertical className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                <span>{activeDrag.label}</span>
               </div>
             )}
           </section>
@@ -1133,6 +1624,16 @@ export const ExamSlipsView: React.FC<ExamSlipsViewProps> = ({
               </div>
             )}
           </section>
+
+          {/* 5b. Independent Text Formatting Panels (Student Name vs Class & Section) */}
+          <ExamSlipsTextStylePanels
+            textStyles={textStyles}
+            layout={result.layout}
+            sampleEntry={sampleEntry}
+            fitReport={fitReport}
+            onChangeStudentNameStyle={handleStudentNameStyleChange}
+            onChangeClassSectionStyle={handleClassSectionStyleChange}
+          />
         </div>
 
         {/* 6. Live Preview Column (7 cols on xl) */}
@@ -1226,6 +1727,17 @@ export const ExamSlipsView: React.FC<ExamSlipsViewProps> = ({
             </div>
           </div>
 
+          {/* Non-blocking overflow warning inside preview (never printed) */}
+          {fitReport.hasWarning && result.layout.valid && result.includedStudentCount > 0 && (
+            <div
+              role="alert"
+              className="px-4 py-2 border-b border-amber-200 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-500/10 text-amber-900 dark:text-amber-200 text-xs flex items-start gap-2"
+            >
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+              <span>{fitReport.warnings[0]}</span>
+            </div>
+          )}
+
           {/* Preview Canvas */}
           <div className="p-4 sm:p-6 bg-slate-100/90 dark:bg-slate-950/60 overflow-auto min-h-[540px] max-h-[820px] flex justify-center">
             {!result.layout.valid ? (
@@ -1289,6 +1801,7 @@ export const ExamSlipsView: React.FC<ExamSlipsViewProps> = ({
                           <ExamSlipsDocument
                             pages={[p]}
                             layout={result.layout}
+                            textStyles={textStyles}
                             previewScale={previewScale}
                             previewPageGapPx={0}
                             isPreview
@@ -1300,6 +1813,7 @@ export const ExamSlipsView: React.FC<ExamSlipsViewProps> = ({
                     <ExamSlipsDocument
                       pages={result.pages}
                       layout={result.layout}
+                      textStyles={textStyles}
                       previewScale={previewScale}
                       previewPageGapPx={0}
                       isPreview
@@ -1330,9 +1844,21 @@ export const ExamSlipsView: React.FC<ExamSlipsViewProps> = ({
             ref={printDocumentRef}
             pages={result.pages}
             layout={result.layout}
+            textStyles={textStyles}
             isPreview={false}
           />
         </div>
+      )}
+      </div>
+
+      {/* Independent Seating Map Section */}
+      {activeSectionTab === 'seating_map' && (
+        <SeatingMapSection
+          academicYears={academicYears}
+          classes={classes}
+          sections={sections}
+          students={students}
+        />
       )}
     </div>
   );
