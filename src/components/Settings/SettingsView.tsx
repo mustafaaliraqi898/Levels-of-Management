@@ -27,7 +27,6 @@ import {
   Palette,
 } from 'lucide-react';
 import { UserManagementSection } from './UserManagementSection';
-import { AdminDecisionSettingsSection } from './AdminDecisionSettingsSection';
 import { UpdatesSettingsSection } from './UpdatesSettingsSection';
 import { UpdaterState } from '../../types';
 import { processLogoFile } from '../../utils/imageUtils';
@@ -340,7 +339,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           {[
             { id: 'school' as const, title: 'بيانات المدرسة والهوية', description: 'اسم المدرسة والشعارات والترويسة الرسمية', Icon: School, tone: 'text-[#3156C9] dark:text-[#00D878]', bg: 'bg-[#3156C9]/10 dark:bg-[#080808] dark:border dark:border-[#242424]' },
             { id: 'grades' as const, title: 'إعدادات الدرجات', description: 'قواعد التقريب وطريقة عرض الأرقام وحماية الدرجات السابقة', Icon: Calculator, tone: 'text-[#059669] dark:text-[#00D878]', bg: 'bg-[#10B981]/10 dark:bg-[#080808] dark:border dark:border-[#242424]' },
-            { id: 'ministerial' as const, title: 'الضوابط الوزارية والإكمال', description: 'درجات المساعدة وحدود الرسوب لكل عام', Icon: Award, tone: 'text-[#8B5CF6] dark:text-[#00D878]', bg: 'bg-[#8B5CF6]/10 dark:bg-[#080808] dark:border dark:border-[#242424]' },
             { id: 'users' as const, title: 'المستخدمون والصلاحيات', description: 'إدارة الحسابات والأدوار وحالة المستخدم', Icon: Users, tone: 'text-[#D69B42] dark:text-[#D69B42]', bg: 'bg-[#D69B42]/10 dark:bg-[#080808] dark:border dark:border-[#242424]', adminOnly: true },
             { id: 'security' as const, title: 'الأمان ورمز الدخول', description: 'تحديث رمز الدخول وحماية النظام', Icon: Lock, tone: 'text-[#0D9488] dark:text-[#00D878]', bg: 'bg-[#0D9488]/10 dark:bg-[#080808] dark:border dark:border-[#242424]', adminOnly: true },
             { id: 'email' as const, title: 'البريد الإلكتروني والاستعادة', description: 'إعداد Gmail لإرسال رموز استعادة كلمة المرور', Icon: Mail, tone: 'text-[#DB2777] dark:text-[#00D878]', bg: 'bg-[#DB2777]/10 dark:bg-[#080808] dark:border dark:border-[#242424]', adminOnly: true },
@@ -1078,9 +1076,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           })()}
         </div>
       )}
-
-      {/* Administrative Decision Settings */}
-      {activeSection === 'ministerial' && <AdminDecisionSettingsSection currentAcademicYearId={currentAcademicYearId} />}
 
       {/* 6. System Access Code & Security Section */}
       {activeSection === 'security' && userRole === 'admin' && (
