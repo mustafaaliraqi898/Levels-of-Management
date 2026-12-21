@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { TeacherLanSettingsSection } from './TeacherLanSettingsSection';
 import { UserAccount, UserRole } from '../../types';
 import { db } from '../../services/storage';
-import { hashPassword, generateSalt } from '../../services/auth';
+import { authService, hashPassword, generateSalt } from '../../services/auth';
 import {
   Users,
   UserPlus,
@@ -30,14 +30,24 @@ import { MotionButton, MotionModal } from '../../motion/primitives';
 interface UserManagementSectionProps {
   currentUserId: string;
   section: 'users' | 'email';
+  autoEditRequest?: {
+    userId: string;
+    focusField?: 'email';
+    nonce: number;
+  } | null;
+  onAutoEditHandled?: () => void;
 }
 
 export const UserManagementSection: React.FC<UserManagementSectionProps> = ({
   currentUserId,
   section,
+  autoEditRequest,
+  onAutoEditHandled,
 }) => {
   const [users, setUsers] = useState<UserAccount[]>(() => db.getUsers());
   const [notification, setNotification] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const editEmailInputRef = useRef<HTMLInputElement | null>(null);
+  const handledAutoEditNonceRef = useRef<number | null>(null);
 
   // Modal States
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -314,6 +324,13 @@ export const UserManagementSection: React.FC<UserManagementSectionProps> = ({
     });
 
     if (res.success) {
+      if (selectedUser.id === currentUserId) {
+        authService.updateCurrentSessionUser({
+          username: editUsername.trim(),
+          email: editRole === 'admin' ? editEmail.trim() : (editEmail.trim() || undefined),
+          role: editRole,
+        });
+      }
       showNotice('success', 'تم تعديل بيانات المستخدم بنجاح');
       setIsEditModalOpen(false);
       setSelectedUser(null);
@@ -322,6 +339,30 @@ export const UserManagementSection: React.FC<UserManagementSectionProps> = ({
       showNotice('error', res.error || 'تعذر تحديث بيانات المستخدم');
     }
   };
+
+  useEffect(() => {
+    if (!autoEditRequest || section !== 'users') return;
+    if (handledAutoEditNonceRef.current === autoEditRequest.nonce) return;
+
+    const latestUsers = db.getUsers();
+    const targetUser =
+      latestUsers.find((u) => u.id === autoEditRequest.userId) ||
+      users.find((u) => u.id === autoEditRequest.userId);
+    if (!targetUser) return;
+
+    handledAutoEditNonceRef.current = autoEditRequest.nonce;
+    setUsers([...latestUsers]);
+    handleOpenEdit(targetUser);
+    onAutoEditHandled?.();
+
+    if (autoEditRequest.focusField === 'email') {
+      const timer = setTimeout(() => {
+        editEmailInputRef.current?.focus();
+        editEmailInputRef.current?.select();
+      }, 180);
+      return () => clearTimeout(timer);
+    }
+  }, [autoEditRequest, section, users, onAutoEditHandled]);
 
   // 3. Reset Password
   const handleOpenResetPassword = (user: UserAccount) => {
@@ -956,6 +997,7 @@ export const UserManagementSection: React.FC<UserManagementSectionProps> = ({
                     البريد الإلكتروني للمدير (إلزامي لاستعادة كلمة المرور)
                   </label>
                   <input
+                    ref={editEmailInputRef}
                     type="email"
                     required
                     value={editEmail}

@@ -67,10 +67,12 @@ async function runSecurityTests() {
   await test('1. First-run setup creates admin correctly', async () => {
     const res = await authService.setupFirstAdmin({
       username: 'main_admin',
+      email: 'admin@school.edu.iq',
       password: 'SecurePassword123'
     });
     assert.strictEqual(res.success, true);
     assert.strictEqual(res.session?.user.role, 'admin');
+    assert.strictEqual(res.session?.user.email, 'admin@school.edu.iq');
   });
 
   // Test 2: Role Spoofing Prevention in sessionStorage

@@ -1,22 +1,37 @@
 import React, { useState } from 'react';
-import { ShieldCheck, User, Lock, AlertCircle, Loader2 } from 'lucide-react';
+import { ShieldCheck, User, Mail, Lock, AlertCircle, Loader2 } from 'lucide-react';
 import { authService } from '../../services/auth';
+import { validateAdminEmail } from '../../utils/adminEmail';
 import { motion } from 'motion/react';
 import { MotionButton } from '../../motion/primitives';
 import { EASE_OUT_EXPO } from '../../motion/tokens';
 
 export const SetupWizard: React.FC = () => {
   const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [emailError, setEmailError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setEmailError(null);
 
-    if (!username.trim() || !password || !confirmPassword) {
+    if (!username.trim()) {
+      setError('يرجى إدخال اسم المستخدم للمدير');
+      return;
+    }
+
+    const emailCheck = validateAdminEmail(email);
+    if (!emailCheck.valid) {
+      setEmailError(emailCheck.error || 'يرجى إدخال بريد إلكتروني صحيح.');
+      return;
+    }
+
+    if (!password || !confirmPassword) {
       setError('يرجى ملء جميع الحقول المطلوبة');
       return;
     }
@@ -33,7 +48,11 @@ export const SetupWizard: React.FC = () => {
 
     setLoading(true);
     try {
-      const res = await authService.setupFirstAdmin({ username, password });
+      const res = await authService.setupFirstAdmin({
+        username: username.trim(),
+        email: emailCheck.email,
+        password,
+      });
       if (!res.success) {
         setError(res.error || 'فشل إعداد حساب المدير');
       }
@@ -63,7 +82,7 @@ export const SetupWizard: React.FC = () => {
           <h1 className="text-2xl font-bold text-[#1E293B] dark:text-[#FFFFFF] text-center mb-2">إعداد النظام لأول مرة</h1>
           <p className="text-[#64748B] dark:text-[#A3A3A3] text-center mb-8">يرجى إنشاء حساب المدير الرئيسي للبدء في استخدام التطبيق.</p>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit} noValidate className="space-y-6">
             <div>
               <label className="block text-sm font-medium text-[#1E293B] dark:text-[#FFFFFF] mb-2">اسم المستخدم للمدير</label>
               <div className="relative">
@@ -77,6 +96,36 @@ export const SetupWizard: React.FC = () => {
                   required
                 />
               </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-[#1E293B] dark:text-[#FFFFFF] mb-2">البريد الإلكتروني</label>
+              <div className="relative">
+                <Mail className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-[#64748B] dark:text-[#A3A3A3]" />
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (emailError) setEmailError(null);
+                  }}
+                  aria-invalid={Boolean(emailError)}
+                  dir="ltr"
+                  className={`w-full bg-[#EDF1F7] dark:bg-[#080808] border ${
+                    emailError
+                      ? 'border-[#E35D6A] focus:ring-[#E35D6A]/25 focus:border-[#E35D6A]'
+                      : 'border-[#DCE3ED] dark:border-[#242424] focus:ring-[#2785F5]/25 focus:border-[#2785F5] dark:focus:ring-[#00D878]/25 dark:focus:border-[#00D878]'
+                  } rounded-[10px] py-3 pr-11 pl-4 text-left font-mono text-[#1E293B] dark:text-[#FFFFFF] focus:ring-2 outline-none transition-all`}
+                  placeholder="admin@school.edu.iq"
+                  required
+                />
+              </div>
+              {emailError && (
+                <p className="mt-2 text-xs font-medium text-[#C83D4B] dark:text-rose-400 flex items-center gap-1.5">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{emailError}</span>
+                </p>
+              )}
             </div>
 
             <div>

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ActiveTab, AcademicYear, AuthSession, LicenseStatus, UpdaterState } from './types';
+import { ActiveTab, AcademicYear, AuthSession, LicenseStatus, SettingsNavigationRequest, UpdaterState } from './types';
 import { pageTransitionVariants } from './motion/tokens';
 import { db, DatabaseState } from './services/storage';
 import { authService } from './services/auth';
@@ -30,7 +30,9 @@ import { LoginView } from './components/Auth/LoginView';
 import { LicenseActivationView } from './components/Auth/LicenseActivationView';
 import { SetupWizard } from './components/Auth/SetupWizard';
 import { ForceChangePasswordModal } from './components/Auth/ForceChangePasswordModal';
+import { MissingAdminEmailModal } from './components/Auth/MissingAdminEmailModal';
 import { AccountSettingsModal } from './components/Auth/AccountSettingsModal';
+import { shouldPromptMissingAdminEmail } from './utils/adminEmail';
 import { MinisterialEligibilityView } from './components/MinisterialEligibility/MinisterialEligibilityView';
 import { SystemActivityLogsView } from './components/ActivityLogs/SystemActivityLogsView';
 import { SubjectPassRatesView } from './components/Analytics/SubjectPassRatesView';
@@ -67,6 +69,9 @@ export default function App() {
     authService.getCurrentSession()
   );
   const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
+  const [isMissingEmailModalOpen, setIsMissingEmailModalOpen] = useState(false);
+  const [settingsNavigationRequest, setSettingsNavigationRequest] = useState<SettingsNavigationRequest | null>(null);
+  const checkedMissingEmailSessionKeyRef = useRef<string | null>(null);
 
   // Active Tab state (defaults to dashboard upon login)
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
@@ -321,13 +326,42 @@ export default function App() {
       .catch(() => {});
   }, [activeTab, authSession?.user.id]);
 
+  // Check once per authenticated admin session whether email is missing on legacy account
+  useEffect(() => {
+    if (!authSession || authSession.user.role !== 'admin' || authSession.user.mustChangePassword) {
+      return;
+    }
+    const sessionKey = `${authSession.user.id}|${authSession.loginTime || ''}`;
+    if (checkedMissingEmailSessionKeyRef.current === sessionKey) {
+      return;
+    }
+    checkedMissingEmailSessionKeyRef.current = sessionKey;
+    const latestUser = db.getUserById(authSession.user.id);
+    const effectiveEmail =
+      latestUser && latestUser.email !== undefined ? latestUser.email : authSession.user.email;
+    if (
+      shouldPromptMissingAdminEmail({
+        role: authSession.user.role,
+        email: effectiveEmail,
+        mustChangePassword: authSession.user.mustChangePassword,
+      })
+    ) {
+      setIsMissingEmailModalOpen(true);
+    }
+  }, [authSession?.user.id, authSession?.user.role, authSession?.user.mustChangePassword, authSession?.loginTime]);
+
   const handleLoginSuccess = (session: AuthSession) => {
+    checkedMissingEmailSessionKeyRef.current = null;
+    setIsMissingEmailModalOpen(false);
     setAuthSession(session);
     // Explicit requirement: Transition to dashboard (لوحة التحكم), NOT grade_entry!
     setActiveTab('dashboard');
   };
 
   const handleLogout = () => {
+    checkedMissingEmailSessionKeyRef.current = null;
+    setIsMissingEmailModalOpen(false);
+    setSettingsNavigationRequest(null);
     authService.logout();
     setAuthSession(null);
     setIsAccountModalOpen(false);
@@ -452,6 +486,28 @@ export default function App() {
               setAuthSession(refreshed ? { ...refreshed } : null);
             }}
             theme={theme}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Legacy Admin Missing Email Reminder Modal (once per login session) */}
+      <AnimatePresence>
+        {isMissingEmailModalOpen && authSession.user.role === 'admin' && !authSession.user.mustChangePassword && (
+          <MissingAdminEmailModal
+            key="missing-admin-email-modal"
+            onAddEmail={() => {
+              setIsMissingEmailModalOpen(false);
+              setSettingsNavigationRequest({
+                section: 'users',
+                editUserId: authSession.user.id,
+                focusField: 'email',
+                nonce: Date.now(),
+              });
+              setActiveTab('settings');
+            }}
+            onLater={() => {
+              setIsMissingEmailModalOpen(false);
+            }}
           />
         )}
       </AnimatePresence>
@@ -796,6 +852,8 @@ export default function App() {
               theme={theme}
               themeStyle={themeStyle}
               onSelectAppearance={handleSelectAppearance}
+              navigationRequest={settingsNavigationRequest}
+              onNavigationRequestHandled={() => setSettingsNavigationRequest(null)}
             />
           )}
             </motion.div>

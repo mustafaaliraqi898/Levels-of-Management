@@ -196,7 +196,7 @@ async function run() {
     });
 
     // Seed users
-    await db.setupFirstAdmin('admin.master', 'AdminPass123!');
+    await db.setupFirstAdmin('admin.master', 'AdminPass123!', 'admin.master@school.edu.iq');
     const linkedTeacher = await db.createTeacherAccount({
       username: 'ahmad.ar',
       fullName: 'أحمد العراقي',

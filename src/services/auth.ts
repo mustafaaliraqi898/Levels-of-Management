@@ -1,5 +1,6 @@
 import { UserAccount, AuthSession, UserRole } from '../types';
 import { db } from './storage';
+import { validateAdminEmail } from '../utils/adminEmail';
 
 const SESSION_STORAGE_KEY = 'school_app_auth_session';
 
@@ -87,6 +88,18 @@ class AuthService {
       console.error('Failed to persist auth session', e);
     }
     this.notify();
+  }
+
+  public updateCurrentSessionUser(updates: Partial<AuthSession['user']>) {
+    if (!this.currentSession) return;
+    this.currentSession = {
+      ...this.currentSession,
+      user: {
+        ...this.currentSession.user,
+        ...updates,
+      },
+    };
+    this.saveSession(this.currentSession);
   }
 
   public async clearSession() {
@@ -178,15 +191,39 @@ class AuthService {
     return { setupRequired: users.length === 0 };
   }
 
-  public async setupFirstAdmin(data: { username: string; password: string }): Promise<{ success: boolean; session?: AuthSession; error?: string }> {
+  public async setupFirstAdmin(data: {
+    username: string;
+    email?: string;
+    password: string;
+  }): Promise<{ success: boolean; session?: AuthSession; error?: string }> {
+    const cleanUsername = typeof data?.username === 'string' ? data.username.trim() : '';
+    if (!cleanUsername) {
+      return { success: false, error: 'يرجى إدخال اسم المستخدم للمدير' };
+    }
+
+    const emailCheck = validateAdminEmail(data?.email);
+    if (!emailCheck.valid) {
+      return { success: false, error: emailCheck.error || 'البريد الإلكتروني لحساب المدير إلزامي وبنسق صحيح.' };
+    }
+
+    if (!data?.password || data.password.length < 6) {
+      return { success: false, error: 'يجب أن تكون كلمة المرور 6 خانات على الأقل' };
+    }
+
+    const payload = {
+      username: cleanUsername,
+      email: emailCheck.email,
+      password: data.password,
+    };
+
     if (typeof window !== 'undefined' && (window as any).electronAPI?.auth) {
-      const res = await (window as any).electronAPI.auth.setupFirstAdmin(data);
+      const res = await (window as any).electronAPI.auth.setupFirstAdmin(payload);
       if (res.success && res.session) {
         this.saveSession(res.session);
       }
       return res;
     }
-    
+
     // For web demo, use storage service
     const status = await this.getSetupStatus();
     if (!status.setupRequired) {
@@ -195,15 +232,15 @@ class AuthService {
 
     const salt = generateSalt(16);
     const res = db.addUser({
-      username: data.username,
-      passwordHash: await hashPassword(data.password, salt),
+      username: payload.username,
+      passwordHash: await hashPassword(payload.password, salt),
       salt: salt,
       role: 'admin',
       isActive: true,
       mustChangePassword: false,
-      email: 'admin@demo.local'
+      email: payload.email,
     });
-    
+
     if (res.success && res.user) {
       const session: AuthSession = {
         user: {

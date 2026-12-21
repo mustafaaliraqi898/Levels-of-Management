@@ -226,7 +226,7 @@ async function run() {
     });
 
     // Create two teachers + one viewer + admin
-    await db.setupFirstAdmin('admin.user', 'AdminPass123!');
+    await db.setupFirstAdmin('admin.user', 'AdminPass123!', 'admin.user@school.edu.iq');
     const mathTeacher = await db.createTeacherAccount({
       username: 'math.teacher',
       fullName: 'مدرس الرياضيات',

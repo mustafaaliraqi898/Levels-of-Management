@@ -238,9 +238,13 @@ export const StudentsManagement: React.FC<StudentsManagementProps> = ({
         return matchesYear && matchesClass && matchesSection && matchesStatus && matchesSearch;
       })
       .sort((a, b) => {
-        // Sort by class, then section, then registration number or seat number
-        if (a.classId !== b.classId) return a.classId.localeCompare(b.classId);
-        if (a.sectionId !== b.sectionId) return a.sectionId.localeCompare(b.sectionId);
+        // Sort by internal class ID, section ID, then seat number (binary compare avoids locale collation overhead)
+        const classA = a.classId || '';
+        const classB = b.classId || '';
+        if (classA !== classB) return classA < classB ? -1 : 1;
+        const secA = a.sectionId || '';
+        const secB = b.sectionId || '';
+        if (secA !== secB) return secA < secB ? -1 : 1;
         return (a.seatNumber || 0) - (b.seatNumber || 0);
       });
   }, [students, selectedYearId, filterClassId, filterSectionId, filterStatus, searchQuery]);

@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { AppSettings, LicenseStatus, RoundingRule, UserRole } from '../../types';
+import { AppSettings, LicenseStatus, RoundingRule, SettingsNavigationRequest, UserRole } from '../../types';
 import { db } from '../../services/storage';
 import { ROUNDING_RULE_LABELS } from '../../services/calculations';
 import {
@@ -57,6 +57,8 @@ interface SettingsViewProps {
   theme: ThemeMode;
   themeStyle: ThemeStyle;
   onSelectAppearance: (theme: ThemeMode, style: ThemeStyle) => void;
+  navigationRequest?: SettingsNavigationRequest | null;
+  onNavigationRequestHandled?: () => void;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
@@ -69,8 +71,42 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   theme,
   themeStyle,
   onSelectAppearance,
+  navigationRequest,
+  onNavigationRequestHandled,
 }) => {
-  const [activeSection, setActiveSection] = useState<'home' | 'school' | 'grades' | 'ministerial' | 'users' | 'security' | 'email' | 'license' | 'updates'>('home');
+  const [activeSection, setActiveSection] = useState<'home' | 'school' | 'grades' | 'ministerial' | 'users' | 'security' | 'email' | 'license' | 'updates'>(
+    navigationRequest?.section === 'users' && userRole === 'admin' ? 'users' : 'home'
+  );
+  const [pendingUserEdit, setPendingUserEdit] = useState<{
+    userId: string;
+    focusField?: 'email';
+    nonce: number;
+  } | null>(
+    navigationRequest?.section === 'users' && navigationRequest.editUserId && userRole === 'admin'
+      ? {
+          userId: navigationRequest.editUserId,
+          focusField: navigationRequest.focusField,
+          nonce: navigationRequest.nonce,
+        }
+      : null
+  );
+  const handledNavNonceRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!navigationRequest || userRole !== 'admin') return;
+    if (handledNavNonceRef.current === navigationRequest.nonce) return;
+    handledNavNonceRef.current = navigationRequest.nonce;
+
+    setActiveSection(navigationRequest.section);
+    if (navigationRequest.editUserId) {
+      setPendingUserEdit({
+        userId: navigationRequest.editUserId,
+        focusField: navigationRequest.focusField,
+        nonce: navigationRequest.nonce,
+      });
+    }
+    onNavigationRequestHandled?.();
+  }, [navigationRequest, userRole, onNavigationRequestHandled]);
   const [licenseStatus, setLicenseStatus] = useState<LicenseStatus | null>(null);
   const [licenseLoading, setLicenseLoading] = useState(false);
   const [licenseMessage, setLicenseMessage] = useState('');
@@ -1202,7 +1238,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
       {/* 7. User Accounts & Access Control (Admin-Only Section) */}
       {activeSection === 'users' && userRole === 'admin' && (
-        <UserManagementSection currentUserId={currentUserId || ''} section="users" />
+        <UserManagementSection
+          currentUserId={currentUserId || ''}
+          section="users"
+          autoEditRequest={pendingUserEdit}
+          onAutoEditHandled={() => setPendingUserEdit(null)}
+        />
       )}
       {activeSection === 'email' && userRole === 'admin' && (
         <UserManagementSection currentUserId={currentUserId || ''} section="email" />

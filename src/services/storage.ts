@@ -1333,13 +1333,21 @@ export class LocalStorageEngine {
     }
   }
 
+  private static readonly MAX_IN_MEMORY_ACTIVITY_LOGS = 100;
+
   private appendActivityLog(input: Parameters<typeof buildActivityLog>[0]): SystemActivityLog | null {
     const log = buildActivityLog(input);
     const currentLogs = this.state.activityLogs || [];
     if (isDuplicateRecentLog(currentLogs, log)) {
       return null;
     }
-    this.state.activityLogs = [log, ...currentLogs];
+    const nextLogs = [log, ...currentLogs];
+    // In Electron mode SQLite is the authoritative permanent store for ALL activity logs
+    // (queried via LIMIT/OFFSET). Capping renderer memory prevents unbounded growth from batch operations.
+    this.state.activityLogs =
+      this.isElectron && nextLogs.length > LocalStorageEngine.MAX_IN_MEMORY_ACTIVITY_LOGS
+        ? nextLogs.slice(0, LocalStorageEngine.MAX_IN_MEMORY_ACTIVITY_LOGS)
+        : nextLogs;
     this.activityLogsRevision++;
     return log;
   }
@@ -5912,6 +5920,9 @@ export class LocalStorageEngine {
           type: 'full_sync',
           activityLogs: actLog ? [actLog] : undefined,
         }); // Explicit full sync only on JSON import
+        if (this.isElectron && this.state.activityLogs && this.state.activityLogs.length > LocalStorageEngine.MAX_IN_MEMORY_ACTIVITY_LOGS) {
+          this.state.activityLogs = this.state.activityLogs.slice(0, LocalStorageEngine.MAX_IN_MEMORY_ACTIVITY_LOGS);
+        }
         return { success: true, message: 'تم استيراد البيانات وتحديث النظام بنجاح دون المساس بحسابات وأسرار المستخدمين.' }; 
       } catch (persistErr: any) {
         this.state = prevState;

@@ -937,6 +937,13 @@ export interface UserDeletionCheckResult {
   counts: { assignments: number; grades: number; activityLogs: number };
 }
 
+export interface SettingsNavigationRequest {
+  section: 'users';
+  editUserId?: string;
+  focusField?: 'email';
+  nonce: number;
+}
+
 declare global {
   interface Window {
     electronAPI?: {
@@ -949,6 +956,7 @@ declare global {
       platform: string;
       version: string;
       auth: {
+        setupFirstAdmin?: (data: { username: string; email: string; password: string }) => Promise<{ success: boolean; session?: AuthSession; error?: string }>;
         setSession: (session: AuthSession) => Promise<{ success: boolean }>;
         clearSession: () => Promise<{ success: boolean }>;
         requestPasswordResetCode: (username: string) => Promise<{

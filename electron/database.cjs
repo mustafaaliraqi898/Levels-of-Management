@@ -471,6 +471,17 @@ async function initDb(options = {}) {
     FOREIGN KEY(subjectId) REFERENCES subjects(id)
   )`);
 
+  // Performance indexes aligned with actual WHERE/JOIN clauses (non-destructive)
+  await run('CREATE INDEX IF NOT EXISTS idx_students_year_class_sec ON students(academicYearId, classId, sectionId)');
+  await run('CREATE INDEX IF NOT EXISTS idx_students_classId ON students(classId)');
+  await run('CREATE INDEX IF NOT EXISTS idx_students_sectionId ON students(sectionId)');
+  await run('CREATE INDEX IF NOT EXISTS idx_grades_studentId ON grades(studentId)');
+  await run('CREATE INDEX IF NOT EXISTS idx_grades_subjectId ON grades(subjectId)');
+  await run('CREATE INDEX IF NOT EXISTS idx_grades_classId ON grades(classId)');
+  await run('CREATE INDEX IF NOT EXISTS idx_grades_composite ON grades(academicYearId, classId, sectionId, subjectId)');
+  await run('CREATE INDEX IF NOT EXISTS idx_decision_grants_studentId ON decision_grants(studentId)');
+  await run('CREATE INDEX IF NOT EXISTS idx_decision_grants_classId ON decision_grants(classId)');
+
   await run(`CREATE TABLE IF NOT EXISTS certificate_templates (
     id TEXT PRIMARY KEY,
     config TEXT,
@@ -1214,8 +1225,26 @@ const dbActions = {
     return { success: true, user: { ...safeUser, isActive: !!safeUser.isActive, mustChangePassword: !!safeUser.mustChangePassword } };
   },
 
-  setupFirstAdmin: async (username, password) => {
-    return new Promise((resolve, reject) => {
+  setupFirstAdmin: async (username, password, email) => {
+    const cleanUsername = typeof username === 'string' ? username.trim() : '';
+    if (!cleanUsername) {
+      return { success: false, error: 'يرجى إدخال اسم المستخدم للمدير.' };
+    }
+
+    const cleanEmail = typeof email === 'string' ? email.trim() : '';
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!cleanEmail) {
+      return { success: false, error: 'البريد الإلكتروني لحساب المدير إلزامي ولا يمكن تركه فارغاً.' };
+    }
+    if (cleanEmail.length > 254 || !emailRegex.test(cleanEmail)) {
+      return { success: false, error: 'يرجى إدخال عنوان بريد إلكتروني صحيح.' };
+    }
+
+    if (typeof password !== 'string' || password.length < 6) {
+      return { success: false, error: 'يجب أن تكون كلمة المرور 6 خانات على الأقل.' };
+    }
+
+    return new Promise((resolve) => {
       db.serialize(() => {
         // Use BEGIN IMMEDIATE to lock the database for writing immediately
         db.run('BEGIN IMMEDIATE', (err) => {
@@ -1231,9 +1260,11 @@ const dbActions = {
               const id = `usr-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
               const salt = passwordHasher.generateSalt();
               const hash = passwordHasher.hashPasswordScrypt(password, salt);
-              
-              db.run('INSERT INTO users (id, username, passwordHash, salt, role, isActive, mustChangePassword, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-                [id, username.trim(), hash, salt, 'admin', 1, 0, new Date().toISOString()],
+              const createdAt = new Date().toISOString();
+
+              db.run(
+                'INSERT INTO users (id, username, passwordHash, salt, role, isActive, mustChangePassword, createdAt, email) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                [id, cleanUsername, hash, salt, 'admin', 1, 0, createdAt, cleanEmail],
                 (insertErr) => {
                   if (insertErr) {
                     db.run('ROLLBACK');
@@ -1246,9 +1277,17 @@ const dbActions = {
                       return resolve({ success: false, error: 'فشل تأكيد عملية حفظ البيانات.' });
                     }
 
-                    resolve({ 
-                      success: true, 
-                      user: { id, username: username.trim(), role: 'admin', isActive: true, mustChangePassword: false, createdAt: new Date().toISOString() } 
+                    resolve({
+                      success: true,
+                      user: {
+                        id,
+                        username: cleanUsername,
+                        role: 'admin',
+                        email: cleanEmail,
+                        isActive: true,
+                        mustChangePassword: false,
+                        createdAt,
+                      },
                     });
                   });
                 }
