@@ -413,8 +413,12 @@ export default function TeacherPortalApp({ previewMode = false }: { previewMode?
 
   const filteredRosterStudents = useMemo(() => {
     const query = studentSearch.trim().toLocaleLowerCase('ar');
-    if (!query) return roster?.students || [];
-    return (roster?.students || []).filter((student) =>
+    const orderedStudents = [...(roster?.students || [])].sort((a, b) =>
+      (Number(a.seatNumber) || 0) - (Number(b.seatNumber) || 0) ||
+      String(a.name || '').localeCompare(String(b.name || ''), 'ar')
+    );
+    if (!query) return orderedStudents;
+    return orderedStudents.filter((student) =>
       student.name.toLocaleLowerCase('ar').includes(query)
     );
   }, [roster?.students, studentSearch]);
