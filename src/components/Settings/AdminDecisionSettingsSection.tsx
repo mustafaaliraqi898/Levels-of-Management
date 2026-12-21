@@ -71,7 +71,7 @@ export const AdminDecisionSettingsSection: React.FC<AdminDecisionSettingsSection
     });
 
     const yearObj = academicYears.find((y) => y.id === selectedYearId);
-    setSaveSuccess(`تم حفظ إعدادات القرار الوزاري للعام الدراسي «${yearObj?.name || ''}» بنجاح.`);
+    setSaveSuccess(`تم حفظ إعدادات الإكمال والقرار للعام الدراسي «${yearObj?.name || ''}» بنجاح.`);
     setTimeout(() => setSaveSuccess(null), 3500);
   };
 
@@ -90,7 +90,7 @@ export const AdminDecisionSettingsSection: React.FC<AdminDecisionSettingsSection
           </div>
           <div>
             <h3 className="text-base font-bold text-[#1E293B] dark:text-[#FFFFFF]">
-              إعدادات الإدارة — المساعدة الوزارية وضوابط الرسوب والإكمال
+              إعدادات الإكمال والقرار
             </h3>
             
           </div>

@@ -11,6 +11,7 @@ import {
   StudentComprehensiveEvaluation,
 } from '../../types';
 import { db, buildGradeKey } from '../../services/storage';
+import { AdminDecisionSettingsSection } from '../Settings/AdminDecisionSettingsSection';
 import { filterClassesByAcademicYear } from '../../utils/academicYearUtils';
 import {
   evaluateStudentAcademicYearDecisions,
@@ -37,6 +38,7 @@ import {
   Printer,
   X,
   FileCheck,
+  Settings2,
 } from 'lucide-react';
 import { StudentStatusBadge } from '../Common/StudentStatusBadge';
 import { AnimatePresence } from 'motion/react';
@@ -66,7 +68,8 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
   const [selectedYearId, setSelectedYearId] = useState<string>(currentYear?.id || '');
 
   const availableClasses = useMemo(() => {
-    return filterClassesByAcademicYear(classes, selectedYearId, currentYear?.id);
+    return filterClassesByAcademicYear(classes, selectedYearId, currentYear?.id)
+      .filter((schoolClass) => schoolClass.classType === 'non_final');
   }, [classes, selectedYearId, currentYear?.id]);
 
   const [selectedClassId, setSelectedClassId] = useState<string>(availableClasses[0]?.id || '');
@@ -128,6 +131,8 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
     balanceBefore: number;
     balanceAfter: number;
   } | null>(null);
+
+  const [isDecisionSettingsOpen, setIsDecisionSettingsOpen] = useState(false);
 
   // Decision settings for this academic year
   const decisionSettings = useMemo(() => {
@@ -507,7 +512,29 @@ export const DecisionMarksView: React.FC<DecisionMarksViewProps> = ({
           <ShieldCheck className="w-5 h-5" />
         </div>
         <h1 className="text-lg sm:text-xl font-black text-[#1E293B] dark:text-[#FFFFFF]">إضافة درجات القرار ومساعدة المدير</h1>
+        <button type="button" onClick={() => setIsDecisionSettingsOpen(true)} className="mr-auto inline-flex items-center gap-2 rounded-xl border border-[#10B981]/30 bg-[#10B981]/10 px-4 py-2.5 text-xs font-black text-[#047857] transition-colors hover:bg-[#10B981]/15 dark:border-[#00D878]/30 dark:bg-[#00D878]/10 dark:text-[#00D878] dark:hover:bg-[#00D878]/15">
+          <Settings2 className="h-4 w-4" /> إعدادات الإكمال والقرار
+        </button>
       </div>
+
+      <AnimatePresence>
+        {isDecisionSettingsOpen && (
+          <MotionModal
+            backdropClassName="fixed inset-0 z-[70] flex items-center justify-center bg-[#111C2A]/70 p-4 backdrop-blur-xs dark:bg-black/80"
+            panelClassName="relative max-h-[92dvh] w-full max-w-4xl overflow-y-auto rounded-2xl bg-white p-4 shadow-2xl dark:border dark:border-[#242424] dark:bg-[#0D0D0D] sm:p-6"
+            onBackdropClick={() => setIsDecisionSettingsOpen(false)}
+          >
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-black text-[#1E293B] dark:text-white">إعدادات الإكمال والقرار</h2>
+                <p className="mt-1 text-xs text-[#64748B] dark:text-[#A3A3A3]">تُحفظ الضوابط بصورة مستقلة لكل عام دراسي.</p>
+              </div>
+              <button type="button" onClick={() => setIsDecisionSettingsOpen(false)} aria-label="إغلاق إعدادات الإكمال والقرار" className="rounded-lg p-2 text-[#64748B] hover:bg-[#EDF1F7] dark:text-[#A3A3A3] dark:hover:bg-[#151515]"><X className="h-5 w-5" /></button>
+            </div>
+            <AdminDecisionSettingsSection currentAcademicYearId={selectedYearId} />
+          </MotionModal>
+        )}
+      </AnimatePresence>
 
       {/* Summary Statistics */}
       <div className="rounded-2xl border border-[#DCE3ED] dark:border-[#242424] bg-white/90 dark:bg-[#0D0D0D] p-3 shadow-sm app-card-surface">
