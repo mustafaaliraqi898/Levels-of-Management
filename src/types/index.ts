@@ -1211,6 +1211,7 @@ export type PaperSize = 'A5' | 'A4' | 'Letter' | 'A3';
 
 export interface PrintDocumentOptions {
   html?: string;
+  assets?: Record<string, string>;
   silent?: boolean;
   deviceName?: string;
   landscape?: boolean;
@@ -1228,6 +1229,7 @@ export interface PrintDocumentOptions {
 
 export interface SavePdfOptions {
   html?: string;
+  assets?: Record<string, string>;
   title?: string;
   landscape?: boolean;
   printBackground?: boolean;

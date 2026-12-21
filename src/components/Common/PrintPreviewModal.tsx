@@ -23,7 +23,8 @@ import {
   exportToImages,
   isElectron,
   PAPER_SIZE_SPECS,
-  getPaperDimensionsMm
+  getPaperDimensionsMm,
+  PrintProgress
 } from '../../services/printService';
 import { usePaperAutoFit } from '../../hooks/usePaperAutoFit';
 import { computeScaledPaperBox } from '../../utils/paperScale';
@@ -76,6 +77,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [isExportingImages, setIsExportingImages] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
+  const [exportProgress, setExportProgress] = useState<PrintProgress | null>(null);
   const [measuredPaperHeightPx, setMeasuredPaperHeightPx] = useState<number>(0);
 
   const orientation = controlledOrientation ?? internalOrientation;
@@ -113,7 +115,42 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
 
   const paperRef = useRef<HTMLDivElement>(null);
   const wasOpenRef = useRef<boolean>(false);
+  const exportAbortControllerRef = useRef<AbortController | null>(null);
+  const statusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isDesktop = isElectron();
+
+  const clearStatusTimer = () => {
+    if (statusTimerRef.current) {
+      clearTimeout(statusTimerRef.current);
+      statusTimerRef.current = null;
+    }
+  };
+
+  const scheduleClearStatus = (delayMs: number) => {
+    clearStatusTimer();
+    statusTimerRef.current = setTimeout(() => {
+      setStatusMessage(null);
+      statusTimerRef.current = null;
+    }, delayMs);
+  };
+
+  const handleCancelExport = () => {
+    exportAbortControllerRef.current?.abort();
+  };
+
+  useEffect(() => {
+    if (!isOpen && exportAbortControllerRef.current) {
+      exportAbortControllerRef.current.abort();
+      exportAbortControllerRef.current = null;
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    return () => {
+      exportAbortControllerRef.current?.abort();
+      clearStatusTimer();
+    };
+  }, []);
 
   // Sync defaults & load printers only when modal transitions to open
   useEffect(() => {
@@ -183,6 +220,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
   };
 
   const handleDirectPrint = async (silent: boolean = true) => {
+    clearStatusTimer();
     setIsPrinting(true);
     setStatusMessage({ type: 'info', text: 'جاري تجهيز المستند والتأكد من اكتمال تحميل الخطوط والصور...' });
 
@@ -215,14 +253,18 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
       });
     } finally {
       setIsPrinting(false);
-      setTimeout(() => {
-        setStatusMessage(null);
-      }, 5000);
+      scheduleClearStatus(5000);
     }
   };
 
   const handleExportPdf = async () => {
+    clearStatusTimer();
+    exportAbortControllerRef.current?.abort();
+    const controller = new AbortController();
+    exportAbortControllerRef.current = controller;
+
     setIsExportingPdf(true);
+    setExportProgress(null);
     setStatusMessage({ type: 'info', text: 'جاري توليد ملف PDF عالي الدقة...' });
 
     const safeTitle = suggestedFileName || title || 'تقرير_مدرسي';
@@ -233,10 +275,20 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
         landscape: orientation === 'landscape',
         pageSize: activePageSize,
         element: paperRef.current,
+        signal: controller.signal,
+        onProgress: (progress) => {
+          if (!controller.signal.aborted) {
+            setExportProgress(progress);
+          }
+        },
       });
 
       if (res.canceled) {
-        setStatusMessage(null);
+        setStatusMessage(
+          controller.signal.aborted
+            ? { type: 'info', text: 'تم إلغاء تصدير ملف PDF.' }
+            : null
+        );
       } else if (res.success) {
         setStatusMessage({
           type: 'success',
@@ -256,15 +308,23 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
         text: err?.message || 'حدث خطأ أثناء تصدير ملف PDF.',
       });
     } finally {
+      if (exportAbortControllerRef.current === controller) {
+        exportAbortControllerRef.current = null;
+      }
+      setExportProgress(null);
       setIsExportingPdf(false);
-      setTimeout(() => {
-        setStatusMessage(null);
-      }, 6000);
+      scheduleClearStatus(6000);
     }
   };
 
   const handleExportImages = async () => {
+    clearStatusTimer();
+    exportAbortControllerRef.current?.abort();
+    const controller = new AbortController();
+    exportAbortControllerRef.current = controller;
+
     setIsExportingImages(true);
+    setExportProgress(null);
     setStatusMessage({ type: 'info', text: 'جاري تصدير صفحات المعاينة كصور PNG...' });
     try {
       const res = await exportToImages({
@@ -272,9 +332,19 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
         landscape: orientation === 'landscape',
         pageSize: activePageSize,
         element: paperRef.current,
+        signal: controller.signal,
+        onProgress: (progress) => {
+          if (!controller.signal.aborted) {
+            setExportProgress(progress);
+          }
+        },
       });
       if (res.canceled) {
-        setStatusMessage(null);
+        setStatusMessage(
+          controller.signal.aborted
+            ? { type: 'info', text: 'تم إلغاء تصدير الصور.' }
+            : null
+        );
       } else if (res.success) {
         setStatusMessage({
           type: 'success',
@@ -286,8 +356,12 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
     } catch (err: any) {
       setStatusMessage({ type: 'error', text: err?.message || 'حدث خطأ أثناء تصدير الصور.' });
     } finally {
+      if (exportAbortControllerRef.current === controller) {
+        exportAbortControllerRef.current = null;
+      }
+      setExportProgress(null);
       setIsExportingImages(false);
-      setTimeout(() => setStatusMessage(null), 6000);
+      scheduleClearStatus(6000);
     }
   };
 
@@ -525,7 +599,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
 
       {/* Floating Status / Feedback Alert */}
       {statusMessage && (
-        <div className="no-print px-4 py-2.5 bg-[#F4F6FA] dark:bg-[#151515] border-b border-[#DCE3ED] dark:border-[#242424] flex items-center justify-center gap-2 text-xs font-bold animate-in slide-in-from-top-2 duration-150">
+        <div className="no-print px-4 py-2.5 bg-[#F4F6FA] dark:bg-[#151515] border-b border-[#DCE3ED] dark:border-[#242424] flex flex-wrap items-center justify-center gap-2 text-xs font-bold animate-in slide-in-from-top-2 duration-150">
           {statusMessage.type === 'success' && <CheckCircle2 className="w-4 h-4 text-[#10B981] dark:text-[#00D878]" />}
           {statusMessage.type === 'error' && <AlertCircle className="w-4 h-4 text-[#E35D6A]" />}
           {statusMessage.type === 'info' && (
@@ -542,6 +616,21 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
           >
             {statusMessage.text}
           </span>
+          {(isExportingPdf || isExportingImages) && exportProgress && exportProgress.total > 0 && (
+            <span className="font-mono tabular-nums text-[11px] px-2 py-0.5 rounded-md bg-[#3156C9]/10 dark:bg-[#00D878]/12 text-[#3156C9] dark:text-[#00D878]">
+              {exportProgress.percent}%
+              {exportProgress.total > 1 ? ` (${exportProgress.completed}/${exportProgress.total})` : ''}
+            </span>
+          )}
+          {(isExportingPdf || isExportingImages) && (
+            <button
+              type="button"
+              onClick={handleCancelExport}
+              className="px-2.5 py-1 rounded-lg bg-[#E35D6A]/10 hover:bg-[#E35D6A]/20 text-[#C83D4B] dark:text-[#F87171] border border-[#E35D6A]/30 text-[11px] font-bold cursor-pointer transition-colors"
+            >
+              إلغاء التصدير
+            </button>
+          )}
         </div>
       )}
 

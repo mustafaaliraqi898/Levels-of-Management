@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import jsPDF from 'jspdf';
 import JSZip from 'jszip';
 import {
@@ -62,6 +62,7 @@ export const ExportCertificatesPdfModal: React.FC<ExportCertificatesPdfModalProp
   const [currentStudentName, setCurrentStudentName] = useState<string>('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const cancelRequestedRef = useRef<boolean>(false);
 
   if (!isOpen) return null;
 
@@ -83,12 +84,65 @@ export const ExportCertificatesPdfModal: React.FC<ExportCertificatesPdfModalProp
     );
   };
 
-  /** Computes the student's actual grades, total, and average to display on certificate */
-  const getStudentGradesData = (student: Student) => {
+  const releaseCanvas = (canvas: HTMLCanvasElement) => {
+    canvas.width = 0;
+    canvas.height = 0;
+  };
+
+  const loadImageOnce = async (src?: string): Promise<HTMLImageElement | null> => {
+    if (!src) return null;
+    try {
+      return await new Promise<HTMLImageElement>((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = src;
+      });
+    } catch (e) {
+      console.warn('Failed to load certificate image for canvas export:', e);
+      return null;
+    }
+  };
+
+  const prepareExportResources = async () => {
+    const templateConfig = db.getCertificateTemplate();
     const state = db.getState();
-    const classSubjects = state.subjects
-      .filter((s) => s.classId === student.classId)
-      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    const subjectsByClassId = new Map<string, typeof state.subjects>();
+
+    for (const sub of state.subjects) {
+      const list = subjectsByClassId.get(sub.classId);
+      if (list) {
+        list.push(sub);
+      } else {
+        subjectsByClassId.set(sub.classId, [sub]);
+      }
+    }
+    subjectsByClassId.forEach((list) => {
+      list.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    });
+
+    const [bgImg, officialLogoImg, kuficLogoImg] = await Promise.all([
+      loadImageOnce(templateConfig.templateImage),
+      templateConfig.elements.officialLogo.visible ? loadImageOnce(settings.schoolLogo) : Promise.resolve(null),
+      templateConfig.elements.kuficLogo.visible ? loadImageOnce(settings.kuficLogo) : Promise.resolve(null),
+    ]);
+
+    return {
+      templateConfig,
+      state,
+      subjectsByClassId,
+      bgImg,
+      officialLogoImg,
+      kuficLogoImg,
+    };
+  };
+
+  type ExportResources = Awaited<ReturnType<typeof prepareExportResources>>;
+
+  /** Computes the student's actual grades, total, and average to display on certificate */
+  const getStudentGradesData = (student: Student, resources: ExportResources) => {
+    const classSubjects = resources.subjectsByClassId.get(student.classId) || [];
 
     let total = 0;
     let counted = 0;
@@ -102,7 +156,7 @@ export const ExportCertificatesPdfModal: React.FC<ExportCertificatesPdfModalProp
         sub.id,
         student.id
       );
-      const rec = state.grades[key];
+      const rec = resources.state.grades[key];
       const score = rec ? (rec.termYearlyScore ?? rec.finalScore) : null;
       if (score !== null && score !== undefined) {
         total += score;
@@ -125,31 +179,19 @@ export const ExportCertificatesPdfModal: React.FC<ExportCertificatesPdfModalProp
   };
 
   /** Generates high-resolution student certificate canvas matching original template dimensions */
-  const renderStudentCanvas = async (student: Student): Promise<HTMLCanvasElement> => {
-    const templateConfig = db.getCertificateTemplate();
-    const gradesInfo = getStudentGradesData(student);
+  const renderStudentCanvas = async (
+    student: Student,
+    resources: ExportResources
+  ): Promise<HTMLCanvasElement> => {
+    const { templateConfig, bgImg } = resources;
+    const gradesInfo = getStudentGradesData(student, resources);
 
-    // 1. Determine original dimensions from template image if available
+    // 1. Determine original dimensions from cached template image if available
     let imgWidth = 1123;
     let imgHeight = 794;
-    let bgImg: HTMLImageElement | null = null;
-
-    if (templateConfig.templateImage) {
-      try {
-        bgImg = await new Promise<HTMLImageElement>((resolve, reject) => {
-          const img = new Image();
-          img.crossOrigin = 'anonymous';
-          img.onload = () => resolve(img);
-          img.onerror = reject;
-          img.src = templateConfig.templateImage!;
-        });
-        if (bgImg.naturalWidth > 0 && bgImg.naturalHeight > 0) {
-          imgWidth = bgImg.naturalWidth;
-          imgHeight = bgImg.naturalHeight;
-        }
-      } catch (e) {
-        console.warn('Failed to load certificate template image for canvas export:', e);
-      }
+    if (bgImg && bgImg.naturalWidth > 0 && bgImg.naturalHeight > 0) {
+      imgWidth = bgImg.naturalWidth;
+      imgHeight = bgImg.naturalHeight;
     }
 
     // 2. Create high-resolution canvas matching original template dimensions
@@ -232,45 +274,29 @@ export const ExportCertificatesPdfModal: React.FC<ExportCertificatesPdfModalProp
 
     const scale = imgWidth / 1123;
 
-    // 4. Draw Official Logo
-    if (templateConfig.elements.officialLogo.visible && settings.schoolLogo) {
-      try {
-        const logoImg = await new Promise<HTMLImageElement>((resolve, reject) => {
-          const img = new Image();
-          img.crossOrigin = 'anonymous';
-          img.onload = () => resolve(img);
-          img.onerror = reject;
-          img.src = settings.schoolLogo!;
-        });
+    // 4. Draw Official Logo (cached once per export)
+    if (templateConfig.elements.officialLogo.visible && resources.officialLogoImg) {
+      const logoImg = resources.officialLogoImg;
+      if (logoImg.naturalWidth > 0) {
         const el = templateConfig.elements.officialLogo;
         const lw = (el.width || 10) * scale * 10;
         const lh = (logoImg.naturalHeight / logoImg.naturalWidth) * lw;
         const lx = (el.x / 100) * imgWidth - lw / 2;
         const ly = (el.y / 100) * imgHeight - lh / 2;
         ctx.drawImage(logoImg, lx, ly, lw, lh);
-      } catch (e) {
-        // ignore logo load error
       }
     }
 
-    // 5. Draw Kufic Logo
-    if (templateConfig.elements.kuficLogo.visible && settings.kuficLogo) {
-      try {
-        const kuficImg = await new Promise<HTMLImageElement>((resolve, reject) => {
-          const img = new Image();
-          img.crossOrigin = 'anonymous';
-          img.onload = () => resolve(img);
-          img.onerror = reject;
-          img.src = settings.kuficLogo!;
-        });
+    // 5. Draw Kufic Logo (cached once per export)
+    if (templateConfig.elements.kuficLogo.visible && resources.kuficLogoImg) {
+      const kuficImg = resources.kuficLogoImg;
+      if (kuficImg.naturalWidth > 0) {
         const el = templateConfig.elements.kuficLogo;
         const kw = (el.width || 10) * scale * 10;
         const kh = (kuficImg.naturalHeight / kuficImg.naturalWidth) * kw;
         const kx = (el.x / 100) * imgWidth - kw / 2;
         const ky = (el.y / 100) * imgHeight - kh / 2;
         ctx.drawImage(kuficImg, kx, ky, kw, kh);
-      } catch (e) {
-        // ignore kufic logo load error
       }
     }
 
@@ -413,6 +439,10 @@ export const ExportCertificatesPdfModal: React.FC<ExportCertificatesPdfModalProp
     return canvas;
   };
 
+  const handleCancelExport = () => {
+    cancelRequestedRef.current = true;
+  };
+
   /** Execute multi-page PDF generation */
   const handleExportPdf = async () => {
     if (selectedStudents.length === 0) {
@@ -420,6 +450,7 @@ export const ExportCertificatesPdfModal: React.FC<ExportCertificatesPdfModalProp
       return;
     }
 
+    cancelRequestedRef.current = false;
     setErrorMessage(null);
     setSuccessMessage(null);
     setIsGenerating(true);
@@ -427,7 +458,14 @@ export const ExportCertificatesPdfModal: React.FC<ExportCertificatesPdfModalProp
     setProgressIndex(0);
 
     try {
-      // 1. Initialize A4 Landscape PDF
+      // 1. Pre-load template/logo assets and snapshot DB state once for the whole batch
+      const resources = await prepareExportResources();
+      if (cancelRequestedRef.current) {
+        setErrorMessage('تم إلغاء عملية تصدير ملف PDF.');
+        return;
+      }
+
+      // 2. Initialize A4 Landscape PDF
       const pdf = new jsPDF({
         orientation: 'landscape',
         unit: 'mm',
@@ -435,25 +473,40 @@ export const ExportCertificatesPdfModal: React.FC<ExportCertificatesPdfModalProp
         compress: true,
       });
 
-      // 2. Iterate through each selected student, rendering to canvas
+      // 3. Iterate through each selected student, rendering to canvas and releasing immediately
       for (let i = 0; i < selectedStudents.length; i++) {
+        if (cancelRequestedRef.current) {
+          setErrorMessage(`تم إلغاء تصدير ملف PDF بعد تجهيز (${i}) من (${selectedStudents.length}) شهادة.`);
+          return;
+        }
+
         const student = selectedStudents[i];
         setProgressIndex(i + 1);
         setCurrentStudentName(student.name);
 
-        const canvas = await renderStudentCanvas(student);
-        const imgData = canvas.toDataURL('image/jpeg', 0.96);
+        const canvas = await renderStudentCanvas(student, resources);
+        let imgData = '';
+        try {
+          imgData = canvas.toDataURL('image/jpeg', 0.96);
+        } finally {
+          releaseCanvas(canvas);
+        }
 
         if (i > 0) pdf.addPage('a4', 'landscape');
         pdf.addImage(imgData, 'JPEG', 0, 0, 297, 210, undefined, 'FAST');
-        
-        // Yield to event loop every 2 certificates to keep UI responsive
+
+        // Yield to event loop every 2 certificates to keep UI responsive and allow cancellation
         if (i % 2 === 0) {
-          await new Promise(r => setTimeout(r, 10));
+          await new Promise((r) => setTimeout(r, 10));
         }
       }
 
-      // 3. Save PDF file
+      if (cancelRequestedRef.current) {
+        setErrorMessage('تم إلغاء عملية تصدير ملف PDF.');
+        return;
+      }
+
+      // 4. Save PDF file
       const cleanName = baseFileName.trim().replace(/\.pdf$/i, '');
       const finalFileName = `${cleanName || 'شهادات_الإعفاء'}.pdf`;
       pdf.save(finalFileName);
@@ -469,6 +522,7 @@ export const ExportCertificatesPdfModal: React.FC<ExportCertificatesPdfModalProp
           : 'حدث خطأ غير متوقع أثناء إنشاء وتصدير ملف PDF.'
       );
     } finally {
+      cancelRequestedRef.current = false;
       setIsGenerating(false);
       setExportMode(null);
     }
@@ -481,6 +535,7 @@ export const ExportCertificatesPdfModal: React.FC<ExportCertificatesPdfModalProp
       return;
     }
 
+    cancelRequestedRef.current = false;
     setErrorMessage(null);
     setSuccessMessage(null);
     setIsGenerating(true);
@@ -488,14 +543,25 @@ export const ExportCertificatesPdfModal: React.FC<ExportCertificatesPdfModalProp
     setProgressIndex(0);
 
     try {
+      const resources = await prepareExportResources();
+      if (cancelRequestedRef.current) {
+        setErrorMessage('تم إلغاء عملية تصدير الصور.');
+        return;
+      }
+
       if (selectedStudents.length === 1) {
         // Single student: download PNG directly
         const student = selectedStudents[0];
         setProgressIndex(1);
         setCurrentStudentName(student.name);
 
-        const canvas = await renderStudentCanvas(student);
-        const pngUrl = canvas.toDataURL('image/png');
+        const canvas = await renderStudentCanvas(student, resources);
+        let pngUrl = '';
+        try {
+          pngUrl = canvas.toDataURL('image/png');
+        } finally {
+          releaseCanvas(canvas);
+        }
 
         const cleanStudentName = student.name.replace(/[\\/:*?"<>|]/g, '_');
         const link = document.createElement('a');
@@ -511,33 +577,53 @@ export const ExportCertificatesPdfModal: React.FC<ExportCertificatesPdfModalProp
         const zip = new JSZip();
 
         for (let i = 0; i < selectedStudents.length; i++) {
+          if (cancelRequestedRef.current) {
+            setErrorMessage(`تم إلغاء تصدير الصور بعد تجهيز (${i}) من (${selectedStudents.length}) شهادة.`);
+            return;
+          }
+
           const student = selectedStudents[i];
           setProgressIndex(i + 1);
           setCurrentStudentName(student.name);
 
-          const canvas = await renderStudentCanvas(student);
-          const pngUrl = canvas.toDataURL('image/png');
+          const canvas = await renderStudentCanvas(student, resources);
+          let pngUrl = '';
+          try {
+            pngUrl = canvas.toDataURL('image/png');
+          } finally {
+            releaseCanvas(canvas);
+          }
           const base64Data = pngUrl.replace(/^data:image\/png;base64,/, '');
 
           const cleanStudentName = `${String(i + 1).padStart(2, '0')}_${student.name.replace(/[\\/:*?"<>|]/g, '_')}`;
           zip.file(`شهادة_${cleanStudentName}.png`, base64Data, { base64: true });
 
-          // Yield to event loop to keep UI responsive
+          // Yield to event loop to keep UI responsive and allow cancellation
           if (i % 3 === 0) {
-            await new Promise(r => setTimeout(r, 10));
+            await new Promise((r) => setTimeout(r, 10));
           }
+        }
+
+        if (cancelRequestedRef.current) {
+          setErrorMessage('تم إلغاء عملية تصدير الصور.');
+          return;
         }
 
         const zipBlob = await zip.generateAsync({ type: 'blob' });
         const cleanName = baseFileName.trim().replace(/\.zip$/i, '');
         const zipFileName = `${cleanName || 'شهادات_الطلبة'}.zip`;
 
-        const link = document.createElement('a');
-        link.href = URL.createObjectURL(zipBlob);
-        link.download = zipFileName;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+        const objectUrl = URL.createObjectURL(zipBlob);
+        try {
+          const link = document.createElement('a');
+          link.href = objectUrl;
+          link.download = zipFileName;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+        } finally {
+          setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+        }
 
         setSuccessMessage(
           `تم بنجاح تصدير (${selectedStudents.length}) صورة شهادة عالية الدقة مضغوطة في ملف «${zipFileName}».`
@@ -551,6 +637,7 @@ export const ExportCertificatesPdfModal: React.FC<ExportCertificatesPdfModalProp
           : 'حدث خطأ غير متوقع أثناء إنشاء وتصدير صور الشهادات.'
       );
     } finally {
+      cancelRequestedRef.current = false;
       setIsGenerating(false);
       setExportMode(null);
     }
@@ -770,11 +857,10 @@ export const ExportCertificatesPdfModal: React.FC<ExportCertificatesPdfModalProp
           <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto justify-end">
             <MotionButton
               type="button"
-              disabled={isGenerating}
-              onClick={onClose}
-              className="px-4 py-2.5 rounded-xl bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#080808] dark:hover:bg-[#151515] text-[#1E293B] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] text-xs font-bold cursor-pointer disabled:opacity-50"
+              onClick={isGenerating ? handleCancelExport : onClose}
+              className="px-4 py-2.5 rounded-xl bg-[#EDF1F7] hover:bg-[#DCE3ED] dark:bg-[#080808] dark:hover:bg-[#151515] text-[#1E293B] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] text-xs font-bold cursor-pointer"
             >
-              إلغاء
+              {isGenerating ? 'إيقاف التصدير' : 'إلغاء'}
             </MotionButton>
 
             {/* Option B: Export as Images (PNG) */}

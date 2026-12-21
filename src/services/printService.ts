@@ -65,6 +65,33 @@ export function getPaperDimensionsMm(pageSize: PaperSize = 'A4', landscape: bool
   };
 }
 
+export interface PrintProgress {
+  completed: number;
+  total: number;
+  percent: number;
+  phase: 'preparing' | 'serializing' | 'exporting';
+}
+
+export interface BuildIsolatedReportOptions {
+  /** Embed bundled Zahra Arabic base64 fonts into HTML. Set false over Electron IPC since Main caches and injects them locally. */
+  includeEmbeddedFonts?: boolean;
+  /** Deduplicate repeated data:image/... URIs into an out-of-band assets map. */
+  deduplicateImages?: boolean;
+}
+
+export interface IsolatedReportPayload {
+  html: string;
+  assets: Record<string, string>;
+  stats: {
+    domNodes: number;
+    htmlBytes: number;
+    deduplicatedAssetCount: number;
+    savedBytes: number;
+    batchPages: number;
+    usedFastPath: boolean;
+  };
+}
+
 export interface PrintExecutionOptions {
   landscape?: boolean;
   silent?: boolean;
@@ -72,6 +99,8 @@ export interface PrintExecutionOptions {
   element?: HTMLElement | null;
   pageSize?: PaperSize;
   copies?: number;
+  signal?: AbortSignal;
+  onProgress?: (progress: PrintProgress) => void;
 }
 
 export interface PdfExportOptions {
@@ -79,6 +108,9 @@ export interface PdfExportOptions {
   landscape?: boolean;
   element?: HTMLElement | null;
   pageSize?: PaperSize;
+  batchSize?: number;
+  signal?: AbortSignal;
+  onProgress?: (progress: PrintProgress) => void;
 }
 
 /**
@@ -90,6 +122,397 @@ export function isElectron(): boolean {
 
 let cachedBundledPrintFontCss: string | null = null;
 let preloadBundledPrintFontsPromise: Promise<string> | null = null;
+
+// Bounded cache for rasterized same-origin images (invalidated automatically when src or dimensions change)
+const MAX_IMAGE_DATA_URL_CACHE = 64;
+const cachedImageDataUrls = new Map<string, string>();
+
+// Cache for extracted & sanitized document.styleSheets text keyed by live stylesheet signature
+let cachedStylesSignature = '';
+let cachedRawInlinedStyles = '';
+let cachedSanitizedInlinedStyles = '';
+let cachedHeadLinksHtml = '';
+let cachedHeadLinksSignature = '';
+
+// Concurrency guard to prevent overlapping print/PDF operations from racing on @page CSS or temp state
+let activePrintJobInProgress = false;
+
+export function isPrintJobActive(): boolean {
+  return activePrintJobInProgress;
+}
+
+/**
+ * Clears cached stylesheets and image data URLs (call if school logo, theme, or fonts are replaced).
+ * Keeps bundled static font CSS unless includeFonts=true.
+ */
+export function invalidatePrintResourceCaches(options?: { includeFonts?: boolean }): void {
+  cachedImageDataUrls.clear();
+  cachedStylesSignature = '';
+  cachedRawInlinedStyles = '';
+  cachedSanitizedInlinedStyles = '';
+  cachedHeadLinksSignature = '';
+  cachedHeadLinksHtml = '';
+  if (options?.includeFonts) {
+    cachedBundledPrintFontCss = null;
+  }
+}
+
+function getCachedImageDataUrl(orig: HTMLImageElement): string {
+  const rawSrc = orig.src;
+  if (!rawSrc || rawSrc.startsWith('data:') || !orig.complete || orig.naturalWidth <= 0 || orig.naturalHeight <= 0) {
+    return rawSrc;
+  }
+  const cacheKey = `${rawSrc}|${orig.naturalWidth}x${orig.naturalHeight}`;
+  const hit = cachedImageDataUrls.get(cacheKey);
+  if (hit) return hit;
+
+  const canvas = document.createElement('canvas');
+  try {
+    canvas.width = orig.naturalWidth;
+    canvas.height = orig.naturalHeight;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return rawSrc;
+    ctx.drawImage(orig, 0, 0);
+    const dataUrl = canvas.toDataURL('image/png');
+    if (cachedImageDataUrls.size >= MAX_IMAGE_DATA_URL_CACHE) {
+      const oldestKey = cachedImageDataUrls.keys().next().value;
+      if (oldestKey !== undefined) cachedImageDataUrls.delete(oldestKey);
+    }
+    cachedImageDataUrls.set(cacheKey, dataUrl);
+    return dataUrl;
+  } catch {
+    return rawSrc;
+  } finally {
+    // Release backing bitmap memory immediately
+    canvas.width = 0;
+    canvas.height = 0;
+  }
+}
+
+function extractDocumentStylesCached(preserveModernTailwindAndAlmarai: boolean): string {
+  if (typeof document === 'undefined' || !document.styleSheets) return '';
+  let sig = `${preserveModernTailwindAndAlmarai ? '1' : '0'}|${document.styleSheets.length}`;
+  for (let i = 0; i < document.styleSheets.length; i++) {
+    const sheet = document.styleSheets[i];
+    const owner = sheet.ownerNode as HTMLElement | null;
+    const ownerId = owner?.id || '';
+    const href = sheet.href || '';
+    let len = -1;
+    try {
+      len = (sheet.cssRules || sheet.rules)?.length ?? 0;
+    } catch {
+      len = -2;
+    }
+    sig += `|${ownerId}:${href}:${len}`;
+  }
+
+  if (sig === cachedStylesSignature) {
+    return preserveModernTailwindAndAlmarai ? cachedSanitizedInlinedStyles : cachedRawInlinedStyles;
+  }
+
+  const chunks: string[] = [];
+  try {
+    for (let i = 0; i < document.styleSheets.length; i++) {
+      const sheet = document.styleSheets[i];
+      if (
+        preserveModernTailwindAndAlmarai &&
+        sheet.ownerNode &&
+        (sheet.ownerNode as HTMLElement).id === 'dynamic-print-page-orientation-style'
+      ) {
+        continue;
+      }
+      try {
+        const rules = sheet.cssRules || sheet.rules;
+        if (rules) {
+          for (let j = 0; j < rules.length; j++) {
+            chunks.push(rules[j].cssText);
+          }
+        }
+      } catch {
+        if (sheet.href) {
+          chunks.push(`@import url("${sheet.href}");`);
+        }
+      }
+    }
+  } catch (err) {
+    console.warn('Could not extract document.styleSheets:', err);
+  }
+
+  const raw = chunks.join('\n');
+  cachedStylesSignature = sig;
+  if (preserveModernTailwindAndAlmarai) {
+    cachedSanitizedInlinedStyles = sanitizeCssForIsolatedPrint(raw);
+    cachedRawInlinedStyles = raw;
+    return cachedSanitizedInlinedStyles;
+  }
+  cachedRawInlinedStyles = raw;
+  cachedSanitizedInlinedStyles = '';
+  return raw;
+}
+
+const DATA_IMAGE_SRC_REGEX = /src\s*=\s*(["'])(data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+)\1/gi;
+
+function deduplicateInlineDataImages(
+  htmlBody: string,
+  minOccurrences = 2,
+  minLength = 1024,
+  maxAssets = 64
+): { html: string; assets: Record<string, string>; deduplicatedCount: number; savedBytes: number } {
+  const counts = new Map<string, number>();
+  DATA_IMAGE_SRC_REGEX.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = DATA_IMAGE_SRC_REGEX.exec(htmlBody)) !== null) {
+    const uri = m[2];
+    if (uri.length < minLength) continue;
+    counts.set(uri, (counts.get(uri) || 0) + 1);
+  }
+
+  const uriToFile = new Map<string, string>();
+  const assets: Record<string, string> = {};
+  let nextIdx = 0;
+  for (const [uri, count] of counts.entries()) {
+    if (count < minOccurrences) continue;
+    if (nextIdx >= maxAssets) break;
+    const extMatch = /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.exec(uri);
+    const rawExt = extMatch ? extMatch[1].toLowerCase() : 'png';
+    const ext = rawExt === 'jpeg' ? 'jpg' : rawExt;
+    const fileName = `sg_print_asset_${nextIdx}.${ext}`;
+    uriToFile.set(uri, fileName);
+    assets[fileName] = uri;
+    nextIdx += 1;
+  }
+
+  if (uriToFile.size === 0) {
+    return { html: htmlBody, assets, deduplicatedCount: 0, savedBytes: 0 };
+  }
+
+  let savedBytes = 0;
+  DATA_IMAGE_SRC_REGEX.lastIndex = 0;
+  const html = htmlBody.replace(DATA_IMAGE_SRC_REGEX, (full, quote: string, uri: string) => {
+    const fileName = uriToFile.get(uri);
+    if (!fileName) return full;
+    savedBytes += Math.max(0, uri.length - fileName.length);
+    return `src=${quote}${fileName}${quote}`;
+  });
+  return { html, assets, deduplicatedCount: uriToFile.size, savedBytes };
+}
+
+interface StreamingImageDeduplicator {
+  processChunk: (chunk: string) => string;
+  finalize: (chunks: string[]) => { assets: Record<string, string>; deduplicatedCount: number; savedBytes: number };
+}
+
+function createStreamingImageDeduplicator(
+  minOccurrences = 2,
+  minLength = 1024,
+  maxAssets = 64
+): StreamingImageDeduplicator {
+  const counts = new Map<string, number>();
+  const uriToFile = new Map<string, string>();
+  const assets: Record<string, string> = {};
+  const firstChunkRef = new Map<string, number>();
+  let chunkIndex = 0;
+  let nextIdx = 0;
+  let savedBytes = 0;
+
+  return {
+    processChunk(chunk: string): string {
+      if (!chunk || chunk.indexOf('data:image/') === -1) {
+        chunkIndex += 1;
+        return chunk;
+      }
+      DATA_IMAGE_SRC_REGEX.lastIndex = 0;
+      const out = chunk.replace(DATA_IMAGE_SRC_REGEX, (full, quote: string, uri: string) => {
+        if (uri.length < minLength) return full;
+        const existingFile = uriToFile.get(uri);
+        if (existingFile) {
+          savedBytes += Math.max(0, uri.length - existingFile.length);
+          return `src=${quote}${existingFile}${quote}`;
+        }
+        const nextCount = (counts.get(uri) || 0) + 1;
+        counts.set(uri, nextCount);
+        if (nextCount === 1) {
+          firstChunkRef.set(uri, chunkIndex);
+          return full;
+        }
+        if (nextCount >= minOccurrences && nextIdx < maxAssets) {
+          const extMatch = /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.exec(uri);
+          const rawExt = extMatch ? extMatch[1].toLowerCase() : 'png';
+          const ext = rawExt === 'jpeg' ? 'jpg' : rawExt;
+          const fileName = `sg_print_asset_${nextIdx}.${ext}`;
+          uriToFile.set(uri, fileName);
+          assets[fileName] = uri;
+          nextIdx += 1;
+          savedBytes += Math.max(0, uri.length - fileName.length);
+          return `src=${quote}${fileName}${quote}`;
+        }
+        return full;
+      });
+      chunkIndex += 1;
+      return out;
+    },
+    finalize(chunks: string[]) {
+      // Back-patch the first chunk that originally held each deduplicated URI
+      if (uriToFile.size > 0) {
+        const touched = new Map<number, Array<{ uri: string; fileName: string }>>();
+        for (const [uri, fileName] of uriToFile.entries()) {
+          const idx = firstChunkRef.get(uri);
+          if (idx === undefined || idx < 0 || idx >= chunks.length) continue;
+          const arr = touched.get(idx);
+          if (arr) arr.push({ uri, fileName });
+          else touched.set(idx, [{ uri, fileName }]);
+        }
+        touched.forEach((items, idx) => {
+          let c = chunks[idx];
+          for (let i = 0; i < items.length; i++) {
+            const { uri, fileName } = items[i];
+            if (c.indexOf(uri) !== -1) {
+              const escaped = uri.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+              c = c.replace(new RegExp(`src=(["'])${escaped}\\1`, 'g'), (_m, q: string) => {
+                savedBytes += Math.max(0, uri.length - fileName.length);
+                return `src=${q}${fileName}${q}`;
+              });
+            }
+          }
+          chunks[idx] = c;
+        });
+      }
+      return { assets, deduplicatedCount: uriToFile.size, savedBytes };
+    },
+  };
+}
+
+function serializeSingleNodeForPrint(
+  origNode: HTMLElement,
+  stripExcluded: boolean,
+  isRootCardSheet: boolean
+): { html: string; usedFastPath: boolean } {
+  const hasCanvas =
+    typeof origNode.getElementsByTagName === 'function'
+      ? origNode.getElementsByTagName('canvas').length > 0
+      : typeof origNode.querySelectorAll === 'function' && origNode.querySelectorAll('canvas').length > 0;
+  const origImgs =
+    typeof origNode.getElementsByTagName === 'function'
+      ? origNode.getElementsByTagName('img')
+      : typeof origNode.querySelectorAll === 'function'
+      ? origNode.querySelectorAll<HTMLImageElement>('img')
+      : [];
+  let needsImgRewrite = false;
+  for (let i = 0; i < origImgs.length; i++) {
+    const img = origImgs[i] as HTMLImageElement;
+    if (img.src && !img.src.startsWith('data:') && img.complete && img.naturalWidth > 0) {
+      needsImgRewrite = true;
+      break;
+    }
+  }
+  const hasExcluded =
+    stripExcluded &&
+    typeof origNode.querySelectorAll === 'function' &&
+    origNode.querySelectorAll('.no-print, [data-measure-page]').length > 0;
+
+  // Fast path: read outerHTML directly without cloning the subtree in DOM memory!
+  if (!hasCanvas && !needsImgRewrite && !hasExcluded && !isRootCardSheet && typeof origNode.outerHTML === 'string') {
+    return { html: origNode.outerHTML, usedFastPath: true };
+  }
+
+  // Slow path: clone ONLY this single page node (not the entire batch!)
+  const clone = origNode.cloneNode(true) as HTMLElement;
+
+  if (hasCanvas) {
+    const origCanvases = origNode.querySelectorAll<HTMLCanvasElement>('canvas');
+    const cloneCanvases = clone.querySelectorAll<HTMLCanvasElement>('canvas');
+    origCanvases.forEach((orig, i) => {
+      const cl = cloneCanvases[i];
+      if (!cl) return;
+      try {
+        const dataUrl = orig.toDataURL('image/png');
+        const img = document.createElement('img');
+        img.src = dataUrl;
+        img.className = cl.className;
+        img.style.cssText = cl.style.cssText;
+        cl.parentNode?.replaceChild(img, cl);
+      } catch {
+        // canvas tainted or empty
+      }
+    });
+  }
+
+  if (origImgs.length > 0) {
+    const cloneImgs = clone.querySelectorAll<HTMLImageElement>('img');
+    for (let i = 0; i < origImgs.length; i++) {
+      const orig = origImgs[i];
+      const cl = cloneImgs[i];
+      if (cl && orig.src) {
+        cl.loading = 'eager';
+        if (needsImgRewrite && !orig.src.startsWith('data:') && orig.complete && orig.naturalWidth > 0) {
+          cl.src = getCachedImageDataUrl(orig);
+        } else {
+          cl.src = orig.src;
+        }
+      }
+    }
+  }
+
+  if (hasExcluded) {
+    const excludedNodes = Array.from(clone.querySelectorAll('.no-print, [data-measure-page]'));
+    for (let i = 0; i < excludedNodes.length; i++) {
+      excludedNodes[i]?.parentNode?.removeChild?.(excludedNodes[i]);
+    }
+  }
+
+  return { html: clone.outerHTML, usedFastPath: false };
+}
+
+function getBatchPageNodes(element: HTMLElement): HTMLElement[] | null {
+  if (typeof element.querySelectorAll !== 'function') return null;
+
+  let batchEl: HTMLElement | null = null;
+  if (element.classList?.contains?.('student-grade-card-batch')) {
+    batchEl = element;
+  } else if (typeof element.querySelector === 'function') {
+    const found = element.querySelector<HTMLElement>('.student-grade-card-batch');
+    // Only unwrap when the batch container holds all visible page nodes (no extra sibling content dropped)
+    if (found) {
+      const parentOfBatch = found.parentElement;
+      const isSingleWrapper =
+        parentOfBatch === element ||
+        (parentOfBatch &&
+          parentOfBatch.parentElement === element &&
+          parentOfBatch.children.length === 1);
+      if (isSingleWrapper && parentOfBatch && parentOfBatch.children.length === 1) {
+        batchEl = found;
+      } else if (found.parentElement === element && element.children.length === 1) {
+        batchEl = found;
+      }
+    }
+  }
+
+  if (!batchEl) return null;
+
+  const directPages = Array.from(
+    batchEl.querySelectorAll<HTMLElement>(':scope > .student-grade-card-batch-page')
+  );
+  if (directPages.length >= 1) return directPages;
+
+  const fallbackPages = Array.from(
+    batchEl.querySelectorAll<HTMLElement>('.student-grade-card-batch-page')
+  );
+  if (fallbackPages.length >= 1) return fallbackPages;
+
+  return null;
+}
+
+function throwIfAborted(signal?: AbortSignal): void {
+  if (signal?.aborted) {
+    const err = new Error('تم إلغاء عملية التصدير.');
+    (err as any).name = 'AbortError';
+    throw err;
+  }
+}
+
+function yieldToEventLoop(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
 
 async function fetchFontAsDataUrl(relativePath: string): Promise<string | null> {
   if (typeof window === 'undefined' || typeof fetch !== 'function') return null;
@@ -299,13 +722,24 @@ export function sanitizeCssForIsolatedPrint(rawCss: string): string {
  * containing all inlined stylesheets, offline Arabic typography fallbacks, exact print CSS,
  * and base64-resolved image assets.
  */
-export function buildIsolatedReportHtml(
+function buildReportHeadAndCss(
   element: HTMLElement,
   landscape: boolean,
-  pageSize: PaperSize = 'A4'
-): string {
-  if (typeof document === 'undefined') return '';
-
+  pageSize: PaperSize,
+  includeEmbeddedFonts: boolean
+): {
+  headHtml: string;
+  orientation: 'landscape' | 'portrait';
+  isFixedA4ZeroMarginDoc: boolean;
+  isBatchCards: boolean;
+  isFullPageSheet: boolean;
+  isAdminGradeCard: boolean;
+  isStudentIndex: boolean;
+  isHonorRoll: boolean;
+  isExamSlips: boolean;
+  isSeatingMap: boolean;
+  printablePageHeightMm: number;
+} {
   const isAdminGradeCard = Boolean(
     element.classList?.contains?.('admin-grade-card-print-root') ||
       element.querySelector?.('.admin-grade-card-print-root')
@@ -331,63 +765,40 @@ export function buildIsolatedReportHtml(
   const preserveModernTailwindAndAlmarai =
     isAdminGradeCard || isStudentIndex || isHonorRoll || isExamSlips || isSeatingMap;
 
-  // 1. Gather and inline all CSS rules from document.styleSheets
-  // This guarantees Tailwind classes and custom table styles are 100% self-contained
-  // without relying on relative path resolution or external CSS files.
-  let inlinedStyles = '';
-  try {
-    for (let i = 0; i < document.styleSheets.length; i++) {
-      const sheet = document.styleSheets[i];
-      if (
-        preserveModernTailwindAndAlmarai &&
-        sheet.ownerNode &&
-        (sheet.ownerNode as HTMLElement).id === 'dynamic-print-page-orientation-style'
-      ) {
-        continue;
-      }
-      try {
-        const rules = sheet.cssRules || sheet.rules;
-        if (rules) {
-          for (let j = 0; j < rules.length; j++) {
-            inlinedStyles += rules[j].cssText + '\n';
-          }
-        }
-      } catch {
-        // Cross-origin stylesheet link (e.g. Google Fonts)
-        if (sheet.href) {
-          inlinedStyles += `@import url("${sheet.href}");\n`;
-        }
-      }
-    }
-  } catch (err) {
-    console.warn('Could not extract document.styleSheets:', err);
-  }
+  // 1. Reuse cached extracted & sanitized CSS rules from document.styleSheets
+  const inlinedStyles = extractDocumentStylesCached(preserveModernTailwindAndAlmarai);
 
-  if (preserveModernTailwindAndAlmarai) {
-    inlinedStyles = sanitizeCssForIsolatedPrint(inlinedStyles);
-  }
-
-  // Also include any inline <style> elements directly in document head
-  const headElements: string[] = [];
-
-  // Google fonts link as progressive enhancement if online
-  headElements.push(
-    preserveModernTailwindAndAlmarai
-      ? `
+  // Cache head stylesheet links signature
+  const linkNodes = document.querySelectorAll('link[rel="stylesheet"]');
+  let linkSig = `${preserveModernTailwindAndAlmarai ? '1' : '0'}|${linkNodes.length}`;
+  linkNodes.forEach((n) => {
+    linkSig += `|${(n as HTMLLinkElement).href || ''}`;
+  });
+  let headElementsHtml: string;
+  if (linkSig === cachedHeadLinksSignature && cachedHeadLinksHtml) {
+    headElementsHtml = cachedHeadLinksHtml;
+  } else {
+    const headElements: string[] = [];
+    headElements.push(
+      preserveModernTailwindAndAlmarai
+        ? `
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Amiri:ital,wght@0,400;0,700;1,400;1,700&family=Cairo:wght@400;500;600;700;800;900&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   `
-      : `
+        : `
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@400;500;600;700;800;900&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   `
-  );
-
-  document.querySelectorAll('link[rel="stylesheet"]').forEach((node) => {
-    headElements.push(node.outerHTML);
-  });
+    );
+    linkNodes.forEach((node) => {
+      headElements.push(node.outerHTML);
+    });
+    headElementsHtml = headElements.join('\n');
+    cachedHeadLinksSignature = linkSig;
+    cachedHeadLinksHtml = headElementsHtml;
+  }
 
   const resolveFallbackFontUrl = (relativePath: string) => {
     if (
@@ -405,12 +816,14 @@ export function buildIsolatedReportHtml(
     return `/${relativePath.replace(/^\.\//, '')}`;
   };
 
-  const bundledFontCss =
-    cachedBundledPrintFontCss ||
-    buildZahraArabicFontFaceCss(
-      resolveFallbackFontUrl('./fonts/ArbFONTS-18618-zahra.arabic.otf'),
-      resolveFallbackFontUrl('./fonts/ArbFONTS-18617-zahra.arabic.bold.otf')
-    );
+  // In Electron IPC mode, omit redundant Base64 font data because electron/main.cjs injects its cached local font copy.
+  const bundledFontCss = includeEmbeddedFonts
+    ? cachedBundledPrintFontCss ||
+      buildZahraArabicFontFaceCss(
+        resolveFallbackFontUrl('./fonts/ArbFONTS-18618-zahra.arabic.otf'),
+        resolveFallbackFontUrl('./fonts/ArbFONTS-18617-zahra.arabic.bold.otf')
+      )
+    : '';
 
   const orientation = landscape ? 'landscape' : 'portrait';
   const { spec, marginMm } = getPaperDimensionsMm(pageSize, landscape);
@@ -418,19 +831,24 @@ export function buildIsolatedReportHtml(
   const sheetNodes = element.querySelectorAll
     ? Array.from(element.querySelectorAll('.student-grade-card-sheet'))
     : [];
-  // The administrative student index and honor roll are already divided into complete A4 pages.
-  // They must use their dedicated stylesheets only; applying the generic batch-card
-  // or full-page sheet rules strips the page padding or clips multi-page ties.
-  const isBatchCards = !isStudentIndex && !isHonorRoll && !isExamSlips && !isSeatingMap && Boolean(
-    element.classList?.contains?.('student-grade-card-batch') ||
-      (element.querySelector && element.querySelector('.student-grade-card-batch')) ||
-      sheetNodes.length > 1
-  );
-  const isFullPageSheet =
-    !isStudentIndex && !isHonorRoll && !isExamSlips && !isSeatingMap && !isBatchCards &&
+  const isBatchCards =
+    !isStudentIndex &&
+    !isHonorRoll &&
+    !isExamSlips &&
+    !isSeatingMap &&
     Boolean(
-      element.classList?.contains?.('student-grade-card-sheet') ||
-        sheetNodes.length === 1
+      element.classList?.contains?.('student-grade-card-batch') ||
+        (element.querySelector && element.querySelector('.student-grade-card-batch')) ||
+        sheetNodes.length > 1
+    );
+  const isFullPageSheet =
+    !isStudentIndex &&
+    !isHonorRoll &&
+    !isExamSlips &&
+    !isSeatingMap &&
+    !isBatchCards &&
+    Boolean(
+      element.classList?.contains?.('student-grade-card-sheet') || sheetNodes.length === 1
     );
 
   const firstCardSheet = element.classList?.contains?.('student-grade-card-sheet')
@@ -462,88 +880,6 @@ export function buildIsolatedReportHtml(
     40,
     Math.round((heightMm - pageMarginTopMm - pageMarginBottomMm - 0.5) * 10) / 10
   );
-
-  // 2. Clone the report element and strip preview-specific scaling & shadows
-  const clone = element.cloneNode(true) as HTMLElement;
-  const cloneIsCardSheet = Boolean(clone.classList?.contains?.('student-grade-card-sheet'));
-  clone.style.transform = 'none';
-  clone.style.webkitTransform = 'none';
-  clone.style.boxShadow = 'none';
-  if (!cloneIsCardSheet) {
-    clone.style.border = 'none';
-  }
-  clone.style.margin = '0 auto';
-  clone.style.width = '100%';
-  clone.style.padding = '0';
-  if (isFullPageSheet) {
-    clone.style.minHeight = `${printablePageHeightMm}mm`;
-    clone.style.height = `${printablePageHeightMm}mm`;
-    clone.style.flex = '1 1 0%';
-    clone.style.display = 'flex';
-    clone.style.flexDirection = 'column';
-  } else if (isBatchCards) {
-    clone.style.minHeight = 'auto';
-    clone.style.height = 'auto';
-    clone.style.display = 'block';
-    clone.style.background = 'transparent';
-  } else {
-    clone.style.minHeight = 'auto';
-  }
-  clone.classList.remove('shadow-[0_20px_50px_rgba(0,0,0,0.6)]', 'border', 'border-slate-300');
-
-  // Convert any <canvas> elements to <img> data URLs
-  const origCanvases = element.querySelectorAll<HTMLCanvasElement>('canvas');
-  const cloneCanvases = clone.querySelectorAll<HTMLCanvasElement>('canvas');
-  origCanvases.forEach((orig, i) => {
-    const cl = cloneCanvases[i];
-    if (cl) {
-      try {
-        const dataUrl = orig.toDataURL('image/png');
-        const img = document.createElement('img');
-        img.src = dataUrl;
-        img.className = cl.className;
-        img.style.cssText = cl.style.cssText;
-        cl.parentNode?.replaceChild(img, cl);
-      } catch {
-        // canvas tainted or empty
-      }
-    }
-  });
-
-  // Ensure all <img> tags have absolute resolved URLs or base64 data URLs
-  const origImgs = element.querySelectorAll<HTMLImageElement>('img');
-  const cloneImgs = clone.querySelectorAll<HTMLImageElement>('img');
-  origImgs.forEach((orig, i) => {
-    const cl = cloneImgs[i];
-    if (cl && orig.src) {
-      cl.src = orig.src;
-      cl.loading = 'eager';
-
-      // Try converting loaded same-origin images to data URLs for complete offline isolation
-      if (!orig.src.startsWith('data:') && orig.complete && orig.naturalWidth > 0) {
-        try {
-          const canvas = document.createElement('canvas');
-          canvas.width = orig.naturalWidth;
-          canvas.height = orig.naturalHeight;
-          const ctx = canvas.getContext('2d');
-          if (ctx) {
-            ctx.drawImage(orig, 0, 0);
-            cl.src = canvas.toDataURL('image/png');
-          }
-        } catch {
-          // Keep original absolute src if canvas export fails
-        }
-      }
-    }
-  });
-
-  // Remove hidden measurement / .no-print blocks ONLY after 1:1 canvas & image mapping
-  if (isFixedA4ZeroMarginDoc && typeof clone.querySelectorAll === 'function') {
-    const excludedNodes = Array.from(clone.querySelectorAll('.no-print, [data-measure-page]'));
-    excludedNodes.forEach((node) => {
-      node?.parentNode?.removeChild?.(node);
-    });
-  }
 
   const fullPageSheetCss = isBatchCards
     ? `
@@ -663,9 +999,6 @@ export function buildIsolatedReportHtml(
     `
     : '';
 
-  // Each index-print-page is a complete A4 page with its own internal padding.
-  // @page therefore has zero external margins; otherwise Chromium shrinks or
-  // overflows the 297mm preview sheet and can create extra/duplicated pages.
   const studentIndexCss = isStudentIndex
     ? `
     @page {
@@ -733,7 +1066,6 @@ export function buildIsolatedReportHtml(
       page-break-after: always !important;
       box-shadow: none !important;
     }
-    /* Preserve the 3-column 1fr 2fr 1fr header separately from the 2-column body grid */
     .index-print-page > header {
       display: grid !important;
       grid-template-columns: 1fr 2fr 1fr !important;
@@ -741,9 +1073,6 @@ export function buildIsolatedReportHtml(
       gap: 0.5rem !important;
       width: 100% !important;
     }
-    /* The index preview body is a two-column layout. Re-declare the grid explicitly
-       on div.grid in the isolated PDF document so missing/reordered Tailwind utilities
-       cannot collapse the two columns into a single vertical stack. */
     .index-print-page > div.grid {
       display: grid !important;
       grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
@@ -1034,29 +1363,29 @@ export function buildIsolatedReportHtml(
     ? `'Almarai', 'Cairo', 'Tajawal', 'Amiri', 'Segoe UI', Tahoma, 'Traditional Arabic', Arial, sans-serif !important`
     : `'Cairo', 'Tajawal', 'Amiri', 'Segoe UI', Tahoma, 'Traditional Arabic', Arial, sans-serif !important`;
 
+  const bundledFontStyleTag = bundledFontCss
+    ? `  <style data-bundled-fonts="zahra-arabic">
+    ${bundledFontCss}
+  </style>`
+    : '';
+
   const styleBlockOrder = preserveModernTailwindAndAlmarai
     ? `
   <style>
     ${inlinedStyles}
   </style>
-  <style data-bundled-fonts="zahra-arabic">
-    ${bundledFontCss}
-  </style>`
+${bundledFontStyleTag}`
     : `
-  <style data-bundled-fonts="zahra-arabic">
-    ${bundledFontCss}
-  </style>
+${bundledFontStyleTag}
   <style>
     ${inlinedStyles}
   </style>`;
 
-  return `<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
+  const headHtml = `<head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>تقرير مدرسي</title>
-  ${headElements.join('\n')}
+  ${headElementsHtml}
   ${styleBlockOrder}
   <style>
     @page {
@@ -1147,13 +1476,320 @@ export function buildIsolatedReportHtml(
       display: none !important;
     }
   </style>
-</head>
-<body class="print-${orientation}">
+</head>`;
+
+  return {
+    headHtml,
+    orientation,
+    isFixedA4ZeroMarginDoc,
+    isBatchCards,
+    isFullPageSheet,
+    isAdminGradeCard,
+    isStudentIndex,
+    isHonorRoll,
+    isExamSlips,
+    isSeatingMap,
+    printablePageHeightMm,
+  };
+}
+
+function serializeRootElementNonBatch(
+  element: HTMLElement,
+  isFixedA4ZeroMarginDoc: boolean,
+  isFullPageSheet: boolean,
+  isBatchCards: boolean,
+  printablePageHeightMm: number
+): { html: string; usedFastPath: boolean } {
+  const clone = element.cloneNode(true) as HTMLElement;
+  const cloneIsCardSheet = Boolean(clone.classList?.contains?.('student-grade-card-sheet'));
+  clone.style.transform = 'none';
+  clone.style.webkitTransform = 'none';
+  clone.style.boxShadow = 'none';
+  if (!cloneIsCardSheet) {
+    clone.style.border = 'none';
+  }
+  clone.style.margin = '0 auto';
+  clone.style.width = '100%';
+  clone.style.padding = '0';
+  if (isFullPageSheet) {
+    clone.style.minHeight = `${printablePageHeightMm}mm`;
+    clone.style.height = `${printablePageHeightMm}mm`;
+    clone.style.flex = '1 1 0%';
+    clone.style.display = 'flex';
+    clone.style.flexDirection = 'column';
+  } else if (isBatchCards) {
+    clone.style.minHeight = 'auto';
+    clone.style.height = 'auto';
+    clone.style.display = 'block';
+    clone.style.background = 'transparent';
+  } else {
+    clone.style.minHeight = 'auto';
+  }
+  clone.classList?.remove?.('shadow-[0_20px_50px_rgba(0,0,0,0.6)]', 'border', 'border-slate-300');
+
+  const origCanvases = element.querySelectorAll<HTMLCanvasElement>('canvas');
+  const cloneCanvases = clone.querySelectorAll<HTMLCanvasElement>('canvas');
+  origCanvases.forEach((orig, i) => {
+    const cl = cloneCanvases[i];
+    if (cl) {
+      try {
+        const dataUrl = orig.toDataURL('image/png');
+        const img = document.createElement('img');
+        img.src = dataUrl;
+        img.className = cl.className;
+        img.style.cssText = cl.style.cssText;
+        cl.parentNode?.replaceChild(img, cl);
+      } catch {
+        // canvas tainted or empty
+      }
+    }
+  });
+
+  const origImgs = element.querySelectorAll<HTMLImageElement>('img');
+  const cloneImgs = clone.querySelectorAll<HTMLImageElement>('img');
+  for (let i = 0; i < origImgs.length; i++) {
+    const orig = origImgs[i];
+    const cl = cloneImgs[i];
+    if (cl && orig.src) {
+      cl.loading = 'eager';
+      cl.src = getCachedImageDataUrl(orig);
+    }
+  }
+
+  if (isFixedA4ZeroMarginDoc && typeof clone.querySelectorAll === 'function') {
+    const excludedNodes = Array.from(clone.querySelectorAll('.no-print, [data-measure-page]'));
+    for (let i = 0; i < excludedNodes.length; i++) {
+      excludedNodes[i]?.parentNode?.removeChild?.(excludedNodes[i]);
+    }
+  }
+
+  return { html: clone.outerHTML, usedFastPath: false };
+}
+
+/**
+ * Serializes an isolated report into compact HTML plus optional deduplicated image assets.
+ * For large multi-page batches (.student-grade-card-batch), serializes one page at a time
+ * instead of cloning tens of thousands of DOM nodes in memory simultaneously.
+ */
+export function buildIsolatedReportPayload(
+  element: HTMLElement,
+  landscape: boolean,
+  pageSize: PaperSize = 'A4',
+  options: BuildIsolatedReportOptions = {}
+): IsolatedReportPayload {
+  if (typeof document === 'undefined') {
+    return {
+      html: '',
+      assets: {},
+      stats: { domNodes: 0, htmlBytes: 0, deduplicatedAssetCount: 0, savedBytes: 0, batchPages: 0, usedFastPath: false },
+    };
+  }
+
+  const includeEmbeddedFonts = options.includeEmbeddedFonts !== false;
+  const deduplicateImages = options.deduplicateImages !== false;
+  const domNodes = typeof element.querySelectorAll === 'function' ? element.querySelectorAll('*').length : 0;
+
+  const meta = buildReportHeadAndCss(element, landscape, pageSize, includeEmbeddedFonts);
+  const batchPages = meta.isBatchCards ? getBatchPageNodes(element) : null;
+
+  let bodyHtml: string;
+  let usedFastPath = false;
+  let batchPageCount = 0;
+  let assets: Record<string, string> = {};
+  let deduplicatedAssetCount = 0;
+  let savedBytes = 0;
+
+  if (batchPages && batchPages.length > 0) {
+    batchPageCount = batchPages.length;
+    const streamDedup = deduplicateImages ? createStreamingImageDeduplicator() : null;
+    const pageChunks: string[] = [];
+    let allFast = true;
+    for (let i = 0; i < batchPages.length; i++) {
+      const pageResult = serializeSingleNodeForPrint(batchPages[i], meta.isFixedA4ZeroMarginDoc, false);
+      if (!pageResult.usedFastPath) allFast = false;
+      pageChunks.push(streamDedup ? streamDedup.processChunk(pageResult.html) : pageResult.html);
+    }
+    if (streamDedup) {
+      const dedupRes = streamDedup.finalize(pageChunks);
+      assets = dedupRes.assets;
+      deduplicatedAssetCount = dedupRes.deduplicatedCount;
+      savedBytes = dedupRes.savedBytes;
+    }
+    const wrapperOpen = `<div class="student-grade-card-batch${meta.isAdminGradeCard ? ' admin-grade-card-print-root' : ''}" dir="rtl" style="margin:0 auto;width:100%;padding:0;min-height:auto;height:auto;display:block;background:transparent;transform:none;box-shadow:none;border:none;">`;
+    bodyHtml = `${wrapperOpen}${pageChunks.join('')}</div>`;
+    usedFastPath = allFast;
+  } else {
+    const res = serializeSingleNodeForPrintNonBatchFallback(
+      element,
+      meta.isFixedA4ZeroMarginDoc,
+      meta.isFullPageSheet,
+      meta.isBatchCards,
+      meta.printablePageHeightMm
+    );
+    bodyHtml = res.html;
+    usedFastPath = res.usedFastPath;
+    if (deduplicateImages) {
+      const dedup = deduplicateInlineDataImages(bodyHtml);
+      bodyHtml = dedup.html;
+      assets = dedup.assets;
+      deduplicatedAssetCount = dedup.deduplicatedCount;
+      savedBytes = dedup.savedBytes;
+    }
+  }
+
+  const html = `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+${meta.headHtml}
+<body class="print-${meta.orientation}">
   <div class="print-isolated-sheet">
-    ${clone.outerHTML}
+    ${bodyHtml}
   </div>
 </body>
 </html>`;
+
+  return {
+    html,
+    assets,
+    stats: {
+      domNodes,
+      htmlBytes: html.length,
+      deduplicatedAssetCount,
+      savedBytes,
+      batchPages: batchPageCount || 1,
+      usedFastPath,
+    },
+  };
+}
+
+function serializeSingleNodeForPrintNonBatchFallback(
+  element: HTMLElement,
+  isFixedA4ZeroMarginDoc: boolean,
+  isFullPageSheet: boolean,
+  isBatchCards: boolean,
+  printablePageHeightMm: number
+): { html: string; usedFastPath: boolean } {
+  return serializeRootElementNonBatch(
+    element,
+    isFixedA4ZeroMarginDoc,
+    isFullPageSheet,
+    isBatchCards,
+    printablePageHeightMm
+  );
+}
+
+/**
+ * Chunked async serialization for large batches: processes pages in small batches,
+ * yields to the event loop between chunks so the UI remains responsive, reports progress,
+ * and supports AbortSignal cancellation cleanly.
+ */
+export async function buildIsolatedReportPayloadAsync(
+  element: HTMLElement,
+  landscape: boolean,
+  pageSize: PaperSize = 'A4',
+  options: BuildIsolatedReportOptions & {
+    batchSize?: number;
+    signal?: AbortSignal;
+    onProgress?: (progress: PrintProgress) => void;
+  } = {}
+): Promise<IsolatedReportPayload> {
+  if (typeof document === 'undefined') {
+    return buildIsolatedReportPayload(element, landscape, pageSize, options);
+  }
+  throwIfAborted(options.signal);
+
+  const includeEmbeddedFonts = options.includeEmbeddedFonts !== false;
+  const deduplicateImages = options.deduplicateImages !== false;
+  const batchSize = Math.max(5, Math.min(100, options.batchSize ?? 25));
+
+  const meta = buildReportHeadAndCss(element, landscape, pageSize, includeEmbeddedFonts);
+  const batchPages = meta.isBatchCards ? getBatchPageNodes(element) : null;
+
+  if (!batchPages || batchPages.length <= batchSize) {
+    const payload = buildIsolatedReportPayload(element, landscape, pageSize, options);
+    options.onProgress?.({ completed: payload.stats.batchPages, total: payload.stats.batchPages, percent: 100, phase: 'serializing' });
+    return payload;
+  }
+
+  const total = batchPages.length;
+  const domNodes = typeof element.querySelectorAll === 'function' ? element.querySelectorAll('*').length : 0;
+  const streamDedup = deduplicateImages ? createStreamingImageDeduplicator() : null;
+  const pageChunks: string[] = [];
+  let allFast = true;
+
+  for (let start = 0; start < total; start += batchSize) {
+    throwIfAborted(options.signal);
+    const end = Math.min(total, start + batchSize);
+    for (let i = start; i < end; i++) {
+      const pageResult = serializeSingleNodeForPrint(batchPages[i], meta.isFixedA4ZeroMarginDoc, false);
+      if (!pageResult.usedFastPath) allFast = false;
+      pageChunks.push(streamDedup ? streamDedup.processChunk(pageResult.html) : pageResult.html);
+    }
+    options.onProgress?.({
+      completed: end,
+      total,
+      percent: Math.round((end / total) * 100),
+      phase: 'serializing',
+    });
+    if (end < total) {
+      await yieldToEventLoop();
+    }
+  }
+
+  throwIfAborted(options.signal);
+
+  let assets: Record<string, string> = {};
+  let deduplicatedAssetCount = 0;
+  let savedBytes = 0;
+  if (streamDedup) {
+    const dedupRes = streamDedup.finalize(pageChunks);
+    assets = dedupRes.assets;
+    deduplicatedAssetCount = dedupRes.deduplicatedCount;
+    savedBytes = dedupRes.savedBytes;
+  }
+  const wrapperOpen = `<div class="student-grade-card-batch${meta.isAdminGradeCard ? ' admin-grade-card-print-root' : ''}" dir="rtl" style="margin:0 auto;width:100%;padding:0;min-height:auto;height:auto;display:block;background:transparent;transform:none;box-shadow:none;border:none;">`;
+  const bodyHtml = `${wrapperOpen}${pageChunks.join('')}</div>`;
+
+  const html = `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+${meta.headHtml}
+<body class="print-${meta.orientation}">
+  <div class="print-isolated-sheet">
+    ${bodyHtml}
+  </div>
+</body>
+</html>`;
+
+  return {
+    html,
+    assets,
+    stats: {
+      domNodes,
+      htmlBytes: html.length,
+      deduplicatedAssetCount,
+      savedBytes,
+      batchPages: total,
+      usedFastPath: allFast,
+    },
+  };
+}
+
+/**
+ * Serializes an isolated HTMLElement into a standalone, full-fledged HTML document
+ * containing all inlined stylesheets, offline Arabic typography fallbacks, exact print CSS,
+ * and base64-resolved image assets.
+ */
+export function buildIsolatedReportHtml(
+  element: HTMLElement,
+  landscape: boolean,
+  pageSize: PaperSize = 'A4',
+  options?: BuildIsolatedReportOptions
+): string {
+  // Standalone HTML output always keeps inline images self-contained unless caller explicitly opts in
+  const payload = buildIsolatedReportPayload(element, landscape, pageSize, {
+    includeEmbeddedFonts: options?.includeEmbeddedFonts ?? true,
+    deduplicateImages: options?.deduplicateImages ?? false,
+  });
+  return payload.html;
 }
 
 /**
@@ -1168,9 +1804,26 @@ export async function printViaHiddenIframe(html: string): Promise<{ success: boo
   return new Promise((resolve) => {
     let iframe: HTMLIFrameElement | null = null;
     let hasResolved = false;
+    let cleanupTimer: ReturnType<typeof setTimeout> | null = null;
+    let safetyTimer: ReturnType<typeof setTimeout> | null = null;
 
     const cleanup = () => {
+      if (cleanupTimer) {
+        clearTimeout(cleanupTimer);
+        cleanupTimer = null;
+      }
+      if (safetyTimer) {
+        clearTimeout(safetyTimer);
+        safetyTimer = null;
+      }
       if (iframe && document.body.contains(iframe)) {
+        try {
+          if (iframe.contentWindow) {
+            iframe.contentWindow.removeEventListener('afterprint', cleanup);
+          }
+        } catch {
+          // ignore cross-origin/detached errors
+        }
         document.body.removeChild(iframe);
         iframe = null;
       }
@@ -1179,8 +1832,17 @@ export async function printViaHiddenIframe(html: string): Promise<{ success: boo
     const finish = (result: { success: boolean; error?: string }) => {
       if (hasResolved) return;
       hasResolved = true;
+      if (safetyTimer) {
+        clearTimeout(safetyTimer);
+        safetyTimer = null;
+      }
       resolve(result);
-      setTimeout(cleanup, 3500);
+      // Clean up immediately on failure; otherwise remove on afterprint or fallback delay
+      if (!result.success) {
+        cleanup();
+      } else {
+        cleanupTimer = setTimeout(cleanup, 1200);
+      }
     };
 
     try {
@@ -1205,6 +1867,8 @@ export async function printViaHiddenIframe(html: string): Promise<{ success: boo
         });
         return;
       }
+
+      iframe.contentWindow.addEventListener('afterprint', cleanup, { once: true });
 
       iframeDoc.open();
       iframeDoc.write(html);
@@ -1235,7 +1899,7 @@ export async function printViaHiddenIframe(html: string): Promise<{ success: boo
       }
 
       // Safety timeout after 8 seconds
-      setTimeout(() => {
+      safetyTimer = setTimeout(() => {
         if (!hasResolved) {
           finish({ success: false, error: 'استغرقت عملية تحضير الطباعة وقتاً أطول من المتوقع.' });
         }
@@ -1258,49 +1922,60 @@ export async function printViaHiddenIframe(html: string): Promise<{ success: boo
  */
 export async function executePrint(
   options: PrintExecutionOptions = {}
-): Promise<{ success: boolean; error?: string }> {
-  const isStudentIndex = Boolean(
-    options.element &&
-      (options.element.classList?.contains?.('index-print-page') ||
-        options.element.querySelector?.('.index-print-page'))
-  );
-  const isHonorRoll = Boolean(
-    options.element &&
-      (options.element.classList?.contains?.('honor-print-page') ||
-        options.element.querySelector?.('.honor-print-page'))
-  );
-  const isExamSlips = Boolean(
-    options.element &&
-      (options.element.classList?.contains?.('exam-slips-print-root') ||
-        options.element.classList?.contains?.('exam-slips-page') ||
-        options.element.querySelector?.('.exam-slips-print-root, .exam-slips-page'))
-  );
-  const isSeatingMap = Boolean(
-    options.element &&
-      (options.element.classList?.contains?.('seating-map-print-root') ||
-        options.element.classList?.contains?.('seating-map-page') ||
-        options.element.querySelector?.('.seating-map-print-root, .seating-map-page'))
-  );
-  const isFixedA4Portrait = isStudentIndex || isHonorRoll;
-  const landscape = isFixedA4Portrait ? false : options.landscape !== false;
-  const pageSize: PaperSize = isFixedA4Portrait ? 'A4' : options.pageSize || 'A4';
-
-  // 1. Ensure fonts & images are ready
-  await waitForFontsAndImages(options.element);
-
-  // 2. Set dynamic orientation & page size
-  if (!isFixedA4Portrait) {
-    applyPrintPageOrientation(landscape, pageSize);
+): Promise<{ success: boolean; canceled?: boolean; error?: string }> {
+  if (activePrintJobInProgress) {
+    return { success: false, error: 'توجد عملية طباعة أو تصدير قيد التنفيذ حالياً. يرجى الانتظار حتى اكتمالها.' };
   }
+  activePrintJobInProgress = true;
 
-  // 3. Build isolated HTML representation if element is provided
-  const isolatedHtml = options.element
-    ? buildIsolatedReportHtml(options.element, landscape, pageSize)
-    : undefined;
+  try {
+    throwIfAborted(options.signal);
+    const isStudentIndex = Boolean(
+      options.element &&
+        (options.element.classList?.contains?.('index-print-page') ||
+          options.element.querySelector?.('.index-print-page'))
+    );
+    const isHonorRoll = Boolean(
+      options.element &&
+        (options.element.classList?.contains?.('honor-print-page') ||
+          options.element.querySelector?.('.honor-print-page'))
+    );
+    const isExamSlips = Boolean(
+      options.element &&
+        (options.element.classList?.contains?.('exam-slips-print-root') ||
+          options.element.classList?.contains?.('exam-slips-page') ||
+          options.element.querySelector?.('.exam-slips-print-root, .exam-slips-page'))
+    );
+    const isSeatingMap = Boolean(
+      options.element &&
+        (options.element.classList?.contains?.('seating-map-print-root') ||
+          options.element.classList?.contains?.('seating-map-page') ||
+          options.element.querySelector?.('.seating-map-print-root, .seating-map-page'))
+    );
+    const isFixedA4Portrait = isStudentIndex || isHonorRoll;
+    const landscape = isFixedA4Portrait ? false : options.landscape !== false;
+    const pageSize: PaperSize = isFixedA4Portrait ? 'A4' : options.pageSize || 'A4';
+    const desktopMode = isElectron();
 
-  // 4. Electron IPC Printing
-  if (isElectron()) {
-    try {
+    options.onProgress?.({ completed: 0, total: 1, percent: 5, phase: 'preparing' });
+    await waitForFontsAndImages(options.element);
+    throwIfAborted(options.signal);
+
+    if (!isFixedA4Portrait) {
+      applyPrintPageOrientation(landscape, pageSize);
+    }
+
+    const payload = options.element
+      ? await buildIsolatedReportPayloadAsync(options.element, landscape, pageSize, {
+          includeEmbeddedFonts: !desktopMode,
+          deduplicateImages: desktopMode,
+          signal: options.signal,
+          onProgress: options.onProgress,
+        })
+      : undefined;
+    throwIfAborted(options.signal);
+
+    if (desktopMode) {
       const sheetEl = options.element
         ? options.element.classList?.contains?.('student-grade-card-sheet')
           ? options.element
@@ -1311,7 +1986,8 @@ export async function executePrint(
           typeof sheetEl.getAttribute === 'function' &&
           sheetEl.getAttribute('data-margin-top-mm') !== null
       );
-      const result = await window.electronAPI!.print.printDocument({
+      options.onProgress?.({ completed: 1, total: 1, percent: 95, phase: 'exporting' });
+      return await window.electronAPI!.print.printDocument({
         silent: options.silent || false,
         deviceName: options.deviceName || '',
         landscape,
@@ -1321,115 +1997,121 @@ export async function executePrint(
         margins: {
           marginType: hasCustomCardMargins || isFixedA4Portrait || isExamSlips || isSeatingMap ? 'none' : 'printableArea',
         },
-        html: isolatedHtml,
+        html: payload?.html,
+        assets: payload?.assets,
       });
-
-      return result;
-    } catch (err: any) {
-      console.error('Electron printDocument failed:', err);
-      return { success: false, error: err.message || 'فشلت عملية الطباعة' };
     }
-  }
 
-  // 5. Browser fallback: print isolated content in hidden iframe
-  if (isolatedHtml) {
-    return await printViaHiddenIframe(isolatedHtml);
-  }
+    if (payload?.html) {
+      return await printViaHiddenIframe(payload.html);
+    }
 
-  try {
     window.focus();
     window.print();
     return { success: true };
   } catch (err: any) {
-    console.error('Browser window.print failed:', err);
-    return { success: false, error: err.message || 'فشلت عملية الطباعة في المتصفح' };
+    if (err?.name === 'AbortError') {
+      return { success: false, canceled: true, error: 'تم إلغاء عملية الطباعة.' };
+    }
+    console.error('executePrint failed:', err);
+    return { success: false, error: err?.message || 'فشلت عملية الطباعة' };
+  } finally {
+    activePrintJobInProgress = false;
   }
 }
 
 /**
  * Unified PDF generation and saving pipeline:
  * In Electron, generates a crisp PDF with exact backgrounds and prompts native save dialog.
+ * Supports chunked batch serialization, deduplicated image assets, AbortSignal cancellation,
+ * and prevents concurrent conflicting exports.
  */
 export async function exportToPdf(
   options: PdfExportOptions
 ): Promise<{ success: boolean; filePath?: string; canceled?: boolean; error?: string }> {
-  const isStudentIndex = Boolean(
-    options.element &&
-      (options.element.classList?.contains?.('index-print-page') ||
-        options.element.querySelector?.('.index-print-page'))
-  );
-  const isHonorRoll = Boolean(
-    options.element &&
-      (options.element.classList?.contains?.('honor-print-page') ||
-        options.element.querySelector?.('.honor-print-page'))
-  );
-  const isExamSlips = Boolean(
-    options.element &&
-      (options.element.classList?.contains?.('exam-slips-print-root') ||
-        options.element.classList?.contains?.('exam-slips-page') ||
-        options.element.querySelector?.('.exam-slips-print-root, .exam-slips-page'))
-  );
-  const isSeatingMap = Boolean(
-    options.element &&
-      (options.element.classList?.contains?.('seating-map-print-root') ||
-        options.element.classList?.contains?.('seating-map-page') ||
-        options.element.querySelector?.('.seating-map-print-root, .seating-map-page'))
-  );
-  const isFixedA4Portrait = isStudentIndex || isHonorRoll;
-  const landscape = isFixedA4Portrait ? false : options.landscape !== false;
-  const pageSize: PaperSize = isFixedA4Portrait ? 'A4' : options.pageSize || 'A4';
-
-  // 1. Ensure fonts & images are ready
-  await waitForFontsAndImages(options.element);
-
-  // 2. Apply page orientation & page size
-  if (!isFixedA4Portrait) {
-    applyPrintPageOrientation(landscape, pageSize);
+  if (activePrintJobInProgress) {
+    return { success: false, error: 'توجد عملية طباعة أو تصدير قيد التنفيذ حالياً. يرجى الانتظار حتى اكتمالها.' };
   }
+  activePrintJobInProgress = true;
 
-  // 3. Build isolated HTML representation if element is provided
-  const isolatedHtml = options.element
-    ? buildIsolatedReportHtml(options.element, landscape, pageSize)
-    : undefined;
+  try {
+    throwIfAborted(options.signal);
+    const isStudentIndex = Boolean(
+      options.element &&
+        (options.element.classList?.contains?.('index-print-page') ||
+          options.element.querySelector?.('.index-print-page'))
+    );
+    const isHonorRoll = Boolean(
+      options.element &&
+        (options.element.classList?.contains?.('honor-print-page') ||
+          options.element.querySelector?.('.honor-print-page'))
+    );
+    const isExamSlips = Boolean(
+      options.element &&
+        (options.element.classList?.contains?.('exam-slips-print-root') ||
+          options.element.classList?.contains?.('exam-slips-page') ||
+          options.element.querySelector?.('.exam-slips-print-root, .exam-slips-page'))
+    );
+    const isSeatingMap = Boolean(
+      options.element &&
+        (options.element.classList?.contains?.('seating-map-print-root') ||
+          options.element.classList?.contains?.('seating-map-page') ||
+          options.element.querySelector?.('.seating-map-print-root, .seating-map-page'))
+    );
+    const isFixedA4Portrait = isStudentIndex || isHonorRoll;
+    const landscape = isFixedA4Portrait ? false : options.landscape !== false;
+    const pageSize: PaperSize = isFixedA4Portrait ? 'A4' : options.pageSize || 'A4';
+    const desktopMode = isElectron();
 
-  // 4. Electron IPC PDF Save
-  if (isElectron()) {
-    try {
+    options.onProgress?.({ completed: 0, total: 1, percent: 5, phase: 'preparing' });
+    await waitForFontsAndImages(options.element);
+    throwIfAborted(options.signal);
+
+    if (!isFixedA4Portrait) {
+      applyPrintPageOrientation(landscape, pageSize);
+    }
+
+    const payload = options.element
+      ? await buildIsolatedReportPayloadAsync(options.element, landscape, pageSize, {
+          includeEmbeddedFonts: !desktopMode,
+          deduplicateImages: desktopMode,
+          batchSize: options.batchSize,
+          signal: options.signal,
+          onProgress: options.onProgress,
+        })
+      : undefined;
+    throwIfAborted(options.signal);
+
+    if (desktopMode) {
       const isAdminGradeCard = Boolean(
         options.element &&
           (options.element.classList?.contains?.('admin-grade-card-print-root') ||
             options.element.querySelector?.('.admin-grade-card-print-root'))
       );
       const safeTitle = options.title.replace(/[\\/:*?"<>|]/g, '_').trim();
-      const result = await window.electronAPI!.print.savePdf({
+      options.onProgress?.({ completed: 1, total: 1, percent: 95, phase: 'exporting' });
+      return await window.electronAPI!.print.savePdf({
         title: safeTitle,
         landscape,
         printBackground: true,
         pageSize,
         ...(isAdminGradeCard || isFixedA4Portrait || isExamSlips || isSeatingMap ? { margins: { top: 0, bottom: 0, left: 0, right: 0 } } : {}),
-        html: isolatedHtml,
+        html: payload?.html,
+        assets: payload?.assets,
       });
-
-      return result;
-    } catch (err: any) {
-      console.error('Electron savePdf failed:', err);
-      return { success: false, error: err.message || 'فشل تصدير ملف PDF' };
     }
-  }
 
-  // 5. Browser fallback: if isolated HTML is present, trigger print via hidden iframe
-  if (isolatedHtml) {
-    const iframeRes = await printViaHiddenIframe(isolatedHtml);
-    if (!iframeRes.success) {
-      return { success: false, error: iframeRes.error || 'تعذر تشغيل نافذة الطباعة لتصدير PDF' };
+    if (payload?.html) {
+      const iframeRes = await printViaHiddenIframe(payload.html);
+      if (!iframeRes.success) {
+        return { success: false, error: iframeRes.error || 'تعذر تشغيل نافذة الطباعة لتصدير PDF' };
+      }
+      return {
+        success: true,
+        error: 'يرجى اختيار «حفظ كملف PDF» أو «Save as PDF» من وجهة الطباعة في المتصفح.',
+      };
     }
-    return {
-      success: true,
-      error: 'يرجى اختيار «حفظ كملف PDF» أو «Save as PDF» من وجهة الطباعة في المتصفح.',
-    };
-  }
 
-  try {
     window.focus();
     window.print();
     return {
@@ -1437,10 +2119,15 @@ export async function exportToPdf(
       error: 'يرجى اختيار «حفظ كملف PDF» أو «Save as PDF» من وجهة الطباعة في المتصفح.',
     };
   } catch (err: any) {
-    return { success: false, error: err.message || 'تعذر تشغيل أمر الطباعة في المتصفح' };
+    if (err?.name === 'AbortError') {
+      return { success: false, canceled: true, error: 'تم إلغاء تصدير ملف PDF.' };
+    }
+    console.error('exportToPdf failed:', err);
+    return { success: false, error: err?.message || 'فشل تصدير ملف PDF' };
+  } finally {
+    activePrintJobInProgress = false;
   }
 }
-
 
 /**
  * Exports the already-paginated administrative student index pages as PNG files.
@@ -1451,16 +2138,39 @@ export async function exportToImages(
   options: PdfExportOptions
 ): Promise<{ success: boolean; files?: string[]; canceled?: boolean; error?: string }> {
   if (!options.element) return { success: false, error: 'محتوى المعاينة غير متاح.' };
-  await waitForFontsAndImages(options.element);
-  const isolatedHtml = buildIsolatedReportHtml(options.element, false, options.pageSize || 'A4');
-  if (!isElectron()) {
-    return { success: false, error: 'تصدير الصور متاح حالياً في نسخة Electron المكتبية.' };
+  if (activePrintJobInProgress) {
+    return { success: false, error: 'توجد عملية طباعة أو تصدير قيد التنفيذ حالياً. يرجى الانتظار حتى اكتمالها.' };
   }
+  activePrintJobInProgress = true;
   try {
+    throwIfAborted(options.signal);
+    await waitForFontsAndImages(options.element);
+    throwIfAborted(options.signal);
+    if (!isElectron()) {
+      return { success: false, error: 'تصدير الصور متاح حالياً في نسخة Electron المكتبية.' };
+    }
+    const payload = await buildIsolatedReportPayloadAsync(options.element, false, options.pageSize || 'A4', {
+      includeEmbeddedFonts: false,
+      deduplicateImages: true,
+      batchSize: options.batchSize,
+      signal: options.signal,
+      onProgress: options.onProgress,
+    });
     const safeTitle = options.title.replace(/[\\/:*?"<>|]/g, '_').trim();
-    return await window.electronAPI!.print.saveImages({ title: safeTitle, landscape: false, pageSize: options.pageSize || 'A4', html: isolatedHtml });
+    return await window.electronAPI!.print.saveImages({
+      title: safeTitle,
+      landscape: false,
+      pageSize: options.pageSize || 'A4',
+      html: payload.html,
+      assets: payload.assets,
+    });
   } catch (err: any) {
+    if (err?.name === 'AbortError') {
+      return { success: false, canceled: true, error: 'تم إلغاء تصدير الصور.' };
+    }
     console.error('Electron image export failed:', err);
     return { success: false, error: err?.message || 'فشل تصدير صفحات المعاينة كصور.' };
+  } finally {
+    activePrintJobInProgress = false;
   }
 }

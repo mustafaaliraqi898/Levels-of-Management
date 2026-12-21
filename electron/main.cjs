@@ -143,7 +143,10 @@ function startLanTeacherServer() {
   }
 }
 
-const { sanitizeAndWrapPrintHtml } = require('./print-sanitizer.cjs');
+const {
+  sanitizeAndWrapPrintHtml,
+  extractDuplicateDataImagesToMap,
+} = require('./print-sanitizer.cjs');
 
 let mainWindow = null;
 
@@ -332,6 +335,23 @@ app.whenReady().then(async () => {
     return cachedBundledZahraFontCss;
   }
 
+  const SAFE_PRINT_ASSET_NAME_RE = /^[a-zA-Z0-9_-]+\.(png|jpe?g|webp|gif)$/;
+  const SAFE_PRINT_ASSET_DATA_RE = /^data:image\/(png|jpeg|jpg|webp|gif);base64,([A-Za-z0-9+/=]+)$/;
+
+  async function cleanupTempPrintWindow(win) {
+    if (!win) return;
+    const tempJobDir = win._tempJobDir;
+    const tempFile = win._tempHtmlFile;
+    if (!win.isDestroyed()) {
+      win.destroy();
+    }
+    if (tempJobDir) {
+      await fs.promises.rm(tempJobDir, { recursive: true, force: true }).catch(() => {});
+    } else if (tempFile) {
+      await fs.promises.unlink(tempFile).catch(() => {});
+    }
+  }
+
   async function renderHtmlToPrintWindow(
     htmlContent,
     landscape,
@@ -342,18 +362,40 @@ app.whenReady().then(async () => {
       throw new Error('محتوى المستند المراد طباعته غير متاح.');
     }
 
-    if (htmlContent.length > 15 * 1024 * 1024) {
+    // Extract repeated data:image/... URIs into local asset references BEFORE
+    // checking HTML size or running DOMPurify so large batches stay fast and compact.
+    const dedup = extractDuplicateDataImagesToMap(htmlContent);
+    const compactHtml = dedup.html;
+
+    if (compactHtml.length > 15 * 1024 * 1024) {
       throw new Error('حجم مستند الطباعة كبير جداً ويشكل خطراً على ذاكرة التطبيق.');
     }
 
+    // Merge renderer-supplied deduplicated assets with any extracted inline duplicates
+    const combinedAssets = { ...dedup.assets };
+    if (windowOptions.assets && typeof windowOptions.assets === 'object') {
+      const entries = Object.entries(windowOptions.assets);
+      for (let i = 0; i < entries.length && Object.keys(combinedAssets).length < 64; i += 1) {
+        const [name, dataUri] = entries[i];
+        if (
+          typeof name === 'string' &&
+          SAFE_PRINT_ASSET_NAME_RE.test(name) &&
+          typeof dataUri === 'string' &&
+          SAFE_PRINT_ASSET_DATA_RE.test(dataUri)
+        ) {
+          combinedAssets[name] = dataUri;
+        }
+      }
+    }
+
     const alreadyHasEmbeddedZahra =
-      htmlContent.includes("Zahra Arabic") && htmlContent.includes("data:font/opentype;base64,");
+      compactHtml.includes("Zahra Arabic") && compactHtml.includes("data:font/opentype;base64,");
     const bundledFontStyle = alreadyHasEmbeddedZahra ? '' : getBundledZahraFontStyleTag();
     const htmlWithBundledFonts = bundledFontStyle
-      ? htmlContent.includes('</head>')
-        ? htmlContent.replace('</head>', `${bundledFontStyle}\n</head>`)
-        : `${bundledFontStyle}\n${htmlContent}`
-      : htmlContent;
+      ? compactHtml.includes('</head>')
+        ? compactHtml.replace('</head>', `${bundledFontStyle}\n</head>`)
+        : `${bundledFontStyle}\n${compactHtml}`
+      : compactHtml;
 
     // Robust HTML sanitization using DOMPurify while preserving valid HTML5 document structure
     const sanitizedHtml = sanitizeAndWrapPrintHtml(htmlWithBundledFonts, {
@@ -380,27 +422,43 @@ app.whenReady().then(async () => {
     printWin.webContents.on('will-navigate', (e) => e.preventDefault());
     printWin.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
 
+    let tempJobDir = null;
     let tempHtmlFile = null;
     try {
-      const tempDir = app.getPath('temp');
-      const uniqueSuffix = crypto.randomBytes(16).toString('hex');
-      tempHtmlFile = path.join(
-        tempDir,
-        `print_doc_${Date.now()}_${uniqueSuffix}.html`
-      );
+      const tempBase = app.getPath('temp');
+      tempJobDir = await fs.promises.mkdtemp(path.join(tempBase, 'sg_print_'));
+
+      // Write deduplicated image assets once into the isolated job directory
+      let totalAssetBytes = 0;
+      const maxTotalAssetBytes = 40 * 1024 * 1024;
+      for (const [assetName, dataUri] of Object.entries(combinedAssets)) {
+        if (!SAFE_PRINT_ASSET_NAME_RE.test(assetName)) continue;
+        const m = SAFE_PRINT_ASSET_DATA_RE.exec(dataUri);
+        if (!m) continue;
+        const buf = Buffer.from(m[2], 'base64');
+        totalAssetBytes += buf.length;
+        if (totalAssetBytes > maxTotalAssetBytes) {
+          throw new Error('تجاوزت صور مستند الطباعة الحد الأقصى المسموح للذاكرة.');
+        }
+        await fs.promises.writeFile(path.join(tempJobDir, assetName), buf);
+      }
+
+      const uniqueSuffix = crypto.randomBytes(8).toString('hex');
+      tempHtmlFile = path.join(tempJobDir, `print_doc_${Date.now()}_${uniqueSuffix}.html`);
       await fs.promises.writeFile(tempHtmlFile, sanitizedHtml, 'utf8');
 
       const fileUrl = url.pathToFileURL(tempHtmlFile).href;
       await printWin.loadURL(fileUrl);
     } catch (loadErr) {
       console.error('Failed to write or load isolated HTML in print window:', loadErr);
-      if (tempHtmlFile) {
-        fs.promises.unlink(tempHtmlFile).catch(() => {});
+      if (tempJobDir) {
+        await fs.promises.rm(tempJobDir, { recursive: true, force: true }).catch(() => {});
       }
       if (!printWin.isDestroyed()) printWin.destroy();
       throw loadErr;
     }
 
+    printWin._tempJobDir = tempJobDir;
     printWin._tempHtmlFile = tempHtmlFile;
 
     // Wait until document, fonts (with offline-safe timeout), and images are decoded
@@ -496,7 +554,8 @@ app.whenReady().then(async () => {
         tempWin = await renderHtmlToPrintWindow(
           options.html,
           Boolean(options.landscape),
-          !printOpts.silent
+          !printOpts.silent,
+          { assets: options.assets }
         );
         targetWebContents = tempWin.webContents;
       }
@@ -518,13 +577,7 @@ app.whenReady().then(async () => {
       console.error('Print failed with error:', err);
       return { success: false, error: err.message || 'حدث خطأ غير متوقع أثناء الطباعة' };
     } finally {
-      if (tempWin && !tempWin.isDestroyed()) {
-        const tempFile = tempWin._tempHtmlFile;
-        tempWin.destroy();
-        if (tempFile) {
-          fs.promises.unlink(tempFile).catch(() => {});
-        }
-      }
+      await cleanupTempPrintWindow(tempWin);
     }
   });
 
@@ -551,7 +604,9 @@ app.whenReady().then(async () => {
 
     try {
       if (options.html) {
-        tempWin = await renderHtmlToPrintWindow(options.html, Boolean(options.landscape));
+        tempWin = await renderHtmlToPrintWindow(options.html, Boolean(options.landscape), false, {
+          assets: options.assets,
+        });
         targetWebContents = tempWin.webContents;
       }
 
@@ -573,13 +628,7 @@ app.whenReady().then(async () => {
       console.error('Failed to generate or save PDF:', err);
       return { success: false, error: err.message || 'حدث خطأ أثناء تصدير وحفظ ملف PDF' };
     } finally {
-      if (tempWin && !tempWin.isDestroyed()) {
-        const tempFile = tempWin._tempHtmlFile;
-        tempWin.destroy();
-        if (tempFile) {
-          fs.promises.unlink(tempFile).catch(() => {});
-        }
-      }
+      await cleanupTempPrintWindow(tempWin);
     }
   });
 
@@ -611,6 +660,7 @@ app.whenReady().then(async () => {
         useContentSize: true,
         width: 900,
         height: 1250,
+        assets: options.assets,
       });
 
       const pageMeta = await imageWindow.webContents.executeJavaScript(`
@@ -700,11 +750,7 @@ app.whenReady().then(async () => {
       console.error('Failed to export print preview pages as images:', err);
       return { success: false, error: err.message || 'فشل تصدير الصفحات كصور.' };
     } finally {
-      if (imageWindow && !imageWindow.isDestroyed()) {
-        const tempFile = imageWindow._tempHtmlFile;
-        imageWindow.destroy();
-        if (tempFile) fs.promises.unlink(tempFile).catch(() => {});
-      }
+      await cleanupTempPrintWindow(imageWindow);
     }
   });
 
