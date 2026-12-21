@@ -203,8 +203,8 @@ async function run() {
     assert.equal(initialRoster.students.length, 3);
     assert.deepEqual(
       initialRoster.students.map((student: { name: string }) => student.name),
-      ['أحمد تجريبي', 'زيد تجريبي', 'محمد تجريبي'],
-      'teacher roster must use Arabic alphabetical name order, not seat-number order',
+      ['زيد تجريبي', 'محمد تجريبي', 'أحمد تجريبي'],
+      'teacher roster must use the same ascending seat-number order as administration grade entry',
     );
     assert.equal(
       initialRoster.gradeEntryControl.activeField,
@@ -229,7 +229,7 @@ async function run() {
 
     const refreshedRoster = await db.getTeacherClassRoster(teacherId, 'assignment-lan-1');
     const updatedStudent = refreshedRoster.students.find((student: { id: string }) => student.id === 'student-lan-1');
-    assert.ok(updatedStudent, 'saved grades must remain attached to the correct student after alphabetical sorting');
+    assert.ok(updatedStudent, 'saved grades must remain attached to the correct student after seat-number sorting');
     assert.equal(updatedStudent.term1Score, 80);
     assert.equal(updatedStudent.midtermScore, 90);
     assert.equal(updatedStudent.term2Score, 91);
