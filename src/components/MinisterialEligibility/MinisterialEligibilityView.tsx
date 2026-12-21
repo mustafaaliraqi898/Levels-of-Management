@@ -12,7 +12,9 @@ import {
 } from '../../types';
 import { filterClassesByAcademicYear } from '../../utils/academicYearUtils';
 import {
+  buildMinisterialGrantKey,
   evaluateStudentMinisterialEligibility,
+  MINISTERIAL_PASS_SCORE,
   StudentMinisterialEligibilityEvaluation,
 } from '../../services/ministerialEligibility';
 import { MinisterialEligibilitySettingsModal } from './MinisterialEligibilitySettingsModal';
@@ -157,10 +159,10 @@ export const MinisterialEligibilityView: React.FC<MinisterialEligibilityViewProp
 
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
   const [selectedStudentForDetail, setSelectedStudentForDetail] = useState<Student | null>(null);
-  const [statusFilter, setStatusFilter] = useState<'all' | 'eligible' | 'ineligible'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'eligible' | 'ineligible' | 'potential'>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
-  const handleStatusFilterChange = (val: 'all' | 'eligible' | 'ineligible') => {
+  const handleStatusFilterChange = (val: 'all' | 'eligible' | 'ineligible' | 'potential') => {
     setStatusFilter(val);
   };
 
@@ -191,12 +193,70 @@ export const MinisterialEligibilityView: React.FC<MinisterialEligibilityViewProp
     settings.roundingRule,
   ]);
 
+  // محاكاة غير ملزمة لاقتراح درجات المساعدة التي قد تجعل الطالب مؤهلاً.
+  // لا تُحفظ المنح الافتراضية ولا تتغير درجات الطالب أو سجلاته.
+  const potentialDecisionPlans = useMemo(() => {
+    const plans: Record<string, Array<{ subjectName: string; assistanceName: string; marksApplied: number; adjustedScore: number }>> = {};
+    const activeAssistances = (eligibilitySettings.assistanceMarks || []).filter((item) => item.isActive && item.marks > 0);
+
+    classStudents.forEach((student) => {
+      const currentEvaluation = studentEvaluations[student.id];
+      if (!currentEvaluation || currentEvaluation.isEligible || activeAssistances.length === 0) return;
+
+      const simulatedGrants: Record<string, MinisterialAssistanceGrant> = { ...ministerialAssistanceGrants };
+      let simulatedEvaluation = currentEvaluation;
+      const proposed: Array<{ subjectName: string; assistanceName: string; marksApplied: number; adjustedScore: number }> = [];
+      const maxAttempts = classSubjects.length * activeAssistances.length;
+
+      for (let attempt = 0; attempt < maxAttempts && !simulatedEvaluation.isEligible; attempt++) {
+        const candidates = simulatedEvaluation.failingSubjectsAdjusted
+          .map((failing) => ({ ...failing, deficit: MINISTERIAL_PASS_SCORE - failing.adjustedScore }))
+          .filter((item) => item.deficit > 0)
+          .sort((a, b) => a.deficit - b.deficit);
+
+        let selected: { subjectId: string; subjectName: string; originalScore: number; assistanceId: string; assistanceName: string; marksApplied: number } | null = null;
+        for (const candidate of candidates) {
+          const subjectEvaluation = simulatedEvaluation.subjects.find((item) => item.subject.id === candidate.subjectId);
+          const originalScore = subjectEvaluation?.originalScore;
+          if (originalScore === null || originalScore === undefined) continue;
+          const availablePools = simulatedEvaluation.assistanceBalances.filter((pool) => pool.remainingMarks > 0).sort((a, b) => b.remainingMarks - a.remainingMarks);
+          for (const pool of availablePools) {
+            const grantId = buildMinisterialGrantKey(selectedYearId, selectedClassId, student.sectionId || '', student.id, candidate.subjectId, pool.config.id);
+            if (simulatedGrants[grantId]) continue;
+            const marksApplied = Math.min(pool.remainingMarks, candidate.deficit);
+            if (marksApplied <= 0) continue;
+            selected = { subjectId: candidate.subjectId, subjectName: candidate.subjectName, originalScore, assistanceId: pool.config.id, assistanceName: pool.config.name, marksApplied };
+            break;
+          }
+          if (selected) break;
+        }
+        if (!selected) break;
+
+        const grantId = buildMinisterialGrantKey(selectedYearId, selectedClassId, student.sectionId || '', student.id, selected.subjectId, selected.assistanceId);
+        simulatedGrants[grantId] = {
+          id: grantId, academicYearId: selectedYearId, classId: selectedClassId, sectionId: student.sectionId || '',
+          studentId: student.id, subjectId: selected.subjectId, assistanceId: selected.assistanceId,
+          marksApplied: selected.marksApplied, grantedAt: '2000-01-01T00:00:00.000Z',
+        };
+        simulatedEvaluation = evaluateStudentMinisterialEligibility({
+          student, subjects: classSubjects, grades, settings: eligibilitySettings, grants: simulatedGrants,
+          academicYearId: selectedYearId, classId: selectedClassId, roundingRule: settings.roundingRule,
+        });
+        const updatedSubject = simulatedEvaluation.subjects.find((item) => item.subject.id === selected!.subjectId);
+        proposed.push({ subjectName: selected.subjectName, assistanceName: selected.assistanceName, marksApplied: selected.marksApplied, adjustedScore: updatedSubject?.adjustedScore ?? selected.originalScore + selected.marksApplied });
+      }
+      if (simulatedEvaluation.isEligible && proposed.length > 0) plans[student.id] = proposed;
+    });
+    return plans;
+  }, [classStudents, classSubjects, studentEvaluations, ministerialAssistanceGrants, eligibilitySettings, selectedYearId, selectedClassId, grades, settings.roundingRule]);
+
   // Stats
   const stats = useMemo(() => {
     const total = classStudents.length;
     let eligible = 0;
     let ineligible = 0;
     let withMakeup = 0;
+    const potential = Object.keys(potentialDecisionPlans).length;
 
     classStudents.forEach((s) => {
       const ev = studentEvaluations[s.id];
@@ -210,8 +270,8 @@ export const MinisterialEligibilityView: React.FC<MinisterialEligibilityViewProp
       }
     });
 
-    return { total, eligible, ineligible, withMakeup };
-  }, [classStudents, studentEvaluations]);
+    return { total, eligible, ineligible, withMakeup, potential };
+  }, [classStudents, studentEvaluations, potentialDecisionPlans]);
 
   // Filtered students for display
   const filteredStudents = useMemo(() => {
@@ -221,6 +281,7 @@ export const MinisterialEligibilityView: React.FC<MinisterialEligibilityViewProp
 
       if (statusFilter === 'eligible' && !ev.isEligible) return false;
       if (statusFilter === 'ineligible' && ev.isEligible) return false;
+      if (statusFilter === 'potential' && !potentialDecisionPlans[s.id]) return false;
 
       if (searchQuery.trim()) {
         const q = searchQuery.trim().toLowerCase();
@@ -232,7 +293,7 @@ export const MinisterialEligibilityView: React.FC<MinisterialEligibilityViewProp
 
       return true;
     });
-  }, [classStudents, studentEvaluations, statusFilter, searchQuery]);
+  }, [classStudents, studentEvaluations, statusFilter, searchQuery, potentialDecisionPlans]);
 
   const activeAssistancesCount = useMemo(
     () => (eligibilitySettings.assistanceMarks || []).filter((m) => m.isActive).length,
@@ -368,12 +429,13 @@ export const MinisterialEligibilityView: React.FC<MinisterialEligibilityViewProp
                 <div className="relative">
                   <select
                     value={statusFilter}
-                    onChange={(e) => handleStatusFilterChange(e.target.value as 'all' | 'eligible' | 'ineligible')}
+                    onChange={(e) => handleStatusFilterChange(e.target.value as 'all' | 'eligible' | 'ineligible' | 'potential')}
                     className="h-10 w-full appearance-none rounded-lg border border-[#E0E6EF] bg-white px-3 pl-9 text-xs font-bold text-[#334155] outline-none dark:border-[#242424] dark:bg-[#0D0D0D] dark:text-[#FFFFFF] cursor-pointer"
                   >
                     <option value="all">الكل ({formatDisplayNumber(classStudents.length, settings.numeralStyle)})</option>
                     <option value="eligible">مؤهل ({formatDisplayNumber(stats.eligible, settings.numeralStyle)})</option>
                     <option value="ineligible">غير مؤهل ({formatDisplayNumber(stats.ineligible, settings.numeralStyle)})</option>
+                    <option value="potential">المؤهلون بعد القرار ({formatDisplayNumber(stats.potential, settings.numeralStyle)})</option>
                   </select>
                   <ChevronDown className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#7B8DA8] dark:text-[#A3A3A3]" />
                 </div>
@@ -460,6 +522,9 @@ export const MinisterialEligibilityView: React.FC<MinisterialEligibilityViewProp
                 }`}
               >
                 الطلبة غير المؤهلين ({formatDisplayNumber(stats.ineligible, settings.numeralStyle)})
+              </button>
+              <button type="button" onClick={() => handleStatusFilterChange('potential')} className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${statusFilter === 'potential' ? 'bg-[#D69B42] text-white shadow-sm' : 'text-[#64748B] hover:bg-[#EDF1F7] dark:text-[#A3A3A3] dark:hover:bg-[#151515] dark:hover:text-[#FFFFFF]'}`}>
+                المؤهلون بعد القرار ({formatDisplayNumber(stats.potential, settings.numeralStyle)})
               </button>
             </div>
 
@@ -552,6 +617,17 @@ export const MinisterialEligibilityView: React.FC<MinisterialEligibilityViewProp
                             </span>
                           ) : (
                             '—'
+                          )}
+                          {potentialDecisionPlans[student.id] && (
+                            <div className="mt-2 rounded-lg border border-[#D69B42]/30 bg-[#D69B42]/10 p-2 text-[11px] text-[#9A6418] dark:text-[#D69B42]">
+                              <strong>يمكن أن يصبح مؤهلاً بعد القرار:</strong>
+                              <div className="mt-1 flex flex-wrap gap-1">
+                                {potentialDecisionPlans[student.id].map((plan, planIndex) => (
+                                  <span key={planIndex} className="rounded bg-white/70 px-1.5 py-0.5 dark:bg-[#151515]">{plan.subjectName} (+{formatDisplayNumber(plan.marksApplied, settings.numeralStyle)} → {formatDisplayNumber(plan.adjustedScore, settings.numeralStyle)})</span>
+                                ))}
+                              </div>
+                              <span className="mt-1 block">مقترح افتراضي فقط — يتطلب مراجعة المدير واعتماد القرار يدوياً.</span>
+                            </div>
                           )}
                         </td>
                         <td className="p-3 text-xs max-w-[200px]">
