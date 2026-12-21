@@ -358,7 +358,17 @@ html.dark {
     overflow: visible !important;
   }
 
-  .printable-paper-sheet * {
+  .printable-paper-sheet *:not(.student-card-vertical-header-opposite) {
+    transform: none !important;
+  }
+
+  .printable-paper-sheet thead th span.student-card-vertical-header-opposite,
+  .printable-paper-sheet span.student-card-vertical-header-opposite {
+    transform: rotate(180deg) !important;
+  }
+
+  .printable-paper-sheet thead th span.student-card-vertical-header-normal,
+  .printable-paper-sheet span.student-card-vertical-header-normal {
     transform: none !important;
   }
 

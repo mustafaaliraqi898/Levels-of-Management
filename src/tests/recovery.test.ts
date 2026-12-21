@@ -4,6 +4,24 @@ import { createRequire } from 'module';
 
 const require = createRequire(import.meta.url);
 
+if (typeof globalThis.localStorage === 'undefined') {
+  const store: Record<string, string> = {};
+  (globalThis as any).localStorage = {
+    getItem: (key: string) => store[key] || null,
+    setItem: (key: string, value: string) => {
+      store[key] = value;
+    },
+    removeItem: (key: string) => delete store[key],
+    clear: () => {
+      for (const k of Object.keys(store)) delete store[k];
+    },
+  };
+}
+
+if (typeof globalThis.requestAnimationFrame === 'undefined') {
+  (globalThis as any).requestAnimationFrame = (cb: Function) => setTimeout(cb, 0);
+}
+
 // Polyfill electron app before requiring modules if running under Node CLI
 try {
   const electron = require('electron');
@@ -24,16 +42,27 @@ try {
 const mockUsers = new Map<string, any>();
 const mockDb = {
   get: async (sql: string, params: any[]) => {
-    if (sql.includes('users WHERE LOWER(username)')) {
-      const targetUser = (params[0] || '').toLowerCase();
-      return mockUsers.get(targetUser) || null;
+    if (sql.includes('FROM users WHERE')) {
+      const p1 = (params[0] || '').toLowerCase();
+      const p2 = (params[1] || '').toLowerCase();
+      for (const u of mockUsers.values()) {
+        if (
+          (u.username && u.username.toLowerCase() === p1) ||
+          (u.email && u.email.toLowerCase() === p1) ||
+          (u.username && u.username.toLowerCase() === p2) ||
+          (u.email && u.email.toLowerCase() === p2)
+        ) {
+          return u;
+        }
+      }
+      return null;
     }
     return null;
   },
   run: async (sql: string, params: any[]) => {
     if (sql.includes('UPDATE users SET passwordHash')) {
       const [newHash, newSalt, userId] = params;
-      for (const [uname, uObj] of mockUsers.entries()) {
+      for (const [, uObj] of mockUsers.entries()) {
         if (uObj.id === userId) {
           uObj.passwordHash = newHash;
           uObj.salt = newSalt;
@@ -79,6 +108,7 @@ async function runRecoveryTests() {
   const resetService = require('../../electron/reset-service.cjs');
   const smtpService = require('../../electron/smtp-service.cjs');
   const passwordHasher = require('../../electron/password-hasher.cjs');
+  const { authService } = await import('../services/auth');
 
   // 1. Check code generation length and format
   const testCode = resetService.generateSecure6DigitCode();
@@ -110,52 +140,85 @@ async function runRecoveryTests() {
   // Intercept SMTP send so we don't actually hit external network during unit test
   const originalSendEmail = smtpService.sendPasswordResetEmail;
   let lastSentCode = '';
+  let mockSendShouldFail = false;
   smtpService.sendPasswordResetEmail = async (toEmail: string, uName: string, code: string) => {
+    if (mockSendShouldFail) {
+      return { success: false, error: 'محاكاة فشل تسليم البريد الإلكتروني' };
+    }
     lastSentCode = code;
     return { success: true };
   };
 
-  // 4. Test rate limiting
+  // 4. Test rate limiting and email lookup
   resetService.resetTokens.clear();
 
-  // Test 1st, 2nd, 3rd requests
+  // Test 1st request via username
   const req1 = await resetService.requestPasswordResetCode(username);
-  assert(req1.success === true, 'الطلب الأول لإرسال رمز التحقق ينجح');
+  assert(req1.success === true, 'الطلب الأول لإرسال رمز التحقق ينجح عبر اسم المستخدم');
   const code1 = lastSentCode;
 
-  const req2 = await resetService.requestPasswordResetCode(username);
-  assert(req2.success === true, 'الطلب الثاني لإرسال رمز جديد ينجح ويبطل الرمز السابق');
+  // Test 2nd request via registered email
+  const req2 = await resetService.requestPasswordResetCode('test.admin@gmail.com');
+  assert(req2.success === true, 'الطلب الثاني لإرسال رمز جديد ينجح عبر البريد الإلكتروني المسجل');
   const code2 = lastSentCode;
   assert(code1 !== code2, 'الرمز الجديد يختلف عن الرمز الأول المبطَل');
 
+  // Test 3rd request
   const req3 = await resetService.requestPasswordResetCode(username);
   assert(req3.success === true, 'الطلب الثالث ضمن 15 دقيقة ينجح');
 
+  // Test 4th request (rate limited)
   const req4 = await resetService.requestPasswordResetCode(username);
   assert(req4.success === false && req4.error?.includes('تجاوز عدد طلبات'), 'الطلب الرابع يُرفض بناءً على معدل التكرار (Rate Limit: 3 طلبات/15 دقيقة)');
 
-  // 5. Reset tokens for verification tests
+  // 5. Test non-existent user returns generic message without sending email
+  lastSentCode = '';
+  const nonExistentReq = await resetService.requestPasswordResetCode('unknown_user_12345');
+  assert(nonExistentReq.success === true, 'إرجاع نجاح عام للحساب غير الموجود لمنع كشف الحسابات');
+  assert(lastSentCode === '', 'عدم إرسال أي بريد إلكتروني عند عدم وجود الحساب');
+
+  // 6. Test send failure does NOT wipe out active token or consume successful rate limit slot
+  resetService.resetTokens.clear();
+  mockSendShouldFail = false;
+  await resetService.requestPasswordResetCode(username);
+  const activeTokenBeforeFail = lastSentCode;
+  assert(Boolean(activeTokenBeforeFail), 'تم حفظ رمز نشط صالح بنجاح');
+
+  // Simulate send failure for second attempt
+  mockSendShouldFail = true;
+  const failAttempt = await resetService.requestPasswordResetCode(username);
+  assert(failAttempt.success === false, 'إرجاع فشل صريح عند تعذر إرسال البريد');
+  mockSendShouldFail = false;
+
+  // Verify previous token still works!
+  const verifyAfterFailedSend = await resetService.verifyResetCodeAndChangePassword(username, activeTokenBeforeFail, 'PassAfterFail123!');
+  assert(verifyAfterFailedSend.success === true, 'الحفاظ على الرمز السابق الصالح وعدم مسحه عند فشل إرسال رمز جديد');
+
+  // 7. Verify browser fallback in authService returns clear guidance outside Electron
+  const browserRes = await authService.requestPasswordResetCode(username);
+  assert(browserRes.success === false, 'رفض الادعاء بنجاح الإرسال خارج تطبيق Electron المكتبي');
+  assert(browserRes.message.includes('Electron'), 'إظهار رسالة واضحة تفيد بحصرية خدمة SMTP على تطبيق Electron');
+
+  // 8. Verify wrong code decreases attempt limit
   resetService.resetTokens.clear();
   await resetService.requestPasswordResetCode(username);
-  const activeCode = lastSentCode;
-
-  // 6. Verify wrong code decreases attempt limit
+  const codeForLimitTest = lastSentCode;
   const wrongRes = await resetService.verifyResetCodeAndChangePassword(username, '000000', 'NewPass123!');
   assert(wrongRes.success === false && wrongRes.error?.includes('المحاولات المتبقية: 4'), 'إدخال رمز خاطئ يقلل عدد المحاولات المتبقية (4 من 5)');
 
-  // 7. Verify password too short
-  const shortPassRes = await resetService.verifyResetCodeAndChangePassword(username, activeCode, '123');
+  // 9. Verify password too short
+  const shortPassRes = await resetService.verifyResetCodeAndChangePassword(username, codeForLimitTest, '123');
   assert(shortPassRes.success === false && shortPassRes.error?.includes('6 خانات'), 'رفض كلمة المرور الجديدة إن كانت أقل من 6 خانات');
 
-  // 8. Verify valid code resets password
-  const validRes = await resetService.verifyResetCodeAndChangePassword(username, activeCode, 'NewPass123!');
+  // 10. Verify valid code resets password
+  const validRes = await resetService.verifyResetCodeAndChangePassword(username, codeForLimitTest, 'NewPass123!');
   assert(validRes.success === true, 'تأكيد الرمز صحيح وإعادة تعيين كلمة المرور بنجاح');
 
-  // 9. Verify single-use enforcement (re-using same code must fail)
-  const reuseRes = await resetService.verifyResetCodeAndChangePassword(username, activeCode, 'AnotherPass123!');
+  // 11. Verify single-use enforcement (re-using same code must fail)
+  const reuseRes = await resetService.verifyResetCodeAndChangePassword(username, codeForLimitTest, 'AnotherPass123!');
   assert(reuseRes.success === false, 'إبطال الرمز فور استخدامه ومنع إعادة الاستخدام مرة أخرى (Single-Use)');
 
-  // 10. Verify updated password hash in SQLite uses scrypt
+  // 12. Verify updated password hash in SQLite uses scrypt
   const updatedUser = await mockDb.get("SELECT * FROM users WHERE LOWER(username) = ?", [username]);
   assert(updatedUser.passwordHash.startsWith('scrypt$'), 'تشفير كلمة المرور الجديدة باستخدام خوارزمية scrypt بطيئة وآمنة');
   const verifyRes = passwordHasher.verifyPassword('NewPass123!', updatedUser.salt, updatedUser.passwordHash);

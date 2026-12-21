@@ -25,9 +25,9 @@ function generateSaltNode(length = 16) {
 }
 
 async function requestPasswordResetCode(usernameInput) {
-  const username = (usernameInput || '').trim().toLowerCase();
-  if (!username) {
-    return { success: false, error: 'يرجى إدخال اسم المستخدم.' };
+  const input = (usernameInput || '').trim().toLowerCase();
+  if (!input) {
+    return { success: false, error: 'يرجى إدخال اسم المستخدم أو البريد الإلكتروني.' };
   }
 
   // 1. Check SMTP status first
@@ -38,9 +38,33 @@ async function requestPasswordResetCode(usernameInput) {
     };
   }
 
-  // 2. Check Rate Limit (max 3 requests per 15 minutes)
+  // 2. Find User in SQLite Database (by username OR email)
+  let user = null;
+  try {
+    user = await db.get(
+      "SELECT * FROM users WHERE LOWER(username) = ? OR LOWER(email) = ?",
+      [input, input]
+    );
+  } catch (err) {
+    console.error('Error fetching user for password reset:', err);
+  }
+
+  const genericMsg = 'إذا كان اسم المستخدم أو البريد الإلكتروني صحيحاً ومسجلاً له بريد إلكتروني، فسيتم إرسال رمز التحقق إلى بريده الإلكتروني.';
+
+  // If user does not exist, is inactive, or has no email: return generic message without sending email
+  if (!user || user.isActive === 0 || !user.email || !user.email.trim()) {
+    return {
+      success: true,
+      message: genericMsg,
+    };
+  }
+
+  const canonicalKey = (user.username || '').trim().toLowerCase();
+  const trustedEmail = user.email.trim();
+
+  // 3. Check Rate Limit (max 3 successful requests per 15 minutes)
   const now = Date.now();
-  const existingToken = resetTokens.get(username);
+  const existingToken = resetTokens.get(canonicalKey);
   const fifteenMinutesAgo = now - 15 * 60 * 1000;
   const recentRequests = existingToken && existingToken.requestTimestamps
     ? existingToken.requestTimestamps.filter(t => t > fifteenMinutesAgo)
@@ -53,59 +77,31 @@ async function requestPasswordResetCode(usernameInput) {
     };
   }
 
-  // 3. Find User in SQLite Database
-  let user = null;
-  try {
-    user = await db.get("SELECT * FROM users WHERE LOWER(username) = ?", [username]);
-  } catch (err) {
-    console.error('Error fetching user for password reset:', err);
-  }
-
-  const genericMsg = 'إذا كان اسم المستخدم صحيحاً ومسجلاً له بريد إلكتروني، فسيتم إرسال رمز التحقق إلى بريده الإلكتروني.';
-
-  // If user does not exist, is inactive, or has no email: return generic message without sending email
-  if (!user || user.isActive === 0 || !user.email || !user.email.trim()) {
-    return {
-      success: true,
-      message: genericMsg,
-    };
-  }
-
-  const trustedEmail = user.email.trim();
-
   // 4. Generate 6-digit code and token
   const code = generateSecure6DigitCode();
   const hashed = hashCode(code);
   const expiresAt = now + 5 * 60 * 1000; // 5 minutes lifetime
   const attemptsLeft = 5;
 
-  // Invalidate previous code and store new token
-  resetTokens.set(username, {
-    hashedCode: hashed,
-    expiresAt,
-    attemptsLeft,
-    requestTimestamps: [...recentRequests, now],
-  });
-
-  // 5. Send Real SMTP Email to Trusted Registered Email
+  // 5. Send Real SMTP Email to Trusted Registered Email FIRST
+  // Do NOT invalidate previous active token nor increment rate-limit timestamp unless send succeeds!
   const sendRes = await smtpService.sendPasswordResetEmail(trustedEmail, user.username, code);
   if (!sendRes.success) {
-    // Delete token if sending failed
-    const current = resetTokens.get(username);
-    if (current) {
-      resetTokens.set(username, {
-        ...current,
-        hashedCode: '',
-        expiresAt: 0,
-      });
-    }
     return {
       success: false,
       error: sendRes.error || 'تعذر إرسال البريد الإلكتروني. يرجى التأكد من الاتصال بالإنترنت وصحة إعدادات البريد.',
     };
   }
 
-  // Mask email for safe user display (e.g., m***a@gmail.com)
+  // 6. Only after delivery is accepted by SMTP do we set the new token and register timestamp
+  resetTokens.set(canonicalKey, {
+    hashedCode: hashed,
+    expiresAt,
+    attemptsLeft,
+    requestTimestamps: [...recentRequests, now],
+  });
+
+  // Mask email for safe user display (e.g., m•••••a@gmail.com)
   const emailParts = trustedEmail.split('@');
   const localPart = emailParts[0];
   const domainPart = emailParts[1] || '';
@@ -122,11 +118,11 @@ async function requestPasswordResetCode(usernameInput) {
 }
 
 async function verifyResetCodeAndChangePassword(usernameInput, codeInput, newPasswordInput) {
-  const username = (usernameInput || '').trim().toLowerCase();
+  const input = (usernameInput || '').trim().toLowerCase();
   const code = (codeInput || '').trim();
   const newPassword = newPasswordInput || '';
 
-  if (!username || !code) {
+  if (!input || !code) {
     return { success: false, error: 'يرجى إدخال اسم المستخدم ورمز التحقق.' };
   }
 
@@ -134,7 +130,22 @@ async function verifyResetCodeAndChangePassword(usernameInput, codeInput, newPas
     return { success: false, error: 'يجب ألا تقل كلمة المرور الجديدة عن 6 خانات/أحرف.' };
   }
 
-  const token = resetTokens.get(username);
+  let user = null;
+  try {
+    user = await db.get(
+      "SELECT * FROM users WHERE LOWER(username) = ? OR LOWER(email) = ?",
+      [input, input]
+    );
+  } catch (err) {
+    console.error('Error fetching user for password reset verification:', err);
+  }
+
+  if (!user) {
+    return { success: false, error: 'حساب المستخدم غير موجود.' };
+  }
+
+  const canonicalKey = (user.username || '').trim().toLowerCase();
+  const token = resetTokens.get(canonicalKey);
   if (!token || !token.hashedCode) {
     return {
       success: false,
@@ -144,7 +155,7 @@ async function verifyResetCodeAndChangePassword(usernameInput, codeInput, newPas
 
   // Check expiration (5 minutes)
   if (Date.now() > token.expiresAt) {
-    resetTokens.delete(username);
+    resetTokens.delete(canonicalKey);
     return {
       success: false,
       error: 'انتهت صلاحية رمز التحقق (5 دقائق). يرجى طلب رمز جديد.',
@@ -153,19 +164,23 @@ async function verifyResetCodeAndChangePassword(usernameInput, codeInput, newPas
 
   // Check attempts limit (max 5)
   if (token.attemptsLeft <= 0) {
-    resetTokens.delete(username);
+    resetTokens.delete(canonicalKey);
     return {
       success: false,
       error: 'تم تجاوز الحد الأقصى للمحاولات الخاطئة (5 محاولات). تم إلغاء الرمز، يرجى طلب رمز جديد.',
     };
   }
 
-  // Verify Code Hash
+  // Verify Code Hash using constant-time comparison
   const inputHashed = hashCode(code);
-  if (inputHashed !== token.hashedCode) {
+  const inputBuf = Buffer.from(inputHashed, 'hex');
+  const tokenBuf = Buffer.from(token.hashedCode, 'hex');
+  const isMatch = inputBuf.length === tokenBuf.length && crypto.timingSafeEqual(inputBuf, tokenBuf);
+
+  if (!isMatch) {
     token.attemptsLeft -= 1;
     if (token.attemptsLeft <= 0) {
-      resetTokens.delete(username);
+      resetTokens.delete(canonicalKey);
       return {
         success: false,
         error: 'رمز التحقق غير صحيح. تم استنفاد المحاولات وإلغاء الرمز، يرجى طلب رمز جديد.',
@@ -178,12 +193,6 @@ async function verifyResetCodeAndChangePassword(usernameInput, codeInput, newPas
   }
 
   // Code is valid! Update password in SQLite Database
-  const user = await db.get("SELECT * FROM users WHERE LOWER(username) = ?", [username]);
-  if (!user) {
-    resetTokens.delete(username);
-    return { success: false, error: 'حساب المستخدم غير موجود.' };
-  }
-
   const newSalt = passwordHasher.generateSalt();
   const newHash = passwordHasher.hashPasswordScrypt(newPassword, newSalt);
 
@@ -193,7 +202,7 @@ async function verifyResetCodeAndChangePassword(usernameInput, codeInput, newPas
   );
 
   // Invalidate reset code immediately after single use
-  resetTokens.delete(username);
+  resetTokens.delete(canonicalKey);
 
   return {
     success: true,

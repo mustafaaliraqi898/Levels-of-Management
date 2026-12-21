@@ -96,9 +96,11 @@ export const UserManagementSection: React.FC<UserManagementSectionProps> = ({
     }
   }, []);
 
+  const [isSmtpSendingTest, setIsSmtpSendingTest] = useState(false);
+
   const handleTestSmtp = async () => {
     const finalUser = isEditingSmtpUser ? smtpUser.trim() : undefined;
-    const finalPass = isEditingSmtpPass ? smtpPass.trim() : undefined;
+    const finalPass = isEditingSmtpPass ? smtpPass.replace(/\s+/g, '') : undefined;
 
     if (isEditingSmtpUser && !smtpUser.trim()) {
       setSmtpNotice({ type: 'error', message: 'يرجى إدخال عنوان Gmail للاختبار' });
@@ -113,9 +115,10 @@ export const UserManagementSection: React.FC<UserManagementSectionProps> = ({
     setSmtpNotice(null);
     try {
       if (typeof window !== 'undefined' && window.electronAPI?.smtp) {
+        const parsedPort = parseInt(smtpPort.trim(), 10) || 587;
         const res = await window.electronAPI.smtp.testConnection({
           host: smtpHost.trim(),
-          port: smtpPort.trim(),
+          port: parsedPort,
           user: finalUser,
           pass: finalPass,
         });
@@ -125,12 +128,34 @@ export const UserManagementSection: React.FC<UserManagementSectionProps> = ({
           setSmtpNotice({ type: 'error', message: res.error || 'فشل الاتصال بخدمة SMTP' });
         }
       } else {
-        setSmtpNotice({ type: 'error', message: 'اختبار SMTP غير متاح في بيئة المتصفح.' });
+        setSmtpNotice({ type: 'error', message: 'اختبار SMTP متاح فقط داخل تطبيق Electron المكتبي.' });
       }
     } catch {
       setSmtpNotice({ type: 'error', message: 'حدث خطأ أثناء الاتصال بالخادم' });
     } finally {
       setIsSmtpTesting(false);
+    }
+  };
+
+  const handleSendTestEmail = async () => {
+    setIsSmtpSendingTest(true);
+    setSmtpNotice(null);
+    try {
+      if (typeof window !== 'undefined' && window.electronAPI?.smtp?.sendTestEmail) {
+        const targetEmail = isEditingSmtpUser && smtpUser.trim() ? smtpUser.trim() : undefined;
+        const res = await window.electronAPI.smtp.sendTestEmail(targetEmail);
+        if (res.success) {
+          setSmtpNotice({ type: 'success', message: res.message || 'تم إرسال وقبول رسالة الاختبار بنجاح!' });
+        } else {
+          setSmtpNotice({ type: 'error', message: res.error || 'تعذر إرسال رسالة الاختبار.' });
+        }
+      } else {
+        setSmtpNotice({ type: 'error', message: 'إرسال بريد الاختبار متاح داخل تطبيق Electron المكتبي فقط.' });
+      }
+    } catch {
+      setSmtpNotice({ type: 'error', message: 'حدث خطأ أثناء إرسال بريد الاختبار.' });
+    } finally {
+      setIsSmtpSendingTest(false);
     }
   };
 
@@ -158,16 +183,18 @@ export const UserManagementSection: React.FC<UserManagementSectionProps> = ({
     setSmtpNotice(null);
     try {
       if (typeof window !== 'undefined' && window.electronAPI?.smtp) {
+        const parsedPort = parseInt(smtpPort.trim(), 10) || 587;
+        const cleanedPass = smtpPass ? smtpPass.replace(/\s+/g, '') : undefined;
         const res = await window.electronAPI.smtp.saveConfig({
           host: smtpHost.trim(),
-          port: smtpPort.trim(),
+          port: parsedPort,
           user: isEditingSmtpUser || !smtpIsConfigured ? smtpUser.trim() : undefined,
-          pass: isEditingSmtpPass || !smtpIsConfigured ? smtpPass.trim() : undefined,
+          pass: isEditingSmtpPass || !smtpIsConfigured ? cleanedPass : undefined,
         });
         if (res.success) {
           db.recordSmtpConfigUpdate({
             host: smtpHost.trim(),
-            port: smtpPort.trim(),
+            port: String(parsedPort),
             updatedUser: isEditingSmtpUser || !smtpIsConfigured,
             updatedPassword: isEditingSmtpPass || !smtpIsConfigured,
           });
@@ -640,7 +667,7 @@ export const UserManagementSection: React.FC<UserManagementSectionProps> = ({
             </label>
             <div className="relative">
               <input
-                type={(isEditingSmtpUser || !smtpIsConfigured) ? "password" : "text"}
+                type={(isEditingSmtpUser || !smtpIsConfigured) ? "email" : "text"}
                 readOnly={smtpIsConfigured && !isEditingSmtpUser}
                 required={(isEditingSmtpUser || !smtpIsConfigured)}
                 value={(smtpIsConfigured && !isEditingSmtpUser) ? smtpMaskedEmail : smtpUser}
@@ -734,10 +761,10 @@ export const UserManagementSection: React.FC<UserManagementSectionProps> = ({
               * يُحفظ السر آمنياً في مسار بيانات التطبيق المحمي ببيئة Windows Electron ولن يُرفع للإنترنت.
             </span>
 
-            <div className="flex gap-2 w-full sm:w-auto justify-end">
+            <div className="flex flex-wrap gap-2 w-full sm:w-auto justify-end">
               <button
                 type="button"
-                disabled={isSmtpTesting}
+                disabled={isSmtpTesting || isSmtpSendingTest}
                 onClick={handleTestSmtp}
                 className="px-4 py-2 rounded-xl bg-white dark:bg-[#0D0D0D] hover:bg-[#EDF1F7] dark:hover:bg-[#151515] border border-[#DCE3ED] dark:border-[#242424] text-[#1E293B] dark:text-[#FFFFFF] text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
@@ -745,9 +772,22 @@ export const UserManagementSection: React.FC<UserManagementSectionProps> = ({
                 <span>{isSmtpTesting ? 'جاري الاختبار...' : 'اختبار الاتصال'}</span>
               </button>
 
+              {smtpIsConfigured && (
+                <button
+                  type="button"
+                  disabled={isSmtpTesting || isSmtpSendingTest}
+                  onClick={handleSendTestEmail}
+                  className="px-4 py-2 rounded-xl bg-white dark:bg-[#0D0D0D] hover:bg-[#EDF1F7] dark:hover:bg-[#151515] border border-[#10B981]/40 dark:border-[#00D878]/40 text-[#059669] dark:text-[#00D878] text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  title="إرسال رسالة اختبار فعلية للبريد للتأكد من وصولها للوارد"
+                >
+                  <Mail className="w-3.5 h-3.5" />
+                  <span>{isSmtpSendingTest ? 'جاري الإرسال...' : 'إرسال بريد اختباري'}</span>
+                </button>
+              )}
+
               <button
                 type="submit"
-                disabled={isSmtpSaving}
+                disabled={isSmtpSaving || isSmtpTesting}
                 className="px-5 py-2 rounded-xl bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] text-white dark:text-black text-xs font-black flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50"
               >
                 <span>{isSmtpSaving ? 'جاري الحفظ...' : 'حفظ إعدادات SMTP'}</span>

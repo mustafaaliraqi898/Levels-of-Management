@@ -930,6 +930,75 @@ async function runPrintTests() {
         canvasSrc.includes('student-card-vertical-header-normal'),
       'تمييز اتجاه رؤوس الأعمدة العمودية في StudentCardCanvas للحفاظ على اتجاه التدوير في PDF'
     );
+
+    // Test 16: Regression verification of Individual Student Card (A5) and Batch Cards (A5) vertical column header direction in print & PDF
+    const { JSDOM: JSDOMLocal } = await import('jsdom');
+    const domInstance = new JSDOMLocal('<!DOCTYPE html><html><head></head><body></body></html>');
+    const testDoc = domInstance.window.document;
+
+    // 16.1 Individual Student Grade Card (A5)
+    const indStudentCardEl = testDoc.createElement('div');
+    indStudentCardEl.className = 'student-grade-card-sheet bg-white w-full flex-1 flex flex-col';
+    indStudentCardEl.innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th><span class="student-card-vertical-header-opposite" style="writing-mode: vertical-rl; transform: rotate(180deg);">معدل الفصل الأول</span></th>
+            <th><span class="student-card-vertical-header-normal" style="writing-mode: vertical-rl;">درجة الإكمال</span></th>
+          </tr>
+        </thead>
+      </table>
+    `;
+    const rawIndCardHtml = buildIsolatedReportHtml(indStudentCardEl, false, 'A5');
+    const sanitizedIndCardHtml = sanitizeAndWrapPrintHtml(rawIndCardHtml, { landscape: false });
+
+    assert(
+      sanitizedIndCardHtml.includes('.student-card-vertical-header-opposite') &&
+        sanitizedIndCardHtml.includes('transform: rotate(180deg) !important;'),
+      'الحفاظ على تدوير الاتجاه المعاكس rotate(180deg) !important في بطاقة درجات الطالب الفردية (A5)'
+    );
+    assert(
+      sanitizedIndCardHtml.includes('.student-card-vertical-header-normal') &&
+        sanitizedIndCardHtml.includes('transform: none !important;'),
+      'الحفاظ على الاتجاه الطبيعي transform: none !important في بطاقة درجات الطالب الفردية (A5)'
+    );
+    assert(
+      !sanitizedIndCardHtml.includes('.print-isolated-sheet * {\n      transform: none !important;'),
+      'عدم مسح تدوير رؤوس الأعمدة بقاعدة transform: none !important العامة في بطاقة الطالب الفردية'
+    );
+    assert(
+      sanitizedIndCardHtml.includes('*:not(.student-card-vertical-header-opposite)'),
+      'استثناء صنف .student-card-vertical-header-opposite بدقة من قاعدة تصفير التحويلات العامة'
+    );
+
+    // 16.2 Batch Student Grade Cards (A5)
+    const batchCardsEl = testDoc.createElement('div');
+    batchCardsEl.className = 'student-grade-card-batch';
+    batchCardsEl.innerHTML = `
+      <div class="student-grade-card-batch-page">
+        <div class="student-grade-card-sheet">
+          <table>
+            <thead>
+              <tr>
+                <th><span class="student-card-vertical-header-opposite" style="writing-mode: vertical-rl; transform: rotate(180deg);">معدل الفصل الثاني</span></th>
+              </tr>
+            </thead>
+          </table>
+        </div>
+      </div>
+    `;
+    const rawBatchHtml = buildIsolatedReportHtml(batchCardsEl, false, 'A5');
+    const sanitizedBatchHtml = sanitizeAndWrapPrintHtml(rawBatchHtml, { landscape: false });
+
+    assert(
+      sanitizedBatchHtml.includes('.student-card-vertical-header-opposite') &&
+        sanitizedBatchHtml.includes('transform: rotate(180deg) !important;'),
+      'الحفاظ على تدوير الاتجاه المعاكس rotate(180deg) !important في دفعة بطاقات درجات الطلاب (A5)'
+    );
+    assert(
+      !sanitizedBatchHtml.includes('.print-isolated-sheet * {\n      transform: none !important;'),
+      'عدم مسح تدوير رؤوس الأعمدة بقاعدة transform: none !important العامة في دفعة بطاقات درجات الطلاب'
+    );
   }
 
   console.log('--------------------------------------------------');

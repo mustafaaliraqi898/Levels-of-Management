@@ -1003,6 +1003,7 @@ declare global {
           user?: string;
           pass?: string;
         }) => Promise<{ success: boolean; message?: string; error?: string }>;
+        sendTestEmail?: (toEmail?: string) => Promise<{ success: boolean; message?: string; error?: string }>;
       };
       db: {
         onTeacherGradesUpdated: (callback: (change: { assignmentId: string; studentId: string; field: string }) => void) => () => void;

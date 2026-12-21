@@ -43,6 +43,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     getSmtpStatus: () => ipcRenderer.invoke('smtp:getSmtpStatus'),
     saveConfig: (config) => ipcRenderer.invoke('smtp:saveConfig', config),
     testConnection: (config) => ipcRenderer.invoke('smtp:testConnection', config),
+    sendTestEmail: (toEmail) => ipcRenderer.invoke('smtp:sendTestEmail', toEmail),
   },
   db: {
     onTeacherGradesUpdated: (callback) => {

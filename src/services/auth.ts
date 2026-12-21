@@ -366,14 +366,14 @@ class AuthService {
   public async requestPasswordResetCode(
     usernameInput: string
   ): Promise<{ success: boolean; maskedEmail?: string; message: string }> {
-    const username = usernameInput.trim().toLowerCase();
-    if (!username) {
-      return { success: false, message: 'يرجى إدخال اسم المستخدم.' };
+    const input = usernameInput.trim().toLowerCase();
+    if (!input) {
+      return { success: false, message: 'يرجى إدخال اسم المستخدم أو البريد الإلكتروني.' };
     }
 
     // Delegate to Electron main process if running under Electron
     if (typeof window !== 'undefined' && window.electronAPI?.auth?.requestPasswordResetCode) {
-      const res = await window.electronAPI.auth.requestPasswordResetCode(username);
+      const res = await window.electronAPI.auth.requestPasswordResetCode(input);
       return {
         success: res.success,
         maskedEmail: res.maskedEmail,
@@ -381,40 +381,10 @@ class AuthService {
       };
     }
 
-    // Fallback for non-Electron / browser preview environments
-    const users = db.getUsers();
-    const user = users.find((u) => u.username.trim().toLowerCase() === username);
-    const genericMsg = 'إذا كان اسم المستخدم صحيحاً ومسجلاً له بريد إلكتروني، فسيتم إرسال رمز التحقق إلى بريده الإلكتروني.';
-
-    if (!user || !user.isActive || !user.email) {
-      return { success: true, message: genericMsg };
-    }
-
-    const code = this.generateSecure6DigitCode();
-
-    const expiresAt = Date.now() + 5 * 60 * 1000; // 5 minutes lifetime
-    const attemptsLeft = 5;
-
-    this.resetCodesStore.set(username, {
-      code,
-      expiresAt,
-      attemptsLeft,
-      emailSentTo: user.email,
-    });
-
-    const emailParts = user.email.split('@');
-    const localPart = emailParts[0];
-    const domainPart = emailParts[1] || '';
-    const maskedLocal =
-      localPart.length > 2
-        ? `${localPart[0]}***${localPart[localPart.length - 1]}`
-        : `${localPart[0]}***`;
-    const maskedEmail = `${maskedLocal}@${domainPart}`;
-
+    // Explicit notification outside Electron: no fake delivery claim!
     return {
-      success: true,
-      maskedEmail,
-      message: `تم إرسال رمز التحقق المكون من 6 أرقام بنجاح إلى البريد الإلكتروني المسجل بالحساب (${maskedEmail}). الرمز صالح لمدة 5 دقائق.`,
+      success: false,
+      message: 'خدمة إرسال رمز التحقق عبر البريد الإلكتروني (Gmail SMTP) متاحة حصرياً عبر تطبيق Electron المكتبي للنظام.',
     };
   }
 

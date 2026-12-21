@@ -272,13 +272,13 @@ export const LoginView: React.FC<LoginViewProps> = ({
                 className="flex flex-col gap-4"
               >
                 <div>
-                  <label className="block text-xs font-bold text-[#1E293B] dark:text-[#FFFFFF] mb-1.5">اسم المستخدم</label>
+                  <label className="block text-xs font-bold text-[#1E293B] dark:text-[#FFFFFF] mb-1.5">اسم المستخدم أو البريد الإلكتروني</label>
                   <input
                     type="text"
                     required
                     value={recoveryUsername}
                     onChange={(e) => setRecoveryUsername(e.target.value)}
-                    placeholder="مثال: admin"
+                    placeholder="مثال: admin أو school.admin@gmail.com"
                     className="w-full h-11 px-3.5 text-sm bg-[#EDF1F7] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-[10px] text-[#1E293B] dark:text-[#FFFFFF] focus:border-[#2785F5] dark:focus:border-[#00D878] focus:outline-hidden font-bold"
                   />
                 </div>

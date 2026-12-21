@@ -257,6 +257,12 @@ function registerIpcHandlers(ipcMain, dependencies) {
     return smtpService.testSmtpConnection(config); 
   });
 
+  ipcMain.handle('smtp:sendTestEmail', (event, toEmail) => {
+    requireAdminRole(event);
+    assertLicense();
+    return smtpService.sendTestEmail(toEmail);
+  });
+
   ipcMain.handle('db:init', (event) => {
     if (!validateSender(event)) return { success: false };
     return handleInitDb();

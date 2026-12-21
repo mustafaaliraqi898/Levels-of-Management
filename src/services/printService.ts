@@ -1091,9 +1091,36 @@ export function buildIsolatedReportHtml(
     ${
       isAdminGradeCard || isHonorRoll
         ? ''
-        : `.print-isolated-sheet * {
+        : `.print-isolated-sheet *:not(.student-card-vertical-header-opposite) {
       transform: none !important;
     }`
+    }
+    /* Universal preserved vertical column header direction rules for all grade cards & reports */
+    .printable-paper-sheet thead th span.student-card-vertical-header-opposite,
+    .print-isolated-sheet thead th span.student-card-vertical-header-opposite,
+    .printable-paper-sheet span.student-card-vertical-header-opposite,
+    .print-isolated-sheet span.student-card-vertical-header-opposite {
+      transform: rotate(180deg) !important;
+    }
+    .printable-paper-sheet thead th span.student-card-vertical-header-normal,
+    .print-isolated-sheet thead th span.student-card-vertical-header-normal,
+    .printable-paper-sheet span.student-card-vertical-header-normal,
+    .print-isolated-sheet span.student-card-vertical-header-normal {
+      transform: none !important;
+    }
+    @media print {
+      .printable-paper-sheet thead th span.student-card-vertical-header-opposite,
+      .print-isolated-sheet thead th span.student-card-vertical-header-opposite,
+      .printable-paper-sheet span.student-card-vertical-header-opposite,
+      .print-isolated-sheet span.student-card-vertical-header-opposite {
+        transform: rotate(180deg) !important;
+      }
+      .printable-paper-sheet thead th span.student-card-vertical-header-normal,
+      .print-isolated-sheet thead th span.student-card-vertical-header-normal,
+      .printable-paper-sheet span.student-card-vertical-header-normal,
+      .print-isolated-sheet span.student-card-vertical-header-normal {
+        transform: none !important;
+      }
     }
     ${fullPageSheetCss}
     ${studentIndexCss}
