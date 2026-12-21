@@ -1225,7 +1225,25 @@ const dbActions = {
     return { success: true, user: { ...safeUser, isActive: !!safeUser.isActive, mustChangePassword: !!safeUser.mustChangePassword } };
   },
 
-  setupFirstAdmin: async (username, password) => {
+  setupFirstAdmin: async (username, password, email) => {
+    const cleanUsername = typeof username === 'string' ? username.trim() : '';
+    if (!cleanUsername) {
+      return { success: false, error: 'يرجى إدخال اسم المستخدم للمدير.' };
+    }
+
+    const cleanEmail = typeof email === 'string' ? email.trim() : '';
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!cleanEmail) {
+      return { success: false, error: 'البريد الإلكتروني لحساب المدير إلزامي ولا يمكن تركه فارغاً.' };
+    }
+    if (cleanEmail.length > 254 || !emailRegex.test(cleanEmail)) {
+      return { success: false, error: 'يرجى إدخال عنوان بريد إلكتروني صحيح.' };
+    }
+
+    if (typeof password !== 'string' || password.length < 6) {
+      return { success: false, error: 'يجب أن تكون كلمة المرور 6 خانات على الأقل.' };
+    }
+
     return new Promise((resolve, reject) => {
       db.serialize(() => {
         // Use BEGIN IMMEDIATE to lock the database for writing immediately
@@ -1242,9 +1260,10 @@ const dbActions = {
               const id = `usr-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
               const salt = passwordHasher.generateSalt();
               const hash = passwordHasher.hashPasswordScrypt(password, salt);
+              const createdAt = new Date().toISOString();
               
-              db.run('INSERT INTO users (id, username, passwordHash, salt, role, isActive, mustChangePassword, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-                [id, username.trim(), hash, salt, 'admin', 1, 0, new Date().toISOString()],
+              db.run('INSERT INTO users (id, username, passwordHash, salt, role, isActive, mustChangePassword, createdAt, email) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                [id, cleanUsername, hash, salt, 'admin', 1, 0, createdAt, cleanEmail],
                 (insertErr) => {
                   if (insertErr) {
                     db.run('ROLLBACK');
@@ -1259,7 +1278,7 @@ const dbActions = {
 
                     resolve({ 
                       success: true, 
-                      user: { id, username: username.trim(), role: 'admin', isActive: true, mustChangePassword: false, createdAt: new Date().toISOString() } 
+                      user: { id, username: cleanUsername, role: 'admin', email: cleanEmail, isActive: true, mustChangePassword: false, createdAt } 
                     });
                   });
                 }

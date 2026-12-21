@@ -132,11 +132,11 @@ function registerIpcHandlers(ipcMain, dependencies) {
     return result;
   });
 
-  ipcMain.handle('auth:setupFirstAdmin', async (event, { username, password }) => {
+  ipcMain.handle('auth:setupFirstAdmin', async (event, { username, password, email }) => {
     if (!validateSender(event)) return { success: false, error: 'Unauthorized origin' };
     
     assertLicense();
-    const result = await db.setupFirstAdmin(username, password);
+    const result = await db.setupFirstAdmin(username, password, email);
     if (result.success) {
       const session = sessionManager.createSession(event.sender.id, result.user);
       try {
