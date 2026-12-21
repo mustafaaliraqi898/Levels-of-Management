@@ -154,7 +154,7 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
           (s.sectionId || '') === selectedSectionId &&
           s.academicYearId === selectedYearId
       )
-      .sort((a, b) => a.seatNumber - b.seatNumber);
+      .sort((a, b) => (Number(a.seatNumber) || 0) - (Number(b.seatNumber) || 0) || String(a.name || '').localeCompare(String(b.name || ''), 'ar'));
   }, [students, selectedClassId, selectedSectionId, selectedYearId]);
 
   const gradeEntryAssistanceMap = useMemo(() => {
