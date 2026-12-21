@@ -5,6 +5,7 @@ import {
   GradeStage,
   AppSettings,
   Subject,
+  DecisionGrantRecord,
   StudentComprehensiveEvaluation,
 } from '../../types';
 import {
@@ -145,6 +146,553 @@ interface PendingConfirmation {
   proposedNewValue: number | null;
 }
 
+const getStageOrderForField = (field: EditableField): number => {
+  switch (field) {
+    case 'term1Score':
+      return 1;
+    case 'midtermScore':
+      return 2;
+    case 'term2Score':
+      return 3;
+    case 'finalExamScore':
+      return 4;
+    case 'secondRoundScore':
+      return 5;
+  }
+};
+
+const getCurrentStageOrder = (stage: GradeStage): number => {
+  switch (stage) {
+    case 'term1':
+      return 1;
+    case 'midterm':
+      return 2;
+    case 'term2':
+      return 3;
+    case 'final':
+      return 4;
+    case 'second_round':
+      return 5;
+  }
+};
+
+const FIELD_TO_WIDTH_KEY: Record<EditableField, ColumnKey> = {
+  term1Score: 'term1',
+  midtermScore: 'midterm',
+  term2Score: 'term2',
+  finalExamScore: 'finalExam',
+  secondRoundScore: 'secondRound',
+};
+
+interface GradeTableRowProps {
+  student: Student;
+  sIdx: number;
+  gradeRecord: GradeRecord | undefined;
+  evalData: StudentComprehensiveEvaluation | undefined;
+  r1Grant: DecisionGrantRecord | undefined;
+  r2Grant: DecisionGrantRecord | undefined;
+  appliedGradeEntryAssistance: number;
+  activeField: EditableField | null;
+  savedField: EditableField | null;
+  inputValue: string;
+  inputError: string | null;
+  inputRef: React.RefObject<HTMLInputElement | null>;
+  colWidths: ColumnWidths;
+  stickyIndexWidth: number;
+  currentStage: GradeStage;
+  maxScore: number;
+  numeralStyle: AppSettings['numeralStyle'];
+  passScoreDefault: number;
+  roundingRule: AppSettings['roundingRule'];
+  isFinalClass: boolean;
+  isReadOnly: boolean;
+  subjectId: string | undefined;
+  studentModeSubjectLabel: string | undefined;
+  maxFailedSubjectsAllowed: number;
+  onStartEdit: (studentIndex: number, field: EditableField) => void;
+  onInputChange: (value: string) => void;
+  onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => void;
+  onBlur: () => void;
+}
+
+const GradeTableRow: React.FC<GradeTableRowProps> = React.memo(({
+  student,
+  sIdx,
+  gradeRecord,
+  evalData,
+  r1Grant,
+  r2Grant,
+  appliedGradeEntryAssistance,
+  activeField,
+  savedField,
+  inputValue,
+  inputError,
+  inputRef,
+  colWidths,
+  stickyIndexWidth,
+  currentStage,
+  maxScore,
+  numeralStyle,
+  passScoreDefault,
+  roundingRule,
+  isFinalClass,
+  isReadOnly,
+  subjectId,
+  studentModeSubjectLabel,
+  maxFailedSubjectsAllowed,
+  onStartEdit,
+  onInputChange,
+  onKeyDown,
+  onBlur,
+}) => {
+  const isGeneralExempt = !!evalData?.isGeneralExempt;
+  const subEval = subjectId ? evalData?.subjects[subjectId] : undefined;
+  const isIndividualExempt = !!subEval?.isIndividualExempt;
+  const isExempt = isGeneralExempt || isIndividualExempt;
+  const notesInfo = isGeneralExempt
+    ? { text: 'معفى عام', isExempt: true }
+    : isIndividualExempt
+    ? { text: 'معفى', isExempt: true }
+    : { text: student.notes || '', isExempt: false };
+
+  const currentOrder = getCurrentStageOrder(currentStage);
+
+  const getMakeUpEligibility = (): { eligible: boolean; reason: string } => {
+    if (!evalData) {
+      return { eligible: false, reason: 'مغلق: بيانات التقييم غير متوفرة بعد' };
+    }
+    if (evalData.isGeneralExempt) {
+      return { eligible: false, reason: 'مغلق: الطالب مشمول بالإعفاء العام' };
+    }
+    if (subEval?.isIndividualExempt) {
+      return { eligible: false, reason: 'مغلق: الطالب معفى فردياً في هذه المادة' };
+    }
+    const status1st = evalData.status1stRound || evalData.statusBeforeSecondRound;
+    if (!evalData.isComplete1stRound || status1st === 'غير مكتمل') {
+      return { eligible: false, reason: 'مغلق: لا يمكن رصد الدور الثاني قبل اكتمال درجات الدور الأول لجميع المواد' };
+    }
+    if (subEval?.termYearlyScore === null || subEval?.finalExamScore === null || subEval?.rawFinalScore === null) {
+      return { eligible: false, reason: 'مغلق: درجات السعي والامتحان النهائي لهذه المادة غير مكتملة' };
+    }
+    if (status1st === 'ناجح' || status1st === 'ناجح — إعفاء عام') {
+      return { eligible: false, reason: 'مغلق: الطالب ناجح في الدور الأول' };
+    }
+    if (subEval && subEval.passed1stRound) {
+      return {
+        eligible: false,
+        reason: `مغلق: الطالب ناجح في هذه المادة في الدور الأول (${subEval.finalScoreAfterPrimaryAssistance ?? subEval.rawFinalScore})`,
+      };
+    }
+    if (status1st === 'راسب' || evalData.failedCountAfterPrimaryAssistance >= maxFailedSubjectsAllowed) {
+      return {
+        eligible: false,
+        reason: `مغلق: الطالب راسب بحد الرسوب (${evalData.failedCountAfterPrimaryAssistance} مواد راسبة، والحد الأقصى للإكمال أقل من ${maxFailedSubjectsAllowed} مواد)`,
+      };
+    }
+    if (status1st !== 'مكمّل') {
+      return { eligible: false, reason: 'مغلق: الطالب غير مكمّل ولا يحق له أداء الدور الثاني' };
+    }
+    if (!subEval?.isMakeUpEligible) {
+      return { eligible: false, reason: 'مغلق: هذه المادة غير مشمولة بالدور الثاني' };
+    }
+    return { eligible: true, reason: 'مؤهل لامتحان الدور الثاني (مكمّل في هذه المادة)' };
+  };
+
+  const renderScoreCell = (field: EditableField, fieldArabic: string, isPrimaryForStage: boolean) => {
+    const score = gradeRecord ? gradeRecord[field] : null;
+    const isEditing = activeField === field;
+    const isSaved = savedField === field;
+    const isPrevious = getStageOrderForField(field) < currentOrder;
+    const widthKey = FIELD_TO_WIDTH_KEY[field];
+    const cellWidthStyle = {
+      width: `${colWidths[widthKey]}px`,
+      minWidth: `${colWidths[widthKey]}px`,
+      maxWidth: `${colWidths[widthKey]}px`,
+    };
+
+    if (field === 'finalExamScore' && isExempt) {
+      const labelText = isGeneralExempt ? 'إعفاء عام' : 'معفى';
+      return (
+        <td
+          key={field}
+          data-col={widthKey}
+          style={cellWidthStyle}
+          className={`p-2 text-center font-sans text-xs border-b border-l border-[#DCE3ED] dark:border-[#242424] select-none cursor-not-allowed ${
+            isGeneralExempt
+              ? 'bg-[#10B981]/10 dark:bg-[#080808] text-[#059669] dark:text-[#00D878]'
+              : 'bg-[#2785F5]/10 dark:bg-[#080808] text-[#3156C9] dark:text-[#A3A3A3]'
+          }`}
+          title={
+            score !== null && score !== undefined
+              ? `${notesInfo.text} (توجد درجة سابقة محفوظة: ${score} - معطّلة أثناء الإعفاء)`
+              : `${notesInfo.text} (معفى من الامتحان النهائي)`
+          }
+        >
+          <div className="flex items-center justify-center gap-1.5 font-bold">
+            <Lock className={`w-3.5 h-3.5 shrink-0 ${isGeneralExempt ? 'text-[#059669] dark:text-[#00D878]' : 'text-[#3156C9] dark:text-[#A3A3A3]'}`} />
+            <span className="font-black text-xs">{labelText}</span>
+          </div>
+        </td>
+      );
+    }
+
+    if (isEditing) {
+      return (
+        <td
+          key={field}
+          style={cellWidthStyle}
+          className="p-1 bg-[#2785F5]/10 dark:bg-[#00D878]/10 ring-2 ring-[#2785F5] dark:ring-[#00D878] relative z-[15] border-b border-l border-[#DCE3ED] dark:border-[#242424]"
+        >
+          <div className="relative">
+            <input
+              ref={inputRef}
+              type="text"
+              readOnly={isReadOnly}
+              disabled={isReadOnly}
+              value={inputValue}
+              onChange={(e) => {
+                if (isReadOnly) return;
+                onInputChange(e.target.value);
+              }}
+              onKeyDown={onKeyDown}
+              onBlur={onBlur}
+              className="w-full h-10 px-3 text-center font-mono tabular-nums text-base font-bold bg-white dark:bg-[#080808] border border-[#2785F5] dark:border-[#00D878] rounded-lg text-[#1E293B] dark:text-[#FFFFFF] focus:outline-hidden"
+              placeholder={`0 - ${maxScore}`}
+              dir="ltr"
+            />
+            {inputError && (
+              <div className="absolute top-full right-0 mt-1 z-30 bg-[#E35D6A]/15 dark:bg-[#0D0D0D] backdrop-blur-xs text-[#C83D4B] dark:text-[#E35D6A] text-xs px-2.5 py-1.5 rounded-lg border border-[#E35D6A]/40 shadow-xl whitespace-nowrap flex items-center gap-1.5 animate-in fade-in">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                <span>{inputError}</span>
+              </div>
+            )}
+          </div>
+        </td>
+      );
+    }
+
+    if (field === 'secondRoundScore') {
+      const eligibility = getMakeUpEligibility();
+      if (!eligibility.eligible) {
+        return (
+          <td
+            key={field}
+            data-col={widthKey}
+            style={cellWidthStyle}
+            className="p-2 text-center font-mono text-xs border-b border-l border-[#DCE3ED] dark:border-[#242424] bg-[#F8FAFC] dark:bg-[#080808] text-[#64748B] dark:text-[#A3A3A3] select-none cursor-not-allowed"
+            title={eligibility.reason}
+          >
+            <div className="flex items-center justify-center gap-1.5 opacity-80">
+              <Lock className="w-3.5 h-3.5 text-[#64748B] dark:text-[#A3A3A3] shrink-0" />
+              <span className="text-[11px] font-sans truncate max-w-[110px]">
+                {eligibility.reason.replace('مغلق: ', '')}
+              </span>
+            </div>
+          </td>
+        );
+      }
+    }
+
+    const isEmpty = score === null || score === undefined;
+    return (
+      <td
+        key={field}
+        data-col={widthKey}
+        data-empty={isEmpty ? 'true' : undefined}
+        style={cellWidthStyle}
+        onClick={() => onStartEdit(sIdx, field)}
+        className={`p-2.5 text-center font-mono tabular-nums text-sm transition-all duration-150 cursor-pointer select-none relative group border-b border-l border-[#DCE3ED] dark:border-[#242424] ${
+          isEmpty
+            ? 'bg-[#E35D6A]/10 dark:bg-[#0D0D0D] text-[#C83D4B] dark:text-[#E35D6A] hover:bg-[#E35D6A]/18 dark:hover:bg-[#151515] font-semibold'
+            : isPrimaryForStage
+            ? 'bg-white dark:bg-[#0D0D0D] hover:bg-[#3156C9]/[0.06] dark:hover:bg-[#151515] text-[#1E293B] dark:text-[#FFFFFF] font-bold'
+            : isPrevious
+            ? 'bg-[#F8FAFC] dark:bg-[#080808] text-[#475569] dark:text-[#A3A3A3] hover:bg-[#EDF1F7] dark:hover:bg-[#151515] font-bold'
+            : 'bg-white dark:bg-[#0D0D0D] text-[#1E293B] dark:text-[#FFFFFF] font-bold'
+        }`}
+        title={
+          isEmpty
+            ? `الدرجة غير مدخلة بعد (انقر للإدخال)`
+            : isPrevious
+            ? `درجة سابقة (${fieldArabic}): ${score} (انقر للتعديل مع حماية السجلات)`
+            : `انقر للتعديل (${fieldArabic})`
+        }
+      >
+        <div className="flex items-center justify-center gap-1.5">
+          {isSaved ? (
+            <span className="flex items-center gap-1 text-[#059669] dark:text-[#00D878] text-xs font-bold">
+              <Check className="w-4 h-4" />
+              <span>{formatScore(score, numeralStyle)}</span>
+            </span>
+          ) : isEmpty ? (
+            <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-[#E35D6A]/15 text-[#C83D4B] dark:text-[#E35D6A] border border-[#E35D6A]/30">
+              غير مدخلة
+            </span>
+          ) : (
+            <span className="text-base tracking-wide">{formatScore(score, numeralStyle)}</span>
+          )}
+          {isPrevious && !isEmpty && (
+            <Lock className="w-3 h-3 text-[#64748B] dark:text-[#A3A3A3] opacity-60 group-hover:opacity-100" />
+          )}
+          {isPrimaryForStage && (
+            <Edit3 className="w-3 h-3 text-[#3156C9] dark:text-[#00D878] opacity-0 group-hover:opacity-100 transition-opacity" />
+          )}
+        </div>
+      </td>
+    );
+  };
+
+  const renderComputedCell = (
+    score: number | null | undefined,
+    label: string,
+    keySuffix: string,
+    widthKey: ColumnKey,
+    rowIndividualExempt?: boolean,
+    decisionGrantInfo?: { originalScore: number; scoreAfterDecision: number; isGranted: boolean },
+    rowGeneralExempt?: boolean
+  ) => {
+    const isMissing = score === null || score === undefined;
+    const cellWidthStyle = {
+      width: `${colWidths[widthKey]}px`,
+      minWidth: `${colWidths[widthKey]}px`,
+      maxWidth: `${colWidths[widthKey]}px`,
+    };
+
+    if (rowGeneralExempt) {
+      return (
+        <td
+          key={keySuffix}
+          data-col={widthKey}
+          style={cellWidthStyle}
+          className="p-2.5 text-center font-sans text-xs font-black border-b border-l border-[#DCE3ED] dark:border-[#242424] bg-[#10B981]/10 dark:bg-[#080808] text-[#059669] dark:text-[#00D878]"
+          title="معفى عام (لا يتطلب امتحاناً نهائياً)"
+        >
+          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-[#10B981]/15 text-[#059669] dark:text-[#00D878] border border-[#10B981]/30 dark:border-[#00D878]/30">
+            إعفاء عام
+          </span>
+        </td>
+      );
+    }
+    if (rowIndividualExempt) {
+      return (
+        <td
+          key={keySuffix}
+          data-col={widthKey}
+          style={cellWidthStyle}
+          className="p-2.5 text-center font-sans text-xs font-black border-b border-l border-[#DCE3ED] dark:border-[#242424] bg-[#2785F5]/10 dark:bg-[#080808] text-[#3156C9] dark:text-[#A3A3A3]"
+          title="معفى فردي في هذه المادة (لا يتطلب امتحاناً نهائياً)"
+        >
+          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-[#2785F5]/15 dark:bg-[#151515] text-[#3156C9] dark:text-[#FFFFFF] border border-[#2785F5]/30 dark:border-[#242424]">
+            معفى
+          </span>
+        </td>
+      );
+    }
+
+    const colorClasses = isMissing
+      ? 'bg-[#D69B42]/10 dark:bg-[#080808] text-[#B45309] dark:text-[#D69B42]'
+      : (decisionGrantInfo?.isGranted ? decisionGrantInfo.scoreAfterDecision : (score ?? 0)) >= passScoreDefault
+      ? 'bg-[#10B981]/10 dark:bg-[#080808] text-[#059669] dark:text-[#00D878]'
+      : 'bg-[#E35D6A]/10 dark:bg-[#080808] text-[#C83D4B] dark:text-[#E35D6A]';
+    const effectiveScore = decisionGrantInfo?.isGranted ? decisionGrantInfo.scoreAfterDecision : score;
+    const isMissingEffective = effectiveScore === null || effectiveScore === undefined;
+
+    return (
+      <td
+        key={keySuffix}
+        data-col={widthKey}
+        data-empty={isMissingEffective ? 'true' : undefined}
+        style={cellWidthStyle}
+        className={`p-2.5 text-center font-mono tabular-nums text-sm font-bold border-b border-l border-[#DCE3ED] dark:border-[#242424] ${colorClasses}`}
+        title={
+          isMissingEffective
+            ? `في انتظار اكتمال الدرجات لحساب ${label}`
+            : decisionGrantInfo?.isGranted
+            ? `${label}: ${effectiveScore} (بعد القرار الوزاري، الأصلية: ${decisionGrantInfo.originalScore})`
+            : `${label}: ${score}`
+        }
+      >
+        {isMissingEffective ? (
+          <span className="text-xs text-[#B45309] dark:text-[#D69B42] font-sans">— ناقصة —</span>
+        ) : decisionGrantInfo?.isGranted && decisionGrantInfo.originalScore !== effectiveScore ? (
+          <div className="relative w-full h-full flex items-center justify-center min-h-[28px]">
+            <span className="text-base font-black text-[#059669] dark:text-[#00D878] tracking-wide">
+              {formatDisplayNumber(effectiveScore, numeralStyle)}
+            </span>
+            <span
+              className="absolute text-[9px] text-[#C83D4B] dark:text-[#E35D6A] font-mono font-bold leading-none select-none bg-white dark:bg-[#0D0D0D] border border-[#E35D6A]/35 px-1 rounded"
+              style={{ right: '5px', bottom: '3px' }}
+              title={`الدرجة الأصلية قبل القرار: ${formatDisplayNumber(decisionGrantInfo.originalScore, numeralStyle)}`}
+            >
+              {formatDisplayNumber(decisionGrantInfo.originalScore, numeralStyle)}
+            </span>
+          </div>
+        ) : (
+          <div className="flex items-center justify-center gap-1.5">
+            <span className="text-base font-extrabold">{formatDisplayNumber(score, numeralStyle)}</span>
+          </div>
+        )}
+      </td>
+    );
+  };
+
+  const baseYearly =
+    gradeRecord?.termYearlyScore ??
+    calculateTermYearlyScore(
+      gradeRecord?.term1Score ?? null,
+      gradeRecord?.midtermScore ?? null,
+      gradeRecord?.term2Score ?? null,
+      roundingRule
+    );
+  const computedYearly =
+    baseYearly !== null && appliedGradeEntryAssistance > 0
+      ? Math.min(maxScore, baseYearly + appliedGradeEntryAssistance)
+      : baseYearly;
+
+  const computedFinal =
+    isIndividualExempt || isGeneralExempt
+      ? null
+      : subEval
+      ? subEval.effectiveFinalScore
+      : gradeRecord?.finalScore ??
+        calculateFinalScore(baseYearly, gradeRecord?.finalExamScore ?? null, roundingRule, isFinalClass);
+
+  const computedSecondRoundFinal =
+    gradeRecord?.secondRoundFinalScore ??
+    calculateSecondRoundFinalScore(baseYearly, gradeRecord?.secondRoundScore ?? null, roundingRule);
+
+  const isR1Granted = !!(subEval?.primaryAssistanceApplied && subEval.primaryAssistanceApplied > 0) || !!r1Grant;
+  const r1OriginalScore = subEval?.rawFinalScore ?? gradeRecord?.finalScore ?? null;
+  const r1ScoreAfter = r1Grant ? r1Grant.finalScoreAfterDecision : (subEval?.finalScoreAfterPrimaryAssistance ?? computedFinal);
+  const r1GrantInfo =
+    isR1Granted && r1OriginalScore !== null
+      ? { isGranted: true, originalScore: r1OriginalScore, scoreAfterDecision: r1ScoreAfter ?? computedFinal ?? 0 }
+      : undefined;
+
+  const isR2Granted = !!(subEval?.secondRoundAssistanceApplied && subEval.secondRoundAssistanceApplied > 0) || !!r2Grant;
+  const r2OriginalScore = subEval?.secondRoundFinalScore ?? gradeRecord?.secondRoundFinalScore ?? null;
+  const r2ScoreAfter = r2Grant ? r2Grant.finalScoreAfterDecision : (subEval?.finalScoreAfterSecondRoundAssistance ?? computedSecondRoundFinal);
+  const r2GrantInfo =
+    isR2Granted && r2OriginalScore !== null
+      ? { isGranted: true, originalScore: r2OriginalScore, scoreAfterDecision: r2ScoreAfter ?? computedSecondRoundFinal ?? 0 }
+      : undefined;
+
+  return (
+    <tr
+      className={`hover:bg-[#3156C9]/[0.04] dark:hover:bg-[#151515] transition-colors group ${
+        isGeneralExempt ? 'bg-[#10B981]/[0.04] hover:bg-[#10B981]/[0.08] dark:bg-[#0D0D0D] dark:hover:bg-[#151515]' : ''
+      }`}
+    >
+      <td
+        style={{
+          position: 'sticky',
+          right: 0,
+          width: `${colWidths.index}px`,
+          minWidth: `${colWidths.index}px`,
+          maxWidth: `${colWidths.index}px`,
+        }}
+        className="px-2.5 py-2.5 text-center text-xs text-[#64748B] dark:text-[#A3A3A3] font-mono tabular-nums border-b border-l border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] group-hover:bg-[#F4F6FA] dark:group-hover:bg-[#151515] z-[25] transition-colors whitespace-nowrap"
+      >
+        {formatDisplayNumber(sIdx + 1, numeralStyle)}
+      </td>
+
+      <td
+        style={{
+          position: 'sticky',
+          right: `${stickyIndexWidth}px`,
+          width: `${colWidths.studentName}px`,
+          minWidth: `${colWidths.studentName}px`,
+          maxWidth: `${colWidths.studentName}px`,
+        }}
+        className="px-2.5 py-2.5 border-b border-l-2 border-l-[#DCE3ED] dark:border-l-[#242424] border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] group-hover:bg-[#F4F6FA] dark:group-hover:bg-[#151515] z-[25] shadow-[-4px_0_10px_-4px_rgba(15,23,42,0.12)] dark:shadow-[-4px_0_10px_-2px_rgba(0,0,0,0.65)] transition-colors overflow-hidden"
+      >
+        <div className="flex items-center justify-between gap-2 min-w-0 overflow-hidden">
+          <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
+            <span
+              className="font-bold text-[#1E293B] dark:text-[#FFFFFF] text-sm group-hover:text-[#3156C9] dark:group-hover:text-[#00D878] transition-colors truncate min-w-0"
+              title={studentModeSubjectLabel || student.name}
+            >
+              {studentModeSubjectLabel || student.name}
+            </span>
+            <StudentStatusBadge status={student.status} />
+            {isGeneralExempt && (
+              <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-[#10B981]/10 text-[#059669] dark:text-[#00D878] border border-[#10B981]/30 dark:border-[#00D878]/30 shrink-0">
+                إعفاء عام
+              </span>
+            )}
+          </div>
+          <span
+            className="text-[11px] text-[#64748B] dark:text-[#A3A3A3] font-mono shrink-0"
+            title={`رقم القيد: ${formatNumeralString(String(student.registrationNumber || student.seatNumber), numeralStyle)}`}
+          >
+            {student.registrationNumber
+              ? `قيد: ${formatNumeralString(student.registrationNumber, numeralStyle)}`
+              : `#${formatDisplayNumber(student.seatNumber, numeralStyle)}`}
+          </span>
+        </div>
+      </td>
+
+      {renderScoreCell('term1Score', 'درجة الفصل الأول', currentStage === 'term1')}
+
+      {(currentStage === 'midterm' || currentStage === 'term2' || currentStage === 'final' || currentStage === 'second_round') &&
+        renderScoreCell('midtermScore', 'درجة نصف السنة', currentStage === 'midterm')}
+
+      {(currentStage === 'term2' || currentStage === 'final' || currentStage === 'second_round') &&
+        renderScoreCell('term2Score', 'درجة الفصل الثاني', currentStage === 'term2')}
+
+      {(currentStage === 'term2' || currentStage === 'final' || currentStage === 'second_round') &&
+        renderComputedCell(computedYearly, 'درجة السعي السنوي', `yearly_${student.id}`, 'termYearly')}
+
+      {(currentStage === 'final' || currentStage === 'second_round') &&
+        renderScoreCell('finalExamScore', 'درجة الامتحان النهائي', currentStage === 'final')}
+
+      {(currentStage === 'final' || currentStage === 'second_round') &&
+        renderComputedCell(
+          computedFinal,
+          'الدرجة النهائية',
+          `final_${student.id}`,
+          'finalScore',
+          isIndividualExempt,
+          r1GrantInfo,
+          isGeneralExempt
+        )}
+
+      {currentStage === 'second_round' &&
+        renderScoreCell('secondRoundScore', 'درجة الإكمال', true)}
+
+      {currentStage === 'second_round' &&
+        renderComputedCell(
+          computedSecondRoundFinal,
+          'الدرجة النهائية بعد الإكمال',
+          `second_final_${student.id}`,
+          'secondRoundFinal',
+          false,
+          r2GrantInfo
+        )}
+
+      <td
+        style={{ minWidth: `${colWidths.notes}px` }}
+        className="p-2.5 text-center text-xs border-b border-l border-[#DCE3ED] dark:border-[#242424] bg-[#F8FAFC] dark:bg-[#080808] overflow-hidden"
+      >
+        {notesInfo.isExempt ? (
+          <span
+            className="font-bold text-[#059669] dark:text-[#00D878] text-xs px-2 py-1 rounded bg-[#10B981]/10 border border-[#10B981]/30 dark:border-[#00D878]/30 inline-block truncate max-w-full"
+            title={notesInfo.text}
+          >
+            {notesInfo.text}
+          </span>
+        ) : notesInfo.text ? (
+          <span className="text-[#475569] dark:text-[#A3A3A3] text-xs font-sans truncate block" title={notesInfo.text}>
+            {notesInfo.text}
+          </span>
+        ) : (
+          <span className="text-[#64748B] dark:text-[#A3A3A3] font-mono">—</span>
+        )}
+      </td>
+    </tr>
+  );
+});
+
 export const GradeTable: React.FC<GradeTableProps> = ({
   students,
   grades,
@@ -195,32 +743,120 @@ export const GradeTable: React.FC<GradeTableProps> = ({
     return academicYearId ? db.getExemptionSettings(academicYearId) : undefined;
   }, [academicYearId]);
 
-  // Compute evaluations for make-up eligibility & status
+  const decisionGrants = db.getDecisionGrants();
+
+  // Per-student evaluation cache: only re-evaluate the student(s) whose grade records actually changed.
+  const evalCacheRef = useRef<{
+    decisionSettings: typeof decisionSettings;
+    exemptionSettings: typeof exemptionSettings;
+    classSubjects: typeof classSubjects;
+    roundingRule: AppSettings['roundingRule'];
+    isFinalClass: boolean;
+    academicYearId: string | undefined;
+    classId: string | undefined;
+    sectionId: string | undefined;
+    decisionGrantsRef: typeof decisionGrants;
+    entries: Map<
+      string,
+      {
+        studentRef: Student;
+        gradeRefs: (GradeRecord | undefined)[];
+        evalData: StudentComprehensiveEvaluation;
+      }
+    >;
+  }>({
+    decisionSettings: null,
+    exemptionSettings: undefined,
+    classSubjects: undefined,
+    roundingRule: settings.roundingRule,
+    isFinalClass,
+    academicYearId,
+    classId,
+    sectionId,
+    decisionGrantsRef: decisionGrants,
+    entries: new Map(),
+  });
+
+  // Compute evaluations for make-up eligibility & status with per-student reference caching
   const studentsEvaluations = useMemo(() => {
     if (!academicYearId || !classId || sectionId === undefined || !classSubjects || classSubjects.length === 0 || !decisionSettings) {
       return {};
     }
+    const cache = evalCacheRef.current;
+    if (
+      cache.decisionSettings !== decisionSettings ||
+      cache.exemptionSettings !== exemptionSettings ||
+      cache.classSubjects !== classSubjects ||
+      cache.roundingRule !== settings.roundingRule ||
+      cache.isFinalClass !== isFinalClass ||
+      cache.academicYearId !== academicYearId ||
+      cache.classId !== classId ||
+      cache.sectionId !== sectionId ||
+      cache.decisionGrantsRef !== decisionGrants
+    ) {
+      cache.entries.clear();
+      cache.decisionSettings = decisionSettings;
+      cache.exemptionSettings = exemptionSettings;
+      cache.classSubjects = classSubjects;
+      cache.roundingRule = settings.roundingRule;
+      cache.isFinalClass = isFinalClass;
+      cache.academicYearId = academicYearId;
+      cache.classId = classId;
+      cache.sectionId = sectionId;
+      cache.decisionGrantsRef = decisionGrants;
+    }
+
     const map: Record<string, StudentComprehensiveEvaluation> = {};
     students.forEach((student) => {
-      const studentGradesBySubject: Record<string, GradeRecord | undefined> = {};
-      classSubjects.forEach((sub) => {
-        const k = buildGradeKey(academicYearId, classId, sectionId, sub.id, student.id);
-        studentGradesBySubject[sub.id] = grades[k];
-      });
+      const gradeRefs: (GradeRecord | undefined)[] = new Array(classSubjects.length);
+      for (let i = 0; i < classSubjects.length; i++) {
+        const k = buildGradeKey(academicYearId, classId, sectionId, classSubjects[i].id, student.id);
+        gradeRefs[i] = grades[k];
+      }
 
-      map[student.id] = evaluateStudentAcademicYearDecisions(
+      const cached = cache.entries.get(student.id);
+      if (
+        cached &&
+        cached.studentRef === student &&
+        cached.gradeRefs.length === gradeRefs.length &&
+        gradeRefs.every((ref, idx) => ref === cached.gradeRefs[idx])
+      ) {
+        map[student.id] = cached.evalData;
+        return;
+      }
+
+      const studentGradesBySubject: Record<string, GradeRecord | undefined> = {};
+      for (let i = 0; i < classSubjects.length; i++) {
+        studentGradesBySubject[classSubjects[i].id] = gradeRefs[i];
+      }
+
+      const evalData = evaluateStudentAcademicYearDecisions(
         student,
         classSubjects,
         studentGradesBySubject,
         decisionSettings,
         settings.roundingRule,
-        db.getDecisionGrants(),
+        decisionGrants,
         exemptionSettings,
         isFinalClass
       );
+      cache.entries.set(student.id, { studentRef: student, gradeRefs, evalData });
+      map[student.id] = evalData;
     });
     return map;
-  }, [students, academicYearId, classId, sectionId, classSubjects, grades, decisionSettings, settings.roundingRule, exemptionSettings]);
+  }, [students, academicYearId, classId, sectionId, classSubjects, grades, decisionSettings, settings.roundingRule, exemptionSettings, isFinalClass, decisionGrants]);
+
+  // Primitive signature so auto-fit canvas measurements skip normal grade edits that don't alter exemptions
+  const generalExemptSignature = useMemo(() => {
+    let sig = '';
+    for (let i = 0; i < students.length; i++) {
+      const id = students[i].id;
+      if (studentsEvaluations[id]?.isGeneralExempt) {
+        sig += id + ',';
+      }
+    }
+    return sig;
+  }, [students, studentsEvaluations]);
 
   // Determine make-up eligibility for this subject
   const getSubjectMakeUpEligibility = useCallback((studentId: string): { eligible: boolean; reason: string } => {
@@ -279,25 +915,6 @@ export const GradeTable: React.FC<GradeTableProps> = ({
   }, [studentsEvaluations, subjectId, decisionSettings]);
 
   /**
-   * Helper to calculate term yearly score for a student in current subject
-   */
-  const getStudentTermYearlyScore = useCallback((student: Student): number | null => {
-    const studentRecordKey = (academicYearId && classId && sectionId !== undefined && subjectId)
-      ? buildGradeKey(academicYearId, classId, sectionId, subjectId, student.id)
-      : undefined;
-    const gradeRecord = (studentRecordKey && grades[studentRecordKey])
-      ? grades[studentRecordKey]
-      : currentSubjectGradesByStudentId[student.id];
-
-    return gradeRecord?.termYearlyScore ?? calculateTermYearlyScore(
-      gradeRecord?.term1Score ?? null,
-      gradeRecord?.midtermScore ?? null,
-      gradeRecord?.term2Score ?? null,
-      settings.roundingRule
-    );
-  }, [academicYearId, classId, sectionId, subjectId, grades, currentSubjectGradesByStudentId, settings.roundingRule]);
-
-  /**
    * Helper to check exemption status for student in the current subject context
    * using the centralized evaluations engine and academic year exemption settings
    */
@@ -318,20 +935,6 @@ export const GradeTable: React.FC<GradeTableProps> = ({
    */
   const isFinalExamScoreLocked = useCallback((student: Student): boolean => {
     return getSubjectExemptionStatus(student).isExempt;
-  }, [getSubjectExemptionStatus]);
-
-  /**
-   * Helper to compute Notes text for a student in the current subject context
-   */
-  const getStudentNotesText = useCallback((student: Student): { text: string; isExempt: boolean } => {
-    const status = getSubjectExemptionStatus(student);
-    if (status.isGeneral) {
-      return { text: 'معفى عام', isExempt: true };
-    }
-    if (status.isIndividual) {
-      return { text: 'معفى', isExempt: true };
-    }
-    return { text: student.notes || '', isExempt: false };
   }, [getSubjectExemptionStatus]);
 
   const resizeStateRef = useRef<{
@@ -377,6 +980,7 @@ export const GradeTable: React.FC<GradeTableProps> = ({
     const headerLabelW = measureTextPx(ctx, headerLabel, `700 12px ${sansFontFamily}`, 8);
     let maxRowWidth = headerLabelW + 76; // header text + px indicator + cell padding
 
+    const generalExemptSet = new Set(generalExemptSignature ? generalExemptSignature.split(',').filter(Boolean) : []);
     students.forEach((stu) => {
       const displayLabel = studentModeSubjectLabel || stu.name;
       const nameW = measureTextPx(ctx, displayLabel, `700 14px ${sansFontFamily}`, 8.5);
@@ -385,7 +989,7 @@ export const GradeTable: React.FC<GradeTableProps> = ({
         : `#${stu.seatNumber}`;
       const regW = measureTextPx(ctx, regLabel, `400 11px ${monoFontFamily}`, 7);
       const hasStatusBadge = stu.status === 'affiliated';
-      const hasExemptBadge = !!studentsEvaluations[stu.id]?.isGeneralExempt;
+      const hasExemptBadge = generalExemptSet.has(stu.id);
       const badgesW = (hasStatusBadge ? 54 : 0) + (hasExemptBadge ? 64 : 0);
       // Cell horizontal padding (20px) + flex gap between name & reg (12px) + subpixel margin (8px)
       const rowNeeded = nameW + badgesW + regW + 40;
@@ -403,7 +1007,7 @@ export const GradeTable: React.FC<GradeTableProps> = ({
       index: autoIndex,
       studentName: autoStudentName,
     };
-  }, [students, studentsEvaluations, studentModeSubjectLabel]);
+  }, [students, generalExemptSignature, studentModeSubjectLabel]);
 
   const [colWidths, setColWidths] = useState<ColumnWidths>(() => {
     const initialAuto = computeAutoFitWidths();
@@ -594,25 +1198,6 @@ export const GradeTable: React.FC<GradeTableProps> = ({
       />
     </div>
   );
-
-  // Determine current primary field for the active stage
-  const primaryFieldForStage: Record<GradeStage, EditableField> = {
-    term1: 'term1Score',
-    midterm: 'midtermScore',
-    term2: 'term2Score',
-    final: 'finalExamScore',
-    second_round: 'secondRoundScore',
-  };
-
-  const primaryField = primaryFieldForStage[currentStage];
-
-  const fieldToWidthKey: Record<EditableField, ColumnKey> = {
-    term1Score: 'term1',
-    midtermScore: 'midterm',
-    term2Score: 'term2',
-    finalExamScore: 'finalExam',
-    secondRoundScore: 'secondRound',
-  };
 
   // Helper to get field title in Arabic
   const getFieldArabic = (field: EditableField): string => {
@@ -844,275 +1429,34 @@ export const GradeTable: React.FC<GradeTableProps> = ({
       await handleSave(e.shiftKey ? 'prev' : 'tab');
     }
   };
+  // Keep latest handlers in refs so memoized GradeTableRow receives stable callback references
+  const startEditingRef = useRef(startEditing);
+  startEditingRef.current = startEditing;
+  const handleKeyDownRef = useRef(handleKeyDown);
+  handleKeyDownRef.current = handleKeyDown;
+  const handleSaveRef = useRef(handleSave);
+  handleSaveRef.current = handleSave;
+  const inputErrorRef = useRef(inputError);
+  inputErrorRef.current = inputError;
 
-  // Render cell content and styling
-  const renderScoreCell = (
-    student: Student,
-    studentIndex: number,
-    field: EditableField,
-    fieldArabic: string,
-    isPrimaryForStage: boolean
-  ) => {
-    const key = (academicYearId && classId && sectionId !== undefined && subjectId)
-      ? buildGradeKey(academicYearId, classId, sectionId, subjectId, student.id)
-      : undefined;
-    const gradeRecord = (key && grades[key]) ? grades[key] : currentSubjectGradesByStudentId[student.id];
-    const score = gradeRecord ? gradeRecord[field] : null;
-    const isEditing = activeCell?.studentIndex === studentIndex && activeCell?.field === field;
-    const isSaved = savedCellFlash?.studentId === student.id && savedCellFlash?.field === field;
-    const isPrevious = isPreviousStageField(field);
+  const stableStartEdit = useCallback((studentIndex: number, field: EditableField) => {
+    startEditingRef.current(studentIndex, field);
+  }, []);
 
-    const widthKey = fieldToWidthKey[field];
-    const cellWidthStyle = {
-      width: `${colWidths[widthKey]}px`,
-      minWidth: `${colWidths[widthKey]}px`,
-      maxWidth: `${colWidths[widthKey]}px`,
-    };
+  const stableInputChange = useCallback((val: string) => {
+    setInputValue(val);
+    if (inputErrorRef.current) setInputError(null);
+  }, []);
 
-    if (field === 'finalExamScore' && isFinalExamScoreLocked(student)) {
-      const notesInfo = getStudentNotesText(student);
-      const exStatus = getSubjectExemptionStatus(student);
-      const labelText = exStatus.isGeneral ? 'إعفاء عام' : 'معفى';
-      return (
-        <td
-          key={field}
-          data-col={widthKey}
-          style={cellWidthStyle}
-          className={`p-2 text-center font-sans text-xs border-b border-l border-[#DCE3ED] dark:border-[#242424] select-none cursor-not-allowed ${
-            exStatus.isGeneral
-              ? 'bg-[#10B981]/10 dark:bg-[#080808] text-[#059669] dark:text-[#00D878]'
-              : 'bg-[#2785F5]/10 dark:bg-[#080808] text-[#3156C9] dark:text-[#A3A3A3]'
-          }`}
-          title={
-            score !== null && score !== undefined
-              ? `${notesInfo.text} (توجد درجة سابقة محفوظة: ${score} - معطّلة أثناء الإعفاء)`
-              : `${notesInfo.text} (معفى من الامتحان النهائي)`
-          }
-        >
-          <div className="flex items-center justify-center gap-1.5 font-bold">
-            <Lock className={`w-3.5 h-3.5 shrink-0 ${exStatus.isGeneral ? 'text-[#059669] dark:text-[#00D878]' : 'text-[#3156C9] dark:text-[#A3A3A3]'}`} />
-            <span className="font-black text-xs">
-              {labelText}
-            </span>
-          </div>
-        </td>
-      );
+  const stableKeyDown = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
+    void handleKeyDownRef.current(e);
+  }, []);
+
+  const stableBlur = useCallback(() => {
+    if (!isSavingRef.current) {
+      void handleSaveRef.current('none');
     }
-
-    if (isEditing) {
-      return (
-        <td
-          key={field}
-          style={cellWidthStyle}
-          className="p-1 bg-[#2785F5]/10 dark:bg-[#00D878]/10 ring-2 ring-[#2785F5] dark:ring-[#00D878] relative z-[15] border-b border-l border-[#DCE3ED] dark:border-[#242424]"
-        >
-          <div className="relative">
-            <input
-              ref={inputRef}
-              type="text"
-              readOnly={isReadOnly}
-              disabled={isReadOnly}
-              value={inputValue}
-              onChange={(e) => {
-                if (isReadOnly) return;
-                setInputValue(e.target.value);
-                if (inputError) setInputError(null);
-              }}
-              onKeyDown={handleKeyDown}
-              onBlur={async () => {
-                // Only save on blur if we are not currently saving via keyboard navigation
-                if (!isSavingRef.current) {
-                  await handleSave('none');
-                }
-              }}
-              className="w-full h-10 px-3 text-center font-mono tabular-nums text-base font-bold bg-white dark:bg-[#080808] border border-[#2785F5] dark:border-[#00D878] rounded-lg text-[#1E293B] dark:text-[#FFFFFF] focus:outline-hidden"
-              placeholder={`0 - ${maxScore}`}
-              dir="ltr"
-            />
-            {inputError && (
-              <div className="absolute top-full right-0 mt-1 z-30 bg-[#E35D6A]/15 dark:bg-[#0D0D0D] backdrop-blur-xs text-[#C83D4B] dark:text-[#E35D6A] text-xs px-2.5 py-1.5 rounded-lg border border-[#E35D6A]/40 shadow-xl whitespace-nowrap flex items-center gap-1.5 animate-in fade-in">
-                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                <span>{inputError}</span>
-              </div>
-            )}
-          </div>
-        </td>
-      );
-    }
-
-    // Special lock enforcement for second round / make-up score
-    if (field === 'secondRoundScore') {
-      const eligibility = getSubjectMakeUpEligibility(student.id);
-      if (!eligibility.eligible) {
-        return (
-          <td
-            key={field}
-            data-col={widthKey}
-            style={cellWidthStyle}
-            className="p-2 text-center font-mono text-xs border-b border-l border-[#DCE3ED] dark:border-[#242424] bg-[#F8FAFC] dark:bg-[#080808] text-[#64748B] dark:text-[#A3A3A3] select-none cursor-not-allowed"
-            title={eligibility.reason}
-          >
-            <div className="flex items-center justify-center gap-1.5 opacity-80">
-              <Lock className="w-3.5 h-3.5 text-[#64748B] dark:text-[#A3A3A3] shrink-0" />
-              <span className="text-[11px] font-sans truncate max-w-[110px]">
-                {eligibility.reason.replace('مغلق: ', '')}
-              </span>
-            </div>
-          </td>
-        );
-      }
-    }
-
-    const isEmpty = score === null || score === undefined;
-
-    return (
-      <td
-        key={field}
-        data-col={widthKey}
-        data-empty={isEmpty ? "true" : undefined}
-        style={cellWidthStyle}
-        onClick={() => startEditing(studentIndex, field)}
-        className={`p-2.5 text-center font-mono tabular-nums text-sm transition-all duration-150 cursor-pointer select-none relative group border-b border-l border-[#DCE3ED] dark:border-[#242424] ${
-          isEmpty
-            ? 'bg-[#E35D6A]/10 dark:bg-[#0D0D0D] text-[#C83D4B] dark:text-[#E35D6A] hover:bg-[#E35D6A]/18 dark:hover:bg-[#151515] font-semibold'
-            : isPrimaryForStage
-            ? 'bg-white dark:bg-[#0D0D0D] hover:bg-[#3156C9]/[0.06] dark:hover:bg-[#151515] text-[#1E293B] dark:text-[#FFFFFF] font-bold'
-            : isPrevious
-            ? 'bg-[#F8FAFC] dark:bg-[#080808] text-[#475569] dark:text-[#A3A3A3] hover:bg-[#EDF1F7] dark:hover:bg-[#151515] font-bold'
-            : 'bg-white dark:bg-[#0D0D0D] text-[#1E293B] dark:text-[#FFFFFF] font-bold'
-        }`}
-        title={
-          isEmpty
-            ? `الدرجة غير مدخلة بعد (انقر للإدخال)`
-            : isPrevious
-            ? `درجة سابقة (${fieldArabic}): ${score} (انقر للتعديل مع حماية السجلات)`
-            : `انقر للتعديل (${fieldArabic})`
-        }
-      >
-        <div className="flex items-center justify-center gap-1.5">
-          {isSaved ? (
-            <span className="flex items-center gap-1 text-[#059669] dark:text-[#00D878] text-xs font-bold">
-              <Check className="w-4 h-4" />
-              <span>{formatScore(score, settings.numeralStyle)}</span>
-            </span>
-          ) : isEmpty ? (
-            <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-[#E35D6A]/15 text-[#C83D4B] dark:text-[#E35D6A] border border-[#E35D6A]/30">
-              غير مدخلة
-            </span>
-          ) : (
-            <span className="text-base tracking-wide">{formatScore(score, settings.numeralStyle)}</span>
-          )}
-
-          {isPrevious && !isEmpty && (
-            <Lock className="w-3 h-3 text-[#64748B] dark:text-[#A3A3A3] opacity-60 group-hover:opacity-100" />
-          )}
-          {isPrimaryForStage && (
-            <Edit3 className="w-3 h-3 text-[#3156C9] dark:text-[#00D878] opacity-0 group-hover:opacity-100 transition-opacity" />
-          )}
-        </div>
-      </td>
-    );
-  };
-
-  // Render computed read-only cell
-  const renderComputedCell = (
-    score: number | null | undefined,
-    label: string,
-    keySuffix: string,
-    widthKey: ColumnKey,
-    isIndividualExempt?: boolean,
-    decisionGrantInfo?: { originalScore: number; scoreAfterDecision: number; isGranted: boolean },
-    isGeneralExempt?: boolean
-  ) => {
-    const isMissing = score === null || score === undefined;
-    const cellWidthStyle = {
-      width: `${colWidths[widthKey]}px`,
-      minWidth: `${colWidths[widthKey]}px`,
-      maxWidth: `${colWidths[widthKey]}px`,
-    };
-
-    if (isGeneralExempt) {
-      return (
-        <td
-          key={keySuffix}
-          data-col={widthKey}
-          style={cellWidthStyle}
-          className="p-2.5 text-center font-sans text-xs font-black border-b border-l border-[#DCE3ED] dark:border-[#242424] bg-[#10B981]/10 dark:bg-[#080808] text-[#059669] dark:text-[#00D878]"
-          title="معفى عام (لا يتطلب امتحاناً نهائياً)"
-        >
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-[#10B981]/15 text-[#059669] dark:text-[#00D878] border border-[#10B981]/30 dark:border-[#00D878]/30">
-            إعفاء عام
-          </span>
-        </td>
-      );
-    }
-
-    if (isIndividualExempt) {
-      return (
-        <td
-          key={keySuffix}
-          data-col={widthKey}
-          style={cellWidthStyle}
-          className="p-2.5 text-center font-sans text-xs font-black border-b border-l border-[#DCE3ED] dark:border-[#242424] bg-[#2785F5]/10 dark:bg-[#080808] text-[#3156C9] dark:text-[#A3A3A3]"
-          title="معفى فردي في هذه المادة (لا يتطلب امتحاناً نهائياً)"
-        >
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-[#2785F5]/15 dark:bg-[#151515] text-[#3156C9] dark:text-[#FFFFFF] border border-[#2785F5]/30 dark:border-[#242424]">
-            معفى
-          </span>
-        </td>
-      );
-    }
-
-    const colorClasses = isMissing
-      ? 'bg-[#D69B42]/10 dark:bg-[#080808] text-[#B45309] dark:text-[#D69B42]'
-      : (decisionGrantInfo?.isGranted ? decisionGrantInfo.scoreAfterDecision : (score ?? 0)) >= settings.passScoreDefault
-      ? 'bg-[#10B981]/10 dark:bg-[#080808] text-[#059669] dark:text-[#00D878]'
-      : 'bg-[#E35D6A]/10 dark:bg-[#080808] text-[#C83D4B] dark:text-[#E35D6A]';
-
-    const effectiveScore = decisionGrantInfo?.isGranted ? decisionGrantInfo.scoreAfterDecision : score;
-    const isMissingEffective = effectiveScore === null || effectiveScore === undefined;
-
-    return (
-      <td
-        key={keySuffix}
-        data-col={widthKey}
-        data-empty={isMissingEffective ? "true" : undefined}
-        style={cellWidthStyle}
-        className={`p-2.5 text-center font-mono tabular-nums text-sm font-bold border-b border-l border-[#DCE3ED] dark:border-[#242424] ${colorClasses}`}
-        title={
-          isMissingEffective
-            ? `في انتظار اكتمال الدرجات لحساب ${label}`
-            : decisionGrantInfo?.isGranted
-            ? `${label}: ${effectiveScore} (بعد القرار الوزاري، الأصلية: ${decisionGrantInfo.originalScore})`
-            : `${label}: ${score}`
-        }
-      >
-        {isMissingEffective ? (
-          <span className="text-xs text-[#B45309] dark:text-[#D69B42] font-sans">
-            — ناقصة —
-          </span>
-        ) : decisionGrantInfo?.isGranted && decisionGrantInfo.originalScore !== effectiveScore ? (
-          <div className="relative w-full h-full flex items-center justify-center min-h-[28px]">
-            <span className="text-base font-black text-[#059669] dark:text-[#00D878] tracking-wide">
-              {formatDisplayNumber(effectiveScore, settings.numeralStyle)}
-            </span>
-            <span
-              className="absolute text-[9px] text-[#C83D4B] dark:text-[#E35D6A] font-mono font-bold leading-none select-none bg-white dark:bg-[#0D0D0D] border border-[#E35D6A]/35 px-1 rounded"
-              style={{ right: '5px', bottom: '3px' }}
-              title={`الدرجة الأصلية قبل القرار: ${formatDisplayNumber(decisionGrantInfo.originalScore, settings.numeralStyle)}`}
-            >
-              {formatDisplayNumber(decisionGrantInfo.originalScore, settings.numeralStyle)}
-            </span>
-          </div>
-        ) : (
-          <div className="flex items-center justify-center gap-1.5">
-            <span className="text-base font-extrabold">{formatDisplayNumber(score, settings.numeralStyle)}</span>
-          </div>
-        )}
-      </td>
-    );
-  };
-
+  }, []);
   return (
     <div className="w-full flex flex-col gap-2">
       {/* Table Helper & Reset Column Widths Bar */}
@@ -1385,222 +1729,57 @@ export const GradeTable: React.FC<GradeTableProps> = ({
                   : currentSubjectGradesByStudentId[student.id];
 
                 const evalData = studentsEvaluations[student.id];
-                const isGeneralExempt = !!evalData?.isGeneralExempt;
-                const subEval = subjectId ? evalData?.subjects[subjectId] : undefined;
-                const isIndividualExempt = !!subEval?.isIndividualExempt;
-
-                const baseYearly = gradeRecord?.termYearlyScore ?? calculateTermYearlyScore(
-                  gradeRecord?.term1Score ?? null,
-                  gradeRecord?.midtermScore ?? null,
-                  gradeRecord?.term2Score ?? null,
-                  settings.roundingRule
-                );
                 const appliedGradeEntryAssistance =
                   subjectId && gradeEntryAssistanceMap
                     ? (gradeEntryAssistanceMap[`${student.id}_${subjectId}`] ?? 0)
                     : 0;
-                const computedYearly = baseYearly !== null && appliedGradeEntryAssistance > 0
-                  ? Math.min(maxScore, baseYearly + appliedGradeEntryAssistance)
-                  : baseYearly;
-
-                const computedFinal = isIndividualExempt || isGeneralExempt
-                  ? null
-                  : (subEval ? subEval.effectiveFinalScore : (gradeRecord?.finalScore ?? calculateFinalScore(baseYearly, gradeRecord?.finalExamScore ?? null, settings.roundingRule, isFinalClass)));
-
-                const computedSecondRoundFinal = gradeRecord?.secondRoundFinalScore ?? calculateSecondRoundFinalScore(
-                  baseYearly,
-                  gradeRecord?.secondRoundScore ?? null,
-                  settings.roundingRule
-                );
 
                 const r1GrantKey = (academicYearId && classId && sectionId !== undefined && subjectId)
                   ? `${academicYearId}_${classId}_${sectionId}_${student.id}_${subjectId}_round1`
                   : undefined;
-                const r1Grant = r1GrantKey ? db.getDecisionGrants()[r1GrantKey] : undefined;
-                const isR1Granted = !!(subEval?.primaryAssistanceApplied && subEval.primaryAssistanceApplied > 0) || !!r1Grant;
-                const r1OriginalScore = subEval?.rawFinalScore ?? gradeRecord?.finalScore ?? null;
-                const r1ScoreAfter = r1Grant ? r1Grant.finalScoreAfterDecision : (subEval?.finalScoreAfterPrimaryAssistance ?? computedFinal);
-                const r1GrantInfo = isR1Granted && r1OriginalScore !== null ? {
-                  isGranted: true,
-                  originalScore: r1OriginalScore,
-                  scoreAfterDecision: r1ScoreAfter ?? computedFinal ?? 0,
-                } : undefined;
+                const r1Grant = r1GrantKey ? decisionGrants[r1GrantKey] : undefined;
 
                 const r2GrantKey = (academicYearId && classId && sectionId !== undefined && subjectId)
                   ? `${academicYearId}_${classId}_${sectionId}_${student.id}_${subjectId}_round2`
                   : undefined;
-                const r2Grant = r2GrantKey ? db.getDecisionGrants()[r2GrantKey] : undefined;
-                const isR2Granted = !!(subEval?.secondRoundAssistanceApplied && subEval.secondRoundAssistanceApplied > 0) || !!r2Grant;
-                const r2OriginalScore = subEval?.secondRoundFinalScore ?? gradeRecord?.secondRoundFinalScore ?? null;
-                const r2ScoreAfter = r2Grant ? r2Grant.finalScoreAfterDecision : (subEval?.finalScoreAfterSecondRoundAssistance ?? computedSecondRoundFinal);
-                const r2GrantInfo = isR2Granted && r2OriginalScore !== null ? {
-                  isGranted: true,
-                  originalScore: r2OriginalScore,
-                  scoreAfterDecision: r2ScoreAfter ?? computedSecondRoundFinal ?? 0,
-                } : undefined;
+                const r2Grant = r2GrantKey ? decisionGrants[r2GrantKey] : undefined;
+
+                const isRowActive = activeCell?.studentIndex === sIdx;
+                const activeField = isRowActive ? activeCell.field : null;
+                const savedField = savedCellFlash?.studentId === student.id ? savedCellFlash.field : null;
 
                 return (
-                  <tr
+                  <GradeTableRow
                     key={student.id}
-                    className={`hover:bg-[#3156C9]/[0.04] dark:hover:bg-[#151515] transition-colors group ${
-                      isGeneralExempt ? 'bg-[#10B981]/[0.04] hover:bg-[#10B981]/[0.08] dark:bg-[#0D0D0D] dark:hover:bg-[#151515]' : ''
-                    }`}
-                  >
-                    {/* Sticky Column 1: Index */}
-                    <td
-                      style={{
-                        position: 'sticky',
-                        right: 0,
-                        width: `${colWidths.index}px`,
-                        minWidth: `${colWidths.index}px`,
-                        maxWidth: `${colWidths.index}px`,
-                      }}
-                      className="px-2.5 py-2.5 text-center text-xs text-[#64748B] dark:text-[#A3A3A3] font-mono tabular-nums border-b border-l border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] group-hover:bg-[#F4F6FA] dark:group-hover:bg-[#151515] z-[25] transition-colors whitespace-nowrap"
-                    >
-                      {formatDisplayNumber(sIdx + 1, settings.numeralStyle)}
-                    </td>
-
-                    {/* Sticky Column 2: Student Name */}
-                    <td
-                      style={{
-                        position: 'sticky',
-                        right: `${stickyIndexWidth}px`,
-                        width: `${colWidths.studentName}px`,
-                        minWidth: `${colWidths.studentName}px`,
-                        maxWidth: `${colWidths.studentName}px`,
-                      }}
-                      className="px-2.5 py-2.5 border-b border-l-2 border-l-[#DCE3ED] dark:border-l-[#242424] border-[#DCE3ED] dark:border-[#242424] bg-white dark:bg-[#0D0D0D] group-hover:bg-[#F4F6FA] dark:group-hover:bg-[#151515] z-[25] shadow-[-4px_0_10px_-4px_rgba(15,23,42,0.12)] dark:shadow-[-4px_0_10px_-2px_rgba(0,0,0,0.65)] transition-colors overflow-hidden"
-                    >
-                      <div className="flex items-center justify-between gap-2 min-w-0 overflow-hidden">
-                        <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
-                          <span
-                            className="font-bold text-[#1E293B] dark:text-[#FFFFFF] text-sm group-hover:text-[#3156C9] dark:group-hover:text-[#00D878] transition-colors truncate min-w-0"
-                            title={studentModeSubjectLabel || student.name}
-                          >
-                            {studentModeSubjectLabel || student.name}
-                          </span>
-                          <StudentStatusBadge status={student.status} />
-                          {isGeneralExempt && (
-                            <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-[#10B981]/10 text-[#059669] dark:text-[#00D878] border border-[#10B981]/30 dark:border-[#00D878]/30 shrink-0">
-                              إعفاء عام
-                            </span>
-                          )}
-                        </div>
-                        <span
-                          className="text-[11px] text-[#64748B] dark:text-[#A3A3A3] font-mono shrink-0"
-                          title={`رقم القيد: ${formatNumeralString(String(student.registrationNumber || student.seatNumber), settings.numeralStyle)}`}
-                        >
-                          {student.registrationNumber ? `قيد: ${formatNumeralString(student.registrationNumber, settings.numeralStyle)}` : `#${formatDisplayNumber(student.seatNumber, settings.numeralStyle)}`}
-                        </span>
-                      </div>
-                    </td>
-
-                    {/* Column 1: درجة الفصل الأول */}
-                    {renderScoreCell(
-                      student,
-                      sIdx,
-                      'term1Score',
-                      'درجة الفصل الأول',
-                      currentStage === 'term1'
-                    )}
-
-                    {/* Column 2: درجة نصف السنة */}
-                    {(currentStage === 'midterm' || currentStage === 'term2' || currentStage === 'final' || currentStage === 'second_round') &&
-                      renderScoreCell(
-                        student,
-                        sIdx,
-                        'midtermScore',
-                        'درجة نصف السنة',
-                        currentStage === 'midterm'
-                      )}
-
-                    {/* Column 3: درجة الفصل الثاني */}
-                    {(currentStage === 'term2' || currentStage === 'final' || currentStage === 'second_round') &&
-                      renderScoreCell(
-                        student,
-                        sIdx,
-                        'term2Score',
-                        'درجة الفصل الثاني',
-                        currentStage === 'term2'
-                      )}
-
-                    {/* Auto Column: درجة السعي السنوي */}
-                    {(currentStage === 'term2' || currentStage === 'final' || currentStage === 'second_round') &&
-                      renderComputedCell(
-                        computedYearly,
-                        'درجة السعي السنوي',
-                        `yearly_${student.id}`,
-                        'termYearly'
-                      )}
-
-                    {/* Column 5: درجة الامتحان النهائي */}
-                    {(currentStage === 'final' || currentStage === 'second_round') &&
-                      renderScoreCell(
-                        student,
-                        sIdx,
-                        'finalExamScore',
-                        'درجة الامتحان النهائي',
-                        currentStage === 'final'
-                      )}
-
-                    {/* Auto Column: الدرجة النهائية */}
-                    {(currentStage === 'final' || currentStage === 'second_round') &&
-                      renderComputedCell(
-                        computedFinal,
-                        'الدرجة النهائية',
-                        `final_${student.id}`,
-                        'finalScore',
-                        isIndividualExempt,
-                        r1GrantInfo,
-                        isGeneralExempt
-                      )}
-
-                    {/* Stage 5 Column: درجة الإكمال (الدور الثاني) */}
-                    {currentStage === 'second_round' &&
-                      renderScoreCell(
-                        student,
-                        sIdx,
-                        'secondRoundScore',
-                        'درجة الإكمال',
-                        true
-                      )}
-
-                    {/* Auto Column: الدرجة النهائية بعد الإكمال */}
-                    {currentStage === 'second_round' &&
-                      renderComputedCell(
-                        computedSecondRoundFinal,
-                        'الدرجة النهائية بعد الإكمال',
-                        `second_final_${student.id}`,
-                        'secondRoundFinal',
-                        false,
-                        r2GrantInfo
-                      )}
-
-                    {/* Column: الملاحظات */}
-                    {(() => {
-                      const notesInfo = getStudentNotesText(student);
-                      return (
-                        <td
-                          style={{
-                            minWidth: `${colWidths.notes}px`,
-                          }}
-                          className="p-2.5 text-center text-xs border-b border-l border-[#DCE3ED] dark:border-[#242424] bg-[#F8FAFC] dark:bg-[#080808] overflow-hidden"
-                        >
-                          {notesInfo.isExempt ? (
-                            <span className="font-bold text-[#059669] dark:text-[#00D878] text-xs px-2 py-1 rounded bg-[#10B981]/10 border border-[#10B981]/30 dark:border-[#00D878]/30 inline-block truncate max-w-full" title={notesInfo.text}>
-                              {notesInfo.text}
-                            </span>
-                          ) : notesInfo.text ? (
-                            <span className="text-[#475569] dark:text-[#A3A3A3] text-xs font-sans truncate block" title={notesInfo.text}>
-                              {notesInfo.text}
-                            </span>
-                          ) : (
-                            <span className="text-[#64748B] dark:text-[#A3A3A3] font-mono">—</span>
-                          )}
-                        </td>
-                      );
-                    })()}
-                  </tr>
+                    student={student}
+                    sIdx={sIdx}
+                    gradeRecord={gradeRecord}
+                    evalData={evalData}
+                    r1Grant={r1Grant}
+                    r2Grant={r2Grant}
+                    appliedGradeEntryAssistance={appliedGradeEntryAssistance}
+                    activeField={activeField}
+                    savedField={savedField}
+                    inputValue={isRowActive ? inputValue : ''}
+                    inputError={isRowActive ? inputError : null}
+                    inputRef={inputRef}
+                    colWidths={colWidths}
+                    stickyIndexWidth={stickyIndexWidth}
+                    currentStage={currentStage}
+                    maxScore={maxScore}
+                    numeralStyle={settings.numeralStyle}
+                    passScoreDefault={settings.passScoreDefault}
+                    roundingRule={settings.roundingRule}
+                    isFinalClass={isFinalClass}
+                    isReadOnly={isReadOnly}
+                    subjectId={subjectId}
+                    studentModeSubjectLabel={studentModeSubjectLabel}
+                    maxFailedSubjectsAllowed={decisionSettings?.maxFailedSubjectsAllowed ?? 4}
+                    onStartEdit={stableStartEdit}
+                    onInputChange={stableInputChange}
+                    onKeyDown={stableKeyDown}
+                    onBlur={stableBlur}
+                  />
                 );
               })
             )}

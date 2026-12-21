@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ActiveTab, AcademicYear, AuthSession, LicenseStatus, SettingsNavigationRequest, UpdaterState } from './types';
 import { pageTransitionVariants } from './motion/tokens';
@@ -90,7 +90,7 @@ export default function App() {
     }
   });
 
-  const handleToggleSidebar = () => {
+  const handleToggleSidebar = useCallback(() => {
     setIsSidebarCollapsed((prev) => {
       const next = !prev;
       try {
@@ -100,7 +100,7 @@ export default function App() {
       }
       return next;
     });
-  };
+  }, []);
 
   // Appearance preferences: preserve the existing Classic theme as the default.
   const [theme, setTheme] = useState<ThemeMode>(() => {
@@ -136,7 +136,7 @@ export default function App() {
     root.classList.toggle('school-absence', theme === 'light' && themeStyle === 'school-absence');
   }, [theme, themeStyle]);
 
-  const handleToggleTheme = () => {
+  const handleToggleTheme = useCallback(() => {
     setTheme((prev) => {
       const next: ThemeMode = prev === 'dark' ? 'light' : 'dark';
       if (next === 'dark' && themeStyle === 'school-absence') {
@@ -144,12 +144,12 @@ export default function App() {
       }
       return next;
     });
-  };
+  }, [themeStyle]);
 
-  const handleSelectAppearance = (nextTheme: ThemeMode, nextStyle: ThemeStyle) => {
+  const handleSelectAppearance = useCallback((nextTheme: ThemeMode, nextStyle: ThemeStyle) => {
     setTheme(nextTheme);
     setThemeStyle(resolveThemeStyleForMode(nextTheme, nextStyle));
-  };
+  }, []);
 
   // Offline license verification happens before showing authentication or school data.
   useEffect(() => {
@@ -208,21 +208,33 @@ export default function App() {
     checkSetup();
   }, [authSession]);
 
-  // Subscribe to real-time database changes
+  const lastChannelRevisionsRef = useRef(db.getChannelRevisions());
+
+  // Subscribe to real-time database changes and clone only collections whose channel revision changed
   useEffect(() => {
     const unsubscribe = db.subscribe(() => {
+      const prevRevs = lastChannelRevisionsRef.current;
+      const nextRevs = db.getChannelRevisions();
+      lastChannelRevisionsRef.current = nextRevs;
+
       const currentState = db.getState();
-      // getState() already returns defensive copies for grades and systemNotifications.
-      // Clone the remaining collections once here so React consumers cannot mutate engine state.
-      setDbState({
+      setDbState((prevState) => ({
         ...currentState,
-        students: [...currentState.students],
-        classes: [...currentState.classes],
-        sections: [...currentState.sections],
-        subjects: [...currentState.subjects],
-        academicYears: [...currentState.academicYears],
-      });
-      setActivityLogsRevision(db.getActivityLogsRevision());
+        students: nextRevs.students !== prevRevs.students ? [...currentState.students] : prevState.students,
+        classes: nextRevs.classes !== prevRevs.classes ? [...currentState.classes] : prevState.classes,
+        sections: nextRevs.sections !== prevRevs.sections ? [...currentState.sections] : prevState.sections,
+        subjects: nextRevs.subjects !== prevRevs.subjects ? [...currentState.subjects] : prevState.subjects,
+        academicYears:
+          nextRevs.academicYears !== prevRevs.academicYears
+            ? [...currentState.academicYears]
+            : prevState.academicYears,
+        settings:
+          nextRevs.settings !== prevRevs.settings
+            ? currentState.settings
+            : prevState.settings,
+      }));
+      const nextLogRev = db.getActivityLogsRevision();
+      setActivityLogsRevision((prev) => (prev === nextLogRev ? prev : nextLogRev));
     });
     return () => { unsubscribe(); };
   }, []);
@@ -350,22 +362,63 @@ export default function App() {
     }
   }, [authSession?.user.id, authSession?.user.role, authSession?.user.mustChangePassword, authSession?.loginTime]);
 
-  const handleLoginSuccess = (session: AuthSession) => {
+  const handleSelectTab = useCallback((tab: ActiveTab) => {
+    setActiveTab(tab);
+  }, []);
+
+  const handleCloseMobileMenu = useCallback(() => {
+    setIsMobileMenuOpen(false);
+  }, []);
+
+  const handleToggleMobileMenu = useCallback(() => {
+    setIsMobileMenuOpen((prev) => !prev);
+  }, []);
+
+  const handleOpenAccountSettings = useCallback(() => {
+    setIsAccountModalOpen(true);
+  }, []);
+
+  const handleOpenUpdate = useCallback(() => {
+    if (shouldShowUpdateNotification(updaterState)) {
+      setIsUpdateModalOpen(true);
+    }
+  }, [updaterState]);
+
+  const handleNavigateToReports = useCallback(() => {
+    setActiveTab('reports');
+  }, []);
+
+  const handleNavigateToStudents = useCallback(() => {
+    setActiveTab('students');
+  }, []);
+
+  const handleNavigateToClasses = useCallback(() => {
+    setActiveTab('classes');
+  }, []);
+
+  const handleLoginSuccess = useCallback((session: AuthSession) => {
     checkedMissingEmailSessionKeyRef.current = null;
     setIsMissingEmailModalOpen(false);
     setAuthSession(session);
     // Explicit requirement: Transition to dashboard (لوحة التحكم), NOT grade_entry!
     setActiveTab('dashboard');
-  };
+  }, []);
 
-  const handleLogout = () => {
+  const handleLogout = useCallback(() => {
     checkedMissingEmailSessionKeyRef.current = null;
     setIsMissingEmailModalOpen(false);
     setSettingsNavigationRequest(null);
     authService.logout();
     setAuthSession(null);
     setIsAccountModalOpen(false);
-  };
+  }, []);
+
+  const currentYear = useMemo(
+    () =>
+      dbState.academicYears.find((y: AcademicYear) => y.isCurrent) ||
+      dbState.academicYears[0],
+    [dbState.academicYears]
+  );
 
   if (licenseActivated === null) {
     return <div className="min-h-dvh flex items-center justify-center bg-[#F4F6FA] dark:bg-[#000000]"><div className="w-10 h-10 border-4 border-[#3156C9] dark:border-[#00D878] border-t-transparent rounded-full animate-spin" /></div>;
@@ -429,10 +482,6 @@ export default function App() {
       />
     );
   }
-
-  const currentYear =
-    dbState.academicYears.find((y: AcademicYear) => y.isCurrent) ||
-    dbState.academicYears[0];
 
   // Teachers use a separate workspace and never receive administrator state or navigation.
   if (authSession.user.role === 'teacher') {
@@ -546,11 +595,11 @@ export default function App() {
       {/* Right-aligned Arabic Sidebar */}
       <Sidebar
         activeTab={activeTab}
-        onSelectTab={(tab) => setActiveTab(tab)}
+        onSelectTab={handleSelectTab}
         settings={dbState.settings}
         currentYearName={currentYear?.name}
         isMobileOpen={isMobileMenuOpen}
-        onCloseMobile={() => setIsMobileMenuOpen(false)}
+        onCloseMobile={handleCloseMobileMenu}
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={handleToggleSidebar}
         currentUser={authSession.user}
@@ -568,19 +617,15 @@ export default function App() {
             activeTab={activeTab}
             settings={dbState.settings}
             currentYearName={currentYear?.name}
-            onToggleMobileMenu={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+            onToggleMobileMenu={handleToggleMobileMenu}
             updateAvailable={shouldShowUpdateNotification(updaterState)}
             updateVersion={updaterState?.latestVersion ?? undefined}
             updateMandatory={Boolean(updaterState?.mandatory)}
-            onOpenUpdate={() => {
-              if (shouldShowUpdateNotification(updaterState)) {
-                setIsUpdateModalOpen(true);
-              }
-            }}
+            onOpenUpdate={handleOpenUpdate}
             theme={theme}
             onToggleTheme={handleToggleTheme}
             currentUser={authSession.user}
-            onOpenAccountSettings={() => setIsAccountModalOpen(true)}
+            onOpenAccountSettings={handleOpenAccountSettings}
             onLogout={handleLogout}
           />
         </div>
@@ -624,7 +669,7 @@ export default function App() {
               settings={dbState.settings}
               ministerialEligibilitySettings={dbState.ministerialEligibilitySettings}
               ministerialAssistanceGrants={dbState.ministerialAssistanceGrants}
-              onNavigateToReports={() => setActiveTab('reports')}
+              onNavigateToReports={handleNavigateToReports}
             />
           )}
 
@@ -773,7 +818,7 @@ export default function App() {
               students={dbState.students}
               grades={dbState.grades}
               settings={dbState.settings}
-              onNavigateToStudents={() => setActiveTab('students')}
+              onNavigateToStudents={handleNavigateToStudents}
             />
           )}
 
@@ -787,7 +832,7 @@ export default function App() {
               grades={dbState.grades}
               settings={dbState.settings}
               ministerialAssistanceGrants={dbState.ministerialAssistanceGrants || {}}
-              onNavigateToClasses={() => setActiveTab('classes')}
+              onNavigateToClasses={handleNavigateToClasses}
               getMinisterialEligibilitySettings={(ay, cl) => db.getMinisterialEligibilitySettings(ay, cl)}
               saveMinisterialEligibilitySettings={(s) => db.saveMinisterialEligibilitySettings(s)}
               onApplyAssistance={(params) => db.applyMinisterialAssistanceGrant(params)}

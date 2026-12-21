@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { EASE_OUT_EXPO, SPRING_SNAPPY } from '../../motion/tokens';
 import {
@@ -63,7 +63,10 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
   onNavigateToReports,
 }) => {
   // 1. Sequential selection states
-  const currentYear = academicYears.find((y) => y.isCurrent) || academicYears[0];
+  const currentYear = useMemo(
+    () => academicYears.find((y) => y.isCurrent) || academicYears[0],
+    [academicYears]
+  );
   const [selectedYearId, setSelectedYearId] = useState<string>(currentYear?.id || '');
 
   const availableClasses = useMemo(() => {
@@ -137,9 +140,9 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
   const [selectedStudentId, setSelectedStudentId] = useState<string>('');
 
   // Current active subject & section details
-  const activeClass = classes.find((c) => c.id === selectedClassId);
-  const activeSection = sections.find((s) => s.id === selectedSectionId);
-  const activeSubject = subjects.find((sub) => sub.id === selectedSubjectId);
+  const activeClass = useMemo(() => classes.find((c) => c.id === selectedClassId), [classes, selectedClassId]);
+  const activeSection = useMemo(() => sections.find((s) => s.id === selectedSectionId), [sections, selectedSectionId]);
+  const activeSubject = useMemo(() => subjects.find((sub) => sub.id === selectedSubjectId), [subjects, selectedSubjectId]);
   const isFinalClass = activeClass?.classType === 'final';
 
   // Students in this section
@@ -212,23 +215,7 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
     setSelectedStudentId(sectionStudents[nextIdx].id);
   };
 
-  // Grade records for this specific combination
-  const currentGradesMap = useMemo(() => {
-    const map: Record<string, GradeRecord> = {};
-    sectionStudents.forEach((student) => {
-      const key = buildGradeKey(
-        selectedYearId,
-        selectedClassId,
-        selectedSectionId,
-        selectedSubjectId,
-        student.id
-      );
-      if (grades[key]) {
-        map[key] = grades[key];
-      }
-    });
-    return map;
-  }, [grades, selectedYearId, selectedClassId, selectedSectionId, selectedSubjectId, sectionStudents]);
+  // (Removed unused currentGradesMap derivation to avoid redundant per-edit iteration)
 
   // Calculate completeness for current stage
   const completionStats = useMemo(() => {
@@ -265,8 +252,8 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
     };
   }, [sectionStudents, grades, selectedStage, selectedYearId, selectedClassId, selectedSectionId, selectedSubjectId]);
 
-  // Handle grade saving
-  const handleSaveGrade = async (
+  // Handle grade saving with stable callback references for memoized tables
+  const handleSaveGrade = useCallback(async (
     studentId: string,
     field: 'term1Score' | 'midtermScore' | 'term2Score' | 'finalExamScore' | 'secondRoundScore',
     fieldArabic: string,
@@ -282,7 +269,30 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
       fieldArabic,
       value
     );
-  };
+  }, [selectedYearId, selectedClassId, selectedSectionId, selectedSubjectId]);
+
+  const handleSaveStudentGrade = useCallback((
+    subjectId: string,
+    studentId: string,
+    field: 'term1Score' | 'midtermScore' | 'term2Score' | 'finalExamScore' | 'secondRoundScore',
+    fieldArabic: string,
+    value: number | null
+  ) => {
+    return db.saveGradeField(
+      selectedYearId,
+      selectedClassId,
+      selectedSectionId,
+      subjectId,
+      studentId,
+      field,
+      fieldArabic,
+      value
+    );
+  }, [selectedYearId, selectedClassId, selectedSectionId]);
+
+  const handleChangeStage = useCallback((stage: GradeStage) => {
+    setSelectedStage(stage);
+  }, []);
 
   // Export current table view to CSV
   const handleExportCSV = () => {
@@ -617,7 +627,7 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
       {/* 4. Stage Selector (المرحلة الدراسية المطلوبة لإدخال الدرجات) */}
       <StageSelector
         currentStage={selectedStage}
-        onChangeStage={(stage) => setSelectedStage(stage)}
+        onChangeStage={handleChangeStage}
       />
 
       {entryMode === 'subject' && (
@@ -743,18 +753,7 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
                     sectionId={selectedSectionId}
                     isFinalClass={isFinalClass}
                     gradeEntryAssistanceMap={gradeEntryAssistanceMap}
-                    onSaveGrade={(subjectId, studentId, field, fieldArabic, value) =>
-                      db.saveGradeField(
-                        selectedYearId,
-                        selectedClassId,
-                        selectedSectionId,
-                        subjectId,
-                        studentId,
-                        field,
-                        fieldArabic,
-                        value
-                      )
-                    }
+                    onSaveGrade={handleSaveStudentGrade}
                   />
                 </>
               );

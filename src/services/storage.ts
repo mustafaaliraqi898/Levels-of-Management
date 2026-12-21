@@ -329,9 +329,138 @@ export type DeltaPersistenceOperation =
     }
   | { type: 'activity_log_only'; activityLog?: SystemActivityLog };
 
+export type StateChangeChannel =
+  | 'grades'
+  | 'students'
+  | 'classes'
+  | 'sections'
+  | 'subjects'
+  | 'academicYears'
+  | 'settings'
+  | 'users'
+  | 'decisionGrants'
+  | 'activityLogs'
+  | 'notifications'
+  | 'full';
+
+const ALL_STATE_CHANNELS: readonly Exclude<StateChangeChannel, 'full'>[] = [
+  'grades',
+  'students',
+  'classes',
+  'sections',
+  'subjects',
+  'academicYears',
+  'settings',
+  'users',
+  'decisionGrants',
+  'activityLogs',
+  'notifications',
+];
+
+function getChannelsForOperation(operation: DeltaPersistenceOperation): StateChangeChannel[] {
+  switch (operation.type) {
+    case 'none':
+      return [];
+    case 'full_sync':
+      return ['full'];
+    case 'grade': {
+      const channels: StateChangeChannel[] = ['grades'];
+      if (operation.removedDecisionGrantIds && operation.removedDecisionGrantIds.length > 0) {
+        channels.push('decisionGrants');
+      }
+      if (operation.activityLog) channels.push('activityLogs');
+      return channels;
+    }
+    case 'student_upsert':
+    case 'students_batch':
+    case 'student_import_batch':
+      return operation.activityLog ? ['students', 'activityLogs'] : ['students'];
+    case 'student_transfer': {
+      const channels: StateChangeChannel[] = ['students'];
+      if ((operation.updatedGrades && operation.updatedGrades.length > 0) || (operation.deletedGradeIds && operation.deletedGradeIds.length > 0)) {
+        channels.push('grades');
+      }
+      if (operation.activityLog) channels.push('activityLogs');
+      return channels;
+    }
+    case 'student_delete_cascade':
+    case 'student_delete_batch':
+      return operation.activityLog ? ['students', 'grades', 'decisionGrants', 'activityLogs'] : ['students', 'grades', 'decisionGrants'];
+    case 'class_upsert':
+    case 'class_delete':
+      return operation.activityLog ? ['classes', 'activityLogs'] : ['classes'];
+    case 'class_with_sections':
+      return operation.activityLogs && operation.activityLogs.length > 0 ? ['classes', 'sections', 'activityLogs'] : ['classes', 'sections'];
+    case 'class_delete_cascade':
+      return operation.activityLog ? ['classes', 'sections', 'subjects', 'students', 'grades', 'decisionGrants', 'activityLogs'] : ['classes', 'sections', 'subjects', 'students', 'grades', 'decisionGrants'];
+    case 'section_upsert':
+    case 'section_delete':
+      return operation.activityLog ? ['sections', 'activityLogs'] : ['sections'];
+    case 'subject_upsert':
+    case 'subjects_batch':
+    case 'subject_delete':
+      return operation.activityLog ? ['subjects', 'activityLogs'] : ['subjects'];
+    case 'academic_year_upsert':
+    case 'academic_year_delete':
+      return operation.activityLog ? ['academicYears', 'activityLogs'] : ['academicYears'];
+    case 'user_upsert':
+    case 'user_delete':
+      return operation.activityLog ? ['users', 'activityLogs'] : ['users'];
+    case 'settings': {
+      const channels: StateChangeChannel[] = ['settings'];
+      if (operation.keys.includes('system_notifications')) channels.push('notifications');
+      if (operation.keys.includes('ministerial_assistance_grants')) channels.push('decisionGrants');
+      if (operation.activityLog) channels.push('activityLogs');
+      return channels;
+    }
+    case 'exemption_settings':
+    case 'decision_settings':
+    case 'certificate_template':
+      return operation.activityLog ? ['settings', 'activityLogs'] : ['settings'];
+    case 'decision_grant_upsert':
+    case 'decision_grants_delete':
+      return operation.activityLog ? ['decisionGrants', 'activityLogs'] : ['decisionGrants'];
+    case 'structure_copy':
+      return operation.activityLog ? ['classes', 'sections', 'subjects', 'activityLogs'] : ['classes', 'sections', 'subjects'];
+    case 'student_promotion_batch':
+      return operation.activityLog ? ['students', 'settings', 'activityLogs'] : ['students', 'settings'];
+    case 'activity_log_only':
+      return ['activityLogs'];
+    default:
+      return ['full'];
+  }
+}
+
 export class LocalStorageEngine {
   private state: DatabaseState;
   private listeners: Set<() => void> = new Set();
+  private channelListeners: Map<() => void, Set<StateChangeChannel>> = new Map();
+  private dirtyChannels: Set<StateChangeChannel> = new Set();
+  private channelRevisions: Record<Exclude<StateChangeChannel, 'full'>, number> = {
+    grades: 0,
+    students: 0,
+    classes: 0,
+    sections: 0,
+    subjects: 0,
+    academicYears: 0,
+    settings: 0,
+    users: 0,
+    decisionGrants: 0,
+    activityLogs: 0,
+    notifications: 0,
+  };
+  private gradesRevision = 0;
+  private cachedGradesSourceRef: Record<string, GradeRecord> | null = null;
+  private cachedGradesSnapshot: Record<string, GradeRecord> | null = null;
+  private cachedGradesSnapshotRev = -1;
+  private cachedDecisionGrantsSourceRef: Record<string, DecisionGrantRecord> | null = null;
+  private cachedDecisionGrantsSnapshot: Record<string, DecisionGrantRecord> | null = null;
+  private cachedDecisionGrantsRev = -1;
+  private cachedNotificationsSourceRef: SystemNotification[] | null = null;
+  private cachedNotificationsSnapshot: SystemNotification[] | null = null;
+  private cachedActivityLogsSourceRef: SystemActivityLog[] | null = null;
+  private cachedActivityLogsSnapshot: SystemActivityLog[] | null = null;
+  private cachedActivityLogsRev = -1;
   private isElectron = typeof window !== 'undefined' && !!(window.electronAPI && window.electronAPI.isElectron);
   private isReady = false;
   private isPromotionExecuting = false;
@@ -1219,14 +1348,57 @@ export class LocalStorageEngine {
     return empty;
   }
 
-  private notifyListenersOnly(): void {
+  private markChannelsDirty(channels?: readonly StateChangeChannel[]): void {
+    const list = !channels || channels.length === 0 ? (['full'] as const) : channels;
+    let hasFull = false;
+    for (const ch of list) {
+      if (ch === 'full') {
+        hasFull = true;
+        this.dirtyChannels.add('full');
+      } else {
+        this.dirtyChannels.add(ch);
+        this.channelRevisions[ch]++;
+      }
+    }
+    if (hasFull) {
+      for (const ch of ALL_STATE_CHANNELS) {
+        this.channelRevisions[ch]++;
+      }
+    }
+  }
+
+  private notifyListenersOnly(channels?: readonly StateChangeChannel[]): void {
+    this.markChannelsDirty(channels);
     // Coalesce multiple synchronous persistence/state changes into one React notification per frame.
     if (this.notificationFrameScheduled) return;
     this.notificationFrameScheduled = true;
 
     requestAnimationFrame(() => {
       this.notificationFrameScheduled = false;
-      this.listeners.forEach((cb) => cb());
+      const dirty = new Set(this.dirtyChannels);
+      this.dirtyChannels.clear();
+      const notifyAll = dirty.size === 0 || dirty.has('full');
+
+      // Snapshot listener sets before invoking so unsubscribe/subscribe inside callbacks stays safe.
+      if (this.listeners.size > 0) {
+        for (const cb of Array.from(this.listeners)) {
+          cb();
+        }
+      }
+      if (this.channelListeners.size > 0) {
+        for (const [cb, subscribed] of Array.from(this.channelListeners.entries())) {
+          if (notifyAll) {
+            cb();
+            continue;
+          }
+          for (const ch of subscribed) {
+            if (dirty.has(ch)) {
+              cb();
+              break;
+            }
+          }
+        }
+      }
     });
   }
 
@@ -1283,8 +1455,9 @@ export class LocalStorageEngine {
       return;
     }
 
+    const channels = getChannelsForOperation(operation);
     await this.enqueuePersistence(operation, onRollback);
-    this.notifyListenersOnly();
+    this.notifyListenersOnly(channels);
   }
 
   private notifyQueued(
@@ -1563,16 +1736,86 @@ export class LocalStorageEngine {
     );
   }
 
-  public subscribe(cb: () => void) { this.listeners.add(cb); return () => this.listeners.delete(cb); }
+  public subscribe(cb: () => void) {
+    this.listeners.add(cb);
+    return () => {
+      this.listeners.delete(cb);
+    };
+  }
+
+  public subscribeToChannels(channels: readonly StateChangeChannel[], cb: () => void) {
+    let channelSet = this.channelListeners.get(cb);
+    if (!channelSet) {
+      channelSet = new Set<StateChangeChannel>();
+      this.channelListeners.set(cb, channelSet);
+    }
+    for (const ch of channels) {
+      channelSet.add(ch);
+    }
+    return () => {
+      this.channelListeners.delete(cb);
+    };
+  }
+
+  public getChannelRevisions(): Readonly<Record<Exclude<StateChangeChannel, 'full'>, number>> {
+    return { ...this.channelRevisions };
+  }
+
+  public getGradesSnapshot(): Record<string, GradeRecord> {
+    if (
+      !this.cachedGradesSnapshot ||
+      this.cachedGradesSourceRef !== this.state.grades ||
+      this.cachedGradesSnapshotRev !== this.gradesRevision
+    ) {
+      this.cachedGradesSourceRef = this.state.grades;
+      this.cachedGradesSnapshot = { ...this.state.grades };
+      this.cachedGradesSnapshotRev = this.gradesRevision;
+    }
+    return this.cachedGradesSnapshot;
+  }
+
   public getState(): DatabaseState {
+    const grades = this.getGradesSnapshot();
+
+    const rawGrants = this.state.decisionGrants || {};
+    if (
+      !this.cachedDecisionGrantsSnapshot ||
+      this.cachedDecisionGrantsSourceRef !== rawGrants ||
+      this.cachedDecisionGrantsRev !== this.channelRevisions.decisionGrants
+    ) {
+      this.cachedDecisionGrantsSourceRef = rawGrants;
+      this.cachedDecisionGrantsSnapshot = { ...rawGrants };
+      this.cachedDecisionGrantsRev = this.channelRevisions.decisionGrants;
+    }
+
+    const rawLogs = this.state.activityLogs || [];
+    if (
+      !this.cachedActivityLogsSnapshot ||
+      this.cachedActivityLogsSourceRef !== rawLogs ||
+      this.cachedActivityLogsRev !== this.activityLogsRevision
+    ) {
+      this.cachedActivityLogsSourceRef = rawLogs;
+      this.cachedActivityLogsSnapshot = [...rawLogs];
+      this.cachedActivityLogsRev = this.activityLogsRevision;
+    }
+
+    const rawNotifications = this.state.systemNotifications || [];
+    if (
+      !this.cachedNotificationsSnapshot ||
+      this.cachedNotificationsSourceRef !== rawNotifications
+    ) {
+      this.cachedNotificationsSourceRef = rawNotifications;
+      this.cachedNotificationsSnapshot = [...rawNotifications];
+    }
+
     return {
       ...this.state,
-      grades: { ...this.state.grades },
-      decisionGrants: { ...(this.state.decisionGrants || {}) },
+      grades,
+      decisionGrants: this.cachedDecisionGrantsSnapshot,
       ministerialEligibilitySettings: { ...(this.state.ministerialEligibilitySettings || {}) },
       ministerialAssistanceGrants: { ...(this.state.ministerialAssistanceGrants || {}) },
-      activityLogs: [...(this.state.activityLogs || [])],
-      systemNotifications: [...(this.state.systemNotifications || [])],
+      activityLogs: this.cachedActivityLogsSnapshot,
+      systemNotifications: this.cachedNotificationsSnapshot,
     };
   }
 
@@ -1687,14 +1930,30 @@ export class LocalStorageEngine {
         ? `مسح درجة "${fieldAr}" للطالب "${studentName}" في مادة "${subjectName}" (كانت ${oldNorm})`
         : `تعديل درجة "${fieldAr}" للطالب "${studentName}" في مادة "${subjectName}" من ${oldNorm ?? 'فارغ'} إلى ${newNorm}`;
 
-    const prevDecisionGrants = { ...(this.state.decisionGrants || {}) };
+    const removedGrantsBackup: Record<string, DecisionGrantRecord> = {};
     const removedDecisionGrantIds: string[] = [];
     let activityLog: SystemActivityLog | null = null;
     try {
-      this.state.grades = { ...this.state.grades, [key]: updated };
+      // O(1) per-key update in the backing store with an immutable GradeRecord object;
+      // getGradesSnapshot() materializes a single defensive shallow copy per frame when read.
+      this.state.grades[key] = updated;
+      this.gradesRevision++;
+
+      const currentGrants = this.state.decisionGrants;
+      if (currentGrants) {
+        for (const g of Object.values(currentGrants)) {
+          if (g.studentId === st && g.academicYearId === ay) {
+            removedGrantsBackup[g.id] = g;
+          }
+        }
+      }
       removedDecisionGrantIds.push(
         ...this.revalidateStudentDecisionGrants(st, ay, { skipPersist: true })
       );
+      if (removedDecisionGrantIds.length > 0) {
+        this.channelRevisions.decisionGrants++;
+      }
+
       activityLog = this.appendActivityLog({
         actionType,
         sectionKey: 'grades',
@@ -1720,20 +1979,25 @@ export class LocalStorageEngine {
       });
       return { success: true, record: updated };
     } catch (error) {
-      // Rollback memory state if persistence fails
+      // Rollback ONLY the affected key in memory if persistence fails
       if (existedInState) {
         this.state.grades[key] = existing;
       } else {
         delete this.state.grades[key];
       }
+      this.gradesRevision++;
       for (const removedId of removedDecisionGrantIds) {
-        if (prevDecisionGrants[removedId]) {
+        if (removedGrantsBackup[removedId]) {
           if (!this.state.decisionGrants) this.state.decisionGrants = {};
-          this.state.decisionGrants[removedId] = prevDecisionGrants[removedId];
+          this.state.decisionGrants[removedId] = removedGrantsBackup[removedId];
         }
+      }
+      if (removedDecisionGrantIds.length > 0) {
+        this.channelRevisions.decisionGrants++;
       }
       if (activityLog) {
         this.state.activityLogs = (this.state.activityLogs || []).filter((l) => l.id !== activityLog!.id);
+        this.activityLogsRevision++;
       }
       console.error('Failed to save grade:', error);
       return { 
