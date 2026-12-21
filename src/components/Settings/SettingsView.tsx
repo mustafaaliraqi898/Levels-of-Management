@@ -20,7 +20,6 @@ import {
   Lock,
   Users,
   Mail,
-  Award,
   ArrowRight,
   Copy,
   CloudDownload,
