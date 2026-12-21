@@ -62,6 +62,22 @@ export function computeDashboardMinisterialSummary(params: {
   const finalClasses = filterClassesByAcademicYear(classes, academicYearId, academicYearId).filter(
     (c) => c.classType === 'final'
   );
+  // Build year-scoped lookup maps once instead of filtering the full collections per class.
+  const subjectsByClass = new Map<string, Subject[]>();
+  subjects.forEach((subject) => {
+    const bucket = subjectsByClass.get(subject.classId);
+    if (bucket) bucket.push(subject);
+    else subjectsByClass.set(subject.classId, [subject]);
+  });
+  subjectsByClass.forEach((items) => items.sort((a, b) => (a.order ?? 0) - (b.order ?? 0)));
+
+  const studentsByClass = new Map<string, Student[]>();
+  students.forEach((student) => {
+    if (student.academicYearId !== academicYearId) return;
+    const bucket = studentsByClass.get(student.classId);
+    if (bucket) bucket.push(student);
+    else studentsByClass.set(student.classId, [student]);
+  });
 
   let totalFinalStudents = 0;
   let eligibleCount = 0;
@@ -69,13 +85,8 @@ export function computeDashboardMinisterialSummary(params: {
   let needsCompletionCount = 0;
 
   finalClasses.forEach((finalClass) => {
-    const classSubjects = subjects
-      .filter((s) => s.classId === finalClass.id)
-      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-
-    const classStudents = students.filter(
-      (s) => s.academicYearId === academicYearId && s.classId === finalClass.id
-    );
+    const classSubjects = subjectsByClass.get(finalClass.id) || [];
+    const classStudents = studentsByClass.get(finalClass.id) || [];
 
     const key = `${academicYearId}_${finalClass.id}`;
     const classSettings: MinisterialEligibilitySettings = ministerialEligibilitySettings[key] || {
@@ -177,11 +188,23 @@ export function computeDashboardPerformanceSummary(params: {
 
   const yearClasses = filterClassesByAcademicYear(classes, academicYearId, academicYearId);
   const yearStudents = filterStudentsByAcademicYear(students, academicYearId);
+  // Index the already year-scoped data once; each class summary then reads its own bucket.
+  const studentsByClass = new Map<string, Student[]>();
+  yearStudents.forEach((student) => {
+    const bucket = studentsByClass.get(student.classId);
+    if (bucket) bucket.push(student);
+    else studentsByClass.set(student.classId, [student]);
+  });
+  const subjectsByClass = new Map<string, Subject[]>();
+  subjects.forEach((subject) => {
+    const bucket = subjectsByClass.get(subject.classId);
+    if (bucket) bucket.push(subject);
+    else subjectsByClass.set(subject.classId, [subject]);
+  });
+  subjectsByClass.forEach((items) => items.sort((a, b) => (a.order ?? 0) - (b.order ?? 0)));
 
   const selectedClass = yearClasses.find((c) => c.id === selectedClassId);
-  const classSubjects = subjects
-    .filter((sub) => sub.classId === selectedClassId)
-    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  const classSubjects = subjectsByClass.get(selectedClassId) || [];
 
   const scopedStudents = yearStudents.filter((stu) => {
     if (stu.classId !== selectedClassId) return false;
@@ -250,8 +273,8 @@ export function computeDashboardPerformanceSummary(params: {
   // Top performing class across all classes in the selected academic year
   let topClass: ClassRateHighlight | null = null;
   yearClasses.forEach((cls) => {
-    const clsSubjects = subjects.filter((s) => s.classId === cls.id);
-    const clsStudents = yearStudents.filter((s) => s.classId === cls.id);
+    const clsSubjects = subjectsByClass.get(cls.id) || [];
+    const clsStudents = studentsByClass.get(cls.id) || [];
     if (clsSubjects.length === 0 || clsStudents.length === 0) return;
 
     const clsComparison = computeTermComparison(

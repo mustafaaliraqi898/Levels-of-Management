@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { Suspense, useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ActiveTab, AcademicYear, AuthSession, LicenseStatus, SettingsNavigationRequest, UpdaterState } from './types';
 import { pageTransitionVariants } from './motion/tokens';
@@ -6,26 +6,7 @@ import { db, DatabaseState } from './services/storage';
 import { authService } from './services/auth';
 import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
-import { DashboardView } from './components/Dashboard/DashboardView';
-import { GradeEntryView } from './components/GradeEntry/GradeEntryView';
-import { DecisionMarksView } from './components/Exemption/DecisionMarksView';
-import { ResultsView } from './components/Results/ResultsView';
-import { ExemptionView } from './components/Exemption/ExemptionView';
-import { GeneralExemptionPredictionView } from './components/Exemption/GeneralExemptionPredictionView';
-import { ReportsView } from './components/Reports/ReportsView';
-import { AdminGradeCardView } from './components/AdminCard/AdminGradeCardView';
-import { TeacherGradeRecordView } from './components/TeacherGradeRecord/TeacherGradeRecordView';
 import { setActiveNumeralStyle } from './utils/numberFormat';
-import { YearsManagement } from './components/Management/YearsManagement';
-import { ClassesManagement } from './components/Management/ClassesManagement';
-import { StudentsManagement } from './components/Management/StudentsManagement';
-import { SubjectsManagement } from './components/Management/SubjectsManagement';
-import { TeachersManagement } from './components/Management/TeachersManagement';
-import { BackupRestoreView } from './components/Backup/BackupRestoreView';
-import { SettingsView } from './components/Settings/SettingsView';
-import { CertificateTemplateView } from './components/CertificateTemplate/CertificateTemplateView';
-import { ExamSlipsView } from './components/ExamSlips/ExamSlipsView';
-import { StudentPromotionView } from './components/Management/StudentPromotionView';
 import { LoginView } from './components/Auth/LoginView';
 import { LicenseActivationView } from './components/Auth/LicenseActivationView';
 import { SetupWizard } from './components/Auth/SetupWizard';
@@ -33,11 +14,6 @@ import { ForceChangePasswordModal } from './components/Auth/ForceChangePasswordM
 import { MissingAdminEmailModal } from './components/Auth/MissingAdminEmailModal';
 import { AccountSettingsModal } from './components/Auth/AccountSettingsModal';
 import { shouldPromptMissingAdminEmail } from './utils/adminEmail';
-import { MinisterialEligibilityView } from './components/MinisterialEligibility/MinisterialEligibilityView';
-import { SystemActivityLogsView } from './components/ActivityLogs/SystemActivityLogsView';
-import { SubjectPassRatesView } from './components/Analytics/SubjectPassRatesView';
-import { TermComparisonView } from './components/Analytics/TermComparisonView';
-import { TeacherWorkspaceView } from './components/Teacher/TeacherWorkspaceView';
 import { UpdateNotificationModal } from './components/Updates/UpdateNotificationModal';
 import { shouldShowUpdateNotification } from './utils/updateNotificationVisibility';
 import {
@@ -48,6 +24,33 @@ import {
   normalizeThemeStyle,
   resolveThemeStyleForMode,
 } from './theme/themeTokens';
+
+
+// Heavy feature screens are loaded only when their route is first opened.
+const DashboardView = React.lazy(() => import('./components/Dashboard/DashboardView').then((module) => ({ default: module.DashboardView })));
+const GradeEntryView = React.lazy(() => import('./components/GradeEntry/GradeEntryView').then((module) => ({ default: module.GradeEntryView })));
+const DecisionMarksView = React.lazy(() => import('./components/Exemption/DecisionMarksView').then((module) => ({ default: module.DecisionMarksView })));
+const ResultsView = React.lazy(() => import('./components/Results/ResultsView').then((module) => ({ default: module.ResultsView })));
+const ExemptionView = React.lazy(() => import('./components/Exemption/ExemptionView').then((module) => ({ default: module.ExemptionView })));
+const GeneralExemptionPredictionView = React.lazy(() => import('./components/Exemption/GeneralExemptionPredictionView').then((module) => ({ default: module.GeneralExemptionPredictionView })));
+const ReportsView = React.lazy(() => import('./components/Reports/ReportsView').then((module) => ({ default: module.ReportsView })));
+const AdminGradeCardView = React.lazy(() => import('./components/AdminCard/AdminGradeCardView').then((module) => ({ default: module.AdminGradeCardView })));
+const TeacherGradeRecordView = React.lazy(() => import('./components/TeacherGradeRecord/TeacherGradeRecordView').then((module) => ({ default: module.TeacherGradeRecordView })));
+const YearsManagement = React.lazy(() => import('./components/Management/YearsManagement').then((module) => ({ default: module.YearsManagement })));
+const ClassesManagement = React.lazy(() => import('./components/Management/ClassesManagement').then((module) => ({ default: module.ClassesManagement })));
+const StudentsManagement = React.lazy(() => import('./components/Management/StudentsManagement').then((module) => ({ default: module.StudentsManagement })));
+const SubjectsManagement = React.lazy(() => import('./components/Management/SubjectsManagement').then((module) => ({ default: module.SubjectsManagement })));
+const TeachersManagement = React.lazy(() => import('./components/Management/TeachersManagement').then((module) => ({ default: module.TeachersManagement })));
+const BackupRestoreView = React.lazy(() => import('./components/Backup/BackupRestoreView').then((module) => ({ default: module.BackupRestoreView })));
+const SettingsView = React.lazy(() => import('./components/Settings/SettingsView').then((module) => ({ default: module.SettingsView })));
+const CertificateTemplateView = React.lazy(() => import('./components/CertificateTemplate/CertificateTemplateView').then((module) => ({ default: module.CertificateTemplateView })));
+const ExamSlipsView = React.lazy(() => import('./components/ExamSlips/ExamSlipsView').then((module) => ({ default: module.ExamSlipsView })));
+const StudentPromotionView = React.lazy(() => import('./components/Management/StudentPromotionView').then((module) => ({ default: module.StudentPromotionView })));
+const MinisterialEligibilityView = React.lazy(() => import('./components/MinisterialEligibility/MinisterialEligibilityView').then((module) => ({ default: module.MinisterialEligibilityView })));
+const SystemActivityLogsView = React.lazy(() => import('./components/ActivityLogs/SystemActivityLogsView').then((module) => ({ default: module.SystemActivityLogsView })));
+const SubjectPassRatesView = React.lazy(() => import('./components/Analytics/SubjectPassRatesView').then((module) => ({ default: module.SubjectPassRatesView })));
+const TermComparisonView = React.lazy(() => import('./components/Analytics/TermComparisonView').then((module) => ({ default: module.TermComparisonView })));
+const TeacherWorkspaceView = React.lazy(() => import('./components/Teacher/TeacherWorkspaceView').then((module) => ({ default: module.TeacherWorkspaceView })));
 
 export default function App() {
   // Database reactive state
@@ -486,6 +489,7 @@ export default function App() {
   // Teachers use a separate workspace and never receive administrator state or navigation.
   if (authSession.user.role === 'teacher') {
     return (
+      <Suspense fallback={<div className="min-h-dvh flex items-center justify-center text-sm font-bold text-[var(--app-text-muted)]" dir="rtl">جارٍ تحميل مساحة المدرّس...</div>}>
       <TeacherWorkspaceView
         session={authSession}
         theme={theme}
@@ -497,6 +501,7 @@ export default function App() {
             : current);
         }}
       />
+      </Suspense>
     );
   }
 
@@ -640,6 +645,7 @@ export default function App() {
               exit="exit"
               className="min-w-0 print:transform-none! print:opacity-100!"
             >
+          <Suspense fallback={<div className="min-h-[45vh] flex items-center justify-center" dir="rtl"><div className="flex items-center gap-3 rounded-2xl border border-[var(--app-border)] bg-[var(--app-card)] px-5 py-4 text-sm font-bold text-[var(--app-text-muted)] shadow-sm"><span className="h-5 w-5 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden="true" /> جارٍ تحميل القسم...</div></div>}>
           {activeTab === 'dashboard' && (
             <DashboardView
               academicYears={dbState.academicYears}
@@ -901,6 +907,7 @@ export default function App() {
               onNavigationRequestHandled={() => setSettingsNavigationRequest(null)}
             />
           )}
+          </Suspense>
             </motion.div>
           </AnimatePresence>
         </main>
