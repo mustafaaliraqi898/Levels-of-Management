@@ -106,7 +106,7 @@ export const ExportCertificatesPdfModal: React.FC<ExportCertificatesPdfModalProp
   };
 
   const prepareExportResources = async () => {
-    const templateConfig = db.getCertificateTemplate();
+    const templateConfig = await db.ensureCertificateTemplateImage();
     const state = db.getState();
     const subjectsByClassId = new Map<string, typeof state.subjects>();
 

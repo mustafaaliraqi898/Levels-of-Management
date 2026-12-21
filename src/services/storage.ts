@@ -269,6 +269,12 @@ export type DeltaPersistenceOperation =
       removedDecisionGrantIds?: string[];
       activityLog?: SystemActivityLog;
     }
+  | {
+      type: 'grades_batch';
+      data: GradeRecord[];
+      removedDecisionGrantIds?: string[];
+      activityLog?: SystemActivityLog;
+    }
   | { type: 'student_upsert'; data: Student; activityLog?: SystemActivityLog }
   | { type: 'students_batch'; data: Student[]; activityLog?: SystemActivityLog }
   | {
@@ -363,7 +369,8 @@ function getChannelsForOperation(operation: DeltaPersistenceOperation): StateCha
       return [];
     case 'full_sync':
       return ['full'];
-    case 'grade': {
+    case 'grade':
+    case 'grades_batch': {
       const channels: StateChangeChannel[] = ['grades'];
       if (operation.removedDecisionGrantIds && operation.removedDecisionGrantIds.length > 0) {
         channels.push('decisionGrants');
@@ -475,6 +482,17 @@ export class LocalStorageEngine {
   private notificationFrameScheduled = false;
   // Serialize grade writes per student so a failed earlier save cannot roll back a newer edit.
   private gradeSaveQueues = new Map<string, Promise<unknown>>();
+  // Phase 4: deduplicate concurrent reloads, skip redundant startup reloads, and track lazy certificate image hydration.
+  private reloadInFlightPromise: Promise<void> | null = null;
+  private loadedForSessionKey: string | null = null;
+  private lastKnownSessionRole: string | null = null;
+  private certificateImageLoaded = false;
+  private certificateImageHasData = false;
+  private certificateImageFetchPromise: Promise<CertificateTemplateConfig> | null = null;
+  private cachedStudentsScopeRev = -1;
+  private cachedStudentsByScope = new Map<string, Student[]>();
+  private cachedGradesScopeRev = -1;
+  private cachedGradesByScope = new Map<string, GradeRecord[]>();
 
   constructor() {
     this.state = this.getInitialEmptyState();
@@ -508,8 +526,10 @@ export class LocalStorageEngine {
       try {
         const initRes = await window.electronAPI!.db.init();
         if (initRes.success) {
-          await this.loadFromSqlite();
-          await this.syncBackupInfo();
+          const loadedRole = await this.loadFromSqlite();
+          if (loadedRole === 'admin') {
+            await this.syncBackupInfo(loadedRole);
+          }
         } else {
           this.dbError = initRes.error || 'فشل الاتصال بقاعدة البيانات SQLite.';
           console.error('SQLite init failed:', this.dbError);
@@ -562,15 +582,204 @@ export class LocalStorageEngine {
 
   public clearAdminDataForTeacher(): void {
     this.state = this.getInitialEmptyState();
+    this.loadedForSessionKey = null;
+    this.lastKnownSessionRole = 'teacher';
+    this.certificateImageLoaded = false;
+    this.certificateImageHasData = false;
+    this.cachedStudentsScopeRev = -1;
+    this.cachedStudentsByScope.clear();
+    this.cachedGradesScopeRev = -1;
+    this.cachedGradesByScope.clear();
     this.notifyListenersOnly();
+  }
+
+  public async ensureLoadedForSession(userId: string, role: string): Promise<void> {
+    if (!this.isElectron) return;
+    if (role === 'teacher') {
+      this.clearAdminDataForTeacher();
+      return;
+    }
+    const sessionKey = `${userId}:${role}`;
+    if (this.loadedForSessionKey === sessionKey && this.isReady) {
+      return;
+    }
+    await this.reloadDataFromSqlite();
   }
 
   public async reloadDataFromSqlite(): Promise<void> {
     if (!this.isElectron) return;
-    await this.loadFromSqlite();
-    setActiveNumeralStyle(this.state.settings.numeralStyle);
-    await this.syncBackupInfo();
-    this.notifyListenersOnly();
+    if (this.reloadInFlightPromise) {
+      return this.reloadInFlightPromise;
+    }
+    const run = async () => {
+      const loadedRole = await this.loadFromSqlite();
+      setActiveNumeralStyle(this.state.settings.numeralStyle);
+      if (loadedRole === 'admin') {
+        await this.syncBackupInfo(loadedRole);
+      }
+      this.notifyListenersOnly();
+    };
+    this.reloadInFlightPromise = run().finally(() => {
+      this.reloadInFlightPromise = null;
+    });
+    return this.reloadInFlightPromise;
+  }
+
+  public async reloadUsersFromSqlite(): Promise<void> {
+    const dbApi = typeof window !== 'undefined' ? window.electronAPI?.db : undefined;
+    if (!this.isElectron) {
+      if (dbApi) await this.reloadDataFromSqlite();
+      return;
+    }
+    if (!dbApi || typeof dbApi.getUsers !== 'function') {
+      await this.reloadDataFromSqlite();
+      return;
+    }
+    const users = await dbApi.getUsers();
+    this.state.users = Array.isArray(users)
+      ? users.map((u: any) => ({
+          ...u,
+          isActive: !!u.isActive,
+          mustChangePassword: !!u.mustChangePassword,
+        }))
+      : [];
+    this.notifyListenersOnly(['users']);
+  }
+
+  public async applyRemoteGradeUpdate(change?: {
+    assignmentId?: string;
+    studentId?: string;
+    field?: string;
+    gradeId?: string;
+    grade?: any;
+  }): Promise<void> {
+    if (!this.isElectron) return;
+    const rawGrade = change?.grade;
+    if (rawGrade && typeof rawGrade.id === 'string' && rawGrade.id.trim()) {
+      const normalized = this.normalizeSqliteGradeRow(rawGrade);
+      this.state.grades[normalized.id] = normalized;
+      this.gradesRevision++;
+      this.notifyListenersOnly(['grades']);
+      return;
+    }
+    const dbApi = window.electronAPI?.db;
+    if (change?.gradeId && dbApi && typeof dbApi.getGradeById === 'function') {
+      const fetched = await dbApi.getGradeById(change.gradeId);
+      if (fetched && typeof fetched.id === 'string') {
+        const normalized = this.normalizeSqliteGradeRow(fetched);
+        this.state.grades[normalized.id] = normalized;
+        this.gradesRevision++;
+        this.notifyListenersOnly(['grades']);
+        return;
+      }
+    }
+    // Safe fallback if neither record payload nor scoped reader is available
+    await this.reloadDataFromSqlite();
+  }
+
+  public async ensureCertificateTemplateImage(): Promise<CertificateTemplateConfig> {
+    const template = this.getCertificateTemplate();
+    if (!this.isElectron) return template;
+    if (this.certificateImageLoaded || template.templateImage || !this.certificateImageHasData) {
+      return template;
+    }
+    const dbApi = window.electronAPI?.db;
+    if (!dbApi || typeof dbApi.getCertificateTemplateImage !== 'function') {
+      return template;
+    }
+    if (this.certificateImageFetchPromise) {
+      return this.certificateImageFetchPromise;
+    }
+    this.certificateImageFetchPromise = dbApi
+      .getCertificateTemplateImage()
+      .then((res) => {
+        if (this.state.certificateTemplate) {
+          if (res?.imageData) {
+            this.state.certificateTemplate = {
+              ...this.state.certificateTemplate,
+              templateImage: res.imageData,
+            };
+          }
+        }
+        this.certificateImageLoaded = true;
+        this.certificateImageHasData = Boolean(res?.hasImage);
+        return this.getCertificateTemplate();
+      })
+      .finally(() => {
+        this.certificateImageFetchPromise = null;
+      });
+    return this.certificateImageFetchPromise;
+  }
+
+  public getStudentsForScope(academicYearId?: string, classId?: string, sectionId?: string): Student[] {
+    if (this.cachedStudentsScopeRev !== this.channelRevisions.students) {
+      this.cachedStudentsByScope.clear();
+      this.cachedStudentsScopeRev = this.channelRevisions.students;
+    }
+    const key = `${academicYearId || '*'}|${classId || '*'}|${sectionId || '*'}`;
+    const existing = this.cachedStudentsByScope.get(key);
+    if (existing) return existing;
+    const filtered = this.state.students.filter((s) => {
+      if (academicYearId && s.academicYearId !== academicYearId) return false;
+      if (classId && s.classId !== classId) return false;
+      if (sectionId && s.sectionId !== sectionId) return false;
+      return true;
+    });
+    this.cachedStudentsByScope.set(key, filtered);
+    return filtered;
+  }
+
+  public getGradesForScope(academicYearId?: string, classId?: string, sectionId?: string, subjectId?: string): GradeRecord[] {
+    if (this.cachedGradesScopeRev !== this.channelRevisions.grades) {
+      this.cachedGradesByScope.clear();
+      this.cachedGradesScopeRev = this.channelRevisions.grades;
+    }
+    const key = `${academicYearId || '*'}|${classId || '*'}|${sectionId || '*'}|${subjectId || '*'}`;
+    const existing = this.cachedGradesByScope.get(key);
+    if (existing) return existing;
+    const out: GradeRecord[] = [];
+    for (const g of Object.values(this.state.grades)) {
+      if (academicYearId && g.academicYearId !== academicYearId) continue;
+      if (classId && g.classId !== classId) continue;
+      if (sectionId && g.sectionId !== sectionId) continue;
+      if (subjectId && g.subjectId !== subjectId) continue;
+      out.push(g);
+    }
+    this.cachedGradesByScope.set(key, out);
+    return out;
+  }
+
+  private normalizeSqliteGradeRow(g: any): GradeRecord {
+    let auditHistory: any[] = [];
+    if (Array.isArray(g.auditHistory)) {
+      auditHistory = g.auditHistory;
+    } else if (typeof g.auditHistory === 'string' && g.auditHistory.length > 0 && g.auditHistory !== '[]') {
+      auditHistory = JSON.parse(g.auditHistory);
+    }
+    return {
+      ...g,
+      auditHistory,
+      isIndividualExempt: !!g.isIndividualExempt,
+    };
+  }
+
+  private unpackCompactRows(payload: any): any[] {
+    if (Array.isArray(payload)) return payload;
+    if (payload && Array.isArray(payload.columns) && Array.isArray(payload.rows)) {
+      const cols: string[] = payload.columns;
+      const rows: any[][] = payload.rows;
+      const out = new Array(rows.length);
+      for (let i = 0; i < rows.length; i++) {
+        const tuple = rows[i];
+        const obj: Record<string, any> = {};
+        for (let c = 0; c < cols.length; c++) {
+          obj[cols[c]] = tuple[c];
+        }
+        out[i] = obj;
+      }
+      return out;
+    }
+    return [];
   }
 
   private async migrateClassesToAcademicYears() {
@@ -701,27 +910,32 @@ export class LocalStorageEngine {
     }
   }
 
-  private async syncBackupInfo() {
+  private async syncBackupInfo(knownRole?: string | null) {
     if (!this.isElectron) return;
     try {
-      const currentUser = await window.electronAPI!.auth.getCurrentUser();
-      if (currentUser?.role !== 'admin') return;
+      const role = knownRole !== undefined ? knownRole : (await window.electronAPI!.auth.getCurrentUser())?.role;
+      if (role !== 'admin') return;
       const info = await window.electronAPI!.db.getBackupsInfo();
       this.state.lastAutoBackupDate = info.lastBackup || undefined;
       this.state.backupsCount = info.backupsCount;
     } catch (e) { console.error('Backup info sync error', e); }
   }
 
-  private async loadFromSqlite() {
+  private async loadFromSqlite(): Promise<string | null> {
     const db = window.electronAPI!.db;
     try {
       const currentUser = await window.electronAPI!.auth.getCurrentUser();
+      this.lastKnownSessionRole = currentUser?.role || null;
       if (!currentUser || currentUser.role === 'teacher') {
         // No authenticated user or a teacher session: keep all administrator records out of renderer memory.
         this.state = this.getInitialEmptyState();
-        return;
+        this.loadedForSessionKey = null;
+        this.certificateImageLoaded = false;
+        this.certificateImageHasData = false;
+        return this.lastKnownSessionRole;
       }
-      const data = await db.loadAll();
+      const data = await db.loadAll({ slimEmptyJson: true, compact: true, excludeCertificateImage: true });
+      this.loadedForSessionKey = `${currentUser.id}:${currentUser.role}`;
       if (data.users?.length) {
         this.state.users = data.users.map((u: any) => ({ ...u, isActive: !!u.isActive, mustChangePassword: !!u.mustChangePassword }));
       } else {
@@ -735,19 +949,30 @@ export class LocalStorageEngine {
       }));
       this.state.sections = data.sections || [];
       this.state.subjects = data.subjects || [];
-      this.state.students = (data.students || []).map((s: any) => ({
+      const rawStudents = this.unpackCompactRows(data.students);
+      this.state.students = rawStudents.map((s: any) => ({
         ...s,
         status: (s.status === 'affiliated' ? 'affiliated' : 'regular') as StudentStatus,
         notes: s.notes || undefined,
         registrationNumber: (s.registrationNumber !== null && s.registrationNumber !== undefined) ? s.registrationNumber : undefined,
         isGeneralExempt: !!s.isGeneralExempt,
-        individualExemptions: s.individualExemptions ? JSON.parse(s.individualExemptions) : []
+        individualExemptions:
+          s.individualExemptions && s.individualExemptions !== '[]'
+            ? (Array.isArray(s.individualExemptions) ? s.individualExemptions : JSON.parse(s.individualExemptions))
+            : []
       }));
+      const rawGrades = this.unpackCompactRows(data.grades);
       const gradeMap: Record<string, GradeRecord> = {};
-      (data.grades || []).forEach((g: any) => {
-        gradeMap[g.id] = { ...g, auditHistory: g.auditHistory ? JSON.parse(g.auditHistory) : [], isIndividualExempt: !!g.isIndividualExempt };
-      });
+      for (let i = 0; i < rawGrades.length; i++) {
+        const g = this.normalizeSqliteGradeRow(rawGrades[i]);
+        gradeMap[g.id] = g;
+      }
       this.state.grades = gradeMap;
+      this.gradesRevision++;
+      this.cachedStudentsScopeRev = -1;
+      this.cachedStudentsByScope.clear();
+      this.cachedGradesScopeRev = -1;
+      this.cachedGradesByScope.clear();
       (data.settings || []).forEach((row: any) => {
         if (row.key === 'app_settings') {
           try {
@@ -877,7 +1102,18 @@ export class LocalStorageEngine {
         this.state.certificateTemplate = JSON.parse(templateRow.config);
         if (templateRow.imageData && this.state.certificateTemplate) {
           this.state.certificateTemplate.templateImage = templateRow.imageData;
+          this.certificateImageLoaded = true;
+          this.certificateImageHasData = true;
+        } else if (templateRow.hasImageData) {
+          this.certificateImageLoaded = false;
+          this.certificateImageHasData = true;
+        } else {
+          this.certificateImageLoaded = true;
+          this.certificateImageHasData = false;
         }
+      } else {
+        this.certificateImageLoaded = true;
+        this.certificateImageHasData = false;
       }
       this.state.promotionLogs = data.promotionLogs || [];
       const loadedLogs: SystemActivityLog[] = (data.activityLogs || []).map((row: any) => {
@@ -917,7 +1153,11 @@ export class LocalStorageEngine {
       this.state.activityLogs = loadedLogs;
       this.syncedActivityLogIds = new Set(loadedLogs.map((l) => l.id));
       setActiveNumeralStyle(this.state.settings.numeralStyle);
-    } catch (e) { console.error('Load from SQLite error', e); }
+      return this.lastKnownSessionRole;
+    } catch (e) {
+      console.error('Load from SQLite error', e);
+      return null;
+    }
   }
 
   private async insertActivityLogIfNeeded(actLog?: SystemActivityLog | null): Promise<void> {
@@ -1076,6 +1316,15 @@ export class LocalStorageEngine {
           return;
         }
 
+        case 'grades_batch': {
+          if (typeof dbApi.executeGradesBatch !== 'function') {
+            throw new Error('واجهة الحفظ الجماعي للدرجات داخل معاملة واحدة غير متاحة؛ أُوقف الحفظ لمنع عدم الاتساق.');
+          }
+          const result = await dbApi.executeGradesBatch(operation.data, operation.removedDecisionGrantIds || [], operation.activityLog);
+          if (!result || result.success !== true) throw new Error(result?.error || 'فشل حفظ مجموعة الدرجات داخل معاملة SQLite.');
+          return;
+        }
+
         case 'student_upsert':
           await dbApi.upsertStudent(operation.data);
           await this.insertActivityLogIfNeeded(operation.activityLog);
@@ -1187,10 +1436,17 @@ export class LocalStorageEngine {
           return;
 
         case 'academic_year_upsert':
-          for (const yr of operation.data) {
-            await dbApi.upsertYear(yr);
+          if (operation.data.length > 1 && typeof dbApi.executeYearsBatch === 'function') {
+            const result = await dbApi.executeYearsBatch(operation.data, operation.activityLog);
+            if (!result || result.success !== true) {
+              throw new Error(result?.error || 'فشل حفظ السنوات الدراسية داخل معاملة SQLite.');
+            }
+          } else {
+            for (const yr of operation.data) {
+              await dbApi.upsertYear(yr);
+            }
+            await this.insertActivityLogIfNeeded(operation.activityLog);
           }
-          await this.insertActivityLogIfNeeded(operation.activityLog);
           return;
 
         case 'academic_year_delete':
@@ -1229,15 +1485,38 @@ export class LocalStorageEngine {
           return;
 
         case 'decision_grants_delete':
-          for (const id of operation.ids) {
-            await dbApi.deleteEntity('decision_grants', id);
+          if (operation.ids.length > 1 && typeof dbApi.executeDecisionGrantsDeleteBatch === 'function') {
+            const result = await dbApi.executeDecisionGrantsDeleteBatch(operation.ids, operation.activityLog);
+            if (!result || result.success !== true) {
+              throw new Error(result?.error || 'فشل حذف قرارات المعالجة داخل معاملة SQLite.');
+            }
+          } else {
+            for (const id of operation.ids) {
+              await dbApi.deleteEntity('decision_grants', id);
+            }
+            await this.insertActivityLogIfNeeded(operation.activityLog);
           }
-          await this.insertActivityLogIfNeeded(operation.activityLog);
           return;
 
         case 'certificate_template': {
           const { templateImage, ...configOnly } = operation.data;
-          await dbApi.saveCertificateTemplate(configOnly, templateImage);
+          let resolvedImage: string | null | undefined = templateImage;
+          if (
+            resolvedImage === undefined &&
+            !this.certificateImageLoaded &&
+            this.certificateImageHasData &&
+            typeof dbApi.getCertificateTemplateImage === 'function'
+          ) {
+            const existing = await dbApi.getCertificateTemplateImage();
+            resolvedImage = existing?.imageData ?? null;
+            this.certificateImageLoaded = true;
+            this.certificateImageHasData = Boolean(resolvedImage);
+          }
+          await dbApi.saveCertificateTemplate(configOnly, resolvedImage ?? undefined);
+          if (resolvedImage !== undefined) {
+            this.certificateImageLoaded = true;
+            this.certificateImageHasData = Boolean(resolvedImage);
+          }
           await this.insertActivityLogIfNeeded(operation.activityLog);
           return;
         }

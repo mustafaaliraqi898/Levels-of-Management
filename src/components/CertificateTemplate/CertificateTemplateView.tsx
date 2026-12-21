@@ -66,6 +66,21 @@ export const CertificateTemplateView: React.FC<CertificateTemplateViewProps> = (
     db.getCertificateTemplate()
   );
 
+  useEffect(() => {
+    let active = true;
+    void db.ensureCertificateTemplateImage().then((hydrated) => {
+      if (!active || !hydrated?.templateImage) return;
+      setConfig((prev) =>
+        prev.templateImage === hydrated.templateImage
+          ? prev
+          : { ...prev, templateImage: hydrated.templateImage }
+      );
+    }).catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const [activeElementKey, setActiveElementKey] =
     useState<CertificateElementKey>('studentName');
   const [activeTab, setActiveTab] = useState<'template' | 'elements' | 'recipient'>('elements');

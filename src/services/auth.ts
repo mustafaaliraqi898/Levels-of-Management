@@ -451,8 +451,8 @@ class AuthService {
         code,
         newPasswordInput
       );
-      if (res.success) {
-        await db.reloadDataFromSqlite();
+      if (res.success && this.currentSession?.user?.role === 'admin') {
+        await db.reloadUsersFromSqlite();
       }
       return res;
     }

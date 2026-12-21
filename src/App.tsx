@@ -247,8 +247,8 @@ export default function App() {
   // Refresh administrator data immediately when a teacher saves grades through the LAN portal.
   useEffect(() => {
     if (!authSession || authSession.user.role === 'teacher' || !window.electronAPI?.db?.onTeacherGradesUpdated) return;
-    return window.electronAPI.db.onTeacherGradesUpdated(() => {
-      void db.reloadDataFromSqlite().catch((error) => {
+    return window.electronAPI.db.onTeacherGradesUpdated((change) => {
+      void db.applyRemoteGradeUpdate(change).catch((error) => {
         console.error('Failed to refresh grades after a teacher LAN update:', error);
       });
     });
@@ -270,7 +270,7 @@ export default function App() {
       db.clearAdminDataForTeacher();
       return;
     }
-    void db.reloadDataFromSqlite().catch((error) => {
+    void db.ensureLoadedForSession(authSession.user.id, authSession.user.role).catch((error) => {
       console.error('Failed to refresh authenticated database state:', error);
     });
   }, [authSession?.user.id, authSession?.user.role]);

@@ -1014,14 +1014,21 @@ declare global {
         sendTestEmail?: (toEmail?: string) => Promise<{ success: boolean; message?: string; error?: string }>;
       };
       db: {
-        onTeacherGradesUpdated: (callback: (change: { assignmentId: string; studentId: string; field: string }) => void) => () => void;
+        onTeacherGradesUpdated: (callback: (change: { assignmentId: string; studentId: string; field: string; gradeId?: string; grade?: GradeRecord }) => void) => () => void;
         init: () => Promise<{ success: boolean; error?: string }>;
-        loadAll: () => Promise<any>;
+        loadAll: (options?: { slimEmptyJson?: boolean; compact?: boolean; excludeCertificateImage?: boolean }) => Promise<any>;
+        getUsers?: () => Promise<UserAccount[]>;
+        getReferenceData?: () => Promise<any>;
+        getCertificateTemplateImage?: () => Promise<{ hasImage: boolean; imageData: string | null }>;
+        getGradeById?: (gradeId: string) => Promise<any | null>;
+        getGradesByScope?: (scope: { academicYearId?: string; classId?: string; sectionId?: string; subjectId?: string }) => Promise<any[]>;
+        getStudentsByScope?: (scope: { academicYearId?: string; classId?: string; sectionId?: string }) => Promise<any[]>;
         getTeacherAssignments: (teacherId?: string) => Promise<TeacherAssignment[]>;
         saveTeacherAssignments: (teacherId: string, assignments: TeacherAssignment[]) => Promise<any>;
         saveSettings: (key: string, value: any) => Promise<any>;
         upsertUser: (user: UserAccount) => Promise<any>;
         upsertYear: (year: AcademicYear) => Promise<any>;
+        executeYearsBatch?: (years: AcademicYear[], activityLog?: SystemActivityLog) => Promise<{ success: boolean; count?: number; error?: string }>;
         upsertClass: (cls: SchoolClass) => Promise<any>;
         upsertSection: (sec: Section) => Promise<any>;
         upsertSubject: (sub: Subject) => Promise<any>;
@@ -1043,11 +1050,13 @@ declare global {
         saveExemptionSettings: (settings: ExemptionSettings) => Promise<any>;
         saveDecisionSettings: (settings: AcademicYearDecisionSettings) => Promise<any>;
         upsertDecisionGrant: (grant: DecisionGrantRecord) => Promise<any>;
+        executeDecisionGrantsDeleteBatch?: (ids: string[], activityLog?: SystemActivityLog) => Promise<{ success: boolean; deletedCount?: number; error?: string }>;
         saveCertificateTemplate: (config: CertificateTemplateConfig, imageData?: string) => Promise<any>;
         upsertPromotionLog: (log: StudentPromotionBatchLog) => Promise<any>;
         executeStudentPromotionBatch: (students: Student[], promotionLog?: StudentPromotionBatchLog, activityLog?: SystemActivityLog) => Promise<{ success: boolean; studentCount?: number; error?: string }>;
         executeStudentTransferBatch: (student: Student, updatedGrades?: GradeRecord[], deletedGradeIds?: string[], activityLog?: SystemActivityLog) => Promise<{ success: boolean; gradeCount?: number; deletedGradeCount?: number; error?: string }>;
         executeGradeSaveBatch: (grade: GradeRecord, removedGrantIds?: string[], activityLog?: SystemActivityLog) => Promise<{ success: boolean; removedGrantCount?: number; error?: string }>;
+        executeGradesBatch?: (grades: GradeRecord[], removedGrantIds?: string[], activityLog?: SystemActivityLog) => Promise<{ success: boolean; count?: number; removedGrantCount?: number; error?: string }>;
         insertActivityLog: (log: SystemActivityLog) => Promise<any>;
         queryActivityLogs: (params: ActivityLogQueryParams) => Promise<ActivityLogPageResult>;
         checkUserDeletion?: (id: string) => Promise<UserDeletionCheckResult>;

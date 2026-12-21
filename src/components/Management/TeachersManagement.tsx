@@ -417,7 +417,7 @@ export const TeachersManagement: React.FC<Props> = ({
           await window.electronAPI.db.deleteEntity('users', id);
           throw e;
         }
-        await db.reloadDataFromSqlite();
+        await db.reloadUsersFromSqlite();
         await refreshTeacherAssignmentCounts();
       }
       setName('');
@@ -707,7 +707,7 @@ export const TeachersManagement: React.FC<Props> = ({
             throw new Error(pwdRes.error || 'تعذر تحديث كلمة المرور.');
           }
         }
-        await db.reloadDataFromSqlite();
+        await db.reloadUsersFromSqlite();
         await refreshTeacherAssignmentCounts();
       } else {
         const updates: Partial<UserAccount> = {
@@ -783,7 +783,7 @@ export const TeachersManagement: React.FC<Props> = ({
     try {
       if (window.electronAPI?.db) {
         await window.electronAPI.db.deleteEntity('users', deletingTeacher.id);
-        await db.reloadDataFromSqlite();
+        await db.reloadUsersFromSqlite();
         await refreshTeacherAssignmentCounts();
       } else {
         const res = db.deleteUser(deletingTeacher.id);
@@ -810,7 +810,7 @@ export const TeachersManagement: React.FC<Props> = ({
           ...deletingTeacher,
           isActive: false,
         });
-        await db.reloadDataFromSqlite();
+        await db.reloadUsersFromSqlite();
         await refreshTeacherAssignmentCounts();
       } else {
         const res = db.updateUser(deletingTeacher.id, { isActive: false });
