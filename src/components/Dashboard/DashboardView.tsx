@@ -607,7 +607,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       label: 'الصفوف الدراسية',
       darkTone: 'blue',
       value: activeClasses.length,
-      detail: 'صفوف مسجلة',
+      detail: '',
       icon: <Layers className="h-4 w-4" />,
       surfaceTone:
         'border-blue-200/90 bg-blue-50/75 hover:bg-blue-50 dark:border-[#242424] dark:bg-[#080808] dark:hover:bg-[#151515]',
@@ -621,7 +621,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       label: 'الشعب الدراسية',
       darkTone: 'purple',
       value: activeSections.length,
-      detail: 'شعب مسجلة',
+      detail: '',
       icon: <GraduationCap className="h-4 w-4" />,
       surfaceTone:
         'border-purple-200/90 bg-purple-50/75 hover:bg-purple-50 dark:border-[#242424] dark:bg-[#080808] dark:hover:bg-[#151515]',
@@ -635,7 +635,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       label: 'إجمالي الطلاب',
       darkTone: 'green',
       value: activeStudents.length,
-      detail: 'طالب مسجل',
+      detail: 'طالب',
       icon: <Users className="h-4 w-4" />,
       surfaceTone:
         'border-emerald-200/90 bg-emerald-50/75 hover:bg-emerald-50 dark:border-[#242424] dark:bg-[#080808] dark:hover:bg-[#151515]',
@@ -649,7 +649,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       label: 'المواد المكتملة',
       darkTone: 'orange',
       value: hierarchyStats.completedCount,
-      detail: 'مواد مكتملة حسب الشعب',
+      detail: '',
       icon: <BookOpen className="h-4 w-4" />,
       surfaceTone:
         'border-emerald-200/90 bg-emerald-50/75 hover:bg-emerald-50 dark:border-[#242424] dark:bg-[#080808] dark:hover:bg-[#151515]',
@@ -731,7 +731,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               >
                 {formatLocalizedCount(card.value, settings.numeralStyle)}
               </div>
-              <span className={`dashboard-kpi-detail text-[11px] font-semibold ${card.detailTone}`}>{card.detail}</span>
+              {card.detail && (
+                <span className={`dashboard-kpi-detail text-[11px] font-semibold ${card.detailTone}`}>{card.detail}</span>
+              )}
             </motion.button>
           ))}
 
@@ -792,11 +794,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </div>
             )}
 
-            <span className="text-[11px] font-semibold text-blue-950/70 dark:text-[#A3A3A3]">
-              {ministerialSummary.finalClassesCount > 0
-                ? `${formatLocalizedCount(ministerialSummary.totalFinalStudents, settings.numeralStyle)} طالب في الصفوف المنتهية`
-                : 'تصنيف الصفوف المنتهية'}
-            </span>
+            {ministerialSummary.finalClassesCount > 0 && (
+              <span className="text-[11px] font-semibold text-blue-950/70 dark:text-[#A3A3A3]">
+                {`${formatLocalizedCount(ministerialSummary.totalFinalStudents, settings.numeralStyle)} طالب في الصفوف المنتهية`}
+              </span>
+            )}
           </motion.button>
         </motion.div>
       </section>
@@ -833,12 +835,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </span>
                 <div className="min-w-0">
                   <div className="text-[11px] font-bold text-emerald-800/80 dark:text-[#A3A3A3]">
-                    أعلى مادة في نسبة النجاح
+                    أعلى مادة نجاحاً
                   </div>
                   <div className="text-xs sm:text-sm font-black text-emerald-950 dark:text-[#FFFFFF] truncate">
                     {performanceSummary.highestSubject
                       ? performanceSummary.highestSubject.subjectName
-                      : 'لا توجد بيانات مكتملة'}
+                      : 'لا توجد بيانات'}
                   </div>
                 </div>
               </div>
@@ -857,12 +859,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </span>
                 <div className="min-w-0">
                   <div className="text-[11px] font-bold text-rose-800/80 dark:text-[#A3A3A3]">
-                    أقل مادة في نسبة النجاح
+                    أقل مادة نجاحاً
                   </div>
                   <div className="text-xs sm:text-sm font-black text-rose-950 dark:text-[#FFFFFF] truncate">
                     {performanceSummary.lowestSubject
                       ? performanceSummary.lowestSubject.subjectName
-                      : 'لا توجد بيانات مكتملة'}
+                      : 'لا توجد بيانات'}
                   </div>
                 </div>
               </div>
@@ -886,7 +888,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <div className="text-xs sm:text-sm font-black text-blue-950 dark:text-[#FFFFFF] truncate">
                     {performanceSummary.topClass
                       ? performanceSummary.topClass.className
-                      : 'لا توجد بيانات مكتملة'}
+                      : 'لا توجد بيانات'}
                   </div>
                 </div>
               </div>
@@ -905,14 +907,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </span>
                 <div className="min-w-0">
                   <div className="text-[11px] font-bold text-purple-800/80 dark:text-[#A3A3A3]">
-                    أكبر تحسن بين الفصول
+                    أكبر تحسن
                   </div>
                   <div className="text-xs sm:text-sm font-black text-purple-950 dark:text-[#FFFFFF] truncate">
                     {performanceSummary.topImprovedSubject
                       ? performanceSummary.topImprovedSubject.name
                       : performanceSummary.topDeclinedSubject
-                        ? 'لا يوجد تحسن مسجل'
-                        : 'لا توجد بيانات كافية'}
+                        ? 'لا يوجد تحسن'
+                        : 'لا توجد بيانات'}
                   </div>
                 </div>
               </div>
@@ -944,9 +946,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <h2 className="text-sm font-black text-[#1E293B] dark:text-[#FFFFFF]">
                   مقارنة نسب النجاح بين الفصول الدراسية
                 </h2>
-                <p className="mt-0.5 text-[11px] text-[#64748B] dark:text-[#A3A3A3]">
-                  مقارنة الفصل الأول ونصف السنة والفصل الثاني (النجاح من 50 فأكثر)
-                </p>
               </div>
             </div>
 
@@ -1064,9 +1063,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <h2 className="text-sm font-black text-[#1E293B] dark:text-[#FFFFFF]">
                 متابعة اكتمال رصد الدرجات حسب الصفوف
               </h2>
-              <p className="mt-0.5 text-[10px] text-[#64748B] dark:text-[#A3A3A3]">
-                اختر الفصل الدراسي لمتابعة الإنجاز
-              </p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -1262,9 +1258,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                             <span className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${classTheme.stageBadge}`}>
                               {classItem.schoolClass.stage}
                             </span>
-                          </span>
-                          <span className="mt-1 block text-[11px] text-[#64748B] dark:text-[#A3A3A3]">
-                            اضغط لعرض الشعب والمواد
                           </span>
                         </span>
                       </div>
