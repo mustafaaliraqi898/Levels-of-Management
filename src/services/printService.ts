@@ -189,9 +189,12 @@ function getCachedImageDataUrl(orig: HTMLImageElement): string {
   }
 }
 
-function extractDocumentStylesCached(preserveModernTailwindAndAlmarai: boolean): string {
+function extractDocumentStylesCached(
+  excludeDynamicPageStyle: boolean,
+  sanitizeIsolatedCss: boolean = excludeDynamicPageStyle
+): string {
   if (typeof document === 'undefined' || !document.styleSheets) return '';
-  let sig = `${preserveModernTailwindAndAlmarai ? '1' : '0'}|${document.styleSheets.length}`;
+  let sig = `${excludeDynamicPageStyle ? '1' : '0'}|${sanitizeIsolatedCss ? '1' : '0'}|${document.styleSheets.length}`;
   for (let i = 0; i < document.styleSheets.length; i++) {
     const sheet = document.styleSheets[i];
     const owner = sheet.ownerNode as HTMLElement | null;
@@ -207,7 +210,7 @@ function extractDocumentStylesCached(preserveModernTailwindAndAlmarai: boolean):
   }
 
   if (sig === cachedStylesSignature) {
-    return preserveModernTailwindAndAlmarai ? cachedSanitizedInlinedStyles : cachedRawInlinedStyles;
+    return sanitizeIsolatedCss ? cachedSanitizedInlinedStyles : cachedRawInlinedStyles;
   }
 
   const chunks: string[] = [];
@@ -215,7 +218,7 @@ function extractDocumentStylesCached(preserveModernTailwindAndAlmarai: boolean):
     for (let i = 0; i < document.styleSheets.length; i++) {
       const sheet = document.styleSheets[i];
       if (
-        preserveModernTailwindAndAlmarai &&
+        excludeDynamicPageStyle &&
         sheet.ownerNode &&
         (sheet.ownerNode as HTMLElement).id === 'dynamic-print-page-orientation-style'
       ) {
@@ -240,7 +243,7 @@ function extractDocumentStylesCached(preserveModernTailwindAndAlmarai: boolean):
 
   const raw = chunks.join('\n');
   cachedStylesSignature = sig;
-  if (preserveModernTailwindAndAlmarai) {
+  if (sanitizeIsolatedCss) {
     cachedSanitizedInlinedStyles = sanitizeCssForIsolatedPrint(raw);
     cachedRawInlinedStyles = raw;
     return cachedSanitizedInlinedStyles;
@@ -762,11 +765,37 @@ function buildReportHeadAndCss(
       element.classList?.contains?.('seating-map-page') ||
       element.querySelector?.('.seating-map-print-root, .seating-map-page')
   );
+  const sheetNodes = element.querySelectorAll
+    ? Array.from(element.querySelectorAll('.student-grade-card-sheet'))
+    : [];
+  const isBatchCards =
+    !isStudentIndex &&
+    !isHonorRoll &&
+    !isExamSlips &&
+    !isSeatingMap &&
+    Boolean(
+      element.classList?.contains?.('student-grade-card-batch') ||
+        (element.querySelector && element.querySelector('.student-grade-card-batch')) ||
+        sheetNodes.length > 1
+    );
+  const isFullPageSheet =
+    !isStudentIndex &&
+    !isHonorRoll &&
+    !isExamSlips &&
+    !isSeatingMap &&
+    !isBatchCards &&
+    Boolean(
+      element.classList?.contains?.('student-grade-card-sheet') || sheetNodes.length === 1
+    );
+  const isStudentCardReport = isFullPageSheet || isBatchCards;
+
   const preserveModernTailwindAndAlmarai =
     isAdminGradeCard || isStudentIndex || isHonorRoll || isExamSlips || isSeatingMap;
+  const sanitizeIsolatedCss = preserveModernTailwindAndAlmarai || isStudentCardReport;
+  const excludeDynamicPageStyle = preserveModernTailwindAndAlmarai || isStudentCardReport;
 
   // 1. Reuse cached extracted & sanitized CSS rules from document.styleSheets
-  const inlinedStyles = extractDocumentStylesCached(preserveModernTailwindAndAlmarai);
+  const inlinedStyles = extractDocumentStylesCached(excludeDynamicPageStyle, sanitizeIsolatedCss);
 
   // Cache head stylesheet links signature
   const linkNodes = document.querySelectorAll('link[rel="stylesheet"]');
@@ -828,29 +857,6 @@ function buildReportHeadAndCss(
   const orientation = landscape ? 'landscape' : 'portrait';
   const { spec, marginMm } = getPaperDimensionsMm(pageSize, landscape);
 
-  const sheetNodes = element.querySelectorAll
-    ? Array.from(element.querySelectorAll('.student-grade-card-sheet'))
-    : [];
-  const isBatchCards =
-    !isStudentIndex &&
-    !isHonorRoll &&
-    !isExamSlips &&
-    !isSeatingMap &&
-    Boolean(
-      element.classList?.contains?.('student-grade-card-batch') ||
-        (element.querySelector && element.querySelector('.student-grade-card-batch')) ||
-        sheetNodes.length > 1
-    );
-  const isFullPageSheet =
-    !isStudentIndex &&
-    !isHonorRoll &&
-    !isExamSlips &&
-    !isSeatingMap &&
-    !isBatchCards &&
-    Boolean(
-      element.classList?.contains?.('student-grade-card-sheet') || sheetNodes.length === 1
-    );
-
   const firstCardSheet = element.classList?.contains?.('student-grade-card-sheet')
     ? element
     : sheetNodes[0] || null;
@@ -863,11 +869,7 @@ function buildReportHeadAndCss(
     const parsed = parseFloat(raw);
     return Number.isFinite(parsed) && parsed >= 0 && parsed <= 25 ? parsed : fallback;
   };
-  const hasCustomCardMargins = Boolean(
-    firstCardSheet &&
-      typeof (firstCardSheet as HTMLElement).getAttribute === 'function' &&
-      (firstCardSheet as HTMLElement).getAttribute('data-margin-top-mm') !== null
-  );
+  const hasCustomCardMargins = hasMarginTopAttr(firstCardSheet as HTMLElement | null);
   const isFixedA4ZeroMarginDoc = isStudentIndex || isHonorRoll;
   const isZeroMarginDoc = isFixedA4ZeroMarginDoc || isExamSlips || isSeatingMap;
   const pageMarginTopMm = isZeroMarginDoc ? 0 : hasCustomCardMargins ? parseSheetMarginMm('data-margin-top-mm', 0) : marginMm;
@@ -1571,25 +1573,31 @@ function serializeRootElementNonBatch(
  * For large multi-page batches (.student-grade-card-batch), serializes one page at a time
  * instead of cloning tens of thousands of DOM nodes in memory simultaneously.
  */
-export function buildIsolatedReportPayload(
+function hasMarginTopAttr(
+  element?: { getAttribute?: (name: string) => string | null } | null
+): boolean {
+  return Boolean(
+    element &&
+      typeof element.getAttribute === 'function' &&
+      element.getAttribute('data-margin-top-mm') !== null
+  );
+}
+
+function hasCustomStudentCardMargins(element?: HTMLElement | null): boolean {
+  if (!element) return false;
+  const sheetEl = element.classList?.contains?.('student-grade-card-sheet')
+    ? element
+    : element.querySelector?.('.student-grade-card-sheet');
+  return hasMarginTopAttr(sheetEl as HTMLElement | null);
+}
+
+function assembleIsolatedReportPayload(
   element: HTMLElement,
-  landscape: boolean,
-  pageSize: PaperSize = 'A4',
+  meta: ReturnType<typeof buildReportHeadAndCss>,
   options: BuildIsolatedReportOptions = {}
 ): IsolatedReportPayload {
-  if (typeof document === 'undefined') {
-    return {
-      html: '',
-      assets: {},
-      stats: { domNodes: 0, htmlBytes: 0, deduplicatedAssetCount: 0, savedBytes: 0, batchPages: 0, usedFastPath: false },
-    };
-  }
-
-  const includeEmbeddedFonts = options.includeEmbeddedFonts !== false;
   const deduplicateImages = options.deduplicateImages !== false;
   const domNodes = typeof element.querySelectorAll === 'function' ? element.querySelectorAll('*').length : 0;
-
-  const meta = buildReportHeadAndCss(element, landscape, pageSize, includeEmbeddedFonts);
   const batchPages = meta.isBatchCards ? getBatchPageNodes(element) : null;
 
   let bodyHtml: string;
@@ -1661,6 +1669,25 @@ ${meta.headHtml}
   };
 }
 
+export function buildIsolatedReportPayload(
+  element: HTMLElement,
+  landscape: boolean,
+  pageSize: PaperSize = 'A4',
+  options: BuildIsolatedReportOptions = {}
+): IsolatedReportPayload {
+  if (typeof document === 'undefined') {
+    return {
+      html: '',
+      assets: {},
+      stats: { domNodes: 0, htmlBytes: 0, deduplicatedAssetCount: 0, savedBytes: 0, batchPages: 0, usedFastPath: false },
+    };
+  }
+
+  const includeEmbeddedFonts = options.includeEmbeddedFonts !== false;
+  const meta = buildReportHeadAndCss(element, landscape, pageSize, includeEmbeddedFonts);
+  return assembleIsolatedReportPayload(element, meta, options);
+}
+
 function serializeSingleNodeForPrintNonBatchFallback(
   element: HTMLElement,
   isFixedA4ZeroMarginDoc: boolean,
@@ -1705,7 +1732,7 @@ export async function buildIsolatedReportPayloadAsync(
   const batchPages = meta.isBatchCards ? getBatchPageNodes(element) : null;
 
   if (!batchPages || batchPages.length <= batchSize) {
-    const payload = buildIsolatedReportPayload(element, landscape, pageSize, options);
+    const payload = assembleIsolatedReportPayload(element, meta, options);
     options.onProgress?.({ completed: payload.stats.batchPages, total: payload.stats.batchPages, percent: 100, phase: 'serializing' });
     return payload;
   }
@@ -1976,16 +2003,7 @@ export async function executePrint(
     throwIfAborted(options.signal);
 
     if (desktopMode) {
-      const sheetEl = options.element
-        ? options.element.classList?.contains?.('student-grade-card-sheet')
-          ? options.element
-          : options.element.querySelector?.('.student-grade-card-sheet')
-        : null;
-      const hasCustomCardMargins = Boolean(
-        sheetEl &&
-          typeof sheetEl.getAttribute === 'function' &&
-          sheetEl.getAttribute('data-margin-top-mm') !== null
-      );
+      const hasCustomCardMargins = hasCustomStudentCardMargins(options.element);
       options.onProgress?.({ completed: 1, total: 1, percent: 95, phase: 'exporting' });
       return await window.electronAPI!.print.printDocument({
         silent: options.silent || false,
@@ -2088,6 +2106,7 @@ export async function exportToPdf(
           (options.element.classList?.contains?.('admin-grade-card-print-root') ||
             options.element.querySelector?.('.admin-grade-card-print-root'))
       );
+      const hasCustomCardMargins = hasCustomStudentCardMargins(options.element);
       const safeTitle = options.title.replace(/[\\/:*?"<>|]/g, '_').trim();
       options.onProgress?.({ completed: 1, total: 1, percent: 95, phase: 'exporting' });
       return await window.electronAPI!.print.savePdf({
@@ -2095,7 +2114,9 @@ export async function exportToPdf(
         landscape,
         printBackground: true,
         pageSize,
-        ...(isAdminGradeCard || isFixedA4Portrait || isExamSlips || isSeatingMap ? { margins: { top: 0, bottom: 0, left: 0, right: 0 } } : {}),
+        ...(isAdminGradeCard || isFixedA4Portrait || isExamSlips || isSeatingMap || hasCustomCardMargins
+          ? { margins: { top: 0, bottom: 0, left: 0, right: 0 } }
+          : {}),
         html: payload?.html,
         assets: payload?.assets,
       });
