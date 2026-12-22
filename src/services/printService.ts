@@ -357,27 +357,22 @@ function createStreamingImageDeduplicator(
     finalize(chunks: string[]) {
       // Back-patch the first chunk that originally held each deduplicated URI
       if (uriToFile.size > 0) {
-        const touched = new Map<number, Array<{ uri: string; fileName: string }>>();
-        for (const [uri, fileName] of uriToFile.entries()) {
+        const touched = new Map<number, boolean>();
+        for (const [uri] of uriToFile.entries()) {
           const idx = firstChunkRef.get(uri);
-          if (idx === undefined || idx < 0 || idx >= chunks.length) continue;
-          const arr = touched.get(idx);
-          if (arr) arr.push({ uri, fileName });
-          else touched.set(idx, [{ uri, fileName }]);
-        }
-        touched.forEach((items, idx) => {
-          let c = chunks[idx];
-          for (let i = 0; i < items.length; i++) {
-            const { uri, fileName } = items[i];
-            if (c.indexOf(uri) !== -1) {
-              const escaped = uri.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-              c = c.replace(new RegExp(`src=(["'])${escaped}\\1`, 'g'), (_m, q: string) => {
-                savedBytes += Math.max(0, uri.length - fileName.length);
-                return `src=${q}${fileName}${q}`;
-              });
-            }
+          if (idx !== undefined && idx >= 0 && idx < chunks.length) {
+            touched.set(idx, true);
           }
-          chunks[idx] = c;
+        }
+        touched.forEach((_, idx) => {
+          let c = chunks[idx];
+          DATA_IMAGE_SRC_REGEX.lastIndex = 0;
+          chunks[idx] = c.replace(DATA_IMAGE_SRC_REGEX, (full, quote: string, uri: string) => {
+            const fileName = uriToFile.get(uri);
+            if (!fileName) return full;
+            savedBytes += Math.max(0, uri.length - fileName.length);
+            return `src=${quote}${fileName}${quote}`;
+          });
         });
       }
       return { assets, deduplicatedCount: uriToFile.size, savedBytes };

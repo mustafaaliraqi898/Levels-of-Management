@@ -590,6 +590,56 @@ async function main() {
     assert.equal(isPrintJobActive(), false);
   });
 
+  // ---------------------------------------------------------------------------
+  // Test Suite 5: Batch Student Count Scale Tests (1, 25, 26, 30, 31, 50, 75, 119 students)
+  // ---------------------------------------------------------------------------
+  console.log('\n5. Batch Student Count Scale Tests (Streaming Deduplication & Large Batches)');
+
+  const testCounts = [1, 25, 26, 30, 31, 50, 75, 119];
+  for (const count of testCounts) {
+    await test(`batch export scales successfully for ${count} students (streaming deduplication)`, async () => {
+      const students = Array.from({ length: count }, (_, idx) => ({
+        id: `stu-${idx + 1}`,
+        name: `طالب اختبار رقم ${idx + 1}`,
+      }));
+      invalidatePrintResourceCaches();
+      const batchEl = createBatchStudentCardsElement(dom.window.document, students, logoDataUri);
+
+      const payload = await buildIsolatedReportPayloadAsync(batchEl, false, 'A5', {
+        includeEmbeddedFonts: false,
+        deduplicateImages: true,
+        batchSize: 25,
+      });
+
+      assert.equal(
+        payload.stats.batchPages,
+        count,
+        `Expected ${count} batch pages in payload stats, got ${payload.stats.batchPages}`
+      );
+
+      const { sanitizedHtml } = runMainProcessSanitizer(payload.html, false);
+      const outDom = new JSDOM(sanitizedHtml);
+      const pages = Array.from(outDom.window.document.querySelectorAll('.student-grade-card-batch-page'));
+      assert.equal(pages.length, count, `Rendered DOM must contain exactly ${count} batch pages`);
+
+      // Verify no base64 string leaked as visible text body
+      const bodyText = outDom.window.document.body.textContent || '';
+      assert.ok(
+        !bodyText.includes('data:image/png;base64,iVBORw0KGgo'),
+        'Base64 data URI must not leak as literal text in document body'
+      );
+
+      // Verify all student names are present
+      for (const stu of students) {
+        assert.ok(sanitizedHtml.includes(stu.name), `Missing student name in sanitized HTML: ${stu.name}`);
+      }
+
+      const styles = getInlineStyleContent(sanitizedHtml);
+      assert.ok(styles.length > 200_000, 'Tailwind v4 CSS must be preserved at scale');
+      assert.ok(/\.flex\s*\{[^}]*display\s*:\s*flex/i.test(styles), '.flex must be preserved');
+    });
+  }
+
   console.log(`\n========================================`);
   console.log(`Student Card PDF Regression Results: ${passed} Passed, ${failed} Failed`);
   console.log(`========================================\n`);
