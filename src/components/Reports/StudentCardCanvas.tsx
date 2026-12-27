@@ -15,11 +15,20 @@ import {
   StudentCardColumnDataSource,
   StudentCardDynamicColumn,
   StudentCardDynamicRow,
+  StudentCardRichLine,
 } from '../../types';
 import { buildElementFontFamilyCss } from '../../services/fontService';
 import { buildGradeKey, db, DEFAULT_STUDENT_CARD_COLUMNS } from '../../services/storage';
 import { getPaperDimensionsMm } from '../../services/printService';
 import { formatDisplayNumber, formatNumeralString, getActiveNumeralStyle, NumeralStyle } from '../../utils/numberFormat';
+import {
+  resolveRichLinesForDisplay,
+  sanitizeRichTextLines,
+} from '../../utils/studentCardRichText';
+import {
+  StudentCardRichTextDisplay,
+  StudentCardRichTextInlineEditor,
+} from './StudentCardRichTextEditor';
 import { School } from 'lucide-react';
 
 export const DEFAULT_HEADER_HEIGHT_PERCENT = 25;
@@ -864,6 +873,13 @@ interface StudentCardCanvasProps {
   onResizeMouseDown?: (e: React.MouseEvent, elementId: string, handle: ResizeHandleDirection) => void;
   onZoneDividerMouseDown?: (e: React.MouseEvent, zone: 'header' | 'footer') => void;
   onInlineTextChange?: (elementId: string, text: string) => void;
+  onInlineRichTextChange?: (
+    elementId: string,
+    text: string,
+    richText: StudentCardRichLine[] | undefined
+  ) => void;
+  enableRichText?: boolean;
+  deviceFonts?: string[];
   subjects?: Subject[];
   grades?: Record<string, GradeRecord>;
   evaluation?: StudentComprehensiveEvaluation | null;
@@ -909,6 +925,9 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
   onResizeMouseDown,
   onZoneDividerMouseDown,
   onInlineTextChange,
+  onInlineRichTextChange,
+  enableRichText = false,
+  deviceFonts = [],
   subjects,
   grades,
   evaluation,
@@ -1697,11 +1716,26 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
           let innerNode: React.ReactNode = null;
 
           if (el.type === 'text' || el.type === 'dynamic') {
+            const sanitizedRichLines =
+              el.type === 'text' ? sanitizeRichTextLines(el.richText) : undefined;
+            const hasRichLines = Boolean(
+              sanitizedRichLines && sanitizedRichLines.length > 0
+            );
+
             const resolvedStaticOrDynamic =
               el.type === 'text'
                 ? resolveTextWithDynamicTokens(el.text || '', dynamicCtx)
                 : `${el.prefixLabel ?? ''}${resolveStudentCardDynamicValue(el.dynamicField, dynamicCtx)}${el.suffixLabel ?? ''}`;
             const rawContent = formatNumeralString(resolvedStaticOrDynamic, settings?.numeralStyle);
+
+            const resolvedRichLines =
+              hasRichLines && sanitizedRichLines
+                ? resolveRichLinesForDisplay(
+                    sanitizedRichLines,
+                    (t) => resolveTextWithDynamicTokens(t, dynamicCtx),
+                    (t) => formatNumeralString(t, settings?.numeralStyle)
+                  )
+                : undefined;
 
             const textStyle: React.CSSProperties = {
               width: '100%',
@@ -1711,6 +1745,11 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
               fontFamily: buildElementFontFamilyCss(el.fontFamily),
               fontSize: `${el.fontSize ?? 10}pt`,
               fontWeight: resolveNumericFontWeight(el.fontWeight),
+              fontStyle: el.fontStyle || undefined,
+              textDecoration:
+                el.textDecoration && el.textDecoration !== 'none'
+                  ? el.textDecoration
+                  : undefined,
               color: el.fontColor || '#000000',
               lineHeight: el.lineHeight ?? 1.4,
               letterSpacing: el.letterSpacing && el.letterSpacing > 0 ? `${el.letterSpacing}px` : undefined,
@@ -1724,12 +1763,28 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
                   : el.verticalAlign === 'bottom'
                   ? 'flex-end'
                   : 'center',
-              padding: '1px 3px',
+              padding: hasRichLines ? '2px 3px' : '1px 3px',
               boxSizing: 'border-box',
-              overflow: 'hidden',
+              overflow: hasRichLines || isEditingThisText ? 'visible' : 'hidden',
             };
 
-            if (isEditingThisText) {
+            if (isEditingThisText && enableRichText) {
+              innerNode = (
+                <StudentCardRichTextInlineEditor
+                  element={el}
+                  baseStyle={textStyle}
+                  deviceFonts={deviceFonts}
+                  onCommitRichText={(id, nextPlain, nextRich) => {
+                    if (onInlineRichTextChange) {
+                      onInlineRichTextChange(id, nextPlain, nextRich);
+                    } else {
+                      onInlineTextChange?.(id, nextPlain);
+                    }
+                  }}
+                  onExitEditing={() => setEditingTextId(null)}
+                />
+              );
+            } else if (isEditingThisText) {
               innerNode = (
                 <textarea
                   autoFocus
@@ -1752,6 +1807,16 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
                     backgroundColor: 'rgba(255,255,255,0.92)',
                   }}
                 />
+              );
+            } else if (resolvedRichLines) {
+              innerNode = (
+                <div style={textStyle}>
+                  <StudentCardRichTextDisplay
+                    lines={resolvedRichLines}
+                    element={el}
+                    emptyPlaceholder={isEditor ? 'نص فارغ' : ''}
+                  />
+                </div>
               );
             } else {
               innerNode = (

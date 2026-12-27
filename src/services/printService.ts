@@ -592,17 +592,43 @@ export async function waitForFontsAndImages(containerEl?: HTMLElement | null): P
 
   await preloadBundledPrintFonts().catch(() => '');
 
-  // 1. Wait for bundled & web fonts readiness
+  // 1. Wait for bundled & web fonts readiness (including any per-run rich-text fonts)
   if (document.fonts) {
     try {
+      const fontLoadTasks: Promise<unknown>[] = [
+        document.fonts.load('400 12px "Zahra Arabic"').catch(() => {}),
+        document.fonts.load('700 12px "Zahra Arabic"').catch(() => {}),
+        document.fonts.load('400 12px "Zahra Arabic Bold"').catch(() => {}),
+      ];
+      if (containerEl && typeof containerEl.querySelectorAll === 'function') {
+        const usedFamilies = new Set<string>();
+        const styledNodes = containerEl.querySelectorAll<HTMLElement>('[style*="font-family"]');
+        styledNodes.forEach((node) => {
+          const fam = node.style?.fontFamily || '';
+          fam.split(',').forEach((part) => {
+            const cleaned = part.replace(/['"]/g, '').trim();
+            if (
+              cleaned &&
+              !/^(serif|sans-serif|monospace|cursive|fantasy|system-ui|inherit|initial)$/i.test(
+                cleaned
+              )
+            ) {
+              usedFamilies.add(cleaned);
+            }
+          });
+        });
+        usedFamilies.forEach((family) => {
+          if (family === 'Zahra Arabic' || family === 'Zahra Arabic Bold') return;
+          fontLoadTasks.push(
+            document.fonts.load(`400 12px "${family}"`).catch(() => {}),
+            document.fonts.load(`700 12px "${family}"`).catch(() => {})
+          );
+        });
+      }
+      fontLoadTasks.push(document.fonts.ready || Promise.resolve());
       await Promise.race([
-        Promise.all([
-          document.fonts.load('400 12px "Zahra Arabic"').catch(() => {}),
-          document.fonts.load('700 12px "Zahra Arabic"').catch(() => {}),
-          document.fonts.load('400 12px "Zahra Arabic Bold"').catch(() => {}),
-          document.fonts.ready || Promise.resolve(),
-        ]),
-        new Promise((resolve) => setTimeout(resolve, 1200)),
+        Promise.all(fontLoadTasks),
+        new Promise((resolve) => setTimeout(resolve, 1500)),
       ]);
     } catch (e) {
       console.warn('Waiting for document.fonts.ready encountered an error:', e);
@@ -792,9 +818,18 @@ function buildReportHeadAndCss(
   // 1. Reuse cached extracted & sanitized CSS rules from document.styleSheets
   const inlinedStyles = extractDocumentStylesCached(excludeDynamicPageStyle, sanitizeIsolatedCss);
 
+  const elementUsesAlmaraiFont =
+    isStudentCardReport &&
+    Boolean(
+      (element.querySelector &&
+        element.querySelector('[style*="Almarai"], [style*="almarai"]')) ||
+        /almarai/i.test(String(element.getAttribute?.('style') || ''))
+    );
+  const includeAlmaraiFontLink = preserveModernTailwindAndAlmarai || elementUsesAlmaraiFont;
+
   // Cache head stylesheet links signature
   const linkNodes = document.querySelectorAll('link[rel="stylesheet"]');
-  let linkSig = `${preserveModernTailwindAndAlmarai ? '1' : '0'}|${linkNodes.length}`;
+  let linkSig = `${includeAlmaraiFontLink ? '1' : '0'}|${linkNodes.length}`;
   linkNodes.forEach((n) => {
     linkSig += `|${(n as HTMLLinkElement).href || ''}`;
   });
@@ -804,7 +839,7 @@ function buildReportHeadAndCss(
   } else {
     const headElements: string[] = [];
     headElements.push(
-      preserveModernTailwindAndAlmarai
+      includeAlmaraiFontLink
         ? `
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

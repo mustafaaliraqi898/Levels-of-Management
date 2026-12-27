@@ -412,6 +412,38 @@ export interface StudentCardGradientConfig {
   stops: StudentCardGradientStop[];
 }
 
+export type StudentCardFontWeight =
+  | '300'
+  | '400'
+  | '500'
+  | '600'
+  | '700'
+  | '800'
+  | '900'
+  | 'normal'
+  | 'bold'
+  | 'black';
+
+export interface StudentCardTextRunStyle {
+  fontFamily?: string;
+  fontSize?: number; // in pt
+  fontWeight?: StudentCardFontWeight;
+  fontStyle?: 'normal' | 'italic';
+  textDecoration?: 'none' | 'underline' | 'line-through' | 'underline line-through';
+  fontColor?: string; // validated HEX color
+}
+
+export interface StudentCardTextRun {
+  text: string;
+  style?: StudentCardTextRunStyle;
+}
+
+export interface StudentCardRichLine {
+  align?: 'right' | 'center' | 'left';
+  direction?: 'rtl' | 'ltr';
+  runs: StudentCardTextRun[];
+}
+
 export interface StudentCardElement {
   id: string;
   type: StudentCardElementType;
@@ -426,6 +458,7 @@ export interface StudentCardElement {
 
   // Text & Dynamic content
   text?: string;
+  richText?: StudentCardRichLine[];
   dynamicField?: StudentCardDynamicField;
   prefixLabel?: string;
   suffixLabel?: string;
@@ -433,7 +466,9 @@ export interface StudentCardElement {
   // Typography
   fontFamily?: string;
   fontSize?: number; // in pt
-  fontWeight?: '300' | '400' | '500' | '600' | '700' | '800' | '900' | 'normal' | 'bold' | 'black';
+  fontWeight?: StudentCardFontWeight;
+  fontStyle?: 'normal' | 'italic';
+  textDecoration?: 'none' | 'underline' | 'line-through' | 'underline line-through';
   fontColor?: string;
   textAlign?: 'right' | 'center' | 'left';
   verticalAlign?: 'top' | 'middle' | 'bottom';

@@ -45,6 +45,7 @@ import {
   reconcileNotifications,
 } from './notifications';
 import { normalizeNumeralStyle, setActiveNumeralStyle } from '../utils/numberFormat';
+import { sanitizeRichTextLines } from '../utils/studentCardRichText';
 import {
   saveTemplateImageToDB,
   loadTemplateImageFromDB,
@@ -5763,6 +5764,16 @@ export class LocalStorageEngine {
         copy.tableConfig.columns = JSON.parse(JSON.stringify(DEFAULT_STUDENT_CARD_COLUMNS));
       }
     }
+    if (Array.isArray(copy.elements)) {
+      copy.elements = copy.elements.map((el) => {
+        if (!el || el.type !== 'text' || el.richText === undefined) return el;
+        const cleanRich = sanitizeRichTextLines(el.richText);
+        if (cleanRich) return { ...el, richText: cleanRich };
+        const rest = { ...el };
+        delete rest.richText;
+        return rest;
+      });
+    }
     return copy;
   }
 
@@ -5778,8 +5789,18 @@ export class LocalStorageEngine {
     const cleanTableConfig = config.tableConfig
       ? JSON.parse(JSON.stringify(config.tableConfig))
       : { bodyRowHeightMode: 'auto' as const, tableWidthPercent: 100, tableHorizontalAlign: 'center' as const };
+    const sanitizedElements: StudentCardElement[] = JSON.parse(
+      JSON.stringify(config.elements || [])
+    ).map((el: StudentCardElement) => {
+      if (!el || el.type !== 'text' || el.richText === undefined) return el;
+      const cleanRich = sanitizeRichTextLines(el.richText);
+      if (cleanRich) return { ...el, richText: cleanRich };
+      const rest = { ...el };
+      delete rest.richText;
+      return rest;
+    });
     const cleanConfig: StudentCardTemplateConfig = {
-      elements: JSON.parse(JSON.stringify(config.elements || [])),
+      elements: sanitizedElements,
       designMarginsMm: {
         top: clampMargin(config.designMarginsMm?.top),
         right: clampMargin(config.designMarginsMm?.right),

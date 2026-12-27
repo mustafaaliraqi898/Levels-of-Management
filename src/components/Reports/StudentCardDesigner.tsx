@@ -55,6 +55,16 @@ import {
 import { usePaperAutoFit } from '../../hooks/usePaperAutoFit';
 import { computeScaledPaperBox } from '../../utils/paperScale';
 import {
+  collectElementFonts,
+  compactRichLines,
+  diffAndSyncPlainText,
+  ensureRichLines,
+  hasRichFormatting,
+  replaceTextRange,
+  richLinesToPlainText,
+  sanitizeRichTextLines,
+} from '../../utils/studentCardRichText';
+import {
   Save,
   RotateCcw,
   Undo2,
@@ -423,11 +433,12 @@ function collectTemplateFonts(cfg: StudentCardTemplateConfig): string[] {
   const seen = new Set<string>();
   const fonts: string[] = [];
   for (const el of cfg.elements || []) {
-    if ((el.type === 'text' || el.type === 'dynamic') && el.fontFamily) {
-      const name = el.fontFamily.trim();
-      if (name && !seen.has(name.toLowerCase())) {
-        seen.add(name.toLowerCase());
-        fonts.push(name);
+    if (el.type === 'text' || el.type === 'dynamic') {
+      for (const name of collectElementFonts(el)) {
+        if (!seen.has(name.toLowerCase())) {
+          seen.add(name.toLowerCase());
+          fonts.push(name);
+        }
       }
     }
   }
@@ -513,8 +524,17 @@ function parseAndValidateTemplateFile(
         error: `العنصر رقم ${i + 1} داخل ملف التصميم تالف أو يحتوي على قيم غير صالحة.`,
       };
     }
+    const rawClone = JSON.parse(JSON.stringify(el));
+    const cleanRichText =
+      el.type === 'text' && el.richText !== undefined
+        ? sanitizeRichTextLines(el.richText)
+        : undefined;
+    if (el.type === 'text' && el.richText !== undefined && !cleanRichText) {
+      delete rawClone.richText;
+    }
     const cleanEl: StudentCardElement = {
-      ...JSON.parse(JSON.stringify(el)),
+      ...rawClone,
+      ...(cleanRichText ? { richText: cleanRichText } : {}),
       zIndex: typeof el.zIndex === 'number' && Number.isFinite(el.zIndex) ? el.zIndex : i + 1,
     };
     sanitizedElements.push(cleanEl);
@@ -1131,9 +1151,32 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
     const currentText = selectedElement.text || '';
     const textarea = textEditorRef.current;
 
+    const start = textarea ? (textarea.selectionStart ?? currentText.length) : currentText.length;
+    const end = textarea ? (textarea.selectionEnd ?? currentText.length) : currentText.length;
+
+    if (selectedElement.richText && hasRichFormatting(selectedElement)) {
+      const { lines: nextLines, nextCaret } = replaceTextRange(
+        ensureRichLines(selectedElement),
+        start,
+        end,
+        token
+      );
+      updateSelectedElement({
+        text: richLinesToPlainText(nextLines),
+        richText: compactRichLines(nextLines),
+      });
+      if (textarea) {
+        requestAnimationFrame(() => {
+          if (textEditorRef.current) {
+            textEditorRef.current.focus();
+            textEditorRef.current.setSelectionRange(nextCaret, nextCaret);
+          }
+        });
+      }
+      return;
+    }
+
     if (textarea) {
-      const start = textarea.selectionStart ?? currentText.length;
-      const end = textarea.selectionEnd ?? currentText.length;
       const nextText = currentText.slice(0, start) + token + currentText.slice(end);
       updateSelectedElement({ text: nextText });
       const nextCursor = start + token.length;
@@ -4824,9 +4867,37 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
                     dir={selectedElement.direction || 'rtl'}
                     value={selectedElement.text || ''}
                     placeholder="اكتب النص هنا، واضغط على أي متغير بالأسفل لإدراجه في موضع المؤشر..."
-                    onChange={(e) => updateSelectedElement({ text: e.target.value })}
+                    onChange={(e) => {
+                      const nextPlain = e.target.value;
+                      if (selectedElement.richText && hasRichFormatting(selectedElement)) {
+                        const synced = diffAndSyncPlainText(
+                          ensureRichLines(selectedElement),
+                          nextPlain
+                        );
+                        updateSelectedElement({
+                          text: nextPlain,
+                          richText: compactRichLines(synced),
+                        });
+                      } else {
+                        updateSelectedElement({ text: nextPlain });
+                      }
+                    }}
                     className="w-full p-2.5 text-xs leading-relaxed bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded-[10px] text-[#1E293B] dark:text-[#FFFFFF] focus:outline-hidden focus:border-[#2785F5]"
                   />
+
+                  <div className="flex items-center justify-between gap-2 text-[10px] text-[#64748B] dark:text-[#A3A3A3]">
+                    <span>انقر نقراً مزدوجاً على مربع النص داخل البطاقة لتنسيق كل كلمة أو رقم بشكل مستقل</span>
+                    {hasRichFormatting(selectedElement) && (
+                      <button
+                        type="button"
+                        onClick={() => updateSelectedElement({ richText: undefined })}
+                        className="shrink-0 font-bold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
+                        title="إزالة التنسيقات الجزئية والعودة إلى تنسيق موحد"
+                      >
+                        مسح التنسيق المخصص
+                      </button>
+                    )}
+                  </div>
 
                   {/* Dynamic Inline Variable Insert Buttons */}
                   <div className="flex flex-col gap-1.5">
@@ -6402,6 +6473,23 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
                       elements: (prev.elements || []).map((el) =>
                         el.id === elId ? { ...el, text: newText } : el
                       ),
+                    }));
+                    setHasUnsavedChanges(true);
+                  }}
+                  enableRichText={true}
+                  deviceFonts={deviceFonts}
+                  onInlineRichTextChange={(elId, newText, newRichText) => {
+                    setConfig((prev) => ({
+                      ...prev,
+                      elements: (prev.elements || []).map((el) => {
+                        if (el.id !== elId) return el;
+                        if (newRichText && newRichText.length > 0) {
+                          return { ...el, text: newText, richText: newRichText };
+                        }
+                        const rest = { ...el, text: newText };
+                        delete rest.richText;
+                        return rest;
+                      }),
                     }));
                     setHasUnsavedChanges(true);
                   }}
