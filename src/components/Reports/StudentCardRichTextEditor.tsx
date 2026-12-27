@@ -83,7 +83,6 @@ function resolveRunInlineStyle(
     const safeColor = normalizeHexColor(style.fontColor);
     if (safeColor) css.color = safeColor;
   }
-  // Ensure per-run font size overrides never collapse Arabic line box spacing
   if (style.fontSize !== undefined && baseElement.lineHeight) {
     css.lineHeight = 'inherit';
   }
@@ -175,7 +174,6 @@ function getOffsetWithinLine(lineEl: HTMLElement, targetNode: Node, targetOffset
     current = walker.nextNode();
   }
 
-  // If targetNode is an element node (e.g. clicking inside an empty line or between spans)
   if (targetNode === lineEl || lineEl.contains(targetNode)) {
     let acc = 0;
     const childNodes = Array.from(targetNode.childNodes);
@@ -208,10 +206,9 @@ function domPointToDocOffset(
       return docOffset + Math.min(lineLen, getOffsetWithinLine(lineEl, node, offset));
     }
     docOffset += lineLen;
-    if (i < lineDivs.length - 1) docOffset += 1; // '\n'
+    if (i < lineDivs.length - 1) docOffset += 1;
   }
 
-  // Selection directly on container itself
   if (node === container) {
     const childIdx = Math.max(0, Math.min(lineDivs.length, offset));
     if (childIdx >= lineDivs.length) return docOffset;
@@ -266,11 +263,10 @@ function docOffsetToDomPoint(
         acc += len;
         current = walker.nextNode();
       }
-      // Empty line (contains <br>)
       return { node: lineEl, offset: 0 };
     }
 
-    remaining -= lineTextLen + 1; // subtract line + '\n'
+    remaining -= lineTextLen + 1;
   }
 
   return null;
@@ -295,7 +291,7 @@ function restoreDocRangeToDom(
     sel.removeAllRanges();
     sel.addRange(range);
   } catch {
-    // ignore transient DOM mismatch
+    // ignore
   }
 }
 
@@ -305,14 +301,6 @@ function readPlainTextFromEditorDom(container: HTMLElement): string {
     return (container.textContent || '').replace(/\r?\n/g, '');
   }
   return lineDivs.map((el) => (el.textContent || '').replace(/\r?\n/g, '')).join('\n');
-}
-
-function escapeHtmlSafe(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
 }
 
 function buildSafeInlineCssString(
@@ -342,10 +330,6 @@ function buildSafeInlineCssString(
   return parts.join(';');
 }
 
-/**
- * Synchronizes structured rich-text lines directly into the contentEditable DOM nodes
- * using safe DOM creation APIs (zero innerHTML / zero HTML parsing of user text!).
- */
 function renderRichLinesIntoDom(
   container: HTMLElement,
   lines: StudentCardRichLine[],
@@ -392,7 +376,7 @@ function renderRichLinesIntoDom(
   container.appendChild(fragment);
 }
 
-// ---------------- Inline Rich Text Editor + Floating RTL Toolbar ----------------
+// ---------------- Microsoft Word-Style Floating Toolbar Editor ----------------
 
 export interface StudentCardRichTextInlineEditorProps {
   element: StudentCardElement;
@@ -429,7 +413,6 @@ export const StudentCardRichTextInlineEditor: React.FC<
   });
   const selectionRangeRef = useRef(selectionRange);
 
-  // Explicit typing style override when user toggles a format at a collapsed caret
   const typingStyleRef = useRef<StudentCardTextRunStyle | null | undefined>(undefined);
   const isComposingRef = useRef(false);
   const lastAppliedElementIdRef = useRef<string | null>(null);
@@ -442,6 +425,7 @@ export const StudentCardRichTextInlineEditor: React.FC<
     ready: false,
   });
   const [fontMenuOpen, setFontMenuOpen] = useState(false);
+  const [weightMenuOpen, setWeightMenuOpen] = useState(false);
   const [fontQuery, setFontQuery] = useState('');
   const [hexDraft, setHexDraft] = useState('');
   const [hexInvalid, setHexInvalid] = useState(false);
@@ -458,7 +442,6 @@ export const StudentCardRichTextInlineEditor: React.FC<
     return availableFonts.filter((f) => f.toLowerCase().includes(q));
   }, [availableFonts, fontQuery]);
 
-  // Keep refs in sync
   useEffect(() => {
     linesRef.current = lines;
   }, [lines]);
@@ -472,7 +455,6 @@ export const StudentCardRichTextInlineEditor: React.FC<
     [lines, selectionRange.start, selectionRange.end, element]
   );
 
-  // Keep effective typing style shown accurately in toolbar drafts when selection moves
   useEffect(() => {
     const typed = typingStyleRef.current;
     const effectiveColor =
@@ -484,28 +466,42 @@ export const StudentCardRichTextInlineEditor: React.FC<
     setSizeDraft(String(effectiveSize));
   }, [activeStyle.fontColor, activeStyle.fontSize, selectionRange.start, selectionRange.end]);
 
-  // Position the floating toolbar neatly above/below the active text box inside the viewport
+  // Position floating toolbar near the actual text selection bounding rect (Microsoft Word style)
   const updateToolbarPosition = useCallback(() => {
-    const ed = editorRef.current;
-    if (!ed || typeof window === 'undefined') return;
-    const rect = ed.getBoundingClientRect();
+    const sel = window.getSelection();
     const toolbarEl = toolbarRef.current;
-    const tbWidth = toolbarEl ? toolbarEl.offsetWidth : 540;
-    const tbHeight = toolbarEl ? toolbarEl.offsetHeight : 88;
-
+    const tbWidth = toolbarEl ? toolbarEl.offsetWidth : 440;
+    const tbHeight = toolbarEl ? toolbarEl.offsetHeight : 54;
     const margin = 10;
-    let left = rect.left + rect.width / 2 - tbWidth / 2;
-    left = Math.max(margin, Math.min(window.innerWidth - tbWidth - margin, left));
 
-    let top = rect.top - tbHeight - 10;
-    if (top < margin) {
-      top = Math.min(window.innerHeight - tbHeight - margin, rect.bottom + 10);
+    if (sel && sel.rangeCount > 0 && !sel.isCollapsed) {
+      const range = sel.getRangeAt(0);
+      const rect = range.getBoundingClientRect();
+      if (rect.width > 0 || rect.height > 0) {
+        let left = rect.left + rect.width / 2 - tbWidth / 2;
+        left = Math.max(margin, Math.min(window.innerWidth - tbWidth - margin, left));
+
+        let top = rect.top - tbHeight - 8;
+        if (top < margin) {
+          top = Math.min(window.innerHeight - tbHeight - margin, rect.bottom + 8);
+        }
+        setToolbarPos({ top: Math.round(top), left: Math.round(left), ready: true });
+        return;
+      }
     }
 
+    const ed = editorRef.current;
+    if (!ed) return;
+    const edRect = ed.getBoundingClientRect();
+    let left = edRect.left + edRect.width / 2 - tbWidth / 2;
+    left = Math.max(margin, Math.min(window.innerWidth - tbWidth - margin, left));
+    let top = edRect.top - tbHeight - 10;
+    if (top < margin) {
+      top = Math.min(window.innerHeight - tbHeight - margin, edRect.bottom + 10);
+    }
     setToolbarPos({ top: Math.round(top), left: Math.round(left), ready: true });
   }, []);
 
-  // Initialize DOM content once when mounting / switching edited element
   useLayoutEffect(() => {
     const ed = editorRef.current;
     if (!ed) return;
@@ -524,7 +520,6 @@ export const StudentCardRichTextInlineEditor: React.FC<
     }
   }, [element, updateToolbarPosition]);
 
-  // Re-position toolbar on scroll / resize / font menu toggle
   useEffect(() => {
     updateToolbarPosition();
     window.addEventListener('resize', updateToolbarPosition);
@@ -535,9 +530,8 @@ export const StudentCardRichTextInlineEditor: React.FC<
       window.removeEventListener('resize', updateToolbarPosition);
       window.removeEventListener('scroll', updateToolbarPosition, true);
     };
-  }, [updateToolbarPosition, fontMenuOpen, lines.length]);
+  }, [updateToolbarPosition, fontMenuOpen, weightMenuOpen, lines.length]);
 
-  // Flush updated lines into DOM + parent state + restore exact selection/caret
   const commitLines = useCallback(
     (
       nextLines: StudentCardRichLine[],
@@ -564,7 +558,6 @@ export const StudentCardRichTextInlineEditor: React.FC<
     [element, onCommitRichText]
   );
 
-  // Ensure pending selection restoration finishes right after React paint
   useLayoutEffect(() => {
     const pending = pendingRestoreRangeRef.current;
     if (!pending || !editorRef.current) return;
@@ -574,7 +567,6 @@ export const StudentCardRichTextInlineEditor: React.FC<
     }
   }, [lines]);
 
-  // Listen to selection changes inside the editor
   useEffect(() => {
     const handleSelectionChange = () => {
       if (isComposingRef.current) return;
@@ -586,17 +578,17 @@ export const StudentCardRichTextInlineEditor: React.FC<
       if (prev.start !== mapped.start || prev.end !== mapped.end) {
         selectionRangeRef.current = mapped;
         setSelectionRange(mapped);
-        // Moving the caret resets explicit collapsed typing override so style tracks the caret naturally
         typingStyleRef.current = undefined;
+        updateToolbarPosition();
       }
     };
     document.addEventListener('selectionchange', handleSelectionChange);
     return () => {
       document.removeEventListener('selectionchange', handleSelectionChange);
     };
-  }, []);
+  }, [updateToolbarPosition]);
 
-  // Apply run style patch (to selected range, or update typing style if caret is collapsed)
+  // Apply run style patch to selected range or typing style
   const handleApplyRunStyle = useCallback(
     (patch: Partial<StudentCardTextRunStyle>, refocusEditor = true) => {
       const range = selectionRangeRef.current;
@@ -606,7 +598,6 @@ export const StudentCardRichTextInlineEditor: React.FC<
             ? typingStyleRef.current || undefined
             : activeStyle.runStyle;
         typingStyleRef.current = mergeRunStyles(baseRunStyle, patch) || null;
-        // Reflect immediate visual readout in toolbar
         if (patch.fontColor !== undefined) {
           const norm = normalizeHexColor(patch.fontColor);
           if (norm) setHexDraft(norm);
@@ -614,7 +605,6 @@ export const StudentCardRichTextInlineEditor: React.FC<
         if (patch.fontSize !== undefined) {
           setSizeDraft(String(patch.fontSize));
         }
-        // Trigger lightweight re-render for toolbar active button states
         setLines((prev) => [...prev]);
         if (refocusEditor && editorRef.current) {
           editorRef.current.focus({ preventScroll: true });
@@ -634,26 +624,6 @@ export const StudentCardRichTextInlineEditor: React.FC<
     [activeStyle.runStyle, commitLines]
   );
 
-  // Apply paragraph alignment / direction to touched line(s)
-  const handleApplyParagraphStyle = useCallback(
-    (patch: { align?: 'right' | 'center' | 'left'; direction?: 'rtl' | 'ltr' }) => {
-      const range = selectionRangeRef.current;
-      const nextLines = applyParagraphStyleToRange(
-        linesRef.current,
-        range.start,
-        range.end,
-        patch
-      );
-      commitLines(nextLines, range, true);
-      if (editorRef.current) {
-        editorRef.current.focus({ preventScroll: true });
-        restoreDocRangeToDom(editorRef.current, range.start, range.end);
-      }
-    },
-    [commitLines]
-  );
-
-  // Compute displayed toolbar state (blending collapsed typingStyle override when active)
   const displayStyle = useMemo(() => {
     const typed = typingStyleRef.current;
     if (selectionRange.start !== selectionRange.end || typed === undefined) {
@@ -680,7 +650,6 @@ export const StudentCardRichTextInlineEditor: React.FC<
     };
   }, [activeStyle, selectionRange.start, selectionRange.end, lines]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Handle text replacement / deletion / newline cleanly without execCommand garbage HTML
   const handleApplyTextEdit = useCallback(
     (start: number, end: number, insertedText: string) => {
       const effectiveTypingStyle =
@@ -707,6 +676,10 @@ export const StudentCardRichTextInlineEditor: React.FC<
         setFontMenuOpen(false);
         return;
       }
+      if (weightMenuOpen) {
+        setWeightMenuOpen(false);
+        return;
+      }
       onExitEditing();
       return;
     }
@@ -718,7 +691,6 @@ export const StudentCardRichTextInlineEditor: React.FC<
     const currentRange = domSelectionToDocRange(ed) || selectionRangeRef.current;
     const plain = richLinesToPlainText(linesRef.current);
 
-    // Formatting keyboard shortcuts (Ctrl/Cmd + B / I / U)
     if ((e.ctrlKey || e.metaKey) && !e.altKey) {
       const key = e.key.toLowerCase();
       if (key === 'b') {
@@ -839,15 +811,6 @@ export const StudentCardRichTextInlineEditor: React.FC<
     commitLines(synced, mapped, true);
   };
 
-  const handleCompositionStart = () => {
-    isComposingRef.current = true;
-  };
-
-  const handleCompositionEnd = () => {
-    isComposingRef.current = false;
-    handleInputFallback();
-  };
-
   const handleCopy = (e: React.ClipboardEvent<HTMLDivElement>) => {
     const ed = editorRef.current;
     if (!ed) return;
@@ -863,7 +826,7 @@ export const StudentCardRichTextInlineEditor: React.FC<
     try {
       e.clipboardData.setData(INTERNAL_RICH_MIME, JSON.stringify(sliced));
     } catch {
-      // ignore if browser restricts custom MIME
+      // ignore
     }
   };
 
@@ -884,7 +847,6 @@ export const StudentCardRichTextInlineEditor: React.FC<
     const range = domSelectionToDocRange(ed) || selectionRangeRef.current;
     const plain = e.clipboardData.getData('text/plain') || '';
 
-    // Check internal structured JSON clipboard first (never parses untrusted HTML!)
     let internalSlice: StudentCardRichLine[] | undefined;
     try {
       const rawInternal = e.clipboardData.getData(INTERNAL_RICH_MIME);
@@ -911,7 +873,6 @@ export const StudentCardRichTextInlineEditor: React.FC<
       return;
     }
 
-    // Fallback: insert clean plain text inheriting active caret formatting
     if (plain) {
       handleApplyTextEdit(range.start, range.end, plain);
     }
@@ -922,7 +883,6 @@ export const StudentCardRichTextInlineEditor: React.FC<
     if (nextTarget?.closest?.('[data-rich-text-toolbar="true"]')) {
       return;
     }
-    // Defer slightly so clicking toolbar controls with preventDefault keeps editor open
     setTimeout(() => {
       const active = document.activeElement as HTMLElement | null;
       if (
@@ -961,15 +921,27 @@ export const StudentCardRichTextInlineEditor: React.FC<
     }
   };
 
-  const selectedCharCount = Math.max(0, selectionRange.end - selectionRange.start);
+  const hasSelection = selectionRange.start !== selectionRange.end;
+  const showToolbar = hasSelection || fontMenuOpen || weightMenuOpen;
+
+  const weightOptions: Array<{ label: string; value: StudentCardFontWeight }> = [
+    { label: 'عادي (Normal)', value: '400' },
+    { label: 'متوسط (Medium)', value: '500' },
+    { label: 'نصف عريض (SemiBold)', value: '600' },
+    { label: 'عريض (Bold)', value: '700' },
+    { label: 'ثقيل (ExtraBold)', value: '800' },
+  ];
+
+  const currentWeightLabel =
+    weightOptions.find((w) => w.value === displayStyle.fontWeight)?.label || 'نصف عريض';
 
   const toolbarPortal =
-    typeof document !== 'undefined'
+    typeof document !== 'undefined' && showToolbar
       ? createPortal(
           <div
             ref={toolbarRef}
             data-rich-text-toolbar="true"
-            className="no-print fixed z-[9999] bg-white dark:bg-[#111111] border border-[#CBD5E1] dark:border-[#2E2E2E] rounded-xl shadow-[0_12px_36px_rgba(15,23,42,0.22)] p-2 flex flex-col gap-1.5 select-none"
+            className="no-print fixed z-[9999] bg-white dark:bg-[#111111] border border-[#CBD5E1] dark:border-[#2E2E2E] rounded-xl shadow-[0_16px_48px_rgba(15,23,42,0.26)] p-2 flex flex-wrap items-center gap-2 select-none animate-in fade-in zoom-in-95 duration-100"
             dir="rtl"
             style={{
               top: `${toolbarPos.top}px`,
@@ -978,417 +950,327 @@ export const StudentCardRichTextInlineEditor: React.FC<
               pointerEvents: toolbarPos.ready ? 'auto' : 'none',
               maxWidth: 'calc(100vw - 20px)',
             }}
-            onMouseDown={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.preventDefault()}
           >
-            {/* Row 1: Font Family, Size, Color + HEX, Done */}
-            <div className="flex flex-wrap items-center gap-1.5">
-              {/* Font Picker */}
-              <div className="relative">
-                <button
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => {
-                    setFontMenuOpen((prev) => {
-                      const next = !prev;
-                      if (next) {
-                        setTimeout(() => fontSearchRef.current?.focus(), 20);
-                      }
-                      return next;
-                    });
-                  }}
-                  className="h-7 min-w-[140px] max-w-[180px] px-2 rounded-lg bg-[#F8FAFC] dark:bg-[#1A1A1A] border border-[#DCE3ED] dark:border-[#2F2F2F] text-[11px] text-[#0F172A] dark:text-[#FFFFFF] flex items-center justify-between gap-1.5 cursor-pointer hover:border-[#3156C9]"
-                  title="نوع الخط للجزء المحدد"
-                >
-                  <span
-                    className="truncate font-bold"
-                    style={{
-                      fontFamily: buildElementFontFamilyCss(displayStyle.fontFamily),
-                    }}
-                  >
-                    {activeStyle.hasMixedFontFamily && selectedCharCount > 0
-                      ? 'خطوط متعددة'
-                      : displayStyle.fontFamily}
-                  </span>
-                  <ChevronDown className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
-                </button>
-
-                {fontMenuOpen && (
-                  <div
-                    data-rich-text-toolbar="true"
-                    className="absolute right-0 top-full mt-1 w-64 bg-white dark:bg-[#111111] border border-[#CBD5E1] dark:border-[#2E2E2E] rounded-xl shadow-2xl p-2 z-[10000] flex flex-col gap-1.5"
-                    dir="rtl"
-                  >
-                    <div className="relative">
-                      <Search className="w-3.5 h-3.5 text-[#64748B] absolute right-2 top-2" />
-                      <input
-                        ref={fontSearchRef}
-                        type="text"
-                        value={fontQuery}
-                        onChange={(e) => setFontQuery(e.target.value)}
-                        placeholder="ابحث عن الخط..."
-                        className="w-full h-7 pr-7 pl-2 text-[11px] rounded-md bg-[#F8FAFC] dark:bg-[#1A1A1A] border border-[#DCE3ED] dark:border-[#2F2F2F] text-[#0F172A] dark:text-white focus:outline-hidden focus:border-[#3156C9]"
-                      />
-                    </div>
-                    <div className="max-h-52 overflow-y-auto flex flex-col gap-0.5">
-                      {filteredFonts.length === 0 ? (
-                        <div className="py-3 text-center text-[11px] text-[#64748B]">
-                          لا توجد نتائج
-                        </div>
-                      ) : (
-                        filteredFonts.map((fontName) => {
-                          const isCurrent =
-                            !activeStyle.hasMixedFontFamily &&
-                            displayStyle.fontFamily.toLowerCase() ===
-                              fontName.toLowerCase();
-                          return (
-                            <button
-                              key={fontName}
-                              type="button"
-                              onMouseDown={(e) => e.preventDefault()}
-                              onClick={() => {
-                                handleApplyRunStyle({ fontFamily: fontName }, true);
-                                setFontMenuOpen(false);
-                                setFontQuery('');
-                              }}
-                              className={`w-full px-2 py-1.5 rounded-md flex items-center justify-between gap-2 text-right cursor-pointer transition-colors ${
-                                isCurrent
-                                  ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black'
-                                  : 'hover:bg-[#EDF1F7] dark:hover:bg-[#1D1D1D] text-[#0F172A] dark:text-white'
-                              }`}
-                            >
-                              <span
-                                className="truncate text-xs font-medium"
-                                style={{ fontFamily: buildElementFontFamilyCss(fontName) }}
-                              >
-                                {fontName}
-                              </span>
-                              <span
-                                className={`text-[11px] shrink-0 ${
-                                  isCurrent
-                                    ? 'text-white/90 dark:text-black/80'
-                                    : 'text-[#64748B] dark:text-[#A3A3A3]'
-                                }`}
-                                style={{ fontFamily: buildElementFontFamilyCss(fontName) }}
-                              >
-                                أبجد 123
-                              </span>
-                            </button>
-                          );
-                        })
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Font Size (pt) */}
-              <div className="flex items-center h-7 rounded-lg bg-[#F8FAFC] dark:bg-[#1A1A1A] border border-[#DCE3ED] dark:border-[#2F2F2F] overflow-hidden">
-                <button
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => {
-                    const next = Math.max(
-                      RICH_TEXT_MIN_FONT_SIZE,
-                      Math.round((displayStyle.fontSize - 1) * 10) / 10
-                    );
-                    handleApplyRunStyle({ fontSize: next }, true);
-                  }}
-                  className="px-1.5 h-full hover:bg-[#E2E8F0] dark:hover:bg-[#2A2A2A] text-[#334155] dark:text-white cursor-pointer"
-                  title="تصغير الخط"
-                >
-                  <Minus className="w-3 h-3" />
-                </button>
-                <input
-                  type="number"
-                  min={RICH_TEXT_MIN_FONT_SIZE}
-                  max={RICH_TEXT_MAX_FONT_SIZE}
-                  step={0.5}
-                  value={sizeDraft}
-                  onChange={(e) => handleCommitSizeInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    e.stopPropagation();
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      const valid = sanitizeFontSize(parseFloat(sizeDraft));
-                      if (valid !== undefined) {
-                        handleApplyRunStyle({ fontSize: valid }, true);
-                      }
-                    }
-                  }}
-                  className="w-11 h-full text-center text-[11px] font-mono bg-transparent text-[#0F172A] dark:text-white focus:outline-hidden"
-                  title="حجم الخط بالنقاط (pt)"
-                  aria-label="حجم الخط بالنقاط"
-                />
-                <span className="text-[9px] text-[#64748B] pl-1">pt</span>
-                <button
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => {
-                    const next = Math.min(
-                      RICH_TEXT_MAX_FONT_SIZE,
-                      Math.round((displayStyle.fontSize + 1) * 10) / 10
-                    );
-                    handleApplyRunStyle({ fontSize: next }, true);
-                  }}
-                  className="px-1.5 h-full hover:bg-[#E2E8F0] dark:hover:bg-[#2A2A2A] text-[#334155] dark:text-white cursor-pointer"
-                  title="تكبير الخط"
-                >
-                  <Plus className="w-3 h-3" />
-                </button>
-              </div>
-
-              {/* Text Color Picker + HEX Input */}
-              <div className="flex items-center gap-1 h-7 px-1.5 rounded-lg bg-[#F8FAFC] dark:bg-[#1A1A1A] border border-[#DCE3ED] dark:border-[#2F2F2F]">
-                <input
-                  type="color"
-                  value={normalizeHexColor(displayStyle.fontColor) || '#000000'}
-                  onChange={(e) => handleApplyRunStyle({ fontColor: e.target.value }, false)}
-                  className="w-5 h-5 rounded cursor-pointer border-0 bg-transparent p-0"
-                  title="اختيار لون النص"
-                  aria-label="اختيار لون النص"
-                />
-                <input
-                  type="text"
-                  dir="ltr"
-                  value={hexDraft}
-                  maxLength={7}
-                  onChange={(e) => handleCommitHexInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    e.stopPropagation();
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      const norm = normalizeHexColor(hexDraft);
-                      if (norm) {
-                        handleApplyRunStyle({ fontColor: norm }, true);
-                      }
-                    }
-                  }}
-                  placeholder="#000000"
-                  className={`w-[62px] text-[10px] font-mono text-center bg-transparent focus:outline-hidden ${
-                    hexInvalid
-                      ? 'text-red-600 dark:text-red-400 font-bold'
-                      : 'text-[#0F172A] dark:text-white'
-                  }`}
-                  title="إدخال رمز اللون HEX يدوياً"
-                  aria-label="رمز اللون HEX"
-                />
-              </div>
-
-              {/* Quick Exit */}
+            {/* 1. Font Family Selector */}
+            <div className="relative">
               <button
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={() => onExitEditing()}
-                className="h-7 px-2 rounded-lg bg-[#3156C9] hover:bg-[#2746A8] dark:bg-[#00D878] dark:text-black text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer mr-auto"
-                title="إنهاء التحرير وحفظ التنسيق داخل التصميم (Esc)"
+                onClick={() => {
+                  setFontMenuOpen((prev) => {
+                    const next = !prev;
+                    if (next) {
+                      setWeightMenuOpen(false);
+                      setTimeout(() => fontSearchRef.current?.focus(), 20);
+                    }
+                    return next;
+                  });
+                }}
+                className="h-7 min-w-[130px] max-w-[170px] px-2 rounded-lg bg-[#F8FAFC] dark:bg-[#1A1A1A] border border-[#DCE3ED] dark:border-[#2F2F2F] text-[11px] text-[#0F172A] dark:text-[#FFFFFF] flex items-center justify-between gap-1.5 cursor-pointer hover:border-[#3156C9]"
+                title="نوع الخط للنص المحدد"
               >
-                <Check className="w-3.5 h-3.5" />
-                <span>تم</span>
+                <span
+                  className="truncate font-bold"
+                  style={{
+                    fontFamily: buildElementFontFamilyCss(displayStyle.fontFamily),
+                  }}
+                >
+                  {activeStyle.hasMixedFontFamily ? 'خطوط متعددة' : displayStyle.fontFamily}
+                </span>
+                <ChevronDown className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
+              </button>
+
+              {fontMenuOpen && (
+                <div
+                  data-rich-text-toolbar="true"
+                  className="absolute right-0 top-full mt-1 w-64 bg-white dark:bg-[#111111] border border-[#CBD5E1] dark:border-[#2E2E2E] rounded-xl shadow-2xl p-2 z-[10000] flex flex-col gap-1.5"
+                  dir="rtl"
+                  onMouseDown={(e) => e.preventDefault()}
+                >
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 text-[#64748B] absolute right-2 top-2" />
+                    <input
+                      ref={fontSearchRef}
+                      type="text"
+                      value={fontQuery}
+                      onChange={(e) => setFontQuery(e.target.value)}
+                      placeholder="ابحث عن الخط..."
+                      className="w-full h-7 pr-7 pl-2 text-[11px] rounded-md bg-[#F8FAFC] dark:bg-[#1A1A1A] border border-[#DCE3ED] dark:border-[#2F2F2F] text-[#0F172A] dark:text-white focus:outline-hidden focus:border-[#3156C9]"
+                    />
+                  </div>
+                  <div className="max-h-52 overflow-y-auto flex flex-col gap-0.5">
+                    {filteredFonts.length === 0 ? (
+                      <div className="py-3 text-center text-[11px] text-[#64748B]">
+                        لا توجد نتائج
+                      </div>
+                    ) : (
+                      filteredFonts.map((fontName) => {
+                        const isCurrent =
+                          !activeStyle.hasMixedFontFamily &&
+                          displayStyle.fontFamily.toLowerCase() ===
+                            fontName.toLowerCase();
+                        return (
+                          <button
+                            key={fontName}
+                            type="button"
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => {
+                              handleApplyRunStyle({ fontFamily: fontName }, true);
+                              setFontMenuOpen(false);
+                              setFontQuery('');
+                            }}
+                            className={`w-full px-2 py-1.5 rounded-md flex items-center justify-between gap-2 text-right cursor-pointer transition-colors ${
+                              isCurrent
+                                ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black'
+                                : 'hover:bg-[#EDF1F7] dark:hover:bg-[#1D1D1D] text-[#0F172A] dark:text-white'
+                            }`}
+                          >
+                            <span
+                              className="truncate text-xs font-medium"
+                              style={{ fontFamily: buildElementFontFamilyCss(fontName) }}
+                            >
+                              {fontName}
+                            </span>
+                            <span
+                              className={`text-[11px] shrink-0 ${
+                                isCurrent
+                                  ? 'text-white/90 dark:text-black/80'
+                                  : 'text-[#64748B] dark:text-[#A3A3A3]'
+                              }`}
+                              style={{ fontFamily: buildElementFontFamilyCss(fontName) }}
+                            >
+                              أبجد
+                            </span>
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* 2. Font Size (pt) */}
+            <div
+              className="flex items-center h-7 rounded-lg bg-[#F8FAFC] dark:bg-[#1A1A1A] border border-[#DCE3ED] dark:border-[#2F2F2F] overflow-hidden"
+              onMouseDown={(e) => e.preventDefault()}
+            >
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  const next = Math.max(
+                    RICH_TEXT_MIN_FONT_SIZE,
+                    Math.round((displayStyle.fontSize - 1) * 10) / 10
+                  );
+                  handleApplyRunStyle({ fontSize: next }, true);
+                }}
+                className="px-1 h-full hover:bg-[#E2E8F0] dark:hover:bg-[#2A2A2A] text-[#334155] dark:text-white cursor-pointer"
+                title="تصغير الحجم"
+              >
+                <Minus className="w-3 h-3" />
+              </button>
+              <input
+                type="number"
+                min={RICH_TEXT_MIN_FONT_SIZE}
+                max={RICH_TEXT_MAX_FONT_SIZE}
+                step={0.5}
+                value={sizeDraft}
+                onChange={(e) => handleCommitSizeInput(e.target.value)}
+                onKeyDown={(e) => {
+                  e.stopPropagation();
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const valid = sanitizeFontSize(parseFloat(sizeDraft));
+                    if (valid !== undefined) {
+                      handleApplyRunStyle({ fontSize: valid }, true);
+                    }
+                  }
+                }}
+                className="w-10 h-full text-center text-[11px] font-mono bg-transparent text-[#0F172A] dark:text-white focus:outline-hidden"
+                title="حجم الخط بالنقاط (pt)"
+                aria-label="حجم الخط بالنقاط"
+              />
+              <span className="text-[9px] text-[#64748B] pl-0.5">pt</span>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  const next = Math.min(
+                    RICH_TEXT_MAX_FONT_SIZE,
+                    Math.round((displayStyle.fontSize + 1) * 10) / 10
+                  );
+                  handleApplyRunStyle({ fontSize: next }, true);
+                }}
+                className="px-1 h-full hover:bg-[#E2E8F0] dark:hover:bg-[#2A2A2A] text-[#334155] dark:text-white cursor-pointer"
+                title="تكبير الحجم"
+              >
+                <Plus className="w-3 h-3" />
               </button>
             </div>
 
-            {/* Row 2: Styles (Bold/Normal/Italic/Underline/Strike), Align, Direction, Swatches */}
-            <div className="flex flex-wrap items-center gap-1.5">
-              {/* Weight & Text Style Toggles */}
-              <div className="flex items-center gap-0.5 bg-[#F8FAFC] dark:bg-[#1A1A1A] border border-[#DCE3ED] dark:border-[#2F2F2F] rounded-lg p-0.5">
-                <button
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() =>
-                    handleApplyRunStyle({ fontWeight: displayStyle.isBold ? '400' : '700' })
+            {/* 3. Font Color */}
+            <div
+              className="flex items-center gap-1 h-7 px-1.5 rounded-lg bg-[#F8FAFC] dark:bg-[#1A1A1A] border border-[#DCE3ED] dark:border-[#2F2F2F]"
+              onMouseDown={(e) => e.preventDefault()}
+            >
+              <input
+                type="color"
+                value={normalizeHexColor(displayStyle.fontColor) || '#000000'}
+                onChange={(e) => handleApplyRunStyle({ fontColor: e.target.value }, false)}
+                className="w-5 h-5 rounded cursor-pointer border-0 bg-transparent p-0"
+                title="اختيار لون النص"
+                aria-label="لون النص"
+              />
+              <input
+                type="text"
+                dir="ltr"
+                value={hexDraft}
+                maxLength={7}
+                onChange={(e) => handleCommitHexInput(e.target.value)}
+                onKeyDown={(e) => {
+                  e.stopPropagation();
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const norm = normalizeHexColor(hexDraft);
+                    if (norm) {
+                      handleApplyRunStyle({ fontColor: norm }, true);
+                    }
                   }
-                  className={`h-6 px-1.5 rounded flex items-center gap-0.5 text-[11px] font-bold cursor-pointer ${
-                    displayStyle.isBold
-                      ? 'bg-[#3156C9] text-white'
-                      : 'text-[#334155] dark:text-[#D4D4D4] hover:bg-[#E2E8F0] dark:hover:bg-[#2A2A2A]'
-                  }`}
-                  title="عريض (Bold - Ctrl+B)"
-                >
-                  <Bold className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => handleApplyRunStyle({ fontWeight: '400' })}
-                  className={`h-6 px-1.5 rounded text-[10px] font-bold cursor-pointer ${
-                    !displayStyle.isBold && resolveNumericWeight(displayStyle.fontWeight) === 400
-                      ? 'bg-[#3156C9] text-white'
-                      : 'text-[#334155] dark:text-[#D4D4D4] hover:bg-[#E2E8F0] dark:hover:bg-[#2A2A2A]'
-                  }`}
-                  title="وزن عادي (Normal)"
-                >
-                  عادي
-                </button>
-                <button
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() =>
-                    handleApplyRunStyle({
-                      fontStyle: displayStyle.isItalic ? 'normal' : 'italic',
-                    })
-                  }
-                  className={`h-6 px-1.5 rounded flex items-center cursor-pointer ${
-                    displayStyle.isItalic
-                      ? 'bg-[#3156C9] text-white'
-                      : 'text-[#334155] dark:text-[#D4D4D4] hover:bg-[#E2E8F0] dark:hover:bg-[#2A2A2A]'
-                  }`}
-                  title="مائل (Italic - Ctrl+I)"
-                >
-                  <Italic className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() =>
-                    handleApplyRunStyle({
-                      textDecoration: composeTextDecoration(
-                        !displayStyle.isUnderline,
-                        displayStyle.isStrikethrough
-                      ),
-                    })
-                  }
-                  className={`h-6 px-1.5 rounded flex items-center cursor-pointer ${
-                    displayStyle.isUnderline
-                      ? 'bg-[#3156C9] text-white'
-                      : 'text-[#334155] dark:text-[#D4D4D4] hover:bg-[#E2E8F0] dark:hover:bg-[#2A2A2A]'
-                  }`}
-                  title="تسطير (Underline - Ctrl+U)"
-                >
-                  <Underline className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() =>
-                    handleApplyRunStyle({
-                      textDecoration: composeTextDecoration(
-                        displayStyle.isUnderline,
-                        !displayStyle.isStrikethrough
-                      ),
-                    })
-                  }
-                  className={`h-6 px-1.5 rounded flex items-center cursor-pointer ${
-                    displayStyle.isStrikethrough
-                      ? 'bg-[#3156C9] text-white'
-                      : 'text-[#334155] dark:text-[#D4D4D4] hover:bg-[#E2E8F0] dark:hover:bg-[#2A2A2A]'
-                  }`}
-                  title="يتوسطه خط (Strikethrough)"
-                >
-                  <Strikethrough className="w-3.5 h-3.5" />
-                </button>
-              </div>
+                }}
+                placeholder="#000000"
+                className={`w-[56px] text-[10px] font-mono text-center bg-transparent focus:outline-hidden ${
+                  hexInvalid
+                    ? 'text-red-600 dark:text-red-400 font-bold'
+                    : 'text-[#0F172A] dark:text-white'
+                }`}
+                title="رمز HEX"
+                aria-label="رمز اللون HEX"
+              />
+            </div>
 
-              {/* Line Alignment */}
-              <div className="flex items-center gap-0.5 bg-[#F8FAFC] dark:bg-[#1A1A1A] border border-[#DCE3ED] dark:border-[#2F2F2F] rounded-lg p-0.5">
-                <button
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => handleApplyParagraphStyle({ align: 'right' })}
-                  className={`h-6 px-1.5 rounded cursor-pointer ${
-                    displayStyle.align === 'right'
-                      ? 'bg-[#3156C9] text-white'
-                      : 'text-[#334155] dark:text-[#D4D4D4] hover:bg-[#E2E8F0] dark:hover:bg-[#2A2A2A]'
-                  }`}
-                  title="محاذاة السطر لليمين"
-                >
-                  <AlignRight className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => handleApplyParagraphStyle({ align: 'center' })}
-                  className={`h-6 px-1.5 rounded cursor-pointer ${
-                    displayStyle.align === 'center'
-                      ? 'bg-[#3156C9] text-white'
-                      : 'text-[#334155] dark:text-[#D4D4D4] hover:bg-[#E2E8F0] dark:hover:bg-[#2A2A2A]'
-                  }`}
-                  title="توسيط السطر"
-                >
-                  <AlignCenter className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => handleApplyParagraphStyle({ align: 'left' })}
-                  className={`h-6 px-1.5 rounded cursor-pointer ${
-                    displayStyle.align === 'left'
-                      ? 'bg-[#3156C9] text-white'
-                      : 'text-[#334155] dark:text-[#D4D4D4] hover:bg-[#E2E8F0] dark:hover:bg-[#2A2A2A]'
-                  }`}
-                  title="محاذاة السطر لليسار"
-                >
-                  <AlignLeft className="w-3.5 h-3.5" />
-                </button>
-              </div>
+            {/* 4. Font Weight Selector */}
+            <div className="relative">
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  setWeightMenuOpen((prev) => {
+                    const next = !prev;
+                    if (next) setFontMenuOpen(false);
+                    return next;
+                  });
+                }}
+                className="h-7 px-2 rounded-lg bg-[#F8FAFC] dark:bg-[#1A1A1A] border border-[#DCE3ED] dark:border-[#2F2F2F] text-[11px] text-[#0F172A] dark:text-[#FFFFFF] flex items-center gap-1 cursor-pointer hover:border-[#3156C9]"
+                title="وزن الخط (Font Weight)"
+              >
+                <span className="font-bold truncate max-w-[95px]">{currentWeightLabel}</span>
+                <ChevronDown className="w-3 h-3 text-[#64748B] shrink-0" />
+              </button>
 
-              {/* Line Direction */}
-              <div className="flex items-center gap-0.5 bg-[#F8FAFC] dark:bg-[#1A1A1A] border border-[#DCE3ED] dark:border-[#2F2F2F] rounded-lg p-0.5">
-                <button
-                  type="button"
+              {weightMenuOpen && (
+                <div
+                  data-rich-text-toolbar="true"
+                  className="absolute right-0 top-full mt-1 w-44 bg-white dark:bg-[#111111] border border-[#CBD5E1] dark:border-[#2E2E2E] rounded-xl shadow-2xl p-1.5 z-[10000] flex flex-col gap-0.5"
+                  dir="rtl"
                   onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => handleApplyParagraphStyle({ direction: 'rtl' })}
-                  className={`h-6 px-1.5 rounded text-[10px] font-bold cursor-pointer ${
-                    displayStyle.direction === 'rtl'
-                      ? 'bg-[#3156C9] text-white'
-                      : 'text-[#334155] dark:text-[#D4D4D4] hover:bg-[#E2E8F0] dark:hover:bg-[#2A2A2A]'
-                  }`}
-                  title="اتجاه السطر من اليمين إلى اليسار"
                 >
-                  RTL
-                </button>
-                <button
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => handleApplyParagraphStyle({ direction: 'ltr' })}
-                  className={`h-6 px-1.5 rounded text-[10px] font-bold cursor-pointer ${
-                    displayStyle.direction === 'ltr'
-                      ? 'bg-[#3156C9] text-white'
-                      : 'text-[#334155] dark:text-[#D4D4D4] hover:bg-[#E2E8F0] dark:hover:bg-[#2A2A2A]'
-                  }`}
-                  title="اتجاه السطر من اليسار إلى اليمين"
-                >
-                  LTR
-                </button>
-              </div>
-
-              {/* Color Swatches */}
-              <div className="flex items-center gap-0.5">
-                {RICH_TEXT_COLOR_PALETTE.slice(0, 9).map((swatch) => {
-                  const isActive =
-                    !activeStyle.hasMixedFontColor &&
-                    normalizeHexColor(displayStyle.fontColor) === swatch;
-                  return (
-                    <button
-                      key={swatch}
-                      type="button"
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => handleApplyRunStyle({ fontColor: swatch }, true)}
-                      className={`w-4 h-4 rounded-sm border cursor-pointer ${
-                        isActive
-                          ? 'ring-2 ring-[#2785F5] border-white'
-                          : 'border-[#CBD5E1] dark:border-[#3F3F3F]'
-                      }`}
-                      style={{ backgroundColor: swatch }}
-                      title={swatch}
-                      aria-label={`لون ${swatch}`}
-                    />
-                  );
-                })}
-              </div>
-
-              {/* Scope Indicator */}
-              <span className="text-[10px] font-bold text-[#64748B] dark:text-[#A3A3A3] mr-auto whitespace-nowrap">
-                {selectedCharCount > 0
-                  ? `تحديد: ${selectedCharCount} حرف`
-                  : 'المؤشر / السطر'}
-              </span>
-              {hexInvalid && (
-                <span className="text-[10px] font-bold text-red-600 flex items-center gap-0.5">
-                  <X className="w-3 h-3" />
-                  HEX غير صالح
-                </span>
+                  {weightOptions.map((opt) => {
+                    const isSelected = displayStyle.fontWeight === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => {
+                          handleApplyRunStyle({ fontWeight: opt.value }, true);
+                          setWeightMenuOpen(false);
+                        }}
+                        className={`w-full px-2 py-1.5 rounded-md text-right text-xs cursor-pointer flex items-center justify-between transition-colors ${
+                          isSelected
+                            ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black font-bold'
+                            : 'hover:bg-[#EDF1F7] dark:hover:bg-[#1D1D1D] text-[#0F172A] dark:text-white'
+                        }`}
+                      >
+                        <span>{opt.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               )}
             </div>
+
+            {/* 5. Additional Formatting (Italic, Underline) */}
+            <div
+              className="flex items-center gap-0.5 bg-[#F8FAFC] dark:bg-[#1A1A1A] border border-[#DCE3ED] dark:border-[#2F2F2F] rounded-lg p-0.5"
+              onMouseDown={(e) => e.preventDefault()}
+            >
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() =>
+                  handleApplyRunStyle({ fontWeight: displayStyle.isBold ? '400' : '700' })
+                }
+                className={`h-6 px-1.5 rounded flex items-center text-[11px] font-bold cursor-pointer ${
+                  displayStyle.isBold
+                    ? 'bg-[#3156C9] text-white'
+                    : 'text-[#334155] dark:text-[#D4D4D4] hover:bg-[#E2E8F0] dark:hover:bg-[#2A2A2A]'
+                }`}
+                title="عريض (Bold - Ctrl+B)"
+              >
+                <Bold className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() =>
+                  handleApplyRunStyle({
+                    fontStyle: displayStyle.isItalic ? 'normal' : 'italic',
+                  })
+                }
+                className={`h-6 px-1.5 rounded flex items-center cursor-pointer ${
+                  displayStyle.isItalic
+                    ? 'bg-[#3156C9] text-white'
+                    : 'text-[#334155] dark:text-[#D4D4D4] hover:bg-[#E2E8F0] dark:hover:bg-[#2A2A2A]'
+                }`}
+                title="مائل (Italic - Ctrl+I)"
+              >
+                <Italic className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() =>
+                  handleApplyRunStyle({
+                    textDecoration: composeTextDecoration(
+                      !displayStyle.isUnderline,
+                      displayStyle.isStrikethrough
+                    ),
+                  })
+                }
+                className={`h-6 px-1.5 rounded flex items-center cursor-pointer ${
+                  displayStyle.isUnderline
+                    ? 'bg-[#3156C9] text-white'
+                    : 'text-[#334155] dark:text-[#D4D4D4] hover:bg-[#E2E8F0] dark:hover:bg-[#2A2A2A]'
+                }`}
+                title="تسطير (Underline - Ctrl+U)"
+              >
+                <Underline className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            {/* Quick Done / Exit Button */}
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => onExitEditing()}
+              className="h-7 px-2 rounded-lg bg-[#3156C9] hover:bg-[#2746A8] dark:bg-[#00D878] dark:text-black text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer mr-auto"
+              title="إنهاء التحرير (Esc)"
+            >
+              <Check className="w-3.5 h-3.5" />
+              <span>تم</span>
+            </button>
           </div>,
           document.body
         )
@@ -1406,8 +1288,6 @@ export const StudentCardRichTextInlineEditor: React.FC<
         onKeyDown={handleKeyDown}
         onBeforeInput={handleBeforeInput}
         onInput={handleInputFallback}
-        onCompositionStart={handleCompositionStart}
-        onCompositionEnd={handleCompositionEnd}
         onCopy={handleCopy}
         onCut={handleCut}
         onPaste={handlePaste}
