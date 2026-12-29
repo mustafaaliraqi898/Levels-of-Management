@@ -1672,8 +1672,13 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
                                     fontFamilyCss: tableFontCss,
                                     fontSizePt: cellFont,
                                     fontWeight: 800,
+                                    skipThresholdRatio: 1.0,
+                                    targetFillRatio: 0.96,
+                                    maxFillRatio: 0.99,
+                                    maxPerSlot: 16,
                                   })
                                 : null;
+                              const wrapSubjectCell = Boolean(subjectKashida?.shouldWrap);
                               void fontsReadyTick;
 
                               return (
@@ -1687,6 +1692,11 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
                                       ? 'true'
                                       : undefined
                                   }
+                                  data-subject-wrapped={
+                                    useKashidaForCell && wrapSubjectCell
+                                      ? 'true'
+                                      : undefined
+                                  }
                                   style={{
                                     border: '1px solid #0F172A',
                                     padding: '0 2px',
@@ -1695,54 +1705,41 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
                                     fontWeight: isSubj ? 800 : 600,
                                     fontFamily: tableFontCss,
                                     fontVariantNumeric: isSubj ? undefined : 'tabular-nums',
-                                    fontSize: `${subjectKashida ? subjectKashida.effectiveFontSizePt : cellFont}pt`,
+                                    fontSize: `${cellFont}pt`,
                                     color: cellTextCol,
                                     backgroundColor: cellBg,
-                                    whiteSpace: useKashidaForCell ? 'nowrap' : undefined,
-                                    overflow: 'hidden',
+                                    whiteSpace: useKashidaForCell
+                                      ? wrapSubjectCell
+                                        ? 'normal'
+                                        : 'nowrap'
+                                      : undefined,
+                                    letterSpacing: useKashidaForCell ? '0px' : undefined,
+                                    wordSpacing: useKashidaForCell ? '0px' : undefined,
+                                    overflow: useKashidaForCell && wrapSubjectCell ? 'visible' : 'hidden',
                                   }}
                                 >
                                   {useKashidaForCell && subjectKashida ? (
                                     <div
                                       dir="rtl"
+                                      className="admin-card-subject-kashida"
                                       style={{
                                         width: '100%',
-                                        maxHeight: `${cellBoxMaxMm}mm`,
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
+                                        maxHeight: wrapSubjectCell ? undefined : `${cellBoxMaxMm}mm`,
                                         textAlign: 'center',
-                                        whiteSpace: 'nowrap',
-                                        overflow: 'hidden',
+                                        whiteSpace: wrapSubjectCell ? 'normal' : 'nowrap',
+                                        overflowWrap: wrapSubjectCell ? 'break-word' : 'normal',
+                                        wordBreak: 'normal',
+                                        overflow: wrapSubjectCell ? 'visible' : 'hidden',
                                         textOverflow: 'clip',
                                         lineHeight: 1.15,
+                                        letterSpacing: '0px',
+                                        wordSpacing: '0px',
+                                        fontVariantLigatures: 'common-ligatures contextual',
+                                        fontFeatureSettings: '"liga" 1, "calt" 1, "ccmp" 1, "rlig" 1',
+                                        unicodeBidi: 'isolate',
                                       }}
                                     >
-                                      <span
-                                        dir="rtl"
-                                        style={{
-                                          display: 'inline',
-                                          whiteSpace: 'nowrap',
-                                        }}
-                                      >
-                                        {subjectKashida.segments.map((seg, sIdx) =>
-                                          seg.isTatweel ? (
-                                            <span
-                                              key={sIdx}
-                                              className="kashida-tatweel"
-                                              aria-hidden="true"
-                                              style={{
-                                                userSelect: 'none',
-                                                WebkitUserSelect: 'none',
-                                              }}
-                                            >
-                                              {seg.text}
-                                            </span>
-                                          ) : (
-                                            <React.Fragment key={sIdx}>{seg.text}</React.Fragment>
-                                          )
-                                        )}
-                                      </span>
+                                      {subjectKashida.displayText}
                                     </div>
                                   ) : (
                                     <div

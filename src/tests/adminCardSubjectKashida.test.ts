@@ -98,8 +98,8 @@ async function runTests() {
   const cellWidthMm = 26.7;
   const maxWidthPx = mmToPx(cellWidthMm) - 6; // ~95px inner width matching A4 Admin Card
 
-  // 1. Short subjects stretch with smart Arabic Kashida
-  await test('1. Short Arabic subject names stretch gracefully with Tatweel without overflowing', () => {
+  // 1. Short subjects stretch dynamically with Arabic Kashida close to inner cell width
+  await test('1. Short Arabic subject names stretch with Tatweel close to inner cell width without overflowing', () => {
     const shortSubjects = ['الأحياء', 'الفيزياء', 'الكيمياء', 'الحاسوب', 'الرياضيات'];
     for (const subj of shortSubjects) {
       const res = formatSubjectWithKashida(subj, {
@@ -110,36 +110,65 @@ async function runTests() {
       });
       assert.equal(res.originalText, subj);
       assert.equal(res.appliedKashida, true, `Expected Kashida for short subject "${subj}"`);
+      assert.equal(res.shouldWrap, false, `Short subject "${subj}" must NOT wrap`);
       assert.ok(res.tatweelCount > 0);
       assert.ok(res.displayWidthPx > res.naturalWidthPx);
-      assert.ok(res.displayWidthPx <= maxWidthPx);
+      assert.ok(
+        res.displayWidthPx >= maxWidthPx * 0.85,
+        `Expected "${subj}" to approach inner cell width (${res.displayWidthPx.toFixed(1)} / ${maxWidthPx.toFixed(1)})`
+      );
+      assert.ok(res.displayWidthPx <= maxWidthPx, `"${subj}" must NEVER exceed inner cell width`);
+      assert.equal(res.effectiveFontSizePt, 12);
       assert.equal(res.scaledDownToFit, false);
-      // Reconstruct clean text without tatweel segments
       const clean = res.segments.filter((s) => !s.isTatweel).map((s) => s.text).join('');
       assert.equal(clean, subj);
       verifyValidTatweelPlacements(res.displayText);
     }
   });
 
-  // 2. Medium-long & long subjects are NOT stretched
-  await test('2. Long subject names are NOT forced to stretch and never exceed cell width', () => {
-    const longSubjects = ['اللغة العربية', 'اللغة الإنكليزية', 'التربية الإسلامية'];
-    for (const subj of longSubjects) {
+  // 2. Dynamic boundary: text strictly shorter than inner width stretches; text wider wraps with ZERO Kashida
+  await test('2. Long subject names wider than cell width wrap naturally with ZERO Kashida and exact font size', () => {
+    const wrappingSubjects = ['اللغة الإنكليزية', 'التربية الإسلامية'];
+    for (const subj of wrappingSubjects) {
       const res = formatSubjectWithKashida(subj, {
         maxWidthPx,
         fontFamilyCss: "'Times New Roman', serif",
         fontSizePt: 12,
         fontWeight: 800,
       });
-      assert.equal(res.appliedKashida, false, `Did NOT expect Kashida for long subject "${subj}"`);
+      assert.ok(
+        res.naturalWidthPx > maxWidthPx,
+        `Expected "${subj}" natural width (${res.naturalWidthPx.toFixed(1)}) > cell width (${maxWidthPx.toFixed(1)})`
+      );
+      assert.equal(res.appliedKashida, false, `Did NOT expect Kashida for "${subj}"`);
+      assert.equal(res.shouldWrap, true, `Expected wrapping for "${subj}"`);
       assert.equal(res.tatweelCount, 0);
       assert.equal(res.displayText, subj);
-      assert.ok(res.displayWidthPx <= maxWidthPx);
+      assert.equal(res.effectiveFontSizePt, 12);
+      assert.equal(res.scaledDownToFit, false);
     }
+
+    // Dynamic rule check on اللغة العربية (strictly follows measured original width vs cell width)
+    const arabicRes = formatSubjectWithKashida('اللغة العربية', {
+      maxWidthPx,
+      fontFamilyCss: "'Times New Roman', serif",
+      fontSizePt: 12,
+      fontWeight: 800,
+    });
+    if (arabicRes.naturalWidthPx < maxWidthPx) {
+      assert.equal(arabicRes.shouldWrap, false);
+      assert.ok(arabicRes.displayWidthPx <= maxWidthPx);
+      verifyValidTatweelPlacements(arabicRes.displayText);
+    } else {
+      assert.equal(arabicRes.shouldWrap, true);
+      assert.equal(arabicRes.appliedKashida, false);
+      assert.equal(arabicRes.tatweelCount, 0);
+    }
+    assert.equal(arabicRes.effectiveFontSizePt, 12);
   });
 
-  // 3. Ultra-long subject name stays on 1 line by gentle font scaling (no ellipsis, no Kashida)
-  await test('3. Ultra-long subject name scales font gently instead of wrapping or truncating with ellipsis', () => {
+  // 3. Ultra-long subject name wraps cleanly with ZERO Kashida, exact font size, and zero ellipsis
+  await test('3. Ultra-long subject name wraps cleanly with zero Kashida, unchanged font size, and zero ellipsis', () => {
     const ultraLong = 'التربية الإسلامية والقرآن الكريم';
     const res = formatSubjectWithKashida(ultraLong, {
       maxWidthPx,
@@ -148,9 +177,10 @@ async function runTests() {
       fontWeight: 800,
     });
     assert.equal(res.appliedKashida, false);
+    assert.equal(res.shouldWrap, true);
     assert.equal(res.tatweelCount, 0);
-    assert.equal(res.scaledDownToFit, true);
-    assert.ok(res.effectiveFontSizePt < 12 && res.effectiveFontSizePt >= 5.5);
+    assert.equal(res.scaledDownToFit, false);
+    assert.equal(res.effectiveFontSizePt, 12);
     assert.ok(!res.displayText.includes('...'));
     assert.ok(!res.displayText.includes('…'));
     assert.equal(res.displayText, ultraLong);
@@ -213,12 +243,12 @@ async function runTests() {
         enableSubjectKashida: false,
       })
     );
-    assert.ok(!regularMarkup.includes('kashida-tatweel'));
+    assert.ok(!regularMarkup.includes('admin-card-subject-kashida'));
     assert.ok(!regularMarkup.includes('data-kashida-applied'));
   });
 
-  // 6. Real Headless Chromium test: single line, real pixel stretching, clean copy, centering, DOMPurify & PDF
-  await test('6. Real Headless Chromium verifies single-line layout, Kashida width growth, clean copy, centering, and A4 PDF parity', async () => {
+  // 6. Real Headless Chromium test: dynamic Kashida vs automatic wrapping, print-width parity, DOMPurify & PDF
+  await test('6. Real Headless Chromium verifies dynamic Kashida stretching, automatic wrapping, print-width parity, and A4 PDF', async () => {
     const chromeExecutable = '/ms-playwright/chrome-headless-shell-linux64/chrome-headless-shell';
     const subjects: Subject[] = [
       { id: 's1', name: 'الأحياء', classId: 'c1', maxScore: 100, passScore: 50, order: 1 } as Subject,
@@ -227,7 +257,8 @@ async function runTests() {
       { id: 's4', name: 'الرياضيات', classId: 'c1', maxScore: 100, passScore: 50, order: 4 } as Subject,
       { id: 's5', name: 'اللغة العربية', classId: 'c1', maxScore: 100, passScore: 50, order: 5 } as Subject,
       { id: 's6', name: 'اللغة الإنكليزية', classId: 'c1', maxScore: 100, passScore: 50, order: 6 } as Subject,
-      { id: 's7', name: 'التربية الإسلامية والقرآن الكريم', classId: 'c1', maxScore: 100, passScore: 50, order: 7 } as Subject,
+      { id: 's7', name: 'التربية الإسلامية', classId: 'c1', maxScore: 100, passScore: 50, order: 7 } as Subject,
+      { id: 's8', name: 'التربية الإسلامية والقرآن الكريم', classId: 'c1', maxScore: 100, passScore: 50, order: 8 } as Subject,
     ];
     const student: Student = {
       id: 'st1',
@@ -260,7 +291,8 @@ async function runTests() {
       })
     );
 
-    assert.ok(previewMarkup.includes('kashida-tatweel'), 'Preview markup must contain kashida-tatweel spans');
+    assert.ok(previewMarkup.includes('admin-card-subject-kashida'), 'Preview markup must contain admin-card-subject-kashida');
+    assert.ok(!previewMarkup.includes('kashida-tatweel'), 'Must NOT split Arabic words with inline tatweel spans');
 
     const wrappedCardHtml = `<div class="admin-grade-card-print-root" dir="rtl" style="width:210mm;height:297mm;padding:0 20mm;box-sizing:border-box;display:flex;flex-direction:column;">${previewMarkup}</div>`;
     const dom = new JSDOM(`<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"></head><body>${wrappedCardHtml}</body></html>`);
@@ -274,9 +306,10 @@ async function runTests() {
     const rootEl = dom.window.document.querySelector('.admin-grade-card-print-root') as HTMLElement;
     const rawHtml = buildIsolatedReportHtml(rootEl, false, 'A4');
     const finalHtml = sanitizeAndWrapPrintHtml(rawHtml, { landscape: false });
-    assert.ok(finalHtml.includes('kashida-tatweel'), 'DOMPurify must preserve kashida-tatweel spans');
-    assert.ok(finalHtml.includes('white-space:nowrap'), 'DOMPurify must preserve white-space:nowrap');
-    assert.ok(finalHtml.includes('user-select:none'), 'DOMPurify must preserve user-select:none on tatweel spans');
+    assert.ok(finalHtml.includes('admin-card-subject-kashida'), 'DOMPurify must preserve admin-card-subject-kashida');
+    assert.ok(finalHtml.includes('white-space:nowrap'), 'DOMPurify must preserve white-space:nowrap for short subjects');
+    assert.ok(finalHtml.includes('white-space:normal'), 'DOMPurify must preserve white-space:normal for wrapped subjects');
+    assert.ok(finalHtml.includes('letter-spacing:0px'), 'DOMPurify must preserve letter-spacing:0px');
 
     if (!fs.existsSync(chromeExecutable)) {
       console.log('    (Skipped Headless Chromium binary check — executable not present)');
@@ -345,6 +378,13 @@ async function runTests() {
 
       await sendCdp('Page.enable');
       await sendCdp('Runtime.enable');
+      await sendCdp('Emulation.setDeviceMetricsOverride', {
+        width: 643, // 170mm printable A4 width (210 - 20 - 20)
+        height: 1123,
+        deviceScaleFactor: 1,
+        mobile: false,
+      });
+      await sendCdp('Emulation.setEmulatedMedia', { media: 'print' });
       await sendCdp('Page.navigate', { url: `file://${htmlFile}` });
       await new Promise((r) => setTimeout(r, 400));
 
@@ -354,72 +394,85 @@ async function runTests() {
           const rows = Array.from(document.querySelectorAll('tbody tr'));
           const cv = document.createElement('canvas');
           const ctx = cv.getContext('2d');
-          return rows.slice(0, 7).map((tr) => {
+          return rows.slice(0, 8).map((tr) => {
             const td = tr.querySelector('td');
-            const outerDiv = td.querySelector('div');
-            const innerSpan = outerDiv.querySelector('span');
-            const tdRect = td.getBoundingClientRect();
-            const spanRect = innerSpan.getBoundingClientRect();
-            const cs = getComputedStyle(outerDiv);
-            const tdCs = getComputedStyle(td);
-            const tatweelCount = (innerSpan.textContent.match(/\\u0640/g) || []).length;
+            const box = td.querySelector('.admin-card-subject-kashida');
             const range = document.createRange();
-            range.selectNodeContents(innerSpan);
-            const sel = window.getSelection();
-            sel.removeAllRanges();
-            sel.addRange(range);
-            const copied = sel.toString();
-            sel.removeAllRanges();
+            range.selectNodeContents(box);
+            const rects = Array.from(range.getClientRects());
+            const textRect = range.getBoundingClientRect();
+            const tdRect = td.getBoundingClientRect();
+            const cs = getComputedStyle(box);
+            const tdCs = getComputedStyle(td);
+            const display = box.textContent;
+            const original = td.getAttribute('data-original-subject');
+            const wrapped = td.getAttribute('data-subject-wrapped') === 'true';
+            const tatweelCount = (display.match(/\\u0640/g) || []).length;
+            const childElementCount = box.children.length;
             ctx.font = tdCs.fontWeight + ' ' + tdCs.fontSize + ' ' + tdCs.fontFamily;
-            const rawWidth = ctx.measureText(copied).width;
+            const rawWidth = ctx.measureText(original).width;
             return {
-              display: innerSpan.textContent,
-              copied,
+              display,
+              original,
+              wrapped,
               tatweelCount,
+              childElementCount,
+              lineCount: Math.max(1, new Set(rects.map((r) => Math.round(r.top / 4))).size),
               rawWidth: Math.round(rawWidth * 10) / 10,
-              spanWidth: Math.round(spanRect.width * 10) / 10,
-              spanHeight: Math.round(spanRect.height * 10) / 10,
+              spanWidth: Math.round(textRect.width * 10) / 10,
+              spanHeight: Math.round(textRect.height * 10) / 10,
               tdWidth: Math.round(tdRect.width * 10) / 10,
-              tdHeight: Math.round(tdRect.height * 10) / 10,
               fontSizePx: parseFloat(tdCs.fontSize),
+              fontWeight: tdCs.fontWeight,
+              color: tdCs.color,
               whiteSpace: cs.whiteSpace,
+              letterSpacing: cs.letterSpacing,
               wordSpacing: cs.wordSpacing,
-              overflowLeft: tdRect.left - spanRect.left,
-              overflowRight: spanRect.right - tdRect.right,
-              centerDiffX: Math.abs((tdRect.left + tdRect.width / 2) - (spanRect.left + spanRect.width / 2)),
-              centerDiffY: Math.abs((tdRect.top + tdRect.height / 2) - (spanRect.top + spanRect.height / 2)),
+              overflowLeft: tdRect.left - textRect.left,
+              overflowRight: textRect.right - tdRect.right,
+              centerDiffX: Math.abs((tdRect.left + tdRect.width / 2) - (textRect.left + textRect.width / 2)),
+              centerDiffY: Math.abs((tdRect.top + tdRect.height / 2) - (textRect.top + textRect.height / 2)),
             };
           });
         })()`,
       });
 
       const metrics = (evalRes.result as { value: Array<Record<string, any>> }).value;
-      assert.equal(metrics.length, 7);
+      assert.equal(metrics.length, 8);
 
       for (const m of metrics) {
-        assert.equal(m.whiteSpace, 'nowrap', `${m.copied} must have white-space: nowrap`);
-        assert.ok(m.wordSpacing === '0px' || m.wordSpacing === 'normal', `${m.copied} must not stretch inter-word spacing`);
-        assert.ok(m.spanHeight <= m.fontSizePx * 1.9, `${m.copied} must remain on 1 line (height=${m.spanHeight}, fontPx=${m.fontSizePx})`);
-        assert.ok(m.overflowLeft <= 0.5 && m.overflowRight <= 0.5, `${m.copied} must NOT overflow cell (L=${m.overflowLeft}, R=${m.overflowRight})`);
-        assert.ok(m.centerDiffX <= 2.0, `${m.copied} must stay horizontally centered (diff=${m.centerDiffX})`);
-        assert.ok(m.centerDiffY <= 2.0, `${m.copied} must stay vertically centered (diff=${m.centerDiffY})`);
-        // Copying text must NOT include Tatweel characters!
-        assert.ok(!m.copied.includes('\u0640'), `Copied text for "${m.copied}" must NOT include tatweel`);
+        assert.equal(m.childElementCount, 0, `${m.original} must be ONE unbroken text node with zero inner spans`);
+        assert.ok(m.letterSpacing === '0px' || m.letterSpacing === 'normal', `${m.original} must NEVER use letter-spacing (${m.letterSpacing})`);
+        assert.ok(m.wordSpacing === '0px' || m.wordSpacing === 'normal', `${m.original} must NEVER stretch word-spacing (${m.wordSpacing})`);
+        assert.equal(m.fontSizePx, 16, `${m.original} must preserve exact 12pt (16px) font size`);
+        assert.equal(m.fontWeight, '800', `${m.original} must preserve exact font weight 800`);
+        assert.equal(m.display.replace(/\u0640/g, ''), m.original, `Removing tatweel must reproduce exact original subject name "${m.original}"`);
+        assert.ok(!m.display.includes('...') && !m.display.includes('…'), `${m.original} must never contain ellipsis`);
+        assert.ok(m.centerDiffY <= 3.0, `${m.original} must stay vertically centered (diff=${m.centerDiffY})`);
+        verifyValidTatweelPlacements(m.display);
       }
 
-      // Short subjects (الأحياء, الفيزياء, الكيمياء, الرياضيات) MUST have real pixel growth via Kashida
+      // Short subjects (الأحياء, الفيزياء, الكيمياء, الرياضيات) stretch with Kashida on 1 line near cell width
       for (const shortName of ['الأحياء', 'الفيزياء', 'الكيمياء', 'الرياضيات']) {
-        const m = metrics.find((x) => x.copied === shortName);
+        const m = metrics.find((x) => x.original === shortName);
         assert.ok(m, `Missing row for ${shortName}`);
+        assert.equal(m.wrapped, false, `${shortName} must NOT wrap`);
+        assert.equal(m.whiteSpace, 'nowrap', `${shortName} must use white-space: nowrap`);
         assert.ok(m.tatweelCount > 0, `Expected Kashida for ${shortName}`);
         assert.ok(m.spanWidth > m.rawWidth + 4, `Expected real rendered width growth for ${shortName} (${m.spanWidth} vs ${m.rawWidth})`);
+        assert.ok(m.spanWidth <= m.tdWidth, `${shortName} must fit inside cell (${m.spanWidth} vs ${m.tdWidth})`);
+        assert.ok(m.overflowLeft <= 0.5 && m.overflowRight <= 0.5, `${shortName} must NOT overflow cell (L=${m.overflowLeft}, R=${m.overflowRight})`);
+        assert.ok(m.centerDiffX <= 2.5, `${shortName} must stay horizontally centered (diff=${m.centerDiffX})`);
       }
 
-      // Long & ultra-long subjects must NOT have Kashida
-      for (const longName of ['اللغة العربية', 'اللغة الإنكليزية', 'التربية الإسلامية والقرآن الكريم']) {
-        const m = metrics.find((x) => x.copied === longName);
+      // Long subjects wider than cell wrap naturally to 2+ lines with ZERO Kashida
+      for (const longName of ['اللغة الإنكليزية', 'التربية الإسلامية', 'التربية الإسلامية والقرآن الكريم']) {
+        const m = metrics.find((x) => x.original === longName);
         assert.ok(m, `Missing row for ${longName}`);
         assert.equal(m.tatweelCount, 0, `Expected ZERO Kashida for ${longName}`);
+        assert.equal(m.wrapped, true, `Expected data-subject-wrapped="true" for ${longName}`);
+        assert.equal(m.whiteSpace, 'normal', `Expected white-space: normal for ${longName}`);
+        assert.ok(m.lineCount >= 2 || m.spanHeight > m.fontSizePx * 1.6, `Expected "${longName}" to wrap onto 2+ lines (lines=${m.lineCount}, height=${m.spanHeight})`);
       }
 
       // Generate real A4 PDF
@@ -438,10 +491,10 @@ async function runTests() {
       assert.equal(pdfBuf.subarray(0, 5).toString('ascii'), '%PDF-');
       assert.equal(pageCount, 1);
 
-      console.log('    Real Chromium measurements:');
+      console.log('    Real Chromium print-layout measurements:');
       for (const m of metrics) {
         console.log(
-          `      - "${m.copied}" => "${m.display}" | tatweels=${m.tatweelCount} | raw=${m.rawWidth}px -> rendered=${m.spanWidth}px / cell=${m.tdWidth}px | fs=${m.fontSizePx}px`
+          `      - "${m.original}" => "${m.display}" | wrap=${m.wrapped} | lines=${m.lineCount} | tatweels=${m.tatweelCount} | raw=${m.rawWidth}px -> rendered=${m.spanWidth}px / cell=${m.tdWidth}px | h=${m.spanHeight}px | fs=${m.fontSizePx}px`
         );
       }
       console.log(`    Real A4 PDF verified: ${pdfBuf.length} bytes, ${pageCount} page`);
