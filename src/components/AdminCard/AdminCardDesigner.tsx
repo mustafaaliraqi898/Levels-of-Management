@@ -6408,6 +6408,7 @@ export const AdminCardDesigner: React.FC<AdminCardDesignerProps> = ({
                   gradesLoaded={effectiveGradesLoaded}
                   finalStatusSummary={finalStatusSummary}
                   adminStudentSequence={adminStudentSequence ?? 1}
+                  enableSubjectKashida={true}
                 />
               </div>
             </div>

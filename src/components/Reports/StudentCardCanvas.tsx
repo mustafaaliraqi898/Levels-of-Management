@@ -25,6 +25,7 @@ import {
   resolveRichLinesForDisplay,
   sanitizeRichTextLines,
 } from '../../utils/studentCardRichText';
+import { formatSubjectWithKashida, mmToPx } from '../../utils/arabicKashida';
 import {
   StudentCardRichTextDisplay,
   StudentCardRichTextInlineEditor,
@@ -891,6 +892,7 @@ interface StudentCardCanvasProps {
   } | null;
   adminStudentSequence?: number | string | null;
   showResultRows?: boolean;
+  enableSubjectKashida?: boolean;
 }
 
 function resolveValidFontPt(val: number | null | undefined, min = 5, max = 16): number | null {
@@ -935,8 +937,24 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
   finalStatusSummary,
   adminStudentSequence,
   showResultRows = false,
+  enableSubjectKashida = false,
 }) => {
   const [editingTextId, setEditingTextId] = useState<string | null>(null);
+  const [fontsReadyTick, setFontsReadyTick] = useState(0);
+
+  React.useEffect(() => {
+    if (!enableSubjectKashida) return;
+    if (typeof document === 'undefined' || !document.fonts?.ready) return;
+    let cancelled = false;
+    document.fonts.ready
+      .then(() => {
+        if (!cancelled) setFontsReadyTick((t) => t + 1);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [enableSubjectKashida, config.tableConfig?.tableFontFamily]);
 
   const visibleElements = (config.elements || [])
     .filter((el) => el.visible !== false)
@@ -1643,41 +1661,109 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
                                 );
                               }
 
+                              const useKashidaForCell =
+                                enableSubjectKashida && isSubj;
+                              const subjectKashida = useKashidaForCell
+                                ? formatSubjectWithKashida(cellVal, {
+                                    maxWidthPx: Math.max(
+                                      24,
+                                      mmToPx(tableMetrics.effectiveColumnWidthsMm[col.id] ?? 26) - 6
+                                    ),
+                                    fontFamilyCss: tableFontCss,
+                                    fontSizePt: cellFont,
+                                    fontWeight: 800,
+                                  })
+                                : null;
+                              void fontsReadyTick;
+
                               return (
                                 <td
                                   key={col.id}
+                                  title={useKashidaForCell ? cellVal : undefined}
+                                  aria-label={useKashidaForCell ? cellVal : undefined}
+                                  data-original-subject={useKashidaForCell ? cellVal : undefined}
+                                  data-kashida-applied={
+                                    useKashidaForCell && subjectKashida?.appliedKashida
+                                      ? 'true'
+                                      : undefined
+                                  }
                                   style={{
                                     border: '1px solid #0F172A',
                                     padding: '0 2px',
-                                    textAlign: cellAlign as any,
+                                    textAlign: useKashidaForCell ? 'center' : (cellAlign as any),
                                     verticalAlign: 'middle',
                                     fontWeight: isSubj ? 800 : 600,
                                     fontFamily: tableFontCss,
                                     fontVariantNumeric: isSubj ? undefined : 'tabular-nums',
-                                    fontSize: `${cellFont}pt`,
+                                    fontSize: `${subjectKashida ? subjectKashida.effectiveFontSizePt : cellFont}pt`,
                                     color: cellTextCol,
                                     backgroundColor: cellBg,
+                                    whiteSpace: useKashidaForCell ? 'nowrap' : undefined,
                                     overflow: 'hidden',
                                   }}
                                 >
-                                  <div
-                                    style={
-                                      isSubj
-                                        ? {
-                                            ...gradeInnerWrapperStyle,
-                                            justifyContent:
-                                              cellAlign === 'right'
-                                                ? 'flex-end'
-                                                : cellAlign === 'left'
-                                                ? 'flex-start'
-                                                : 'center',
-                                            textAlign: cellAlign as any,
-                                          }
-                                        : gradeInnerWrapperStyle
-                                    }
-                                  >
-                                    {cellVal}
-                                  </div>
+                                  {useKashidaForCell && subjectKashida ? (
+                                    <div
+                                      dir="rtl"
+                                      style={{
+                                        width: '100%',
+                                        maxHeight: `${cellBoxMaxMm}mm`,
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        textAlign: 'center',
+                                        whiteSpace: 'nowrap',
+                                        overflow: 'hidden',
+                                        textOverflow: 'clip',
+                                        lineHeight: 1.15,
+                                      }}
+                                    >
+                                      <span
+                                        dir="rtl"
+                                        style={{
+                                          display: 'inline',
+                                          whiteSpace: 'nowrap',
+                                        }}
+                                      >
+                                        {subjectKashida.segments.map((seg, sIdx) =>
+                                          seg.isTatweel ? (
+                                            <span
+                                              key={sIdx}
+                                              className="kashida-tatweel"
+                                              aria-hidden="true"
+                                              style={{
+                                                userSelect: 'none',
+                                                WebkitUserSelect: 'none',
+                                              }}
+                                            >
+                                              {seg.text}
+                                            </span>
+                                          ) : (
+                                            <React.Fragment key={sIdx}>{seg.text}</React.Fragment>
+                                          )
+                                        )}
+                                      </span>
+                                    </div>
+                                  ) : (
+                                    <div
+                                      style={
+                                        isSubj
+                                          ? {
+                                              ...gradeInnerWrapperStyle,
+                                              justifyContent:
+                                                cellAlign === 'right'
+                                                  ? 'flex-end'
+                                                  : cellAlign === 'left'
+                                                  ? 'flex-start'
+                                                  : 'center',
+                                              textAlign: cellAlign as any,
+                                            }
+                                          : gradeInnerWrapperStyle
+                                      }
+                                    >
+                                      {cellVal}
+                                    </div>
+                                  )}
                                 </td>
                               );
                             })}

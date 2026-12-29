@@ -36,6 +36,7 @@ interface StudentGradeCardProps {
   templateConfig?: StudentCardTemplateConfig;
   adminStudentSequence?: number | string | null;
   showResultRows?: boolean;
+  enableSubjectKashida?: boolean;
 }
 
 /**
@@ -59,6 +60,7 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
   finalStatusSummary,
   adminStudentSequence,
   showResultRows = false,
+  enableSubjectKashida = false,
 }) => {
   const [storedTemplate, setStoredTemplate] = useState<StudentCardTemplateConfig>(() =>
     templateConfig || db.getStudentCardTemplate()
@@ -99,6 +101,7 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
       finalStatusSummary={finalStatusSummary}
       adminStudentSequence={adminStudentSequence}
       showResultRows={showResultRows}
+      enableSubjectKashida={enableSubjectKashida}
     />
   );
 };

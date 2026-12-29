@@ -662,6 +662,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
         templateConfig={adminCardMode === 'designer' ? liveDesignerConfig : adminCardTemplate}
         adminStudentSequence={targetStudent ? getAdminStudentSequence(adminStudentSequenceMap, targetStudent) : undefined}
         showResultRows={true}
+        enableSubjectKashida={true}
       />
     );
   };
@@ -1180,6 +1181,7 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
                 }
                 adminStudentSequence={getAdminStudentSequence(adminStudentSequenceMap, entry.student)}
                 showResultRows={true}
+                enableSubjectKashida={true}
               />
             </div>
           ))}

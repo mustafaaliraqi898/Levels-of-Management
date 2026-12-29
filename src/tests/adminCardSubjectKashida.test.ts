@@ -1,0 +1,472 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { createRequire } from 'node:module';
+import { JSDOM } from 'jsdom';
+import {
+  findValidKashidaSlots,
+  formatSubjectWithKashida,
+  mmToPx,
+  splitArabicGraphemes,
+  TATWEEL_CHAR,
+} from '../utils/arabicKashida';
+import { DEFAULT_ADMIN_CARD_TEMPLATE } from '../constants/defaultAdminCardTemplate';
+import { buildIsolatedReportHtml } from '../services/printService';
+import type { AppSettings, Student, Subject } from '../types';
+
+if (typeof (globalThis as Record<string, unknown>).requestAnimationFrame !== 'function') {
+  (globalThis as Record<string, unknown>).requestAnimationFrame = (cb: FrameRequestCallback) =>
+    setTimeout(() => cb(Date.now()), 0) as unknown as number;
+}
+if (typeof (globalThis as Record<string, unknown>).cancelAnimationFrame !== 'function') {
+  (globalThis as Record<string, unknown>).cancelAnimationFrame = (id: number) =>
+    clearTimeout(id as unknown as NodeJS.Timeout);
+}
+if (typeof (globalThis as Record<string, unknown>).localStorage === 'undefined') {
+  const mem = new Map<string, string>();
+  (globalThis as Record<string, unknown>).localStorage = {
+    getItem: (k: string) => mem.get(k) ?? null,
+    setItem: (k: string, v: string) => void mem.set(k, String(v)),
+    removeItem: (k: string) => void mem.delete(k),
+    clear: () => mem.clear(),
+    key: (i: number) => Array.from(mem.keys())[i] ?? null,
+    get length() {
+      return mem.size;
+    },
+  };
+}
+
+const require = createRequire(import.meta.url);
+const { sanitizeAndWrapPrintHtml } = require('../../electron/print-sanitizer.cjs');
+
+let passed = 0;
+let failed = 0;
+
+function test(name: string, fn: () => void | Promise<void>) {
+  return Promise.resolve()
+    .then(fn)
+    .then(() => {
+      passed += 1;
+      console.log(`  PASS: ${name}`);
+    })
+    .catch((err) => {
+      failed += 1;
+      console.error(`  FAIL: ${name}`);
+      console.error('   ', err?.message || err);
+    });
+}
+
+const NON_CONNECTING_FORWARD = new Set([
+  '\u0621', '\u0622', '\u0623', '\u0624', '\u0625', '\u0627',
+  '\u0629', '\u062F', '\u0630', '\u0631', '\u0632', '\u0648', '\u0649', '\u0671',
+]);
+
+const ALEF_VARIANTS = new Set(['\u0622', '\u0623', '\u0625', '\u0627', '\u0671']);
+
+function verifyValidTatweelPlacements(textWithTatweel: string) {
+  const clusters = splitArabicGraphemes(textWithTatweel);
+  for (let i = 0; i < clusters.length; i += 1) {
+    if (clusters[i].base !== TATWEEL_CHAR) continue;
+    // Find nearest non-tatweel base before and after
+    let prev = i - 1;
+    while (prev >= 0 && clusters[prev].base === TATWEEL_CHAR) prev -= 1;
+    let next = i + 1;
+    while (next < clusters.length && clusters[next].base === TATWEEL_CHAR) next += 1;
+
+    assert.ok(prev >= 0 && next < clusters.length, `Tatweel must sit between two Arabic letters in "${textWithTatweel}"`);
+    assert.ok(
+      !NON_CONNECTING_FORWARD.has(clusters[prev].base),
+      `Tatweel must NEVER follow non-connecting letter "${clusters[prev].base}" in "${textWithTatweel}"`
+    );
+    assert.ok(
+      !(clusters[prev].base === '\u0644' && ALEF_VARIANTS.has(clusters[next].base)),
+      `Tatweel must NEVER break Lam-Alef ligature in "${textWithTatweel}"`
+    );
+    assert.equal(clusters[prev].base !== ' ', true, 'Tatweel must not follow space');
+    assert.equal(clusters[next].base !== ' ', true, 'Tatweel must not precede space');
+  }
+}
+
+async function runTests() {
+  console.log('\n=== Admin Grade Card Arabic Kashida Regression Suite ===\n');
+  const { StudentCardCanvas } = await import('../components/Reports/StudentCardCanvas');
+
+  const cellWidthMm = 26.7;
+  const maxWidthPx = mmToPx(cellWidthMm) - 6; // ~95px inner width matching A4 Admin Card
+
+  // 1. Short subjects stretch with smart Arabic Kashida
+  await test('1. Short Arabic subject names stretch gracefully with Tatweel without overflowing', () => {
+    const shortSubjects = ['الأحياء', 'الفيزياء', 'الكيمياء', 'الحاسوب', 'الرياضيات'];
+    for (const subj of shortSubjects) {
+      const res = formatSubjectWithKashida(subj, {
+        maxWidthPx,
+        fontFamilyCss: "'Times New Roman', serif",
+        fontSizePt: 12,
+        fontWeight: 800,
+      });
+      assert.equal(res.originalText, subj);
+      assert.equal(res.appliedKashida, true, `Expected Kashida for short subject "${subj}"`);
+      assert.ok(res.tatweelCount > 0);
+      assert.ok(res.displayWidthPx > res.naturalWidthPx);
+      assert.ok(res.displayWidthPx <= maxWidthPx);
+      assert.equal(res.scaledDownToFit, false);
+      // Reconstruct clean text without tatweel segments
+      const clean = res.segments.filter((s) => !s.isTatweel).map((s) => s.text).join('');
+      assert.equal(clean, subj);
+      verifyValidTatweelPlacements(res.displayText);
+    }
+  });
+
+  // 2. Medium-long & long subjects are NOT stretched
+  await test('2. Long subject names are NOT forced to stretch and never exceed cell width', () => {
+    const longSubjects = ['اللغة العربية', 'اللغة الإنكليزية', 'التربية الإسلامية'];
+    for (const subj of longSubjects) {
+      const res = formatSubjectWithKashida(subj, {
+        maxWidthPx,
+        fontFamilyCss: "'Times New Roman', serif",
+        fontSizePt: 12,
+        fontWeight: 800,
+      });
+      assert.equal(res.appliedKashida, false, `Did NOT expect Kashida for long subject "${subj}"`);
+      assert.equal(res.tatweelCount, 0);
+      assert.equal(res.displayText, subj);
+      assert.ok(res.displayWidthPx <= maxWidthPx);
+    }
+  });
+
+  // 3. Ultra-long subject name stays on 1 line by gentle font scaling (no ellipsis, no Kashida)
+  await test('3. Ultra-long subject name scales font gently instead of wrapping or truncating with ellipsis', () => {
+    const ultraLong = 'التربية الإسلامية والقرآن الكريم';
+    const res = formatSubjectWithKashida(ultraLong, {
+      maxWidthPx,
+      fontFamilyCss: "'Times New Roman', serif",
+      fontSizePt: 12,
+      fontWeight: 800,
+    });
+    assert.equal(res.appliedKashida, false);
+    assert.equal(res.tatweelCount, 0);
+    assert.equal(res.scaledDownToFit, true);
+    assert.ok(res.effectiveFontSizePt < 12 && res.effectiveFontSizePt >= 5.5);
+    assert.ok(!res.displayText.includes('...'));
+    assert.ok(!res.displayText.includes('…'));
+    assert.equal(res.displayText, ultraLong);
+  });
+
+  // 4. Arabic diacritics (tashkeel) and Lam-Alef ligatures stay completely intact
+  await test('4. Diacritics remain attached to base letters and Lam-Alef ligatures are never broken', () => {
+    const lamAlefWord = 'الإسلام';
+    const slots = findValidKashidaSlots(splitArabicGraphemes(lamAlefWord));
+    for (const slot of slots) {
+      const clusters = splitArabicGraphemes(lamAlefWord);
+      assert.ok(
+        !(clusters[slot.afterClusterIndex].base === '\u0644' && ALEF_VARIANTS.has(clusters[slot.afterClusterIndex + 1].base)),
+        'Lam-Alef must never be split'
+      );
+    }
+
+    const withDiacritics = 'الْعَرَبِيَّةُ';
+    const res = formatSubjectWithKashida(withDiacritics, {
+      maxWidthPx: 140,
+      fontFamilyCss: "'Times New Roman', serif",
+      fontSizePt: 12,
+      fontWeight: 800,
+    });
+    // Removing tatweels must yield the exact original string with every diacritic intact
+    assert.equal(res.displayText.replace(/\u0640/g, ''), withDiacritics);
+    verifyValidTatweelPlacements(res.displayText);
+    // Ensure no tatweel appears between a base letter and its mark
+    assert.ok(!/[\u0640][\u064B-\u065F\u0670]/.test(res.displayText));
+  });
+
+  // 5. Isolation: regular Student Card (enableSubjectKashida=false) does NOT apply Kashida
+  await test('5. Regular Reports Student Card remains completely unchanged when enableSubjectKashida is false', () => {
+    const subjects: Subject[] = [
+      { id: 's1', name: 'الفيزياء', classId: 'c1', maxScore: 100, passScore: 50, order: 1 } as Subject,
+    ];
+    const student: Student = {
+      id: 'st1',
+      name: 'أحمد علي',
+      classId: 'c1',
+      sectionId: 'sec1',
+      academicYearId: 'y1',
+      seatNumber: 1,
+    } as Student;
+    const settings: AppSettings = {
+      schoolName: 'مدرسة تجريبية',
+      directorName: 'المدير',
+      numeralStyle: 'western',
+    } as AppSettings;
+
+    const regularMarkup = renderToStaticMarkup(
+      React.createElement(StudentCardCanvas, {
+        config: DEFAULT_ADMIN_CARD_TEMPLATE,
+        student,
+        subjects,
+        settings,
+        paperSize: 'A4',
+        orientation: 'portrait',
+        showResultRows: false,
+        enableSubjectKashida: false,
+      })
+    );
+    assert.ok(!regularMarkup.includes('kashida-tatweel'));
+    assert.ok(!regularMarkup.includes('data-kashida-applied'));
+  });
+
+  // 6. Real Headless Chromium test: single line, real pixel stretching, clean copy, centering, DOMPurify & PDF
+  await test('6. Real Headless Chromium verifies single-line layout, Kashida width growth, clean copy, centering, and A4 PDF parity', async () => {
+    const chromeExecutable = '/ms-playwright/chrome-headless-shell-linux64/chrome-headless-shell';
+    const subjects: Subject[] = [
+      { id: 's1', name: 'الأحياء', classId: 'c1', maxScore: 100, passScore: 50, order: 1 } as Subject,
+      { id: 's2', name: 'الفيزياء', classId: 'c1', maxScore: 100, passScore: 50, order: 2 } as Subject,
+      { id: 's3', name: 'الكيمياء', classId: 'c1', maxScore: 100, passScore: 50, order: 3 } as Subject,
+      { id: 's4', name: 'الرياضيات', classId: 'c1', maxScore: 100, passScore: 50, order: 4 } as Subject,
+      { id: 's5', name: 'اللغة العربية', classId: 'c1', maxScore: 100, passScore: 50, order: 5 } as Subject,
+      { id: 's6', name: 'اللغة الإنكليزية', classId: 'c1', maxScore: 100, passScore: 50, order: 6 } as Subject,
+      { id: 's7', name: 'التربية الإسلامية والقرآن الكريم', classId: 'c1', maxScore: 100, passScore: 50, order: 7 } as Subject,
+    ];
+    const student: Student = {
+      id: 'st1',
+      name: 'أحمد محمد علي',
+      classId: 'c1',
+      sectionId: 'sec1',
+      academicYearId: 'y1',
+      seatNumber: 1234,
+    } as Student;
+    const settings: AppSettings = {
+      schoolName: 'مدرسة تجريبية',
+      directorName: 'المدير',
+      numeralStyle: 'western',
+    } as AppSettings;
+
+    const previewMarkup = renderToStaticMarkup(
+      React.createElement(StudentCardCanvas, {
+        config: DEFAULT_ADMIN_CARD_TEMPLATE,
+        student,
+        academicYearName: '2026-2027',
+        classId: 'c1',
+        className: 'الرابع العلمي',
+        sectionName: 'أ',
+        subjects,
+        settings,
+        paperSize: 'A4',
+        orientation: 'portrait',
+        showResultRows: true,
+        enableSubjectKashida: true,
+      })
+    );
+
+    assert.ok(previewMarkup.includes('kashida-tatweel'), 'Preview markup must contain kashida-tatweel spans');
+
+    const wrappedCardHtml = `<div class="admin-grade-card-print-root" dir="rtl" style="width:210mm;height:297mm;padding:0 20mm;box-sizing:border-box;display:flex;flex-direction:column;">${previewMarkup}</div>`;
+    const dom = new JSDOM(`<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"></head><body>${wrappedCardHtml}</body></html>`);
+    (global as unknown as Record<string, unknown>).window = dom.window;
+    (global as unknown as Record<string, unknown>).document = {
+      querySelectorAll: (sel: string) => dom.window.document.querySelectorAll(sel),
+      createElement: (tag: string) => dom.window.document.createElement(tag),
+      styleSheets: [],
+    };
+
+    const rootEl = dom.window.document.querySelector('.admin-grade-card-print-root') as HTMLElement;
+    const rawHtml = buildIsolatedReportHtml(rootEl, false, 'A4');
+    const finalHtml = sanitizeAndWrapPrintHtml(rawHtml, { landscape: false });
+    assert.ok(finalHtml.includes('kashida-tatweel'), 'DOMPurify must preserve kashida-tatweel spans');
+    assert.ok(finalHtml.includes('white-space:nowrap'), 'DOMPurify must preserve white-space:nowrap');
+    assert.ok(finalHtml.includes('user-select:none'), 'DOMPurify must preserve user-select:none on tatweel spans');
+
+    if (!fs.existsSync(chromeExecutable)) {
+      console.log('    (Skipped Headless Chromium binary check — executable not present)');
+      return;
+    }
+
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'admin-kashida-pdf-'));
+    // Note: inject clean subject metadata in a separate probe copy? No — keep EXACT finalHtml for PDF parity!
+    const htmlFile = path.join(tmpDir, 'admin_card.html');
+    fs.writeFileSync(htmlFile, finalHtml, 'utf8');
+
+    const chrome = spawn(
+      chromeExecutable,
+      [
+        '--headless=new',
+        '--no-sandbox',
+        '--disable-gpu',
+        '--remote-debugging-port=9265',
+        `--user-data-dir=${path.join(tmpDir, 'profile')}`,
+        'about:blank',
+      ],
+      { stdio: 'ignore' }
+    );
+
+    try {
+      let ready = false;
+      for (let i = 0; i < 40; i += 1) {
+        try {
+          if ((await fetch('http://127.0.0.1:9265/json/version')).ok) {
+            ready = true;
+            break;
+          }
+        } catch {}
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      assert.ok(ready, 'CDP must be ready');
+
+      const targets = (await (await fetch('http://127.0.0.1:9265/json/list')).json()) as Array<{
+        webSocketDebuggerUrl: string;
+      }>;
+      const ws = new WebSocket(targets[0].webSocketDebuggerUrl);
+      await new Promise((res, rej) => {
+        ws.onopen = res;
+        ws.onerror = rej;
+      });
+      let idSeq = 1;
+      const pending = new Map<
+        number,
+        { res: (v: Record<string, unknown>) => void; rej: (e: Error) => void }
+      >();
+      ws.onmessage = (ev) => {
+        const msg = JSON.parse(String(ev.data));
+        if (msg.id && pending.has(msg.id)) {
+          const entry = pending.get(msg.id)!;
+          pending.delete(msg.id);
+          if (msg.error) entry.rej(new Error(msg.error.message || 'CDP error'));
+          else entry.res(msg.result);
+        }
+      };
+      const sendCdp = (method: string, params: Record<string, unknown> = {}) =>
+        new Promise<Record<string, unknown>>((res, rej) => {
+          const id = idSeq++;
+          pending.set(id, { res, rej });
+          ws.send(JSON.stringify({ id, method, params }));
+        });
+
+      await sendCdp('Page.enable');
+      await sendCdp('Runtime.enable');
+      await sendCdp('Page.navigate', { url: `file://${htmlFile}` });
+      await new Promise((r) => setTimeout(r, 400));
+
+      const evalRes = await sendCdp('Runtime.evaluate', {
+        returnByValue: true,
+        expression: `(() => {
+          const rows = Array.from(document.querySelectorAll('tbody tr'));
+          const cv = document.createElement('canvas');
+          const ctx = cv.getContext('2d');
+          return rows.slice(0, 7).map((tr) => {
+            const td = tr.querySelector('td');
+            const outerDiv = td.querySelector('div');
+            const innerSpan = outerDiv.querySelector('span');
+            const tdRect = td.getBoundingClientRect();
+            const spanRect = innerSpan.getBoundingClientRect();
+            const cs = getComputedStyle(outerDiv);
+            const tdCs = getComputedStyle(td);
+            const tatweelCount = (innerSpan.textContent.match(/\\u0640/g) || []).length;
+            const range = document.createRange();
+            range.selectNodeContents(innerSpan);
+            const sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(range);
+            const copied = sel.toString();
+            sel.removeAllRanges();
+            ctx.font = tdCs.fontWeight + ' ' + tdCs.fontSize + ' ' + tdCs.fontFamily;
+            const rawWidth = ctx.measureText(copied).width;
+            return {
+              display: innerSpan.textContent,
+              copied,
+              tatweelCount,
+              rawWidth: Math.round(rawWidth * 10) / 10,
+              spanWidth: Math.round(spanRect.width * 10) / 10,
+              spanHeight: Math.round(spanRect.height * 10) / 10,
+              tdWidth: Math.round(tdRect.width * 10) / 10,
+              tdHeight: Math.round(tdRect.height * 10) / 10,
+              fontSizePx: parseFloat(tdCs.fontSize),
+              whiteSpace: cs.whiteSpace,
+              wordSpacing: cs.wordSpacing,
+              overflowLeft: tdRect.left - spanRect.left,
+              overflowRight: spanRect.right - tdRect.right,
+              centerDiffX: Math.abs((tdRect.left + tdRect.width / 2) - (spanRect.left + spanRect.width / 2)),
+              centerDiffY: Math.abs((tdRect.top + tdRect.height / 2) - (spanRect.top + spanRect.height / 2)),
+            };
+          });
+        })()`,
+      });
+
+      const metrics = (evalRes.result as { value: Array<Record<string, any>> }).value;
+      assert.equal(metrics.length, 7);
+
+      for (const m of metrics) {
+        assert.equal(m.whiteSpace, 'nowrap', `${m.copied} must have white-space: nowrap`);
+        assert.ok(m.wordSpacing === '0px' || m.wordSpacing === 'normal', `${m.copied} must not stretch inter-word spacing`);
+        assert.ok(m.spanHeight <= m.fontSizePx * 1.9, `${m.copied} must remain on 1 line (height=${m.spanHeight}, fontPx=${m.fontSizePx})`);
+        assert.ok(m.overflowLeft <= 0.5 && m.overflowRight <= 0.5, `${m.copied} must NOT overflow cell (L=${m.overflowLeft}, R=${m.overflowRight})`);
+        assert.ok(m.centerDiffX <= 2.0, `${m.copied} must stay horizontally centered (diff=${m.centerDiffX})`);
+        assert.ok(m.centerDiffY <= 2.0, `${m.copied} must stay vertically centered (diff=${m.centerDiffY})`);
+        // Copying text must NOT include Tatweel characters!
+        assert.ok(!m.copied.includes('\u0640'), `Copied text for "${m.copied}" must NOT include tatweel`);
+      }
+
+      // Short subjects (الأحياء, الفيزياء, الكيمياء, الرياضيات) MUST have real pixel growth via Kashida
+      for (const shortName of ['الأحياء', 'الفيزياء', 'الكيمياء', 'الرياضيات']) {
+        const m = metrics.find((x) => x.copied === shortName);
+        assert.ok(m, `Missing row for ${shortName}`);
+        assert.ok(m.tatweelCount > 0, `Expected Kashida for ${shortName}`);
+        assert.ok(m.spanWidth > m.rawWidth + 4, `Expected real rendered width growth for ${shortName} (${m.spanWidth} vs ${m.rawWidth})`);
+      }
+
+      // Long & ultra-long subjects must NOT have Kashida
+      for (const longName of ['اللغة العربية', 'اللغة الإنكليزية', 'التربية الإسلامية والقرآن الكريم']) {
+        const m = metrics.find((x) => x.copied === longName);
+        assert.ok(m, `Missing row for ${longName}`);
+        assert.equal(m.tatweelCount, 0, `Expected ZERO Kashida for ${longName}`);
+      }
+
+      // Generate real A4 PDF
+      const pdfRes = await sendCdp('Page.printToPDF', {
+        paperWidth: 210 / 25.4,
+        paperHeight: 297 / 25.4,
+        marginTop: 0,
+        marginBottom: 0,
+        marginLeft: 0,
+        marginRight: 0,
+        printBackground: true,
+        preferCSSPageSize: true,
+      });
+      const pdfBuf = Buffer.from(String(pdfRes.data || ''), 'base64');
+      const pageCount = (pdfBuf.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length;
+      assert.equal(pdfBuf.subarray(0, 5).toString('ascii'), '%PDF-');
+      assert.equal(pageCount, 1);
+
+      console.log('    Real Chromium measurements:');
+      for (const m of metrics) {
+        console.log(
+          `      - "${m.copied}" => "${m.display}" | tatweels=${m.tatweelCount} | raw=${m.rawWidth}px -> rendered=${m.spanWidth}px / cell=${m.tdWidth}px | fs=${m.fontSizePx}px`
+        );
+      }
+      console.log(`    Real A4 PDF verified: ${pdfBuf.length} bytes, ${pageCount} page`);
+      ws.close();
+    } finally {
+      if (chrome.exitCode === null) {
+        await new Promise<void>((resolve) => {
+          const timer = setTimeout(resolve, 2000);
+          chrome.once('close', () => {
+            clearTimeout(timer);
+            resolve();
+          });
+          chrome.kill('SIGTERM');
+        });
+      }
+      try {
+        fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+      } catch {
+        // Ignore residual Chromium lock file cleanup on slow filesystems
+      }
+    }
+  });
+
+  console.log(`\nResults: ${passed} passed, ${failed} failed\n`);
+  if (failed > 0) process.exitCode = 1;
+}
+
+runTests();
