@@ -3,6 +3,7 @@ import { BookOpen, GraduationCap, KeyRound, LogOut, RefreshCw, ShieldCheck, Sun,
 import { motion } from 'motion/react';
 import { MotionButton } from '../motion/primitives';
 import { EASE_OUT_EXPO } from '../motion/tokens';
+import { normalizeArabicForSort } from '../utils/adminSequenceUtils';
 
 type GradeField = 'term1Score' | 'midtermScore' | 'term2Score' | 'finalExamScore' | 'secondRoundScore';
 type GradeValueField = GradeField | 'termYearlyScore' | 'finalScore' | 'secondRoundFinalScore';
@@ -413,10 +414,14 @@ export default function TeacherPortalApp({ previewMode = false }: { previewMode?
 
   const filteredRosterStudents = useMemo(() => {
     const query = studentSearch.trim().toLocaleLowerCase('ar');
-    const orderedStudents = [...(roster?.students || [])].sort((a, b) =>
-      (Number(a.seatNumber) || 0) - (Number(b.seatNumber) || 0) ||
-      String(a.name || '').localeCompare(String(b.name || ''), 'ar')
-    );
+    const orderedStudents = [...(roster?.students || [])].sort((a, b) => {
+      const nameComp = normalizeArabicForSort(a.name).localeCompare(
+        normalizeArabicForSort(b.name),
+        'ar'
+      );
+      if (nameComp !== 0) return nameComp;
+      return (a.id || '').localeCompare(b.id || '');
+    });
     if (!query) return orderedStudents;
     return orderedStudents.filter((student) =>
       student.name.toLocaleLowerCase('ar').includes(query)

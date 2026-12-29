@@ -594,6 +594,7 @@ export interface StudentCardTemplateConfig {
   headerHeightPercent?: number; // % of sheet height reserved for top design zone (default 25)
   footerHeightPercent?: number; // % of sheet height reserved for bottom design zone (default 20)
   tableHeaderBgColor?: string; // background color for fixed grades table header
+  tableHeaderBgColorsByClass?: Record<string, string>; // optional per-class header background color (classId -> hex color)
   tableHeaderTextColor?: string; // optional independent text color for fixed grades table header
   tableConfig?: StudentCardTableConfig; // dimensions & layout configuration for middle grades table
   lastUpdated?: string;

@@ -17,6 +17,7 @@ import { db, buildGradeKey } from '../../services/storage';
 import { buildGradeEntryAssistanceMap } from '../../services/ministerialEligibility';
 import { authService } from '../../services/auth';
 import { filterClassesByAcademicYear } from '../../utils/academicYearUtils';
+import { compareStudentsWithinSection } from '../../utils/adminSequenceUtils';
 import { formatDisplayNumber, formatNumeralString } from '../../utils/numberFormat';
 import { StageSelector } from './StageSelector';
 import { GradeTable } from './GradeTable';
@@ -154,7 +155,7 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
           (s.sectionId || '') === selectedSectionId &&
           s.academicYearId === selectedYearId
       )
-      .sort((a, b) => (Number(a.seatNumber) || 0) - (Number(b.seatNumber) || 0) || String(a.name || '').localeCompare(String(b.name || ''), 'ar'));
+      .sort(compareStudentsWithinSection);
   }, [students, selectedClassId, selectedSectionId, selectedYearId]);
 
   const gradeEntryAssistanceMap = useMemo(() => {

@@ -1787,13 +1787,20 @@ const dbActions = {
         AND g.subjectId = ?
        WHERE s.academicYearId = ?
          AND s.classId = ?
-         AND COALESCE(s.sectionId, '') = ?
-       ORDER BY CAST(COALESCE(s.seatNumber, 0) AS INTEGER) ASC, s.name COLLATE NOCASE ASC`,
+         AND COALESCE(s.sectionId, '') = ?`,
       [assignment.subjectId, assignment.academicYearId, assignment.classId, assignment.sectionId || '']
     );
+    const normalizeArabicForSort = (name) =>
+      name ? String(name).trim().replace(/[\u064B-\u065F\u0670]/g, '').replace(/\s+/g, ' ') : '';
+    // Keep the teacher roster in the exact same Arabic alphabetical order (ignoring seatNumber)
+    // as the Admin Grade Card reference (compareStudentsWithinSection).
+    students.sort((a, b) => {
+      const nameComp = normalizeArabicForSort(a.name).localeCompare(normalizeArabicForSort(b.name), 'ar');
+      if (nameComp !== 0) return nameComp;
+      return String(a.id || '').localeCompare(String(b.id || ''));
+    });
     const storedControl = await dbActions.getTeacherGradeEntryControl(assignment.academicYearId);
     const gradeEntryControl = { activeField: storedControl.activeField || null, updatedAt: storedControl.updatedAt || null };
-    // Keep the teacher roster in the same seat-number order as the administration grade-entry screen.
     return { assignment, students, gradeEntryControl };
   },
 

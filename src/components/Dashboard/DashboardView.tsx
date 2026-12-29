@@ -675,8 +675,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     },
   ];
 
-  const activeYearObj = academicYears.find((y) => y.id === effectiveYearId);
-
   return (
     <div className="dashboard-warm flex min-w-0 flex-col gap-5 pb-10" dir="rtl">
       {/* Row 1: Unified Overview Container with 6 KPI Cards */}
@@ -693,11 +691,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <h2 className="text-sm font-black text-[#1E293B] dark:text-[#FFFFFF]">
                 نظرة عامة على المدرسة
               </h2>
-              {activeYearObj && (
-                <p className="mt-0.5 text-[11px] text-[#64748B] dark:text-[#A3A3A3] truncate">
-                  العام الدراسي {activeYearObj.name}
-                </p>
-              )}
             </div>
           </div>
         </div>

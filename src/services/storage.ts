@@ -5799,6 +5799,14 @@ export class LocalStorageEngine {
       delete rest.richText;
       return rest;
     });
+    const cleanHeaderBgByClass: Record<string, string> = {};
+    if (config.tableHeaderBgColorsByClass && typeof config.tableHeaderBgColorsByClass === 'object') {
+      for (const [clsKey, rawColor] of Object.entries(config.tableHeaderBgColorsByClass)) {
+        if (typeof clsKey === 'string' && clsKey.trim() && typeof rawColor === 'string' && rawColor.trim()) {
+          cleanHeaderBgByClass[clsKey.trim()] = rawColor.trim();
+        }
+      }
+    }
     const cleanConfig: StudentCardTemplateConfig = {
       elements: sanitizedElements,
       designMarginsMm: {
@@ -5816,6 +5824,9 @@ export class LocalStorageEngine {
           ? config.footerHeightPercent
           : 20,
       tableHeaderBgColor: config.tableHeaderBgColor?.trim() || '#E1F2F7',
+      ...(Object.keys(cleanHeaderBgByClass).length > 0
+        ? { tableHeaderBgColorsByClass: cleanHeaderBgByClass }
+        : {}),
       tableHeaderTextColor: config.tableHeaderTextColor?.trim() || '#0F172A',
       tableConfig: cleanTableConfig,
       lastUpdated: new Date().toISOString(),

@@ -1242,7 +1242,12 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
             effectiveRows
           );
 
-          const headerBgColor = config.tableHeaderBgColor || DEFAULT_TABLE_HEADER_BG_COLOR;
+          const classHeaderBgColor =
+            effectiveClassId && config.tableHeaderBgColorsByClass
+              ? config.tableHeaderBgColorsByClass[effectiveClassId]?.trim()
+              : undefined;
+          const headerBgColor =
+            classHeaderBgColor || config.tableHeaderBgColor || DEFAULT_TABLE_HEADER_BG_COLOR;
           const headerTextColor = config.tableHeaderTextColor || DEFAULT_TABLE_HEADER_TEXT_COLOR;
           const headerTextWrap = config.tableConfig?.headerTextWrap !== false;
           const globalTextAlign = config.tableConfig?.textAlign || 'center';

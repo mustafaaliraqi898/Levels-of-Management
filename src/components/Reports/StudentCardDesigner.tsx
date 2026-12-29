@@ -4,6 +4,7 @@ import {
   ExportedStudentCardTemplateFile,
   GradeRecord,
   PaperSize,
+  SchoolClass,
   Student,
   StudentCardDesignMarginsMm,
   StudentCardDynamicField,
@@ -127,6 +128,7 @@ interface StudentCardDesignerProps {
   onOpenPrintPreview?: () => void;
   onOpenBatchExport?: () => void;
   onExitEditor?: () => void;
+  classes?: SchoolClass[];
   subjects?: Subject[];
   grades?: Record<string, GradeRecord>;
   evaluation?: StudentComprehensiveEvaluation | null;
@@ -605,6 +607,17 @@ function parseAndValidateTemplateFile(
       typeof tc.tableHeaderBgColor === 'string' && tc.tableHeaderBgColor.trim()
         ? tc.tableHeaderBgColor.trim()
         : DEFAULT_TABLE_HEADER_BG_COLOR,
+    ...(() => {
+      const rawByClass = tc.tableHeaderBgColorsByClass;
+      if (!rawByClass || typeof rawByClass !== 'object') return {};
+      const cleaned: Record<string, string> = {};
+      for (const [k, v] of Object.entries(rawByClass)) {
+        if (typeof k === 'string' && k.trim() && typeof v === 'string' && v.trim()) {
+          cleaned[k.trim()] = v.trim();
+        }
+      }
+      return Object.keys(cleaned).length > 0 ? { tableHeaderBgColorsByClass: cleaned } : {};
+    })(),
     tableHeaderTextColor:
       typeof tc.tableHeaderTextColor === 'string' && tc.tableHeaderTextColor.trim()
         ? tc.tableHeaderTextColor.trim()
@@ -715,6 +728,7 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
   onOpenPrintPreview,
   onOpenBatchExport,
   onExitEditor,
+  classes,
   subjects,
   grades,
   evaluation,
@@ -927,6 +941,14 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
 
   const effectiveDesignerClassId =
     student?.classId || effectiveDesignerSubjects[0]?.classId || '';
+
+  const designerClasses = useMemo(() => {
+    const raw =
+      classes !== undefined
+        ? classes
+        : (db.getState()?.classes || []).filter((c) => !c.isArchived);
+    return raw.slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  }, [classes]);
 
   const effectiveDesignerRows = useMemo(
     () =>
@@ -2754,6 +2776,105 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
                     افتراضي
                   </button>
                 </div>
+              </div>
+
+              <div className="flex flex-col gap-1.5 pt-2 border-t border-[#DCE3ED] dark:border-[#242424]">
+                <label className="text-[11px] font-bold text-[#1E293B] dark:text-[#FFFFFF]">
+                  تخصيص لون صف العناوين حسب الصف الدراسي
+                </label>
+                <span className="text-[10px] text-[#64748B] dark:text-[#A3A3A3]">
+                  ينطبق لون كل صف على جميع شعبه، ويُستخدم اللون العام أعلاه عند عدم التخصيص.
+                </span>
+                {designerClasses.length === 0 ? (
+                  <p className="text-[10px] text-[#64748B] dark:text-[#A3A3A3] py-1">
+                    لا توجد صفوف دراسية مسجلة حالياً.
+                  </p>
+                ) : (
+                  <div className="flex flex-col gap-1.5 max-h-56 overflow-y-auto pl-0.5">
+                    {designerClasses.map((cls) => {
+                      const customColor = config.tableHeaderBgColorsByClass?.[cls.id]?.trim() || '';
+                      const effectiveColor =
+                        customColor || config.tableHeaderBgColor || DEFAULT_TABLE_HEADER_BG_COLOR;
+                      const isCurrentClass = cls.id === effectiveDesignerClassId;
+                      return (
+                        <div
+                          key={cls.id}
+                          className={`flex items-center gap-1.5 px-2 py-1 rounded-md border ${
+                            isCurrentClass
+                              ? 'bg-[#EEF2FF] dark:bg-[#0D1F17] border-[#3156C9]/40 dark:border-[#00D878]/40'
+                              : 'bg-white dark:bg-[#0D0D0D] border-[#DCE3ED] dark:border-[#242424]'
+                          }`}
+                        >
+                          <span
+                            className="flex-1 text-[10.5px] font-bold text-[#1E293B] dark:text-[#FFFFFF] truncate"
+                            title={cls.name}
+                          >
+                            {cls.name}
+                          </span>
+                          <input
+                            type="color"
+                            aria-label={`لون صف العناوين لصف ${cls.name}`}
+                            value={/^#[0-9A-Fa-f]{6}$/.test(effectiveColor) ? effectiveColor : '#e3f8f3'}
+                            onMouseDown={beginTableSliderDrag}
+                            onBlur={endTableSliderDrag}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setConfig((prev) => ({
+                                ...prev,
+                                tableHeaderBgColorsByClass: {
+                                  ...(prev.tableHeaderBgColorsByClass || {}),
+                                  [cls.id]: val,
+                                },
+                              }));
+                              setHasUnsavedChanges(true);
+                            }}
+                            className="w-7 h-6 rounded border border-slate-300 dark:border-[#242424] cursor-pointer p-0 bg-transparent shrink-0"
+                          />
+                          <input
+                            type="text"
+                            aria-label={`قيمة اللون لصف ${cls.name}`}
+                            value={effectiveColor}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              commitConfigChange((prev) => ({
+                                ...prev,
+                                tableHeaderBgColorsByClass: {
+                                  ...(prev.tableHeaderBgColorsByClass || {}),
+                                  [cls.id]: val,
+                                },
+                              }));
+                            }}
+                            className="w-[66px] h-6 px-1.5 text-[10px] font-mono bg-white dark:bg-[#111111] text-[#1E293B] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] rounded shrink-0"
+                          />
+                          {customColor ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                commitConfigChange((prev) => {
+                                  const nextMap = { ...(prev.tableHeaderBgColorsByClass || {}) };
+                                  delete nextMap[cls.id];
+                                  if (Object.keys(nextMap).length === 0) {
+                                    const rest = { ...prev };
+                                    delete rest.tableHeaderBgColorsByClass;
+                                    return rest;
+                                  }
+                                  return { ...prev, tableHeaderBgColorsByClass: nextMap };
+                                })
+                              }
+                              className="px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-slate-200 dark:bg-[#151515] dark:hover:bg-[#242424] text-slate-700 dark:text-[#A3A3A3] cursor-pointer shrink-0"
+                            >
+                              افتراضي
+                            </button>
+                          ) : (
+                            <span className="w-[38px] text-center text-[9.5px] font-bold text-[#94A3B8] shrink-0">
+                              عام
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
               <div className="flex flex-col gap-1.5 pt-2 border-t border-[#DCE3ED] dark:border-[#242424]">

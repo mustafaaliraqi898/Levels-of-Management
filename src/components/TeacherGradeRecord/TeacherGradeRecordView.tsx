@@ -22,6 +22,7 @@ import {
 import { buildGradeKey, db } from '../../services/storage';
 import { authService } from '../../services/auth';
 import { filterClassesByAcademicYear } from '../../utils/academicYearUtils';
+import { compareStudentsWithinSection } from '../../utils/adminSequenceUtils';
 import { formatScore, validateScoreInput } from '../../services/calculations';
 import { getPaperDimensionsMm, PAPER_SIZE_SPECS } from '../../services/printService';
 import {
@@ -214,7 +215,7 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
           (s.sectionId || '') === selectedSectionId &&
           s.academicYearId === selectedYearId
       )
-      .sort((a, b) => a.seatNumber - b.seatNumber);
+      .sort(compareStudentsWithinSection);
   }, [students, selectedClassId, selectedSectionId, selectedYearId]);
 
   const activeYear = academicYears.find((y) => y.id === selectedYearId);
@@ -533,7 +534,7 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
               (s.sectionId || '') === item.sectionId &&
               s.academicYearId === selectedYearId
           )
-          .sort((a, b) => a.seatNumber - b.seatNumber);
+          .sort(compareStudentsWithinSection);
 
         const cacheKey = item.sectionId || '__none__';
         if (!evalCacheBySection[cacheKey]) {

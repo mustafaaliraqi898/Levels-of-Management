@@ -1187,6 +1187,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
             orientation={studentCardOrientation}
             onPaperSizeChange={setStudentCardPaperSize}
             onOrientationChange={setStudentCardOrientation}
+            classes={availableClasses}
             subjects={classSubjects}
             grades={activeCardGradesSnapshot?.grades}
             evaluation={activeCardGradesSnapshot?.evaluation}
