@@ -562,6 +562,21 @@ export interface StudentCardTableConfig {
   bodyRowHeightMode?: 'auto' | 'uniform';
   uniformRowHeightMm?: number | null;
   customRowHeightsMm?: Record<string, number>;
+  subjectSpacingEnabled?: boolean; // ترك مسافة إضافية حول النص في عمود المادة
+  subjectSpacingMode?: 'before' | 'after'; // موضع المسافة: قبل النص أو بعده
+  subjectSpacingCm?: number | null; // مقدار المسافة بالسنتيمتر (مثل 0.1, 0.2, 0.3, 0.5)
+  result1stRoundTypography?: {
+    fontFamily?: string | null;
+    fontSizePt?: number | null;
+    fontStyle?: 'normal' | 'bold' | 'italic' | 'bold-italic';
+    textColor?: string | null;
+  };
+  result2ndRoundTypography?: {
+    fontFamily?: string | null;
+    fontSizePt?: number | null;
+    fontStyle?: 'normal' | 'bold' | 'italic' | 'bold-italic';
+    textColor?: string | null;
+  };
 }
 
 export interface StudentCardDesignMarginsMm {

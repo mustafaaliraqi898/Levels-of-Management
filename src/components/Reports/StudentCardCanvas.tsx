@@ -346,6 +346,10 @@ export function resolveStudentCardTableMetrics(
   const effectiveTableWidthMm =
     Math.round(availableWidthMm * (tableWidthPercent / 100) * 10) / 10;
 
+  const subjectSpacingEnabled = tc?.subjectSpacingEnabled === true;
+  const subjectSpacingCm = typeof tc?.subjectSpacingCm === 'number' && Number.isFinite(tc.subjectSpacingCm) ? Math.max(0, tc.subjectSpacingCm) : 0;
+  const subjectSpacingMm = subjectSpacingEnabled ? subjectSpacingCm * 10 : 0;
+
   const isWidthOverflowScaled = totalRequestedWidthMm > availableWidthMm + 0.5;
   const columnWidthsPercent: Record<string, number> = {};
   const effectiveColumnWidthsMm: Record<string, number> = {};
@@ -353,8 +357,11 @@ export function resolveStudentCardTableMetrics(
     const w = Math.max(5, Number(col.widthMm) || 15);
     columnWidthsPercent[col.id] =
       totalRequestedWidthMm > 0 ? (w / totalRequestedWidthMm) * 100 : 100 / columns.length;
-    effectiveColumnWidthsMm[col.id] =
-      Math.round(effectiveTableWidthMm * (columnWidthsPercent[col.id] / 100) * 10) / 10;
+    let effMm = Math.round(effectiveTableWidthMm * (columnWidthsPercent[col.id] / 100) * 10) / 10;
+    if (col.dataSource === 'subject' && subjectSpacingMm > 0) {
+      effMm = Math.max(10, effMm - subjectSpacingMm);
+    }
+    effectiveColumnWidthsMm[col.id] = effMm;
   });
 
   const rawHeaderMm = tc?.headerRowHeightMm;
@@ -1497,6 +1504,15 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
                         if (row.rowType === 'result') {
                           const isFirstRound = row.id === '__admin_result_1st__';
                           const resultText = gradesLoaded && evaluation ? (isFirstRound ? (evaluation.status1stRound || '') : (evaluation.statusFinal || '')) : '';
+                          const resultTypo = isFirstRound ? config.tableConfig?.result1stRoundTypography : config.tableConfig?.result2ndRoundTypography;
+                          const resFontFamily = resultTypo?.fontFamily?.trim() || tableFontCss;
+                          const resFontSizePt = resolveValidFontPt(resultTypo?.fontSizePt, 5.5, 16) ?? effectiveSubjectPt;
+                          const resStyle = resultTypo?.fontStyle || 'bold';
+                          const resFontWeight = resStyle === 'bold' || resStyle === 'bold-italic' ? 800 : 600;
+                          const resFontStyle = resStyle === 'italic' || resStyle === 'bold-italic' ? 'italic' : 'normal';
+                          const cellTextCol = (row as any).textColor || config.tableHeaderTextColor || '#0F172A';
+                          const resTextColor = resultTypo?.textColor || cellTextCol;
+
                           const middleCols = tableMetrics.columns.filter(
                             (c) => c.dataSource !== 'subject' && c.dataSource !== 'notes'
                           );
@@ -1507,7 +1523,6 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
                               {tableMetrics.columns.map((col) => {
                                 const isSubj = col.dataSource === 'subject';
                                 const cellBg = (row as any).bgColor || col.bgColor || '#FFFFFF';
-                                const cellTextCol = (row as any).textColor || col.textColor || '#0F172A';
                                 const cellAlign = isSubj ? subjectAlign : globalTextAlign;
 
                                 if (isSubj) {
@@ -1519,10 +1534,11 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
                                         padding: '0 2px',
                                         textAlign: cellAlign as any,
                                         verticalAlign: 'middle',
-                                        fontWeight: 800,
-                                        fontFamily: tableFontCss,
-                                        fontSize: `${effectiveSubjectPt}pt`,
-                                        color: cellTextCol,
+                                        fontWeight: resFontWeight,
+                                        fontStyle: resFontStyle,
+                                        fontFamily: resFontFamily,
+                                        fontSize: `${resFontSizePt}pt`,
+                                        color: resTextColor,
                                         backgroundColor: cellBg,
                                         overflow: 'hidden',
                                       }}
@@ -1545,10 +1561,11 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
                                           padding: '0 4px',
                                           textAlign: globalTextAlign as any,
                                           verticalAlign: 'middle',
-                                          fontWeight: 800,
-                                          fontFamily: tableFontCss,
-                                          fontSize: `${effectiveSubjectPt}pt`,
-                                          color: cellTextCol,
+                                          fontWeight: resFontWeight,
+                                          fontStyle: resFontStyle,
+                                          fontFamily: resFontFamily,
+                                          fontSize: `${resFontSizePt}pt`,
+                                          color: resTextColor,
                                           backgroundColor: cellBg,
                                           overflow: 'hidden',
                                         }}
@@ -1718,30 +1735,39 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
                                     overflow: useKashidaForCell && wrapSubjectCell ? 'visible' : 'hidden',
                                   }}
                                 >
-                                  {useKashidaForCell && subjectKashida ? (
-                                    <div
-                                      dir="rtl"
-                                      className="admin-card-subject-kashida"
-                                      style={{
-                                        width: '100%',
-                                        maxHeight: wrapSubjectCell ? undefined : `${cellBoxMaxMm}mm`,
-                                        textAlign: 'center',
-                                        whiteSpace: wrapSubjectCell ? 'normal' : 'nowrap',
-                                        overflowWrap: wrapSubjectCell ? 'break-word' : 'normal',
-                                        wordBreak: 'normal',
-                                        overflow: wrapSubjectCell ? 'visible' : 'hidden',
-                                        textOverflow: 'clip',
-                                        lineHeight: 1.15,
-                                        letterSpacing: '0px',
-                                        wordSpacing: '0px',
-                                        fontVariantLigatures: 'common-ligatures contextual',
-                                        fontFeatureSettings: '"liga" 1, "calt" 1, "ccmp" 1, "rlig" 1',
-                                        unicodeBidi: 'isolate',
-                                      }}
-                                    >
-                                      {subjectKashida.displayText}
-                                    </div>
-                                  ) : (
+                                  {useKashidaForCell && subjectKashida ? (() => {
+                                    const spacingEnabled = config.tableConfig?.subjectSpacingEnabled === true;
+                                    const spacingMode = config.tableConfig?.subjectSpacingMode || 'after';
+                                    const spacingCm = typeof config.tableConfig?.subjectSpacingCm === 'number' && Number.isFinite(config.tableConfig?.subjectSpacingCm) ? Math.max(0, config.tableConfig?.subjectSpacingCm) : 0;
+                                    const spacingMm = spacingEnabled ? spacingCm * 10 : 0;
+                                    const spacingStyle: React.CSSProperties = spacingMm > 0 ? (spacingMode === 'before' ? { marginRight: `${spacingMm}mm` } : { marginLeft: `${spacingMm}mm` }) : {};
+
+                                    return (
+                                      <div
+                                        dir="rtl"
+                                        className="admin-card-subject-kashida"
+                                        style={{
+                                          width: '100%',
+                                          maxHeight: wrapSubjectCell ? undefined : `${cellBoxMaxMm}mm`,
+                                          textAlign: 'center',
+                                          whiteSpace: wrapSubjectCell ? 'normal' : 'nowrap',
+                                          overflowWrap: wrapSubjectCell ? 'break-word' : 'normal',
+                                          wordBreak: 'normal',
+                                          overflow: wrapSubjectCell ? 'visible' : 'hidden',
+                                          textOverflow: 'clip',
+                                          lineHeight: 1.15,
+                                          letterSpacing: '0px',
+                                          wordSpacing: '0px',
+                                          fontVariantLigatures: 'common-ligatures contextual',
+                                          fontFeatureSettings: '"liga" 1, "calt" 1, "ccmp" 1, "rlig" 1',
+                                          unicodeBidi: 'isolate',
+                                          ...spacingStyle,
+                                        }}
+                                      >
+                                        {subjectKashida.displayText}
+                                      </div>
+                                    );
+                                  })() : (
                                     <div
                                       style={
                                         isSubj

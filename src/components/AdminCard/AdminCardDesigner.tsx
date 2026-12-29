@@ -2875,35 +2875,86 @@ export const AdminCardDesigner: React.FC<AdminCardDesignerProps> = ({
                       className="w-full accent-[#3156C9] dark:accent-[#00D878] cursor-pointer h-1.5"
                     />
 
-                      <div className="flex flex-col gap-1 pt-2 border-t border-[#DCE3ED]/70 dark:border-[#242424]">
-                        <span className="text-[11px] font-bold text-[#475569] dark:text-[#A3A3A3]">
-                          محاذاة نصوص أسماء المواد داخل الخلايا
-                        </span>
-                        <div className="grid grid-cols-3 gap-1">
-                          {[
-                            { id: 'right' as const, label: 'يمين' },
-                            { id: 'center' as const, label: 'وسط' },
-                            { id: 'left' as const, label: 'يسار' },
-                          ].map((opt) => (
-                            <button
-                              key={opt.id}
-                              type="button"
-                              onClick={() =>
-                                updateTableConfig((prev) => ({
-                                  ...prev,
-                                  subjectTextAlign: opt.id,
-                                }))
-                              }
-                              className={`py-1.5 px-1 rounded-md text-[10px] font-bold border cursor-pointer transition-colors ${
-                                (config.tableConfig?.subjectTextAlign || 'right') === opt.id
-                                  ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black border-[#3156C9] dark:border-[#00D878]'
-                                  : 'bg-white dark:bg-[#0D0D0D] text-[#475569] dark:text-[#A3A3A3] border-[#DCE3ED] dark:border-[#242424]'
-                              }`}
-                            >
-                              {opt.label}
-                            </button>
-                          ))}
-                        </div>
+                      <div className="flex flex-col gap-2 pt-3 border-t border-[#DCE3ED]/70 dark:border-[#242424]">
+                        <label className="flex items-center justify-between gap-2 cursor-pointer">
+                          <span className="text-[11px] font-bold text-[#334155] dark:text-[#FFFFFF]">
+                            ترك مسافة إضافية حول النص (عمود المادة)
+                          </span>
+                          <input
+                            type="checkbox"
+                            checked={config.tableConfig?.subjectSpacingEnabled === true}
+                            onChange={(e) => {
+                              const checked = e.target.checked;
+                              updateTableConfig((prev) => ({
+                                ...prev,
+                                subjectSpacingEnabled: checked,
+                                subjectSpacingMode: prev.subjectSpacingMode || 'after',
+                                subjectSpacingCm: typeof prev.subjectSpacingCm === 'number' ? prev.subjectSpacingCm : 0.2,
+                              }));
+                            }}
+                            className="w-4 h-4 accent-[#3156C9] dark:accent-[#00D878] rounded cursor-pointer"
+                          />
+                        </label>
+
+                        {config.tableConfig?.subjectSpacingEnabled === true && (
+                          <div className="flex flex-col gap-2.5 pt-1.5 pl-2 border-r-2 border-[#3156C9]/40 dark:border-[#00D878]/40">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[10px] font-bold text-[#64748B] dark:text-[#A3A3A3]">
+                                موضع المسافة الإضافية:
+                              </span>
+                              <div className="grid grid-cols-2 gap-1 w-36">
+                                {[
+                                  { id: 'before' as const, label: 'قبل النص' },
+                                  { id: 'after' as const, label: 'بعد النص' },
+                                ].map((m) => (
+                                  <button
+                                    key={m.id}
+                                    type="button"
+                                    onClick={() =>
+                                      updateTableConfig((prev) => ({
+                                        ...prev,
+                                        subjectSpacingMode: m.id,
+                                      }))
+                                    }
+                                    className={`py-1 px-1 rounded text-[10px] font-bold border cursor-pointer transition-colors ${
+                                      (config.tableConfig?.subjectSpacingMode || 'after') === m.id
+                                        ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black border-[#3156C9] dark:border-[#00D878]'
+                                        : 'bg-white dark:bg-[#0D0D0D] text-[#475569] dark:text-[#A3A3A3] border-[#DCE3ED] dark:border-[#242424]'
+                                    }`}
+                                  >
+                                    {m.label}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[10px] font-bold text-[#64748B] dark:text-[#A3A3A3]">
+                                مقدار المسافة (سم):
+                              </span>
+                              <div className="flex items-center gap-1.5">
+                                <input
+                                  type="number"
+                                  min={0.05}
+                                  max={2.0}
+                                  step={0.1}
+                                  value={config.tableConfig?.subjectSpacingCm ?? 0.2}
+                                  onChange={(e) => {
+                                    const parsed = parseFloat(e.target.value);
+                                    if (!Number.isFinite(parsed)) return;
+                                    const clamped = Math.max(0.05, Math.min(2.0, Math.round(parsed * 100) / 100));
+                                    updateTableConfig((prev) => ({
+                                      ...prev,
+                                      subjectSpacingCm: clamped,
+                                    }));
+                                  }}
+                                  className="w-16 h-6 px-1 text-[11px] font-mono font-bold text-center bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded text-[#1E293B] dark:text-[#FFFFFF]"
+                                />
+                                <span className="text-[10px] text-[#64748B] dark:text-[#A3A3A3]">سم</span>
+                              </div>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -4686,6 +4737,168 @@ export const AdminCardDesigner: React.FC<AdminCardDesignerProps> = ({
                                   }}
                                   className="w-full accent-[#3156C9] dark:accent-[#00D878] cursor-pointer h-1.5"
                                 />
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        {/* Result Rows Independent Formatting Controls (1st & 2nd Round) */}
+                        <div className="flex flex-col gap-3 pt-3 border-t border-[#DCE3ED] dark:border-[#242424]">
+                          <span className="text-[11px] font-black text-[#1E293B] dark:text-[#FFFFFF]">
+                            تنسيق صفوف النتائج (الدور الأول والثاني):
+                          </span>
+
+                          {(
+                            [
+                              {
+                                key: 'result1stRoundTypography' as const,
+                                title: 'نتيجة الدور الأول',
+                              },
+                              {
+                                key: 'result2ndRoundTypography' as const,
+                                title: 'نتيجة الدور الثاني',
+                              },
+                            ] as const
+                          ).map((resItem) => {
+                            const typo = config.tableConfig?.[resItem.key] || {};
+                            const fontFam = typo.fontFamily || '';
+                            const fontSz = typeof typo.fontSizePt === 'number' && Number.isFinite(typo.fontSizePt) ? typo.fontSizePt : (config.tableConfig?.tableBaseFontSizePt ?? 12);
+                            const fontSt = typo.fontStyle || 'bold';
+                            const fontCol = typo.textColor || '#0F172A';
+
+                            return (
+                              <div key={resItem.key} className="p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] flex flex-col gap-2">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-[11px] font-black text-[#334155] dark:text-[#FFFFFF]">
+                                    {resItem.title}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      updateTableConfig((prev) => ({
+                                        ...prev,
+                                        [resItem.key]: {
+                                          fontFamily: null,
+                                          fontSizePt: null,
+                                          fontStyle: 'bold',
+                                          textColor: '#0F172A',
+                                        },
+                                      }));
+                                    }}
+                                    className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-200 dark:bg-[#151515] text-slate-700 dark:text-[#FFFFFF] cursor-pointer"
+                                  >
+                                    إعادة ضبط
+                                  </button>
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-2">
+                                  {/* Font Family selector */}
+                                  <div>
+                                    <label className="block text-[10px] font-bold text-[#64748B] dark:text-[#A3A3A3] mb-1">
+                                      نوع الخط
+                                    </label>
+                                    <select
+                                      value={fontFam}
+                                      onChange={(e) => {
+                                        const val = e.target.value;
+                                        updateTableConfig((prev) => ({
+                                          ...prev,
+                                          [resItem.key]: {
+                                            ...(prev[resItem.key] || {}),
+                                            fontFamily: val || null,
+                                          },
+                                        }));
+                                      }}
+                                      className="w-full h-7 px-2 text-[11px] font-bold bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded text-[#1E293B] dark:text-[#FFFFFF]"
+                                    >
+                                      <option value="">(الافتراضي للجدول)</option>
+                                      {deviceFonts.map((f) => (
+                                        <option key={f} value={f}>{f}</option>
+                                      ))}
+                                    </select>
+                                  </div>
+
+                                  {/* Font Size pt */}
+                                  <div>
+                                    <label className="block text-[10px] font-bold text-[#64748B] dark:text-[#A3A3A3] mb-1">
+                                      الحجم (pt)
+                                    </label>
+                                    <input
+                                      type="number"
+                                      min={6}
+                                      max={16}
+                                      step={0.5}
+                                      value={fontSz}
+                                      onChange={(e) => {
+                                        const parsed = parseFloat(e.target.value);
+                                        if (!Number.isFinite(parsed)) return;
+                                        updateTableConfig((prev) => ({
+                                          ...prev,
+                                          [resItem.key]: {
+                                            ...(prev[resItem.key] || {}),
+                                            fontSizePt: parsed,
+                                          },
+                                        }));
+                                      }}
+                                      className="w-full h-7 px-2 text-[11px] font-mono font-bold bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded text-[#1E293B] dark:text-[#FFFFFF] text-center"
+                                    />
+                                  </div>
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-2">
+                                  {/* Font Style */}
+                                  <div>
+                                    <label className="block text-[10px] font-bold text-[#64748B] dark:text-[#A3A3A3] mb-1">
+                                      النمط
+                                    </label>
+                                    <select
+                                      value={fontSt}
+                                      onChange={(e) => {
+                                        const val = e.target.value as any;
+                                        updateTableConfig((prev) => ({
+                                          ...prev,
+                                          [resItem.key]: {
+                                            ...(prev[resItem.key] || {}),
+                                            fontStyle: val,
+                                          },
+                                        }));
+                                      }}
+                                      className="w-full h-7 px-2 text-[11px] font-bold bg-white dark:bg-[#0D0D0D] border border-[#DCE3ED] dark:border-[#242424] rounded text-[#1E293B] dark:text-[#FFFFFF]"
+                                    >
+                                      <option value="normal">عادي</option>
+                                      <option value="bold">عريض</option>
+                                      <option value="italic">مائل</option>
+                                      <option value="bold-italic">عريض ومائل</option>
+                                    </select>
+                                  </div>
+
+                                  {/* Text Color */}
+                                  <div>
+                                    <label className="block text-[10px] font-bold text-[#64748B] dark:text-[#A3A3A3] mb-1">
+                                      لون الخط
+                                    </label>
+                                    <div className="flex items-center gap-1.5 h-7">
+                                      <input
+                                        type="color"
+                                        value={fontCol}
+                                        onChange={(e) => {
+                                          const colorVal = e.target.value;
+                                          updateTableConfig((prev) => ({
+                                            ...prev,
+                                            [resItem.key]: {
+                                              ...(prev[resItem.key] || {}),
+                                              textColor: colorVal,
+                                            },
+                                          }));
+                                        }}
+                                        className="w-8 h-7 rounded border border-slate-300 dark:border-[#242424] cursor-pointer p-0 bg-transparent"
+                                      />
+                                      <span className="text-[10px] font-mono font-bold text-[#64748B] dark:text-[#A3A3A3]">
+                                        {fontCol}
+                                      </span>
+                                    </div>
+                                  </div>
+                                </div>
                               </div>
                             );
                           })}
