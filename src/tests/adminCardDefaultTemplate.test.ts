@@ -123,10 +123,32 @@ console.log('Test 2: Verbatim comparison against exported JSON & checking Report
   assert.strictEqual(DEFAULT_ADMIN_CARD_TEMPLATE.tableHeaderTextColor, exportedConfig.tableHeaderTextColor);
   assert.deepStrictEqual(DEFAULT_ADMIN_CARD_COLUMNS, exportedConfig.tableConfig.columns);
 
-  const expectedTableConfigWithoutDummyRows = { ...exportedConfig.tableConfig };
+  const expectedTableConfigWithoutDummyRows = {
+    ...exportedConfig.tableConfig,
+    subjectSpacingEnabled: false,
+    subjectSpacingMode: 'after',
+    subjectSpacingCm: 0.2,
+    result1stRoundTypography: {
+      fontFamily: null,
+      fontSizePt: null,
+      fontStyle: 'bold',
+      textColor: '#0F172A',
+    },
+    result2ndRoundTypography: {
+      fontFamily: null,
+      fontSizePt: null,
+      fontStyle: 'bold',
+      textColor: '#0F172A',
+    },
+  };
   delete expectedTableConfigWithoutDummyRows.rows;
   delete expectedTableConfigWithoutDummyRows.rowsScopeClassId;
   assert.deepStrictEqual(DEFAULT_ADMIN_CARD_TEMPLATE.tableConfig, expectedTableConfigWithoutDummyRows);
+  assert.notStrictEqual(
+    DEFAULT_ADMIN_CARD_TEMPLATE.tableConfig?.result1stRoundTypography,
+    DEFAULT_ADMIN_CARD_TEMPLATE.tableConfig?.result2ndRoundTypography,
+    'Result round typography configs must be independent objects'
+  );
 
   assert.strictEqual(DEFAULT_ADMIN_CARD_TEMPLATE.version, exportedConfig.version);
   assert.strictEqual(
