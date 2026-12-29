@@ -197,7 +197,7 @@ console.log('Test 2: Verbatim comparison against exported JSON & checking AdminC
   // Verify Reports StudentCard & AdminCard defaults match their own adopted templates
   assert.strictEqual(DEFAULT_STUDENT_CARD_TEMPLATE.elements.length, 12);
   assert.strictEqual(DEFAULT_STUDENT_CARD_TEMPLATE.tableHeaderBgColor, '#e3f8f3');
-  assert.strictEqual(DEFAULT_ADMIN_CARD_TEMPLATE.elements.length, 6);
+  assert.strictEqual(DEFAULT_ADMIN_CARD_TEMPLATE.elements.length, 7);
   assert.strictEqual(DEFAULT_ADMIN_CARD_TEMPLATE.tableHeaderBgColor, '#ffffff');
   assert.strictEqual(DEFAULT_ADMIN_CARD_TEMPLATE.tableConfig?.columns?.length, 10);
 }

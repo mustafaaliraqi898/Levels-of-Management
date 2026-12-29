@@ -119,7 +119,7 @@ console.log('Test 2: Comparing DEFAULT_STUDENT_CARD_TEMPLATE against exported JS
   assert.strictEqual(DEFAULT_STUDENT_CARD_TEMPLATE.lastUpdated, rawExportedJson.exportedAt);
 
   // Verify Admin Card & Teacher Grade Record defaults remain completely separate
-  assert.strictEqual(DEFAULT_ADMIN_CARD_TEMPLATE.elements.length, 6);
+  assert.strictEqual(DEFAULT_ADMIN_CARD_TEMPLATE.elements.length, 7);
   assert.strictEqual(DEFAULT_ADMIN_CARD_TEMPLATE.tableHeaderBgColor, '#ffffff');
   assert.strictEqual(DEFAULT_ADMIN_CARD_TEMPLATE.headerHeightPercent, 11.5);
   assert.ok(DEFAULT_TEACHER_GRADE_RECORD_TEMPLATE.elements.length > 0);

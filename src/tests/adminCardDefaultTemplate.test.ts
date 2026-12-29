@@ -56,7 +56,7 @@ console.log('--- Running Admin Grade Card Default Template, Paper Size, Fonts & 
 
 const rawExportedJson = JSON.parse(
   fs.readFileSync(
-    path.join(process.cwd(), 'public/assets/aistudio/admin-grade-card-template-2026-12-12_7e211e25.json'),
+    path.join(process.cwd(), 'public/assets/aistudio/admin-grade-card-template-2026-12-29_a89769d9.json'),
     'utf-8'
   )
 );
@@ -69,21 +69,28 @@ console.log('Test 1: Auto-loading default AdminCard template on fresh startup wi
   const freshEngine = new LocalStorageEngine();
   const loaded = freshEngine.getAdminCardTemplate();
 
-  assert.strictEqual(loaded.elements.length, 6, 'Default admin card must have 6 elements');
+  assert.strictEqual(loaded.elements.length, 7, 'Default admin card must have 7 elements');
   assert.strictEqual(loaded.headerHeightPercent, 11.5);
-  assert.strictEqual(loaded.footerHeightPercent, 10);
-  assert.deepStrictEqual(loaded.designMarginsMm, { top: 0, right: 20, bottom: 0, left: 20 });
+  assert.strictEqual(loaded.footerHeightPercent, 11.5);
+  assert.deepStrictEqual(loaded.designMarginsMm, { top: 5, right: 20, bottom: 5, left: 20 });
   assert.strictEqual(loaded.tableHeaderBgColor, '#ffffff');
   assert.strictEqual(loaded.tableHeaderTextColor, '#0F172A');
   assert.strictEqual(loaded.tableConfig?.bodyRowHeightMode, 'uniform');
-  assert.strictEqual(loaded.tableConfig?.uniformRowHeightMm, 12);
+  assert.strictEqual(loaded.tableConfig?.uniformRowHeightMm, 10.5);
   assert.strictEqual(loaded.tableConfig?.headerRowHeightMm, 25.5);
-  assert.strictEqual(loaded.tableConfig?.headerFontSizePt, 12);
+  assert.strictEqual(loaded.tableConfig?.headerFontSizePt, 13);
   assert.strictEqual(loaded.tableConfig?.tableFontFamily, 'Times New Roman');
   assert.strictEqual(loaded.tableConfig?.tableBaseFontSizePt, 12);
+  assert.strictEqual(loaded.tableConfig?.subjectFontSizePt, 15);
   assert.strictEqual(loaded.tableConfig?.verticalHeaderDirection, 'opposite');
   assert.strictEqual(loaded.tableConfig?.subjectTextAlign, 'left');
+  assert.strictEqual(loaded.tableConfig?.subjectSpacingEnabled, true);
+  assert.strictEqual(loaded.tableConfig?.subjectSpacingMode, 'after');
+  assert.strictEqual(loaded.tableConfig?.subjectSpacingCm, 0.25);
   assert.strictEqual(loaded.tableConfig?.columns?.length, 10);
+  assert.strictEqual(loaded.tableConfig?.columns?.[0]?.label, 'الــــــدروس');
+  assert.strictEqual(loaded.tableConfig?.columns?.[0]?.widthMm, 38);
+  assert.strictEqual(loaded.tableConfig?.columns?.[9]?.widthMm, 42);
   // Ensure reading default template did not falsely persist it as customized
   assert.strictEqual(freshEngine.getState().adminCardTemplate, undefined);
 
@@ -125,9 +132,6 @@ console.log('Test 2: Verbatim comparison against exported JSON & checking Report
 
   const expectedTableConfigWithoutDummyRows = {
     ...exportedConfig.tableConfig,
-    subjectSpacingEnabled: false,
-    subjectSpacingMode: 'after',
-    subjectSpacingCm: 0.2,
     result1stRoundTypography: {
       fontFamily: null,
       fontSizePt: null,
@@ -151,6 +155,7 @@ console.log('Test 2: Verbatim comparison against exported JSON & checking Report
   );
 
   assert.strictEqual(DEFAULT_ADMIN_CARD_TEMPLATE.version, exportedConfig.version);
+  assert.strictEqual(DEFAULT_ADMIN_CARD_TEMPLATE.lastUpdated, exportedConfig.lastUpdated);
   assert.strictEqual(
     DEFAULT_ADMIN_CARD_TEMPLATE.elements.find((e) => e.id === DEFAULT_ADMIN_SCHOOL_NAME_ELEMENT_ID)?.text,
     DEFAULT_ADMIN_SCHOOL_NAME_TEXT
@@ -203,7 +208,7 @@ console.log('Test 4: Export & re-import payload structure with A4 portrait paper
   assert.strictEqual(roundtripped.paperHint.paperSize, 'A4');
   assert.strictEqual(roundtripped.paperHint.orientation, 'portrait');
   assert.strictEqual(roundtripped.requiredFonts[0], 'Times New Roman');
-  assert.strictEqual(roundtripped.templateConfig.elements.length, 6);
+  assert.strictEqual(roundtripped.templateConfig.elements.length, 7);
   assert.strictEqual(roundtripped.templateConfig.tableConfig.columns.length, 10);
   assert.strictEqual(roundtripped.templateConfig.tableConfig.subjectTextAlign, 'left');
   assert.strictEqual(roundtripped.templateConfig.tableConfig.verticalHeaderDirection, 'opposite');
@@ -283,17 +288,20 @@ console.log('Test 6: Reset template restores new DEFAULT_ADMIN_CARD_TEMPLATE...'
 {
   const engine = new LocalStorageEngine();
   const resetResult = await engine.resetAdminCardTemplate();
-  assert.strictEqual(resetResult.elements.length, 6);
+  assert.strictEqual(resetResult.elements.length, 7);
   assert.strictEqual(resetResult.tableHeaderBgColor, '#ffffff');
   assert.strictEqual(resetResult.headerHeightPercent, 11.5);
-  assert.strictEqual(resetResult.footerHeightPercent, 10);
+  assert.strictEqual(resetResult.footerHeightPercent, 11.5);
+  assert.deepStrictEqual(resetResult.designMarginsMm, { top: 5, right: 20, bottom: 5, left: 20 });
   assert.strictEqual(resetResult.tableConfig?.tableFontFamily, 'Times New Roman');
   assert.strictEqual(resetResult.tableConfig?.subjectTextAlign, 'left');
+  assert.strictEqual(resetResult.tableConfig?.subjectSpacingEnabled, true);
+  assert.strictEqual(resetResult.tableConfig?.subjectSpacingCm, 0.25);
   assert.strictEqual(resetResult.tableConfig?.verticalHeaderDirection, 'opposite');
   assert.strictEqual(resetResult.tableConfig?.columns?.length, 10);
 
   const afterReload = new LocalStorageEngine().getAdminCardTemplate();
-  assert.strictEqual(afterReload.elements.length, 6);
+  assert.strictEqual(afterReload.elements.length, 7);
   assert.strictEqual(afterReload.tableHeaderBgColor, '#ffffff');
 }
 
@@ -398,10 +406,13 @@ console.log('Test 8: Dynamic token resolution, strict adminSequence behavior & n
   const infoEl = DEFAULT_ADMIN_CARD_TEMPLATE.elements.find(
     (e) => e.id === 'sc-txt-1796831355378-9086'
   );
-  const directorEl = DEFAULT_ADMIN_CARD_TEMPLATE.elements.find(
-    (e) => e.id === 'sc-tex-1796843380440-5359'
+  const directorNameEl = DEFAULT_ADMIN_CARD_TEMPLATE.elements.find(
+    (e) => e.id === 'sc-tex-1798551314204-3884'
   );
-  assert.ok(titleEl?.text && infoEl?.text && directorEl?.text);
+  const directorTitleEl = DEFAULT_ADMIN_CARD_TEMPLATE.elements.find(
+    (e) => e.id === 'sc-tex-1798551346745-7137'
+  );
+  assert.ok(titleEl?.text && infoEl?.text && directorNameEl?.text && directorTitleEl?.text);
 
   const ctxWithSeq = {
     student: mockStudent,
@@ -413,7 +424,8 @@ console.log('Test 8: Dynamic token resolution, strict adminSequence behavior & n
   };
   const resolvedTitle = resolveTextWithDynamicTokens(titleEl!.text!, ctxWithSeq);
   const resolvedInfo = resolveTextWithDynamicTokens(infoEl!.text!, ctxWithSeq);
-  const resolvedDirector = resolveTextWithDynamicTokens(directorEl!.text!, ctxWithSeq);
+  const resolvedDirectorName = resolveTextWithDynamicTokens(directorNameEl!.text!, ctxWithSeq);
+  const resolvedDirectorTitle = resolveTextWithDynamicTokens(directorTitleEl!.text!, ctxWithSeq);
 
   assert.ok(resolvedTitle.startsWith('14\n'), `Expected {{adminSequence}} -> 14, got "${resolvedTitle}"`);
   assert.ok(resolvedTitle.includes('2026-2027'));
@@ -421,7 +433,8 @@ console.log('Test 8: Dynamic token resolution, strict adminSequence behavior & n
   assert.ok(resolvedInfo.includes('الرابع العلمي ( ب )'));
   assert.ok(resolvedInfo.includes('( 4512 )'));
   assert.ok(!resolvedInfo.includes('88'), 'Must never display student.seatNumber 88');
-  assert.ok(resolvedDirector.includes('أ. علي حسين\nمدير المدرسة'));
+  assert.strictEqual(resolvedDirectorName, 'أ. علي حسين');
+  assert.strictEqual(resolvedDirectorTitle, 'مدير المدرسة');
 
   // Without adminStudentSequence, {{adminSequence}} must resolve to '—' and NEVER fall back to seatNumber/registrationNumber
   const ctxNoSeq = { ...ctxWithSeq, adminStudentSequence: undefined };

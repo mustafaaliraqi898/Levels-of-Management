@@ -279,6 +279,7 @@ async function runTests() {
       tableConfig: {
         ...DEFAULT_ADMIN_CARD_TEMPLATE.tableConfig,
         subjectTextAlign: 'center' as const,
+        subjectSpacingEnabled: false,
       },
     };
     const previewMarkup = renderToStaticMarkup(
@@ -451,7 +452,7 @@ async function runTests() {
         assert.equal(m.childElementCount, 0, `${m.original} must be ONE unbroken text node with zero inner spans`);
         assert.ok(m.letterSpacing === '0px' || m.letterSpacing === 'normal', `${m.original} must NEVER use letter-spacing (${m.letterSpacing})`);
         assert.ok(m.wordSpacing === '0px' || m.wordSpacing === 'normal', `${m.original} must NEVER stretch word-spacing (${m.wordSpacing})`);
-        assert.equal(m.fontSizePx, 16, `${m.original} must preserve exact 12pt (16px) font size`);
+        assert.equal(m.fontSizePx, 20, `${m.original} must preserve exact 15pt (20px) font size`);
         assert.equal(m.fontWeight, '800', `${m.original} must preserve exact font weight 800`);
         assert.equal(m.display.replace(/\u0640/g, ''), m.original, `Removing tatweel must reproduce exact original subject name "${m.original}"`);
         assert.ok(!m.display.includes('...') && !m.display.includes('…'), `${m.original} must never contain ellipsis`);
