@@ -1749,7 +1749,15 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
                                         style={{
                                           width: '100%',
                                           maxHeight: wrapSubjectCell ? undefined : `${cellBoxMaxMm}mm`,
-                                          textAlign: 'center',
+                                          display: 'flex',
+                                          alignItems: 'center',
+                                          justifyContent:
+                                            cellAlign === 'right'
+                                              ? 'flex-end'
+                                              : cellAlign === 'left'
+                                              ? 'flex-start'
+                                              : 'center',
+                                          textAlign: cellAlign as any,
                                           whiteSpace: wrapSubjectCell ? 'normal' : 'nowrap',
                                           overflowWrap: wrapSubjectCell ? 'break-word' : 'normal',
                                           wordBreak: 'normal',
