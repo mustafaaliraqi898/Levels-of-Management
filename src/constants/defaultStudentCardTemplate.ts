@@ -1,4 +1,5 @@
 import { StudentCardDynamicColumn, StudentCardTemplateConfig } from '../types';
+import { DEFAULT_STUDENT_CARD_LOGO_DATA_URL } from './defaultStudentCardLogo';
 
 export const DEFAULT_STUDENT_CARD_COLUMNS: StudentCardDynamicColumn[] = [
   { id: 'col-subj', dataSource: 'subject', label: 'المادة', widthMm: 28, isVerticalHeader: false, align: 'center' },
@@ -12,10 +13,11 @@ export const DEFAULT_STUDENT_CARD_COLUMNS: StudentCardDynamicColumn[] = [
 ];
 
 /**
- * Default template adopted verbatim from exported student-card-template-2026-12-11.json
+ * Default template adopted verbatim from attached student-card-template-2026-12-29.json
  * (Individual Student Grade Card in Reports only).
- * Note: embeddedLogoDataUrl is intentionally omitted from the logo element so that
- * settings.schoolLogo is always used dynamically without displaying a hardcoded sample logo.
+ * Preserves all 12 elements, richText runs, embedded logo data URL, gradients,
+ * footer warning pill/line, margins, colors, and tableConfig exactly as exported.
+ * Note: StudentCardCanvas still prioritizes settings.schoolLogo when configured.
  */
 export const DEFAULT_STUDENT_CARD_TEMPLATE: StudentCardTemplateConfig = {
   elements: [
@@ -40,6 +42,44 @@ export const DEFAULT_STUDENT_CARD_TEMPLATE: StudentCardTemplateConfig = {
       direction: 'rtl',
       lineHeight: 1.35,
       letterSpacing: 0,
+      richText: [
+        {
+          runs: [
+            {
+              text: 'بطاقة الدرجات',
+            },
+          ],
+        },
+        {
+          runs: [
+            {
+              text: 'للمدارس المتوسطة والثانوية',
+            },
+          ],
+        },
+        {
+          runs: [
+            {
+              text: 'للعام الدراسي ',
+            },
+            {
+              text: '{{academicYear}}',
+              style: {
+                fontFamily: 'Times New Roman',
+                fontSize: 10,
+                fontWeight: '600',
+              },
+            },
+          ],
+        },
+        {
+          runs: [
+            {
+              text: 'إدارة: {{schoolName}}',
+            },
+          ],
+        },
+      ],
     },
     {
       id: 'sc-shp-1796848812122-9166',
@@ -116,6 +156,7 @@ export const DEFAULT_STUDENT_CARD_TEMPLATE: StudentCardTemplateConfig = {
       visible: true,
       opacity: 1,
       preserveAspectRatio: true,
+      embeddedLogoDataUrl: DEFAULT_STUDENT_CARD_LOGO_DATA_URL,
     },
     {
       id: 'sc-txt-1796849289498-7456',
@@ -138,6 +179,50 @@ export const DEFAULT_STUDENT_CARD_TEMPLATE: StudentCardTemplateConfig = {
       direction: 'rtl',
       lineHeight: 1.35,
       letterSpacing: 0,
+      richText: [
+        {
+          runs: [
+            {
+              text: 'اسم الطالب: {{studentName}}',
+            },
+          ],
+        },
+        {
+          runs: [
+            {
+              text: 'الصف والشعبة: {{className}} ( {{sectionName}} )',
+            },
+          ],
+        },
+        {
+          runs: [
+            {
+              text: 'التسلسل: (',
+            },
+            {
+              text: ' {{seatNumber}} ',
+              style: {
+                fontFamily: 'Times New Roman',
+                fontSize: 11.5,
+                fontWeight: '700',
+              },
+            },
+            {
+              text: ')، رقم القيد: ( ',
+            },
+            {
+              text: '{{registrationNumber}}',
+              style: {
+                fontFamily: 'Times New Roman',
+                fontSize: 12.5,
+              },
+            },
+            {
+              text: ' )',
+            },
+          ],
+        },
+      ],
     },
     {
       id: 'sc-txt-1796849538746-8906',
@@ -166,7 +251,7 @@ export const DEFAULT_STUDENT_CARD_TEMPLATE: StudentCardTemplateConfig = {
       type: 'text',
       zone: 'footer',
       x: 0,
-      y: 91.6,
+      y: 90.5,
       width: 28.7,
       height: 8.4,
       zIndex: 9,
@@ -227,6 +312,79 @@ export const DEFAULT_STUDENT_CARD_TEMPLATE: StudentCardTemplateConfig = {
       lineHeight: 1.35,
       letterSpacing: 0,
     },
+    {
+      id: 'sc-shp-1798562577047-5149',
+      type: 'shape',
+      zone: 'footer',
+      shapeKind: 'line',
+      lineOrientation: 'horizontal',
+      x: 0,
+      y: 98.1,
+      width: 100,
+      height: 1.9,
+      zIndex: 12,
+      visible: true,
+      opacity: 1,
+      strokeColor: '#ff0000',
+      strokeWidth: 1.5,
+      strokeOpacity: 1,
+      strokeStyle: 'dashed',
+      fillMode: 'transparent',
+      fillColor: 'transparent',
+      borderRadius: 0,
+    },
+    {
+      id: 'sc-shp-1798562699840-5305',
+      type: 'shape',
+      zone: 'footer',
+      shapeKind: 'rect',
+      lineOrientation: 'horizontal',
+      x: 67.3,
+      y: 97.8,
+      width: 32.7,
+      height: 2.2,
+      zIndex: 13,
+      visible: true,
+      opacity: 1,
+      strokeColor: '#991B1B',
+      strokeWidth: 1.5,
+      strokeOpacity: 0,
+      strokeStyle: 'solid',
+      fillMode: 'solid',
+      fillColor: '#ff0000',
+      borderRadius: 11,
+      fillGradient: {
+        type: 'linear',
+        angle: 135,
+        stops: [
+          { color: '#0F766E', position: 0 },
+          { color: '#14B8A6', position: 55 },
+          { color: '#99F6E4', position: 100 },
+        ],
+      },
+    },
+    {
+      id: 'sc-txt-1798562773182-5676',
+      type: 'text',
+      zone: 'footer',
+      x: 67.1,
+      y: 97.8,
+      width: 32.9,
+      height: 2.2,
+      zIndex: 14,
+      visible: true,
+      opacity: 1,
+      text: '✽ لا تعتبر هذه البطاقة وثيقة رسمية',
+      fontFamily: 'Zahra Arabic Bold',
+      fontSize: 10,
+      fontWeight: '700',
+      fontColor: '#ffffff',
+      textAlign: 'center',
+      verticalAlign: 'middle',
+      direction: 'rtl',
+      lineHeight: 1.35,
+      letterSpacing: 0,
+    },
   ],
   designMarginsMm: {
     top: 0,
@@ -257,6 +415,6 @@ export const DEFAULT_STUDENT_CARD_TEMPLATE: StudentCardTemplateConfig = {
     uniformRowHeightMm: null,
     customRowHeightsMm: {},
   },
-  lastUpdated: '2026-12-11T22:11:24.407Z',
+  lastUpdated: '2026-12-29T17:38:24.897Z',
   version: 1,
 };

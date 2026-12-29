@@ -45,11 +45,18 @@ const { resolveStudentCardDynamicValue, resolveTextWithDynamicTokens } = await i
 
 import type { Student, AppSettings, StudentCardTemplateConfig } from '../types';
 
+const React = (await import('react')).default;
+const { renderToStaticMarkup } = await import('react-dom/server');
+const { StudentGradeCard } = await import('../components/Reports/StudentGradeCard');
+const { DEFAULT_TEACHER_GRADE_RECORD_TEMPLATE } = await import(
+  '../constants/defaultTeacherGradeRecordTemplate'
+);
+
 console.log('--- Running Student Card Default Template, Font, Logo & Admin Sequence Tests ---');
 
 const rawExportedJson = JSON.parse(
   fs.readFileSync(
-    path.join(process.cwd(), 'public/assets/aistudio/student-card-template-2026-12-11.json_648ff98e.json'),
+    path.join(process.cwd(), 'public/assets/aistudio/student-card-template-2026-12-29_b16df1e8.json'),
     'utf-8'
   )
 );
@@ -62,7 +69,7 @@ console.log('Test 1: Auto-loading default template when no user-saved template e
   const freshEngine = new LocalStorageEngine();
   const loaded = freshEngine.getStudentCardTemplate();
 
-  assert.strictEqual(loaded.elements.length, 9, 'Default student card must have 9 elements');
+  assert.strictEqual(loaded.elements.length, 12, 'Default student card must have 12 elements');
   assert.strictEqual(loaded.headerHeightPercent, 13.5);
   assert.strictEqual(loaded.footerHeightPercent, 12.5);
   assert.deepStrictEqual(loaded.designMarginsMm, { top: 0, right: 3, bottom: 0, left: 3 });
@@ -95,12 +102,11 @@ console.log('Test 2: Comparing DEFAULT_STUDENT_CARD_TEMPLATE against exported JS
 {
   assert.strictEqual(DEFAULT_STUDENT_CARD_TEMPLATE.elements.length, exportedConfig.elements.length);
   for (let i = 0; i < exportedConfig.elements.length; i++) {
-    const expectedEl = { ...exportedConfig.elements[i] };
-    if (expectedEl.type === 'logo') {
-      // Sample embeddedLogoDataUrl from exported JSON must NOT be hardcoded in default template
-      delete expectedEl.embeddedLogoDataUrl;
-    }
-    assert.deepStrictEqual(DEFAULT_STUDENT_CARD_TEMPLATE.elements[i], expectedEl);
+    assert.deepStrictEqual(
+      DEFAULT_STUDENT_CARD_TEMPLATE.elements[i],
+      exportedConfig.elements[i],
+      `Element [${i}] (${exportedConfig.elements[i].id}) must match exported JSON verbatim`
+    );
   }
   assert.deepStrictEqual(DEFAULT_STUDENT_CARD_TEMPLATE.designMarginsMm, exportedConfig.designMarginsMm);
   assert.strictEqual(DEFAULT_STUDENT_CARD_TEMPLATE.headerHeightPercent, exportedConfig.headerHeightPercent);
@@ -110,11 +116,13 @@ console.log('Test 2: Comparing DEFAULT_STUDENT_CARD_TEMPLATE against exported JS
   assert.deepStrictEqual(DEFAULT_STUDENT_CARD_TEMPLATE.tableConfig, exportedConfig.tableConfig);
   assert.deepStrictEqual(DEFAULT_STUDENT_CARD_COLUMNS, exportedConfig.tableConfig.columns);
   assert.strictEqual(DEFAULT_STUDENT_CARD_TEMPLATE.version, exportedConfig.version);
+  assert.strictEqual(DEFAULT_STUDENT_CARD_TEMPLATE.lastUpdated, rawExportedJson.exportedAt);
 
-  // Verify Admin Card default remains completely separate from Student Card default
+  // Verify Admin Card & Teacher Grade Record defaults remain completely separate
   assert.strictEqual(DEFAULT_ADMIN_CARD_TEMPLATE.elements.length, 6);
   assert.strictEqual(DEFAULT_ADMIN_CARD_TEMPLATE.tableHeaderBgColor, '#ffffff');
   assert.strictEqual(DEFAULT_ADMIN_CARD_TEMPLATE.headerHeightPercent, 11.5);
+  assert.ok(DEFAULT_TEACHER_GRADE_RECORD_TEMPLATE.elements.length > 0);
 }
 
 // 3. Modifying elements/settings and saving
@@ -148,13 +156,13 @@ console.log('Test 4: Export & re-import payload structure preservation...');
     appType: 'school-grades-manager-student-card-template',
     formatVersion: 1,
     paperHint: { paperSize: 'A5', orientation: 'portrait' },
-    requiredFonts: ['Zahra Arabic'],
+    requiredFonts: ['Zahra Arabic', 'Times New Roman', 'Zahra Arabic Bold'],
     templateConfig: JSON.parse(JSON.stringify(db.getStudentCardTemplate())),
   };
   const roundtripped = JSON.parse(JSON.stringify(payload));
   assert.strictEqual(roundtripped.paperHint.paperSize, 'A5');
   assert.strictEqual(roundtripped.paperHint.orientation, 'portrait');
-  assert.strictEqual(roundtripped.templateConfig.elements.length, 9);
+  assert.strictEqual(roundtripped.templateConfig.elements.length, 12);
   assert.strictEqual(roundtripped.templateConfig.tableConfig.subjectTextAlign, 'left');
   assert.strictEqual(roundtripped.templateConfig.tableConfig.verticalHeaderDirection, 'opposite');
 }
@@ -211,7 +219,7 @@ console.log('Test 6: Reset template restores new DEFAULT_STUDENT_CARD_TEMPLATE..
 {
   const engine = new LocalStorageEngine();
   const resetResult = await engine.resetStudentCardTemplate();
-  assert.strictEqual(resetResult.elements.length, 9);
+  assert.strictEqual(resetResult.elements.length, 12);
   assert.strictEqual(resetResult.tableHeaderBgColor, '#e3f8f3');
   assert.strictEqual(resetResult.headerHeightPercent, 13.5);
   assert.strictEqual(resetResult.footerHeightPercent, 12.5);
@@ -219,7 +227,7 @@ console.log('Test 6: Reset template restores new DEFAULT_STUDENT_CARD_TEMPLATE..
   assert.strictEqual(resetResult.tableConfig?.verticalHeaderDirection, 'opposite');
 
   const afterReload = new LocalStorageEngine().getStudentCardTemplate();
-  assert.strictEqual(afterReload.elements.length, 9);
+  assert.strictEqual(afterReload.elements.length, 12);
   assert.strictEqual(afterReload.tableHeaderBgColor, '#e3f8f3');
   await electronDb._closeDb();
 }
@@ -279,8 +287,8 @@ console.log('Test 7: Zahra Arabic fonts bundled, declared in CSS, fontService, P
   );
 }
 
-// 8. School logo dynamic behavior & absence of hardcoded sample logo
-console.log('Test 8: School logo element preserves position/size & loads dynamically from settings...');
+// 8. School logo embedded verbatim & settings.schoolLogo priority
+console.log('Test 8: School logo element preserves verbatim embeddedLogoDataUrl & prioritizes settings.schoolLogo...');
 {
   const logoEl = DEFAULT_STUDENT_CARD_TEMPLATE.elements.find((el) => el.id === 'sc-logo-1796849272000-6871');
   assert.ok(logoEl, 'Default logo element must exist');
@@ -291,7 +299,11 @@ console.log('Test 8: School logo element preserves position/size & loads dynamic
   assert.strictEqual(logoEl!.height, 11.1);
   assert.strictEqual(logoEl!.zIndex, 4);
   assert.strictEqual(logoEl!.preserveAspectRatio, true);
-  assert.strictEqual(logoEl!.embeddedLogoDataUrl, undefined, 'Must not contain sample embeddedLogoDataUrl');
+  assert.strictEqual(
+    logoEl!.embeddedLogoDataUrl,
+    rawExportedJson.embeddedSchoolLogo,
+    'Default logo element must preserve embeddedLogoDataUrl verbatim from attached JSON'
+  );
 
   const canvasSrc = fs.readFileSync(
     path.join(process.cwd(), 'src/components/Reports/StudentCardCanvas.tsx'),
@@ -299,7 +311,7 @@ console.log('Test 8: School logo element preserves position/size & loads dynamic
   );
   assert.ok(
     canvasSrc.includes('const logoSrc = settings.schoolLogo || el.embeddedLogoDataUrl;'),
-    'StudentCardCanvas must prioritize settings.schoolLogo dynamically'
+    'StudentCardCanvas must prioritize settings.schoolLogo dynamically and fall back to embeddedLogoDataUrl'
   );
 }
 
@@ -377,9 +389,98 @@ console.log('Test 9: Administrative sequence resolution (strictly adminStudentSe
   assert.ok(reportsSrc.includes('adminStudentSequences={studentCardSequenceMap}'));
 }
 
+// 10. Full SSR render check of new default template (richText tokens, footer badge/line, fonts, embedded logo vs custom logo)
+console.log('Test 10: Full StudentGradeCard SSR render verifies richText tokens, footer elements, fonts & logos...');
+{
+  const mockStudent: Student = {
+    id: 'stu-ssr-1',
+    academicYearId: 'y1',
+    classId: 'c1',
+    sectionId: 'sec1',
+    name: 'زهراء علي حسين',
+    seatNumber: 9,
+    registrationNumber: '4512',
+    status: 'regular',
+  };
+  const baseSettings: AppSettings = {
+    schoolName: 'ثانوية الأمل النموذجية',
+    directorName: 'أ. خالد محمود',
+    examCommitteeHead: 'لجنة الامتحانات',
+    city: 'بغداد',
+    roundingRule: 'standard',
+    maxScoreDefault: 100,
+    passScoreDefault: 50,
+    confirmPreviousTermEdits: true,
+    theme: 'light',
+    numeralStyle: 'western',
+  };
+  const subjects = [
+    { id: 's1', name: 'الرياضيات', classId: 'c1', maxScore: 100, passScore: 50, order: 1 },
+    { id: 's2', name: 'اللغة العربية', classId: 'c1', maxScore: 100, passScore: 50, order: 2 },
+  ];
+
+  // Without settings.schoolLogo -> uses embeddedLogoDataUrl from template
+  const htmlEmbedded = renderToStaticMarkup(
+    React.createElement(StudentGradeCard, {
+      student: mockStudent,
+      academicYearId: 'y1',
+      academicYearName: '2026-2027',
+      classId: 'c1',
+      className: 'الرابع العلمي',
+      sectionId: 'sec1',
+      sectionName: 'ب',
+      subjects,
+      settings: baseSettings,
+      adminStudentSequence: 17,
+      paperSize: 'A5',
+      orientation: 'portrait',
+    })
+  );
+
+  // Zero raw placeholders left anywhere
+  assert.ok(!/\{\{[^}]+\}\}/.test(htmlEmbedded), 'No raw {{...}} tokens may appear in rendered StudentGradeCard');
+  assert.ok(htmlEmbedded.includes('2026-2027'), 'academicYear token must resolve inside richText');
+  assert.ok(htmlEmbedded.includes('ثانوية الأمل النموذجية'), 'schoolName token must resolve inside richText');
+  assert.ok(htmlEmbedded.includes('زهراء علي حسين'), 'studentName token must resolve inside richText');
+  assert.ok(htmlEmbedded.includes('الرابع العلمي'), 'className token must resolve inside richText');
+  assert.ok(htmlEmbedded.includes('ب'), 'sectionName token must resolve inside richText');
+  assert.ok(htmlEmbedded.includes('17'), 'adminStudentSequence must resolve in {{seatNumber}} richText run');
+  assert.ok(htmlEmbedded.includes('4512'), 'registrationNumber token must resolve inside richText');
+  assert.ok(htmlEmbedded.includes('أ. خالد محمود'), 'directorName token must resolve in footer');
+  assert.ok(htmlEmbedded.includes('✽ لا تعتبر هذه البطاقة وثيقة رسمية'), 'Footer disclaimer pill text must render');
+  assert.ok(htmlEmbedded.includes('Zahra Arabic Bold'), 'Footer disclaimer must use Zahra Arabic Bold');
+  assert.ok(htmlEmbedded.includes('Times New Roman'), 'RichText runs must preserve Times New Roman');
+  assert.ok(htmlEmbedded.includes('dashed'), 'Footer dashed line must render');
+  assert.ok(htmlEmbedded.includes('border-radius:11px'), 'Footer pill border-radius must render');
+  assert.ok(htmlEmbedded.includes('#ff0000') || htmlEmbedded.includes('rgb(255, 0, 0)'), 'Footer pill red color must render');
+  assert.ok(htmlEmbedded.includes('data-paper-size="A5"'), 'Default paper size must be A5');
+  assert.ok(htmlEmbedded.includes('data-orientation="portrait"'), 'Default orientation must be portrait');
+  assert.ok(htmlEmbedded.includes(rawExportedJson.embeddedSchoolLogo), 'Embedded school logo must render when settings.schoolLogo is empty');
+
+  // With custom settings.schoolLogo -> prioritizes settings.schoolLogo
+  const customLogo = 'data:image/png;base64,CUSTOMLOGOTEST';
+  const htmlCustomLogo = renderToStaticMarkup(
+    React.createElement(StudentGradeCard, {
+      student: mockStudent,
+      academicYearId: 'y1',
+      academicYearName: '2026-2027',
+      classId: 'c1',
+      className: 'الرابع العلمي',
+      sectionId: 'sec1',
+      sectionName: 'ب',
+      subjects,
+      settings: { ...baseSettings, schoolLogo: customLogo },
+      adminStudentSequence: 17,
+      paperSize: 'A5',
+      orientation: 'portrait',
+    })
+  );
+  assert.ok(htmlCustomLogo.includes(customLogo), 'Custom settings.schoolLogo must override embedded default logo');
+}
+
 const testDataDirCleanup = path.join(process.cwd(), '.test-data');
 if (fs.existsSync(testDataDirCleanup)) {
   fs.rmSync(testDataDirCleanup, { recursive: true, force: true });
 }
 
-console.log('✅ All 9 Student Card default template, font, logo & administrative sequence tests PASSED!');
+console.log('✅ All 10 Student Card default template, font, logo, richText & administrative sequence tests PASSED!');

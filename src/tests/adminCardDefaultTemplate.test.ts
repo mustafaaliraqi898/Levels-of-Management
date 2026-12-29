@@ -156,8 +156,8 @@ console.log('Test 2: Verbatim comparison against exported JSON & checking Report
     DEFAULT_ADMIN_SCHOOL_NAME_TEXT
   );
 
-  // Verify Reports StudentCard default remains completely untouched
-  assert.strictEqual(DEFAULT_STUDENT_CARD_TEMPLATE.elements.length, 9);
+  // Verify Reports StudentCard default matches its own adopted template
+  assert.strictEqual(DEFAULT_STUDENT_CARD_TEMPLATE.elements.length, 12);
   assert.strictEqual(DEFAULT_STUDENT_CARD_TEMPLATE.elements[0].fontFamily, 'Zahra Arabic');
   assert.strictEqual(DEFAULT_STUDENT_CARD_TEMPLATE.tableHeaderBgColor, '#e3f8f3');
   assert.strictEqual(DEFAULT_STUDENT_CARD_TEMPLATE.headerHeightPercent, 13.5);

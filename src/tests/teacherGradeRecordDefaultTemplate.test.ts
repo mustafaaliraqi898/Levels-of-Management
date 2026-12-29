@@ -194,8 +194,8 @@ console.log('Test 2: Verbatim comparison against exported JSON & checking AdminC
   assert.deepStrictEqual(tableWithoutUniform, exportedConfig.tableConfig);
   assert.strictEqual(DEFAULT_TEACHER_GRADE_RECORD_TEMPLATE.version, exportedConfig.version);
 
-  // Verify Reports StudentCard & AdminCard defaults were NOT modified
-  assert.strictEqual(DEFAULT_STUDENT_CARD_TEMPLATE.elements.length, 9);
+  // Verify Reports StudentCard & AdminCard defaults match their own adopted templates
+  assert.strictEqual(DEFAULT_STUDENT_CARD_TEMPLATE.elements.length, 12);
   assert.strictEqual(DEFAULT_STUDENT_CARD_TEMPLATE.tableHeaderBgColor, '#e3f8f3');
   assert.strictEqual(DEFAULT_ADMIN_CARD_TEMPLATE.elements.length, 6);
   assert.strictEqual(DEFAULT_ADMIN_CARD_TEMPLATE.tableHeaderBgColor, '#ffffff');
