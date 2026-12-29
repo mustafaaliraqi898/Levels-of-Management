@@ -2876,6 +2876,37 @@ export const AdminCardDesigner: React.FC<AdminCardDesignerProps> = ({
                     />
 
                       <div className="flex flex-col gap-2 pt-3 border-t border-[#DCE3ED]/70 dark:border-[#242424]">
+                        <span className="text-[11px] font-bold text-[#475569] dark:text-[#A3A3A3]">
+                          محاذاة نصوص أسماء المواد داخل الخلايا
+                        </span>
+                        <div className="grid grid-cols-3 gap-1">
+                          {[
+                            { id: 'right' as const, label: 'يمين' },
+                            { id: 'center' as const, label: 'وسط' },
+                            { id: 'left' as const, label: 'يسار' },
+                          ].map((opt) => (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() =>
+                                updateTableConfig((prev) => ({
+                                  ...prev,
+                                  subjectTextAlign: opt.id,
+                                }))
+                              }
+                              className={`py-1.5 px-1 rounded-md text-[10px] font-bold border cursor-pointer transition-colors ${
+                                (config.tableConfig?.subjectTextAlign || 'right') === opt.id
+                                  ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black border-[#3156C9] dark:border-[#00D878]'
+                                  : 'bg-white dark:bg-[#0D0D0D] text-[#475569] dark:text-[#A3A3A3] border-[#DCE3ED] dark:border-[#242424]'
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-col gap-2 pt-3 border-t border-[#DCE3ED]/70 dark:border-[#242424]">
                         <label className="flex items-center justify-between gap-2 cursor-pointer">
                           <span className="text-[11px] font-bold text-[#334155] dark:text-[#FFFFFF]">
                             ترك مسافة إضافية حول النص (عمود المادة)
