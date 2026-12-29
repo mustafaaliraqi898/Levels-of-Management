@@ -1717,7 +1717,7 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
                                   style={{
                                     border: '1px solid #0F172A',
                                     padding: '0 2px',
-                                    textAlign: useKashidaForCell ? 'center' : (cellAlign as any),
+                                    textAlign: cellAlign as any,
                                     verticalAlign: 'middle',
                                     fontWeight: isSubj ? 800 : 600,
                                     fontFamily: tableFontCss,
@@ -1740,23 +1740,21 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
                                     const spacingMode = config.tableConfig?.subjectSpacingMode || 'after';
                                     const spacingCm = typeof config.tableConfig?.subjectSpacingCm === 'number' && Number.isFinite(config.tableConfig?.subjectSpacingCm) ? Math.max(0, config.tableConfig?.subjectSpacingCm) : 0;
                                     const spacingMm = spacingEnabled ? spacingCm * 10 : 0;
-                                    const spacingStyle: React.CSSProperties = spacingMm > 0 ? (spacingMode === 'before' ? { marginRight: `${spacingMm}mm` } : { marginLeft: `${spacingMm}mm` }) : {};
+                                    const spacingStyle: React.CSSProperties =
+                                      spacingMm > 0
+                                        ? spacingMode === 'before'
+                                          ? { paddingRight: `${spacingMm}mm` }
+                                          : { paddingLeft: `${spacingMm}mm` }
+                                        : {};
 
                                     return (
                                       <div
                                         dir="rtl"
                                         className="admin-card-subject-kashida"
                                         style={{
+                                          boxSizing: 'border-box',
                                           width: '100%',
                                           maxHeight: wrapSubjectCell ? undefined : `${cellBoxMaxMm}mm`,
-                                          display: 'flex',
-                                          alignItems: 'center',
-                                          justifyContent:
-                                            cellAlign === 'right'
-                                              ? 'flex-end'
-                                              : cellAlign === 'left'
-                                              ? 'flex-start'
-                                              : 'center',
                                           textAlign: cellAlign as any,
                                           whiteSpace: wrapSubjectCell ? 'normal' : 'nowrap',
                                           overflowWrap: wrapSubjectCell ? 'break-word' : 'normal',
@@ -1781,12 +1779,10 @@ export const StudentCardCanvas: React.FC<StudentCardCanvasProps> = ({
                                         isSubj
                                           ? {
                                               ...gradeInnerWrapperStyle,
-                                              justifyContent:
-                                                cellAlign === 'right'
-                                                  ? 'flex-end'
-                                                  : cellAlign === 'left'
-                                                  ? 'flex-start'
-                                                  : 'center',
+                                              display: 'block',
+                                              boxSizing: 'border-box',
+                                              justifyContent: undefined,
+                                              alignItems: undefined,
                                               textAlign: cellAlign as any,
                                             }
                                           : gradeInnerWrapperStyle
