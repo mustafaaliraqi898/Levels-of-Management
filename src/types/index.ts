@@ -550,6 +550,7 @@ export interface StudentCardTableConfig {
   tableHorizontalAlign?: 'center' | 'right' | 'left'; // default 'center'
   textAlign?: 'right' | 'center' | 'left'; // default 'center'
   subjectTextAlign?: 'right' | 'center' | 'left'; // default 'right'
+  subjectKashidaEnabled?: boolean; // تفعيل الكشيدة لأسماء المواد في بطاقة الطالب الفردية (معطلة افتراضياً)
   headerRowHeightMm?: number | null;
   headerTextWrap?: boolean; // default true
   verticalHeaderDirection?: 'normal' | 'opposite'; // default 'normal' (opposite rotates 180deg for alternative slanted angle)

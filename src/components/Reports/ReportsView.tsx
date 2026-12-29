@@ -576,6 +576,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           paperSize={studentCardPaperSize}
           orientation={studentCardOrientation}
           templateConfig={studentCardMode === 'designer' ? liveDesignerConfig : studentCardTemplate}
+          enableSubjectKashida={
+            (studentCardMode === 'designer' ? liveDesignerConfig : studentCardTemplate)?.tableConfig?.subjectKashidaEnabled === true
+          }
         />
       );
     }
@@ -1453,6 +1456,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                 orientation={studentCardOrientation}
                 templateConfig={
                   studentCardMode === 'designer' ? liveDesignerConfig : studentCardTemplate
+                }
+                enableSubjectKashida={
+                  (studentCardMode === 'designer' ? liveDesignerConfig : studentCardTemplate)?.tableConfig?.subjectKashidaEnabled === true
                 }
               />
             </div>

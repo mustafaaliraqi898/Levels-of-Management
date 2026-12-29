@@ -60,7 +60,7 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
   finalStatusSummary,
   adminStudentSequence,
   showResultRows = false,
-  enableSubjectKashida = false,
+  enableSubjectKashida,
 }) => {
   const [storedTemplate, setStoredTemplate] = useState<StudentCardTemplateConfig>(() =>
     templateConfig || db.getStudentCardTemplate()
@@ -81,6 +81,8 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
   }, [templateConfig]);
 
   const activeConfig = templateConfig || storedTemplate;
+  const resolvedEnableSubjectKashida =
+    enableSubjectKashida ?? activeConfig?.tableConfig?.subjectKashidaEnabled === true;
 
   return (
     <StudentCardCanvas
@@ -101,7 +103,7 @@ export const StudentGradeCard: React.FC<StudentGradeCardProps> = ({
       finalStatusSummary={finalStatusSummary}
       adminStudentSequence={adminStudentSequence}
       showResultRows={showResultRows}
-      enableSubjectKashida={enableSubjectKashida}
+      enableSubjectKashida={resolvedEnableSubjectKashida}
     />
   );
 };

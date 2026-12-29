@@ -666,6 +666,9 @@ function parseAndValidateTemplateFile(
           ? Math.max(3.5, Math.min(30, Math.round(rawTable.uniformRowHeightMm * 10) / 10))
           : null,
       customRowHeightsMm: cleanCustomRows,
+      ...(typeof rawTable.subjectKashidaEnabled === 'boolean'
+        ? { subjectKashidaEnabled: rawTable.subjectKashidaEnabled }
+        : {}),
     },
     version: 1,
     lastUpdated: new Date().toISOString(),
@@ -2962,6 +2965,24 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
                           </button>
                         ))}
                       </div>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-2 border-t border-[#DCE3ED]/70 dark:border-[#242424]">
+                      <label className="flex items-center gap-2 text-[11px] font-bold text-[#475569] dark:text-[#A3A3A3] cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={config.tableConfig?.subjectKashidaEnabled === true}
+                          onChange={(e) => {
+                            const checked = e.target.checked;
+                            updateTableConfig((prev) => ({
+                              ...prev,
+                              subjectKashidaEnabled: checked,
+                            }));
+                          }}
+                          className="w-3.5 h-3.5 rounded accent-[#3156C9] dark:accent-[#00D878] cursor-pointer"
+                        />
+                        <span>تفعيل الكشيدة لأسماء المواد</span>
+                      </label>
                     </div>
                   </div>
 
@@ -6499,6 +6520,7 @@ export const StudentCardDesigner: React.FC<StudentCardDesignerProps> = ({
                   evaluation={evaluation}
                   gradesLoaded={effectiveGradesLoaded}
                   finalStatusSummary={finalStatusSummary}
+                  enableSubjectKashida={config.tableConfig?.subjectKashidaEnabled === true}
                 />
               </div>
             </div>
