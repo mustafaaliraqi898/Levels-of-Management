@@ -631,6 +631,8 @@ export interface AdminCardSequenceOrderConfig {
   academicYearId: string;
   nonFinalSectionIds: string[];
   finalSectionIds: string[];
+  /** Custom student ordering per section, keyed by `${classId}__${sectionId}` with ordered student IDs */
+  studentOrdersBySection?: Record<string, string[]>;
   updatedAt?: string;
 }
 

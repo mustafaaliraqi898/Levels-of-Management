@@ -68,7 +68,7 @@ export function normalizeArabicForSort(name?: string | null): string {
 }
 
 export function compareStudentsWithinSection(a: Student, b: Student): number {
-  // Student order is alphabetical within each section; seatNumber is strictly not used
+  // Default fallback order is alphabetical within each section; seatNumber is strictly not used
   // for Admin Grade Card sequencing.
   const normA = normalizeArabicForSort(a.name);
   const normB = normalizeArabicForSort(b.name);
@@ -76,6 +76,81 @@ export function compareStudentsWithinSection(a: Student, b: Student): number {
   if (nameComp !== 0) return nameComp;
 
   return (a.id || '').localeCompare(b.id || '');
+}
+
+/**
+ * Returns the saved custom ordered list of student IDs for a specific class/section, if any.
+ */
+export function getSavedStudentOrderForSection(
+  savedOrder: AdminCardSequenceOrderConfig | null | undefined,
+  classId: string,
+  sectionId: string
+): string[] | null {
+  if (!savedOrder?.studentOrdersBySection) return null;
+  const key = getSectionStudentKey(classId || '', sectionId || '');
+  const list = savedOrder.studentOrdersBySection[key];
+  if (!Array.isArray(list) || list.length === 0) return null;
+  return list;
+}
+
+/**
+ * Sorts students within a single class/section strictly following the Admin Grade Card saved order.
+ * - Students present in savedOrder.studentOrdersBySection[key] appear in that exact order.
+ * - Any newly added students not yet in the saved list are appended cleanly using compareStudentsWithinSection.
+ * - Deleted student IDs remaining in saved list are safely ignored.
+ * - Never mutates the input array or student objects (id, seatNumber, grades stay untouched).
+ */
+export function sortStudentsBySectionOrder(
+  list: Student[],
+  savedOrder?: AdminCardSequenceOrderConfig | null,
+  classId?: string,
+  sectionId?: string
+): Student[] {
+  if (list.length <= 1) return list.slice();
+  const resolvedClassId = classId ?? list[0]?.classId ?? '';
+  const resolvedSectionId = sectionId ?? list[0]?.sectionId ?? '';
+  const savedIds = getSavedStudentOrderForSection(savedOrder, resolvedClassId, resolvedSectionId);
+  if (!savedIds) {
+    return list.slice().sort(compareStudentsWithinSection);
+  }
+
+  const rankMap = new Map<string, number>();
+  savedIds.forEach((rawId, idx) => {
+    if (typeof rawId === 'string' && rawId && !rankMap.has(rawId)) {
+      rankMap.set(rawId, idx);
+    }
+  });
+
+  return list.slice().sort((a, b) => {
+    const rankA = rankMap.get(a.id);
+    const rankB = rankMap.get(b.id);
+    if (rankA !== undefined && rankB !== undefined) {
+      if (rankA !== rankB) return rankA - rankB;
+      return compareStudentsWithinSection(a, b);
+    }
+    if (rankA !== undefined) return -1;
+    if (rankB !== undefined) return 1;
+    return compareStudentsWithinSection(a, b);
+  });
+}
+
+/**
+ * Moves a student ID from one index to another inside an ordered ID array (1-based position safe).
+ * Never duplicates or drops any ID.
+ */
+export function reorderStudentIdList(
+  ids: string[],
+  sourceId: string,
+  targetIndex: number
+): string[] {
+  const fromIdx = ids.indexOf(sourceId);
+  if (fromIdx === -1 || ids.length <= 1) return ids.slice();
+  const clampedTarget = Math.max(0, Math.min(ids.length - 1, Math.round(targetIndex)));
+  if (fromIdx === clampedTarget) return ids.slice();
+  const next = ids.slice();
+  const [moved] = next.splice(fromIdx, 1);
+  next.splice(clampedTarget, 0, moved);
+  return next;
 }
 
 function compareDefaultClassAndSection(
@@ -259,9 +334,17 @@ export function calculateAdminStudentSequences(
     }
   });
 
-  // Sort each section's students strictly alphabetically (Arabic names normalized without tashkeel)
-  studentsBySectionKey.forEach((list) => {
-    list.sort(compareStudentsWithinSection);
+  // Sort each section's students using the saved Admin Grade Card custom order when present,
+  // falling back to Arabic alphabetical order (normalized without tashkeel).
+  studentsBySectionKey.forEach((list, key) => {
+    const sample = list[0];
+    const sorted = sortStudentsBySectionOrder(
+      list,
+      savedOrder,
+      sample?.classId || key.split('__')[0] || '',
+      sample?.sectionId || key.split('__')[1] || ''
+    );
+    studentsBySectionKey.set(key, sorted);
   });
 
   const { nonFinalSections, finalSections } = resolveAdminSequenceGroups(

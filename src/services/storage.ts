@@ -6218,23 +6218,50 @@ export class LocalStorageEngine {
       return out;
     };
 
-    const cleanConfig: AdminCardSequenceOrderConfig = {
-      academicYearId: config.academicYearId,
-      nonFinalSectionIds: dedupeIds(config.nonFinalSectionIds),
-      finalSectionIds: dedupeIds(config.finalSectionIds),
-      updatedAt: new Date().toISOString(),
+    const sanitizeStudentOrders = (
+      raw: unknown
+    ): Record<string, string[]> => {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+      const out: Record<string, string[]> = {};
+      for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+        const cleanKey = k.trim();
+        if (!cleanKey) continue;
+        const ids = dedupeIds(v);
+        if (ids.length > 0) {
+          out[cleanKey] = ids;
+        }
+      }
+      return out;
     };
 
     const prevMap = this.state.adminCardSequenceOrder
       ? JSON.parse(JSON.stringify(this.state.adminCardSequenceOrder))
       : undefined;
     const prevActivityLogs = [...(this.state.activityLogs || [])];
-    const prevEntry = prevMap?.[cleanConfig.academicYearId];
+    const prevEntry = prevMap?.[config.academicYearId];
+
+    const mergedStudentOrders =
+      config.studentOrdersBySection !== undefined
+        ? sanitizeStudentOrders(config.studentOrdersBySection)
+        : sanitizeStudentOrders(prevEntry?.studentOrdersBySection);
+
+    const cleanConfig: AdminCardSequenceOrderConfig = {
+      academicYearId: config.academicYearId,
+      nonFinalSectionIds: dedupeIds(config.nonFinalSectionIds),
+      finalSectionIds: dedupeIds(config.finalSectionIds),
+      ...(Object.keys(mergedStudentOrders).length > 0
+        ? { studentOrdersBySection: mergedStudentOrders }
+        : {}),
+      updatedAt: new Date().toISOString(),
+    };
+
     const hasChanged =
       JSON.stringify(prevEntry?.nonFinalSectionIds || []) !==
         JSON.stringify(cleanConfig.nonFinalSectionIds) ||
       JSON.stringify(prevEntry?.finalSectionIds || []) !==
-        JSON.stringify(cleanConfig.finalSectionIds);
+        JSON.stringify(cleanConfig.finalSectionIds) ||
+      JSON.stringify(prevEntry?.studentOrdersBySection || {}) !==
+        JSON.stringify(cleanConfig.studentOrdersBySection || {});
 
     this.state.adminCardSequenceOrder = {
       ...(this.state.adminCardSequenceOrder || {}),
@@ -6264,6 +6291,91 @@ export class LocalStorageEngine {
       this.state.activityLogs = prevActivityLogs;
       return { success: false, error: err?.message || 'فشل حفظ ترتيب التسلسل الإداري' };
     }
+  }
+
+  public async saveSectionStudentOrder(
+    academicYearId: string,
+    classId: string,
+    sectionId: string,
+    orderedStudentIds: string[]
+  ): Promise<{ success: boolean; error?: string; data?: AdminCardSequenceOrderConfig }> {
+    const perm = this.checkWritePermission();
+    if (!perm.allowed) {
+      return { success: false, error: perm.error || 'ليس لديك صلاحية تعديل ترتيب الطلاب' };
+    }
+    if (!academicYearId || !classId) {
+      return { success: false, error: 'معرف العام الدراسي والصف مطلوبان لحفظ ترتيب الطلاب' };
+    }
+    const sectionKey = `${classId}__${sectionId || ''}`;
+    const seen = new Set<string>();
+    const cleanIds: string[] = [];
+    for (const raw of orderedStudentIds || []) {
+      if (typeof raw !== 'string') continue;
+      const id = raw.trim();
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      cleanIds.push(id);
+    }
+
+    const prevMap = this.state.adminCardSequenceOrder
+      ? JSON.parse(JSON.stringify(this.state.adminCardSequenceOrder))
+      : undefined;
+    const prevActivityLogs = [...(this.state.activityLogs || [])];
+    const existing = prevMap?.[academicYearId];
+
+    const nextOrders: Record<string, string[]> = {
+      ...(existing?.studentOrdersBySection || {}),
+    };
+    if (cleanIds.length > 0) {
+      nextOrders[sectionKey] = cleanIds;
+    } else {
+      delete nextOrders[sectionKey];
+    }
+
+    const nextConfig: AdminCardSequenceOrderConfig = {
+      academicYearId,
+      nonFinalSectionIds: Array.isArray(existing?.nonFinalSectionIds) ? existing.nonFinalSectionIds : [],
+      finalSectionIds: Array.isArray(existing?.finalSectionIds) ? existing.finalSectionIds : [],
+      ...(Object.keys(nextOrders).length > 0 ? { studentOrdersBySection: nextOrders } : {}),
+      updatedAt: new Date().toISOString(),
+    };
+
+    const className = this.state.classes.find((c) => c.id === classId)?.name || classId;
+    const sectionName = this.state.sections.find((s) => s.id === sectionId)?.name || 'بدون شعبة';
+
+    this.state.adminCardSequenceOrder = {
+      ...(this.state.adminCardSequenceOrder || {}),
+      [academicYearId]: nextConfig,
+    };
+
+    try {
+      const actLog = this.appendActivityLog({
+        actionType: 'update',
+        sectionKey: 'templates',
+        entityType: 'admin_card_sequence_order',
+        entityId: `${academicYearId}__${sectionKey}`,
+        entityName: `ترتيب طلاب ${className} – ${sectionName}`,
+        description: `حفظ ترتيب وتسلسل طلاب ${className} – ${sectionName} (${cleanIds.length} طالب) واعتماده مرجعاً موحداً لجميع الأقسام`,
+      });
+      await this.notify({
+        type: 'settings',
+        keys: ['admin_card_sequence_order'],
+        activityLog: actLog || undefined,
+      });
+      return { success: true, data: JSON.parse(JSON.stringify(nextConfig)) };
+    } catch (err: any) {
+      this.state.adminCardSequenceOrder = prevMap;
+      this.state.activityLogs = prevActivityLogs;
+      return { success: false, error: err?.message || 'فشل حفظ ترتيب الطلاب' };
+    }
+  }
+
+  public async resetSectionStudentOrder(
+    academicYearId: string,
+    classId: string,
+    sectionId: string
+  ): Promise<{ success: boolean; error?: string; data?: AdminCardSequenceOrderConfig }> {
+    return this.saveSectionStudentOrder(academicYearId, classId, sectionId, []);
   }
 
   public async resetAdminCardSequenceOrder(

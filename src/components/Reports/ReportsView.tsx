@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import {
   AcademicYear,
+  AdminCardSequenceOrderConfig,
   SchoolClass,
   Section,
   Subject,
@@ -13,6 +14,7 @@ import {
 } from '../../types';
 import { buildGradeKey, db } from '../../services/storage';
 import { filterClassesByAcademicYear } from '../../utils/academicYearUtils';
+import { sortStudentsBySectionOrder } from '../../utils/adminSequenceUtils';
 import {
   calculateStudentCardSectionSequences,
   getStudentCardSectionSequence,
@@ -224,18 +226,37 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
     [subjects, selectedClassId]
   );
 
+  const [adminSequenceOrderConfig, setAdminSequenceOrderConfig] =
+    useState<AdminCardSequenceOrderConfig | null>(() =>
+      db.getAdminCardSequenceOrder(effectiveYearId)
+    );
+
+  React.useEffect(() => {
+    const syncOrder = () => {
+      setAdminSequenceOrderConfig(db.getAdminCardSequenceOrder(effectiveYearId));
+    };
+    syncOrder();
+    const unsub = db.subscribe(syncOrder);
+    return () => {
+      unsub();
+    };
+  }, [effectiveYearId]);
+
   const sectionStudents = useMemo(() => {
-    return students
-      .filter(
-        (s) =>
-          s.classId === selectedClassId &&
-          s.sectionId === selectedSectionId &&
-          (s.academicYearId === effectiveYearId ||
-            (!s.academicYearId && Boolean(currentYear?.id && effectiveYearId === currentYear.id)))
-      )
-      .slice()
-      .sort(compareStudentsAlphabetical);
-  }, [students, selectedClassId, selectedSectionId, effectiveYearId, currentYear?.id]);
+    const filtered = students.filter(
+      (s) =>
+        s.classId === selectedClassId &&
+        s.sectionId === selectedSectionId &&
+        (s.academicYearId === effectiveYearId ||
+          (!s.academicYearId && Boolean(currentYear?.id && effectiveYearId === currentYear.id)))
+    );
+    return sortStudentsBySectionOrder(
+      filtered,
+      adminSequenceOrderConfig,
+      selectedClassId,
+      selectedSectionId
+    );
+  }, [students, selectedClassId, selectedSectionId, effectiveYearId, currentYear?.id, adminSequenceOrderConfig]);
 
   const [activeReport, setActiveReport] = useState<ReportType>('master_sheet');
   const [selectedStudentId, setSelectedStudentId] = useState<string>(
@@ -261,9 +282,10 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
     return calculateStudentCardSectionSequences(
       students,
       effectiveYearId,
-      currentYear?.id
+      currentYear?.id,
+      adminSequenceOrderConfig
     );
-  }, [students, effectiveYearId, currentYear?.id]);
+  }, [students, effectiveYearId, currentYear?.id, adminSequenceOrderConfig]);
 
   const decisionSettings = useMemo(() => {
     return db.getDecisionSettings(selectedYearId);
@@ -357,9 +379,14 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           const secB = sectionsById[b.sectionId]?.name || '';
           if (secA !== secB) return secA.localeCompare(secB, 'ar');
         }
+        const seqA = getStudentCardSectionSequence(studentCardSequenceMap, a);
+        const seqB = getStudentCardSectionSequence(studentCardSequenceMap, b);
+        if (seqA !== undefined && seqB !== undefined && seqA !== seqB) {
+          return seqA - seqB;
+        }
         return compareStudentsAlphabetical(a, b);
       });
-  }, [students, selectedClassId, effectiveYearId, currentYear?.id, sectionsById]);
+  }, [students, selectedClassId, effectiveYearId, currentYear?.id, sectionsById, studentCardSequenceMap]);
 
   // Read-only explicit user-fetched snapshots per student (starts empty on open — zero auto-fetch)
   const [cardFetchedSnapshotsByKey, setCardFetchedSnapshotsByKey] = useState<
@@ -488,6 +515,11 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           const secB = sectionsById[b.sectionId]?.name || '';
           if (secA !== secB) return secA.localeCompare(secB, 'ar');
         }
+        const seqA = getStudentCardSectionSequence(studentCardSequenceMap, a);
+        const seqB = getStudentCardSectionSequence(studentCardSequenceMap, b);
+        if (seqA !== undefined && seqB !== undefined && seqA !== seqB) {
+          return seqA - seqB;
+        }
         return compareStudentsAlphabetical(a, b);
       });
 
@@ -529,6 +561,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
     },
     [
       sectionsById,
+      studentCardSequenceMap,
       fetchReadOnlyStudentCardSnapshot,
       cardFetchedSnapshotsByKey,
       selectedYearId,

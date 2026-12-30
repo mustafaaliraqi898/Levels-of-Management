@@ -3,7 +3,6 @@ import { BookOpen, GraduationCap, KeyRound, LogOut, RefreshCw, ShieldCheck, Sun,
 import { motion } from 'motion/react';
 import { MotionButton } from '../motion/primitives';
 import { EASE_OUT_EXPO } from '../motion/tokens';
-import { normalizeArabicForSort } from '../utils/adminSequenceUtils';
 
 type GradeField = 'term1Score' | 'midtermScore' | 'term2Score' | 'finalExamScore' | 'secondRoundScore';
 type GradeValueField = GradeField | 'termYearlyScore' | 'finalScore' | 'secondRoundFinalScore';
@@ -414,14 +413,9 @@ export default function TeacherPortalApp({ previewMode = false }: { previewMode?
 
   const filteredRosterStudents = useMemo(() => {
     const query = studentSearch.trim().toLocaleLowerCase('ar');
-    const orderedStudents = [...(roster?.students || [])].sort((a, b) => {
-      const nameComp = normalizeArabicForSort(a.name).localeCompare(
-        normalizeArabicForSort(b.name),
-        'ar'
-      );
-      if (nameComp !== 0) return nameComp;
-      return (a.id || '').localeCompare(b.id || '');
-    });
+    // Server (electron/database.cjs getTeacherClassRoster) already returns students in the
+    // exact Admin Grade Card saved order (custom drag-and-drop order first, then Arabic alphabetical fallback).
+    const orderedStudents = roster?.students || [];
     if (!query) return orderedStudents;
     return orderedStudents.filter((student) =>
       student.name.toLocaleLowerCase('ar').includes(query)

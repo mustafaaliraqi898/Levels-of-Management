@@ -248,16 +248,16 @@ async function run() {
 
   // 4. Static wiring checks on the 4 aligned components/backend endpoint
   const gradeEntrySrc = fs.readFileSync(path.join(process.cwd(), 'src/components/GradeEntry/GradeEntryView.tsx'), 'utf8');
-  assert.match(gradeEntrySrc, /\.sort\(compareStudentsWithinSection\)/, 'GradeEntryView must sort using compareStudentsWithinSection');
+  assert.match(gradeEntrySrc, /sortStudentsBySectionOrder\(/, 'GradeEntryView must sort using sortStudentsBySectionOrder');
   assert.doesNotMatch(gradeEntrySrc, /Number\(a\.seatNumber\)\s*\|\|\s*0\)\s*-\s*\(Number\(b\.seatNumber\)/, 'GradeEntryView must no longer sort by seatNumber');
 
   const teacherRecordSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/TeacherGradeRecord/TeacherGradeRecordView.tsx'), 'utf8');
-  const teacherRecordSortMatches = teacherRecordSrc.match(/\.sort\(compareStudentsWithinSection\)/g) || [];
-  assert.equal(teacherRecordSortMatches.length, 2, 'TeacherGradeRecordView must use compareStudentsWithinSection for both single view and batch export');
+  const teacherRecordSortMatches = teacherRecordSrc.match(/sortStudentsBySectionOrder\(/g) || [];
+  assert.ok(teacherRecordSortMatches.length >= 2, 'TeacherGradeRecordView must use sortStudentsBySectionOrder for both single view and batch export');
   assert.doesNotMatch(teacherRecordSrc, /\.sort\(\(a,\s*b\)\s*=>\s*a\.seatNumber\s*-\s*b\.seatNumber\)/, 'TeacherGradeRecordView must no longer sort by seatNumber');
 
   const portalSrc = fs.readFileSync(path.join(process.cwd(), 'src/teacher-portal/TeacherPortalApp.tsx'), 'utf8');
-  assert.match(portalSrc, /normalizeArabicForSort\(a\.name\)\.localeCompare\(/, 'TeacherPortalApp must sort using normalizeArabicForSort');
+  assert.match(portalSrc, /const orderedStudents = roster\?\.students \|\| \[\];/, 'TeacherPortalApp must preserve authoritative server order from getTeacherClassRoster');
   assert.doesNotMatch(portalSrc, /Number\(a\.seatNumber\)\s*\|\|\s*0\)\s*-\s*\(Number\(b\.seatNumber\)/, 'TeacherPortalApp must no longer sort by seatNumber');
 
   console.log('unifiedStudentOrder.test.ts PASSED');

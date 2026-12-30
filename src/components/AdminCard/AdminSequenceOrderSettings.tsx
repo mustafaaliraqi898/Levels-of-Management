@@ -24,8 +24,10 @@ import {
   ListOrdered,
   RotateCcw,
   Save,
+  UserCheck,
   Users,
 } from 'lucide-react';
+import { AdminStudentOrderManager } from './AdminStudentOrderManager';
 
 interface AdminSequenceOrderSettingsProps {
   academicYearId: string;
@@ -35,6 +37,8 @@ interface AdminSequenceOrderSettingsProps {
   sections: Section[];
   students: Student[];
   savedOrder: AdminCardSequenceOrderConfig | null;
+  initialClassId?: string;
+  initialSectionId?: string;
   onOrderSaved: (saved: AdminCardSequenceOrderConfig | null) => void;
   onExitSettings: () => void;
 }
@@ -49,9 +53,12 @@ export const AdminSequenceOrderSettings: React.FC<AdminSequenceOrderSettingsProp
   sections,
   students,
   savedOrder,
+  initialClassId,
+  initialSectionId,
   onOrderSaved,
   onExitSettings,
 }) => {
+  const [orderTab, setOrderTab] = useState<'students' | 'sections'>('students');
   const [draftNonFinalIds, setDraftNonFinalIds] = useState<string[]>([]);
   const [draftFinalIds, setDraftFinalIds] = useState<string[]>([]);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
@@ -478,30 +485,34 @@ export const AdminSequenceOrderSettings: React.FC<AdminSequenceOrderSettingsProp
           </div>
 
           <div className="flex items-center gap-2 flex-wrap shrink-0">
-            <button
-              type="button"
-              onClick={handleResetToDefaultOrder}
-              disabled={isSaving}
-              className="px-3.5 py-2 rounded-[10px] bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#080808] dark:hover:bg-[#151515] text-[#475569] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50"
-              title="إعادة ترتيب الصفوف والشعب إلى الترتيب الافتراضي"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>الترتيب الافتراضي</span>
-            </button>
+            {orderTab === 'sections' && (
+              <>
+                <button
+                  type="button"
+                  onClick={handleResetToDefaultOrder}
+                  disabled={isSaving}
+                  className="px-3.5 py-2 rounded-[10px] bg-[#EDF1F7] hover:bg-[#E2E8F0] dark:bg-[#080808] dark:hover:bg-[#151515] text-[#475569] dark:text-[#FFFFFF] border border-[#DCE3ED] dark:border-[#242424] text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50"
+                  title="إعادة ترتيب الصفوف والشعب إلى الترتيب الافتراضي"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>الترتيب الافتراضي</span>
+                </button>
 
-            <button
-              type="button"
-              onClick={handleSaveOrder}
-              disabled={isSaving || !academicYearId}
-              className={`px-4 py-2 rounded-[10px] text-white dark:text-black text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer disabled:opacity-50 ${
-                hasUnsavedChanges
-                  ? 'bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] ring-2 ring-[#3156C9]/25 dark:ring-[#00D878]/30'
-                  : 'bg-[#0F766E] hover:bg-[#0D655E] dark:bg-[#00D878] dark:hover:bg-[#00C06B]'
-              }`}
-            >
-              <Save className="w-3.5 h-3.5" />
-              <span>{isSaving ? 'جاري الحفظ...' : 'حفظ الترتيب'}</span>
-            </button>
+                <button
+                  type="button"
+                  onClick={handleSaveOrder}
+                  disabled={isSaving || !academicYearId}
+                  className={`px-4 py-2 rounded-[10px] text-white dark:text-black text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer disabled:opacity-50 ${
+                    hasUnsavedChanges
+                      ? 'bg-[#3156C9] hover:bg-[#2749B0] dark:bg-[#00D878] dark:hover:bg-[#00C06B] ring-2 ring-[#3156C9]/25 dark:ring-[#00D878]/30'
+                      : 'bg-[#0F766E] hover:bg-[#0D655E] dark:bg-[#00D878] dark:hover:bg-[#00C06B]'
+                  }`}
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>{isSaving ? 'جاري الحفظ...' : 'حفظ الترتيب'}</span>
+                </button>
+              </>
+            )}
 
             <button
               type="button"
@@ -514,8 +525,38 @@ export const AdminSequenceOrderSettings: React.FC<AdminSequenceOrderSettingsProp
           </div>
         </div>
 
-        {/* Unsaved / Feedback Alert */}
-        {hasUnsavedChanges && feedback?.type !== 'success' && (
+        {/* Sub-tab Switcher: Student Drag & Drop vs Sections Ordering */}
+        <div className="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-[#DCE3ED] dark:border-[#242424]">
+          <div className="flex items-center gap-1.5 flex-wrap bg-[#F8FAFC] dark:bg-[#080808] border border-[#DCE3ED] dark:border-[#242424] rounded-[10px] p-1">
+            <button
+              type="button"
+              onClick={() => setOrderTab('students')}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                orderTab === 'students'
+                  ? 'bg-[#3156C9] dark:bg-[#00D878] text-white dark:text-black shadow-xs'
+                  : 'text-[#475569] dark:text-[#A3A3A3] hover:text-[#1E293B] dark:hover:text-[#FFFFFF]'
+              }`}
+            >
+              <UserCheck className="w-3.5 h-3.5" />
+              <span>ترتيب الطلاب داخل الشعبة (سحب وإفلات)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setOrderTab('sections')}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                orderTab === 'sections'
+                  ? 'bg-[#0F766E] dark:bg-[#00D878] text-white dark:text-black shadow-xs'
+                  : 'text-[#475569] dark:text-[#A3A3A3] hover:text-[#1E293B] dark:hover:text-[#FFFFFF]'
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>ترتيب الصفوف والشعب</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Unsaved / Feedback Alert (section tab) */}
+        {orderTab === 'sections' && hasUnsavedChanges && feedback?.type !== 'success' && (
           <div className="px-3.5 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-[#D69B42] text-xs font-bold flex items-center gap-2">
             <Info className="w-4 h-4 shrink-0" />
             <span>
@@ -524,7 +565,7 @@ export const AdminSequenceOrderSettings: React.FC<AdminSequenceOrderSettingsProp
           </div>
         )}
 
-        {feedback && (
+        {orderTab === 'sections' && feedback && (
           <div
             className={`px-3.5 py-2.5 rounded-xl border text-xs font-bold flex items-center gap-2 ${
               feedback.type === 'success'
@@ -546,26 +587,40 @@ export const AdminSequenceOrderSettings: React.FC<AdminSequenceOrderSettingsProp
         )}
       </div>
 
-      {/* Two Independent Groups */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
-        {renderGroupColumn(
-          'non_final',
-          'المجموعة الأولى: الصفوف غير المنتهية',
-          'تسلسل موحد يبدأ من 1 ويستمر عبر جميع شعب الصفوف غير المنتهية حسب الترتيب المحدد',
-          preview.nonFinalSummaries,
-          preview.nonFinalTotalStudents,
-          'blue'
-        )}
+      {orderTab === 'students' ? (
+        <AdminStudentOrderManager
+          academicYearId={academicYearId}
+          academicYear={academicYear}
+          defaultYearId={defaultYearId}
+          classes={classes}
+          sections={sections}
+          students={students}
+          savedOrder={savedOrder}
+          initialClassId={initialClassId}
+          initialSectionId={initialSectionId}
+          onOrderSaved={onOrderSaved}
+        />
+      ) : (
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
+          {renderGroupColumn(
+            'non_final',
+            'المجموعة الأولى: الصفوف غير المنتهية',
+            'تسلسل موحد يبدأ من 1 ويستمر عبر جميع شعب الصفوف غير المنتهية حسب الترتيب المحدد',
+            preview.nonFinalSummaries,
+            preview.nonFinalTotalStudents,
+            'blue'
+          )}
 
-        {renderGroupColumn(
-          'final',
-          'المجموعة الثانية: الصفوف المنتهية',
-          'تسلسل مستقل تماماً يبدأ من 1 ويستمر عبر جميع شعب الصفوف المنتهية حسب الترتيب المحدد',
-          preview.finalSummaries,
-          preview.finalTotalStudents,
-          'emerald'
-        )}
-      </div>
+          {renderGroupColumn(
+            'final',
+            'المجموعة الثانية: الصفوف المنتهية',
+            'تسلسل مستقل تماماً يبدأ من 1 ويستمر عبر جميع شعب الصفوف المنتهية حسب الترتيب المحدد',
+            preview.finalSummaries,
+            preview.finalTotalStudents,
+            'emerald'
+          )}
+        </div>
+      )}
     </div>
   );
 };

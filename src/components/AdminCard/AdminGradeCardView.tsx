@@ -962,6 +962,8 @@ export const AdminGradeCardView: React.FC<AdminGradeCardViewProps> = ({
           sections={sections}
           students={students}
           savedOrder={adminSequenceOrderConfig}
+          initialClassId={selectedClassId}
+          initialSectionId={selectedSectionId}
           onOrderSaved={(saved) => setAdminSequenceOrderConfig(saved)}
           onExitSettings={() => setAdminCardMode('preview')}
         />

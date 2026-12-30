@@ -1790,11 +1790,39 @@ const dbActions = {
          AND COALESCE(s.sectionId, '') = ?`,
       [assignment.subjectId, assignment.academicYearId, assignment.classId, assignment.sectionId || '']
     );
+    const orderRow = await get("SELECT value FROM settings WHERE key = ?", ['admin_card_sequence_order']);
+    const savedRankMap = new Map();
+    if (orderRow?.value) {
+      try {
+        const parsedOrders = JSON.parse(orderRow.value);
+        const yearOrder = parsedOrders?.[assignment.academicYearId];
+        const secKey = `${assignment.classId}__${assignment.sectionId || ''}`;
+        const savedIds = yearOrder?.studentOrdersBySection?.[secKey];
+        if (Array.isArray(savedIds)) {
+          savedIds.forEach((rawId, idx) => {
+            if (typeof rawId === 'string' && rawId && !savedRankMap.has(rawId)) {
+              savedRankMap.set(rawId, idx);
+            }
+          });
+        }
+      } catch (e) {
+        console.warn('Failed parsing admin_card_sequence_order for teacher roster', e);
+      }
+    }
     const normalizeArabicForSort = (name) =>
       name ? String(name).trim().replace(/[\u064B-\u065F\u0670]/g, '').replace(/\s+/g, ' ') : '';
-    // Keep the teacher roster in the exact same Arabic alphabetical order (ignoring seatNumber)
-    // as the Admin Grade Card reference (compareStudentsWithinSection).
+    // Keep the teacher roster in the exact same order as the Admin Grade Card reference
+    // (saved custom drag-and-drop order first, then Arabic alphabetical fallback, ignoring seatNumber).
     students.sort((a, b) => {
+      const rankA = savedRankMap.get(a.id);
+      const rankB = savedRankMap.get(b.id);
+      if (rankA !== undefined && rankB !== undefined) {
+        if (rankA !== rankB) return rankA - rankB;
+      } else if (rankA !== undefined) {
+        return -1;
+      } else if (rankB !== undefined) {
+        return 1;
+      }
       const nameComp = normalizeArabicForSort(a.name).localeCompare(normalizeArabicForSort(b.name), 'ar');
       if (nameComp !== 0) return nameComp;
       return String(a.id || '').localeCompare(String(b.id || ''));

@@ -8,6 +8,7 @@ import React, {
 } from 'react';
 import {
   AcademicYear,
+  AdminCardSequenceOrderConfig,
   AppSettings,
   GradeRecord,
   PaperSize,
@@ -22,7 +23,7 @@ import {
 import { buildGradeKey, db } from '../../services/storage';
 import { authService } from '../../services/auth';
 import { filterClassesByAcademicYear } from '../../utils/academicYearUtils';
-import { compareStudentsWithinSection } from '../../utils/adminSequenceUtils';
+import { sortStudentsBySectionOrder } from '../../utils/adminSequenceUtils';
 import { formatScore, validateScoreInput } from '../../services/calculations';
 import { getPaperDimensionsMm, PAPER_SIZE_SPECS } from '../../services/printService';
 import {
@@ -207,16 +208,36 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
     }
   }, [classSubjects, selectedSubjectId]);
 
+  const [adminSequenceOrderConfig, setAdminSequenceOrderConfig] =
+    useState<AdminCardSequenceOrderConfig | null>(() =>
+      db.getAdminCardSequenceOrder(selectedYearId)
+    );
+
+  useEffect(() => {
+    const syncOrder = () => {
+      setAdminSequenceOrderConfig(db.getAdminCardSequenceOrder(selectedYearId));
+    };
+    syncOrder();
+    const unsub = db.subscribe(syncOrder);
+    return () => {
+      unsub();
+    };
+  }, [selectedYearId]);
+
   const sectionStudents = useMemo(() => {
-    return students
-      .filter(
-        (s) =>
-          s.classId === selectedClassId &&
-          (s.sectionId || '') === selectedSectionId &&
-          s.academicYearId === selectedYearId
-      )
-      .sort(compareStudentsWithinSection);
-  }, [students, selectedClassId, selectedSectionId, selectedYearId]);
+    const filtered = students.filter(
+      (s) =>
+        s.classId === selectedClassId &&
+        (s.sectionId || '') === selectedSectionId &&
+        s.academicYearId === selectedYearId
+    );
+    return sortStudentsBySectionOrder(
+      filtered,
+      adminSequenceOrderConfig,
+      selectedClassId,
+      selectedSectionId
+    );
+  }, [students, selectedClassId, selectedSectionId, selectedYearId, adminSequenceOrderConfig]);
 
   const activeYear = academicYears.find((y) => y.id === selectedYearId);
   const activeClass = classes.find((c) => c.id === selectedClassId);
@@ -527,14 +548,17 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
       > = {};
 
       for (const item of selectedItems) {
-        const secStudents = students
-          .filter(
+        const secStudents = sortStudentsBySectionOrder(
+          students.filter(
             (s) =>
               s.classId === selectedClassId &&
               (s.sectionId || '') === item.sectionId &&
               s.academicYearId === selectedYearId
-          )
-          .sort(compareStudentsWithinSection);
+          ),
+          adminSequenceOrderConfig,
+          selectedClassId,
+          item.sectionId
+        );
 
         const cacheKey = item.sectionId || '__none__';
         if (!evalCacheBySection[cacheKey]) {
@@ -612,6 +636,7 @@ export const TeacherGradeRecordView: React.FC<TeacherGradeRecordViewProps> = ({
     },
     [
       students,
+      adminSequenceOrderConfig,
       selectedClassId,
       selectedYearId,
       classSubjects,

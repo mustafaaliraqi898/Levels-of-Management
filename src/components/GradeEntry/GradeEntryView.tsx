@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { EASE_OUT_EXPO, SPRING_SNAPPY } from '../../motion/tokens';
 import {
   AcademicYear,
+  AdminCardSequenceOrderConfig,
   SchoolClass,
   Section,
   Subject,
@@ -17,7 +18,7 @@ import { db, buildGradeKey } from '../../services/storage';
 import { buildGradeEntryAssistanceMap } from '../../services/ministerialEligibility';
 import { authService } from '../../services/auth';
 import { filterClassesByAcademicYear } from '../../utils/academicYearUtils';
-import { compareStudentsWithinSection } from '../../utils/adminSequenceUtils';
+import { sortStudentsBySectionOrder } from '../../utils/adminSequenceUtils';
 import { formatDisplayNumber, formatNumeralString } from '../../utils/numberFormat';
 import { StageSelector } from './StageSelector';
 import { GradeTable } from './GradeTable';
@@ -146,17 +147,37 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
   const activeSubject = useMemo(() => subjects.find((sub) => sub.id === selectedSubjectId), [subjects, selectedSubjectId]);
   const isFinalClass = activeClass?.classType === 'final';
 
-  // Students in this section
+  const [adminSequenceOrderConfig, setAdminSequenceOrderConfig] =
+    useState<AdminCardSequenceOrderConfig | null>(() =>
+      db.getAdminCardSequenceOrder(selectedYearId)
+    );
+
+  React.useEffect(() => {
+    const syncOrder = () => {
+      setAdminSequenceOrderConfig(db.getAdminCardSequenceOrder(selectedYearId));
+    };
+    syncOrder();
+    const unsub = db.subscribe(syncOrder);
+    return () => {
+      unsub();
+    };
+  }, [selectedYearId]);
+
+  // Students in this section strictly following the Admin Grade Card saved order
   const sectionStudents = useMemo(() => {
-    return students
-      .filter(
-        (s) =>
-          s.classId === selectedClassId &&
-          (s.sectionId || '') === selectedSectionId &&
-          s.academicYearId === selectedYearId
-      )
-      .sort(compareStudentsWithinSection);
-  }, [students, selectedClassId, selectedSectionId, selectedYearId]);
+    const filtered = students.filter(
+      (s) =>
+        s.classId === selectedClassId &&
+        (s.sectionId || '') === selectedSectionId &&
+        s.academicYearId === selectedYearId
+    );
+    return sortStudentsBySectionOrder(
+      filtered,
+      adminSequenceOrderConfig,
+      selectedClassId,
+      selectedSectionId
+    );
+  }, [students, selectedClassId, selectedSectionId, selectedYearId, adminSequenceOrderConfig]);
 
   const gradeEntryAssistanceMap = useMemo(() => {
     if (!selectedYearId || !selectedClassId || !isFinalClass) return {};
@@ -593,7 +614,7 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
             <select value={selectedStudentId} onChange={(e) => setSelectedStudentId(e.target.value)} className="h-12 w-full sm:flex-1 min-w-0 rounded-xl border border-[#DCE3ED] bg-[#F8FAFC] px-3 text-sm font-bold text-[#1E293B] outline-none focus:border-[#3156C9] dark:border-[#242424] dark:bg-[#080808] dark:text-[#FFFFFF] dark:focus:border-[#00D878]">
               <option value="">-- اختر الطالب --</option>
-              {sectionStudents.map((student) => <option key={student.id} value={student.id}>{formatDisplayNumber(student.seatNumber, settings.numeralStyle)} - {student.name}</option>)}
+              {sectionStudents.map((student, idx) => <option key={student.id} value={student.id}>{formatDisplayNumber(idx + 1, settings.numeralStyle)} - {student.name}</option>)}
             </select>
             <div className="flex items-center gap-2 shrink-0">
               <motion.button
@@ -725,7 +746,8 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
             </div>
           ) : (
             (() => {
-              const selectedStudent = sectionStudents.find((student) => student.id === selectedStudentId);
+              const selectedStudentIdx = sectionStudents.findIndex((student) => student.id === selectedStudentId);
+              const selectedStudent = selectedStudentIdx >= 0 ? sectionStudents[selectedStudentIdx] : undefined;
               if (!selectedStudent) return null;
               return (
                 <>
@@ -733,7 +755,7 @@ export const GradeEntryView: React.FC<GradeEntryViewProps> = ({
                     <div aria-hidden="true" className="pointer-events-none absolute -left-10 -top-12 h-40 w-40 rounded-full border border-[#2785F5]/15 dark:hidden" />
                     <div className="relative flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
-                        <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#3156C9] text-lg font-black text-white shadow-sm dark:bg-[#00D878] dark:text-black">{formatDisplayNumber(selectedStudent.seatNumber, settings.numeralStyle)}</span>
+                        <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#3156C9] text-lg font-black text-white shadow-sm dark:bg-[#00D878] dark:text-black">{formatDisplayNumber(selectedStudentIdx + 1, settings.numeralStyle)}</span>
                         <div>
                           <h2 className="text-lg font-black text-[#172B4D] dark:text-[#FFFFFF]">{selectedStudent.name}</h2>
                           <p className="mt-1 text-xs font-semibold text-[#64748B] dark:text-[#A3A3A3]">{activeClass?.name || 'الصف'} · {activeSection?.name || 'بدون شعبة'} · {formatNumeralString(academicYears.find((year) => year.id === selectedYearId)?.name || '', settings.numeralStyle)}</p>
